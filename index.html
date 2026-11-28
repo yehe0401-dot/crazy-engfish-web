@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0c2238" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <title>疯狂捉英鱼 — Crazy EngFish</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <div id="canvas-wrap"></div>
+  <div id="vignette"></div>
+
+  <!-- ======================= HUD ======================= -->
+  <div id="hud" class="hidden">
+    <!-- Navigation, vessel and sea status -->
+    <div class="hud-corner hud-topright">
+      <div id="voyage-card" class="voyage-card">
+        <div class="voyage-status">
+          <div class="voyage-head">
+            <span id="hud-safe-badge" class="safe-badge safe">⚓ 安全区</span>
+            <span id="hud-loc" class="voyage-loc">浅海暖湾 · 0m</span>
+          </div>
+          <div id="hud-hp-wrap" class="hp-row voyage-hp">
+            <span class="hp-label">耐久</span>
+            <div class="hp-bar"><div id="hud-hpfill" class="hp-fill"></div></div>
+            <span id="hud-hptext" class="hp-text">60/60</span>
+          </div>
+          <div id="hud-dragon-beacon" class="dragon-beacon hidden"></div>
+          <div id="hud-raid" class="raid-chip hidden">🦈 有恶鱼靠近</div>
+          <div id="hud-moor-tip" class="moor-tip hidden"></div>
+          <div id="hud-cam-hint" class="cam-hint-row">🖱️ 按住右键拖动：环顾视角</div>
+        </div>
+        <div class="voyage-foot">
+          <button id="hud-map-open" class="btn btn-sm bag-hint-pill hud-map-button" type="button">地图 <kbd>M</kbd></button>
+          <span id="hud-vessel" class="vessel-sub">疾风冲浪板</span>
+          <button id="mob-toggle-btn" class="bag-hint-pill mob-toggle-pill" type="button">📱 触控</button>
+          <span class="bag-hint-pill"><kbd>B</kbd> 背包</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smartphone Virtual Touch Controls (auto-shown on mobile phones or when toggled!) -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div id="mobile-joy" class="mobile-joy" aria-label="移动摇杆">
+        <div class="mobile-joy-ring"></div>
+        <div id="mobile-joy-knob" class="mobile-joy-knob"></div>
+      </div>
+      <button id="mob-btn-bag" class="mob-btn mob-btn-sm mob-bag" type="button">🎒 背包</button>
+      <div id="mobile-actions" class="mobile-actions">
+        <div class="mob-row">
+          <button id="mob-btn-mine" class="mob-btn mob-btn-sm hidden" type="button">⛏️ 采石</button>
+          <button id="mob-btn-recruit" class="mob-btn mob-btn-sm highlight hidden" type="button">🧑‍✈️ 查看船员</button>
+          <button id="mob-btn-jump" class="mob-btn mob-btn-sm" type="button">跳跃</button>
+          <button id="mob-btn-cancel-fishing" class="mob-btn mob-btn-sm hidden" type="button">收竿</button>
+          <button id="mob-btn-orbit" class="mob-btn mob-btn-sm" type="button" aria-label="按住并拖动环顾">👁️ 按住环顾</button>
+        </div>
+        <div class="mob-row">
+          <button id="mob-btn-sail" class="mob-btn mob-btn-md" type="button">⛵ 出航</button>
+          <button id="mob-btn-primary" class="mob-btn mob-btn-big" type="button">🎣 钓鱼</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="capsize-banner" class="capsize-banner hidden">
+      <div class="cap-title">🌊 船只沉没 / 被巨浪打翻！</div>
+      <div class="cap-sub">未消耗的打捞物资、鱼篓渔获以及船上所有雇佣船员均已丢失，将被冲回阳光摸鱼大岛（0m）！</div>
+      <button id="btn-rescue" class="btn btn-primary btn-big">🛟 回到避风岛重新出发 (R)</button>
+    </div>
+
+    <div id="tutorial-reef-marker" class="world-marker hidden">教学礁石</div>
+    <div id="harbor-owner-marker" class="world-marker harbor-owner-marker hidden">阳光岛主</div>
+    <div id="adventure-marker" class="world-marker harbor-owner-marker hidden"></div>
+    <div class="harbor-quick-actions">
+      <button id="harbor-talk" class="btn btn-sm hidden" type="button">和岛主说话</button>
+      <button id="adventure-open" class="btn btn-primary btn-sm hidden" type="button">交互 (T)</button>
+      <button id="duel-open" class="btn btn-primary btn-sm hidden" type="button">钓鱼 PK (P)</button>
+      <button id="port-shop" class="btn btn-sm hidden" type="button">渔货商店</button>
+      <button id="port-yard" class="btn btn-sm hidden" type="button">造船厂 (U)</button>
+      <button id="port-board" class="btn btn-sm hidden" type="button">公告板</button>
+      <button id="frontier-launch-surf" class="btn btn-primary btn-sm hidden" type="button">乘冲浪板迎击</button>
+    </div>
+    <p id="quest-hud" class="quest-hud hidden"></p>
+    <p id="duel-status" class="duel-status hidden"></p>
+    <p id="duel-caption" class="duel-caption hidden" aria-live="polite"></p>
+    <div id="course-hud" class="course-hud hidden"><span id="course-arrow" aria-hidden="true">↑</span><span id="course-label"></span></div>
+
+    <!-- Top-Center Boss HP Bar (open-ocean Dragon) & Phase-2 Reverse-Fishing Survival Timer -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div id="boss-bar-title" class="boss-bar-title">🐉 深渊灾厄恶龙</div>
+      <div class="boss-bar-track"><div id="boss-bar-fill" class="boss-bar-fill"></div></div>
+      <div id="boss-bar-sub" class="boss-bar-sub">不断用船头撞击它！</div>
+    </div>
+
+    <!-- Starter Island Final Boss Challenge Banner (unlocked after beating open-ocean Dragon!) -->
+    <div id="final-boss-banner" class="final-boss-banner hidden">
+      <div class="fb-title">🐉 最终隐藏关卡已解锁：垂钓深渊恶龙</div>
+      <div class="fb-sub">仅限船长单人挑战（船员暂离）！第一阶段超长拉锯钓起恶龙 → 第二阶段恶龙变身反钓你，需踩冲浪板在最高级海浪上躲避鱼群生存 45 秒！</div>
+      <button id="btn-start-final-boss" class="btn btn-primary">⚔️ 开启最终关卡：垂钓恶龙 (K)</button>
+    </div>
+
+    <div id="hud-zone" class="zone-hint hidden"></div>
+    <div id="helm-wrap" class="helm-wrap hidden" aria-hidden="true"></div>
+    <div id="hud-prompt" class="prompt hidden"></div>
+
+    <!-- power meter -->
+    <div id="power-wrap" class="power-wrap hidden">
+      <div class="cast-range" aria-label="抛钩距离，A 最近，Z 最远">
+        <span>A</span>
+        <div class="power-track">
+          <div id="power-fill" class="power-fill"></div>
+          <div id="power-goal" class="power-goal hidden" aria-hidden="true"></div>
+        </div>
+        <span>Z</span>
+      </div>
+      <div class="power-label">蓄力抛竿</div>
+    </div>
+
+    <!-- reel fight overlay -->
+    <div id="reel-wrap" class="reel-wrap hidden">
+      <div class="fight-head">
+        <span id="fight-name" class="fight-name">有鱼上钩了！</span>
+        <span id="fight-stars" class="fight-stars"></span>
+      </div>
+      <div id="surge-banner" class="surge-banner hidden">鱼儿暴走冲刺 — 立即松手！</div>
+      <div class="bar-row">
+        <span class="bar-tag">鱼线张力</span>
+        <div class="bar tension-bar"><div id="tension-fill" class="bar-fill tension-fill"></div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-tag">收线进度</span>
+        <div class="bar progress-bar"><div id="progress-fill" class="bar-fill progress-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bite-indicator" class="bite-indicator hidden">!</div>
+  <div id="toasts"></div>
+
+  <!-- ======================= SCREENS ======================= -->
+  <div id="screen-menu" class="screen hidden">
+    <div class="menu-box">
+      <div class="menu-intro">
+        <div class="triforce-emblem" aria-hidden="true">🐟⚓</div>
+        <h1 class="game-title">疯狂捉英鱼</h1>
+        <p class="game-sub">Crazy EngFish · 疯狂鱼世界，一起来捉英鱼！</p>
+      </div>
+      <div class="menu-saves">
+        <div id="save-slots-box" class="save-slots-box"></div>
+        <p id="menu-save-info" class="menu-save-info"></p>
+      </div>
+      <div class="menu-buttons">
+        <button id="menu-play" class="btn btn-primary btn-big">开始摸鱼</button>
+        <button id="menu-install-pwa" class="btn" style="border-color:rgba(98,240,255,0.55);color:#9af5ff">📥 下载离线手机版（安卓 / 苹果通用）</button>
+        <button id="menu-howto" class="btn">玩法指南</button>
+        <button id="menu-settings" class="btn">游戏设置</button>
+        <button id="menu-reset" class="btn btn-danger-ghost">清空当前存档</button>
+      </div>
+      <p class="menu-credits">4 大远洋海域 · 100 种特色鱼类 · 自由造船与海岛垂钓</p>
+    </div>
+  </div>
+
+  <div id="screen-howto" class="screen hidden">
+    <div class="panel panel-mid">
+      <h2 class="panel-title">垂钓指南</h2>
+      <ul class="howto-list touch-guide">
+        <li><b>航行</b>：左手推摇杆移动，滑动海面转向，点「跳跃」可在岛上和船上起跳。按住右下角「环顾」并拖动可旋转镜头，松手回正。</li>
+        <li><b>抛竿</b>：在出生岛岸边可面向海面钓鱼。出海后也可在青环礁石边拴船再钓，拴船时鱼群不会撞船。按住「钓鱼」蓄力，松开抛竿。</li>
+        <li><b>提竿和收线</b>：浮漂猛沉时点「提竿」。按住收线，鱼儿冲刺时先松手降低张力。随时可点「收竿」结束垂钓。</li>
+        <li><b>登岛与背包</b>：靠近金色码头先拴船，再用空格或「跳跃」跳上岸。落水后可用方向键或摇杆游泳。右上角「背包」可打开商店、船员、地图和图鉴。</li>
+      </ul>
+      <ul class="howto-list desktop-guide">
+        <li><b>移动</b>：岛上和船上按 <kbd>空格</kbd> 跳跃，航行中按 <kbd>Shift</kbd> 冲刺。</li>
+        <li><b>瞄准方向</b> — 移动鼠标即可调整抛竿朝向。</li>
+        <li><b>蓄力抛竿</b> — 在出生岛岸边或礁石拴船后，按住 <kbd>E</kbd> 蓄力，松开抛出。抛得越远进入深水区，越容易遇见稀有与传说巨鱼！</li>
+        <li><b>静候咬钩</b> — 观察浮漂动静。轻啄只是试探，当浮漂猛然下沉并出现 <span class="excl">!</span> 时立刻提竿！</li>
+        <li><b>提竿刺鱼</b> — 在 <span class="excl">!</span> 出现瞬间点击鼠标或按 <kbd>E</kbd> 刺鱼上钩。</li>
+        <li><b>张力博弈</b> — 按住左键或 <kbd>E</kbd> 收线，但会提升<b>鱼线张力</b>；松开可缓和张力。当鱼儿<b style="color:var(--danger)">暴走冲刺</b>时务必松手，否则会断线跑鱼！</li>
+        <li><b>售鱼升级</b> — 靠近码头，按空格跳上安全岛，按 <kbd>B</kbd> 打开背包或渔具商店出售渔获赚取金币，升级钓竿、钓线与远洋大船！</li>
+        <li><b>图鉴收集</b> — 按 <kbd>J</kbd> 打开「海洋鱼类图鉴」，收集全部 100 种鱼类、大金冠巨物并领取里程碑金币奖励！</li>
+        <li><b>主动收竿</b> — 按 <kbd>R</kbd> 可取消蓄力或收竿，包括正在拉线时。</li>
+      </ul>
+      <button id="howto-back" class="btn btn-primary">返回</button>
+    </div>
+  </div>
+
+  <div id="screen-settings" class="screen hidden">
+    <div class="panel panel-narrow">
+      <h2 class="panel-title">游戏设置</h2>
+      <div class="setting-row">
+        <label for="set-volume">主音量</label>
+        <input id="set-volume" type="range" min="0" max="100" value="80" />
+      </div>
+      <div class="setting-row">
+        <label for="set-mute">静音</label>
+        <input id="set-mute" type="checkbox" />
+      </div>
+      <div class="setting-row">
+        <label for="set-quality">画质等级</label>
+        <select id="set-quality">
+          <option value="high">高画质（推荐）</option>
+          <option value="low">流畅低画质</option>
+        </select>
+      </div>
+      <div id="fullscreen-setting" class="setting-row hidden">
+        <span>屏幕显示</span>
+        <button id="set-fullscreen" class="btn" type="button">进入全屏</button>
+      </div>
+      <div class="setting-row setting-danger">
+        <label>清空当前存档</label>
+        <button id="set-reset" class="btn btn-danger-ghost">重置存档</button>
+      </div>
+      <button id="settings-back" class="btn btn-primary">返回</button>
+    </div>
+  </div>
+
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel panel-narrow">
+      <h2 class="panel-title">冒险暂停</h2>
+      <div class="menu-buttons">
+        <button id="pause-resume" class="btn btn-primary btn-big">继续垂钓</button>
+        <button id="pause-settings" class="btn">游戏设置</button>
+        <button id="pause-howto" class="btn">玩法指南</button>
+        <button id="pause-quit" class="btn btn-danger-ghost">保存并返回主菜单</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-shop" class="screen hidden">
+    <div class="panel panel-wide">
+      <div class="panel-head">
+        <h2 class="panel-title">远洋渔具商店</h2>
+        <span id="shop-money" class="money-text">🪙 0</span>
+        <button id="shop-close" class="btn btn-close">关闭</button>
+      </div>
+      <nav id="shop-tabs" class="tab-row"></nav>
+      <div id="shop-content" class="shop-content"></div>
+    </div>
+  </div>
+
+  <div id="screen-journal" class="screen hidden">
+    <div class="panel panel-wide panel-compendium">
+      <div class="panel-head">
+        <h2 class="panel-title">海洋鱼类图鉴</h2>
+        <span id="journal-stats" class="journal-stats"></span>
+        <button id="journal-close" class="btn btn-close">关闭</button>
+      </div>
+      <div id="journal-grid" class="journal-scroll"></div>
+    </div>
+  </div>
+
+  <div id="screen-map" class="screen hidden">
+    <div class="panel panel-wide chart-panel">
+      <div class="panel-head">
+        <h2 class="panel-title">海域大地图</h2>
+        <button id="map-close" class="btn btn-close">关闭</button>
+      </div>
+      <div class="chart-layout">
+        <section class="chart-view" aria-label="海域位置">
+          <div class="chart-actions">
+            <button id="map-local" class="btn btn-sm" type="button">附近</button>
+            <button id="map-overview" class="btn btn-sm" type="button">前两海域</button>
+            <span>蓝色 · 你　绿色 · 岛　黄点 · 任务　菱形 · 建岛礁</span>
+          </div>
+          <svg id="sea-chart" role="img" aria-label="海域、岛屿和礁石方位图"></svg>
+        </section>
+        <section class="chart-info" aria-label="任务、渔场与建岛配方">
+          <p id="map-objective"></p>
+          <label for="map-reef-picker">礁石渔场</label>
+          <select id="map-reef-picker"></select>
+          <div id="map-reef-detail" aria-live="polite"></div>
+          <div class="chart-actions">
+            <button id="map-track" class="btn btn-sm" type="button">追踪所选</button>
+            <button id="map-auto" class="btn btn-sm" type="button">跟随任务</button>
+          </div>
+          <details id="map-blueprint" class="chart-blueprint hidden">
+            <summary>建岛配方</summary>
+            <div id="map-ingredients"></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-vessel" class="screen hidden">
+    <div class="panel panel-wide">
+      <div class="panel-head">
+        <h2 class="panel-title">远洋造船工坊（冲浪板 → 蒸汽大邮轮）</h2>
+        <div id="vessel-mats" class="vessel-mats"></div>
+        <button id="vessel-close" class="btn btn-close">关闭</button>
+      </div>
+      <div id="vessel-content" class="shop-content"></div>
+    </div>
+  </div>
+
+  <div id="screen-crew" class="screen hidden">
+    <div class="panel panel-wide">
+      <div class="panel-head">
+        <h2 class="panel-title">🧑‍✈️ 海岛船员招募与管理</h2>
+        <div id="crew-summary" class="vessel-mats"></div>
+        <button id="crew-close" class="btn btn-close">关闭</button>
+      </div>
+      <div id="crew-content" class="shop-content"></div>
+    </div>
+  </div>
+
+  <div id="screen-recruit" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="recruit-title">
+    <div class="panel panel-mid recruit-panel">
+      <div class="panel-head">
+        <h2 id="recruit-title" class="panel-title">船员属性</h2>
+        <button id="recruit-close" class="btn btn-close" type="button">关闭</button>
+      </div>
+      <div id="recruit-detail"></div>
+    </div>
+  </div>
+
+  <!-- Backpack & Controls Overlay (Opened with B, shows mouse cursor!) -->
+  <div id="screen-bag" class="screen hidden">
+    <div class="panel panel-wide bag-panel">
+      <div class="panel-head">
+        <h2 class="panel-title">🎒 背包</h2>
+        <span id="bag-money" class="money-text">🪙 50</span>
+        <button id="bag-close" class="btn btn-close">关闭</button>
+      </div>
+      <nav id="bag-tabs" class="bag-tabs" aria-label="背包分类">
+        <button class="btn" type="button" data-bag-tab="actions" aria-pressed="true">快捷功能</button>
+        <button class="btn" type="button" data-bag-tab="captain" aria-pressed="false">船长与船员</button>
+        <button class="btn" type="button" data-bag-tab="cargo" aria-pressed="false">鱼篓与装备</button>
+      </nav>
+      <div class="bag-grid" data-bag-view="actions">
+        <div class="bag-col">
+          <div class="bag-section" data-bag-section="captain">
+            <div class="bag-sec-title">🧭 角色与船只状态</div>
+            <div class="level-row">
+              <span id="bag-level" class="level-badge">Lv 1</span>
+              <div class="xp-bar"><div id="bag-xpfill" class="xp-fill"></div></div>
+              <span id="bag-xptext" class="xp-text" style="margin:0">0 / 65 XP</span>
+            </div>
+            <div id="bag-vessel-info" class="bag-info-line">座驾：疾风冲浪板 · 耐久 60/60</div>
+            <div id="bag-appearance" class="bag-info-line"></div>
+            <div id="bag-crew-talents" class="bag-info-line"></div>
+            <div id="bag-safe-info" class="bag-info-line">当前位置：阳光摸鱼大岛（安全岛）</div>
+            <div id="bag-mats" class="hud-mats">🪵 2 · 🪨 0 · 🧵 1 · ⚙️ 0</div>
+          </div>
+
+          <div id="bag-attrs-box" class="bag-section" data-bag-section="captain"></div>
+
+          <div id="bag-secret-console" class="bag-section hidden" style="border-color:rgba(255,255,255,0.12)">
+            <div style="display:flex;gap:8px">
+              <input id="bag-cheat-input" type="text" placeholder="…" autocomplete="off" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.4);color:#fff;font-size:.88rem" />
+              <button id="bag-cheat-submit" class="btn btn-sm" type="button">OK</button>
+            </div>
+          </div>
+
+          <div class="bag-section" data-bag-section="cargo">
+            <div class="bag-sec-title">🎣 当前装备</div>
+            <div class="bag-gear-row">
+              <div id="bag-rod" class="gear-chip"><span class="gear-label">钓竿（力量）</span><span class="gear-name">竹节手竿</span></div>
+              <div id="bag-line" class="gear-chip"><span class="gear-label">钓线（最大水深）</span><span class="gear-name">普通尼龙线</span></div>
+            </div>
+          </div>
+
+          <div class="bag-section bag-shortcuts" data-bag-section="actions">
+            <div class="bag-sec-title">⚙️ 功能入口</div>
+            <div class="bag-actions">
+              <button id="btn-sail" class="btn btn-primary">⛵ 解缆出航 / 拴船 (F)</button>
+              <button id="btn-crew" class="btn">🧑‍✈️ 船员管理</button>
+              <button id="btn-vessel" class="btn">🔨 阳光岛造船厂</button>
+              <button id="btn-skin" class="btn">🐾 切换角色外观</button>
+              <button id="btn-shop" class="btn">🏪 渔货商店</button>
+              <button id="btn-journal" class="btn">📖 鱼类图鉴</button>
+              <button id="btn-map" class="btn">🗺️ 海域地图</button>
+              <button id="btn-pause" class="btn">⚙️ 设置 / 暂停</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bag-col">
+          <div id="bag-island-ctrl" class="bag-section hidden" data-bag-section="actions"></div>
+
+          <div class="bag-section bag-fish-sec" data-bag-section="cargo">
+            <div class="bag-sec-head">
+              <span class="bag-sec-title">🐟 鱼篓渔获</span>
+              <span id="bag-catch-value"></span>
+            </div>
+            <div id="bag-letter-summary" class="bag-letter-summary"></div>
+            <div id="bag-fish-list" class="bag-fish-list">鱼篓空空如也</div>
+          </div>
+
+          <div class="bag-section" data-bag-section="actions">
+            <button id="btn-harbor-guide" class="btn" type="button">向岛主请教</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="harbor-dialog" class="harbor-dialog" aria-labelledby="harbor-dialog-title">
+    <header class="harbor-dialog-head">
+      <div class="harbor-portrait" aria-hidden="true">🐕</div>
+      <h2 id="harbor-dialog-title">阳光岛主</h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <p id="harbor-dialog-speech" aria-live="polite"></p>
+    <button id="quest-hand-in" class="btn btn-primary hidden" type="button">交付 5 条 a 属性鱼</button>
+    <nav class="harbor-topics" aria-label="请教岛主">
+      <button class="btn btn-sm" type="button" data-harbor-topic="quest">建岛任务</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="fish">钓鱼</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="trade">回岛卖鱼</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="sailing">操船与招募</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="predators">恶鱼与抢鱼</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="build">建岛与养鱼</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="words">礁石与词库</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="journal">图鉴奖励</button>
+      <button class="btn btn-sm" type="button" data-harbor-topic="raid">恶龙与援船</button>
+    </nav>
+  </dialog>
+
+  <dialog id="harbor-board" class="harbor-dialog" aria-labelledby="harbor-board-title">
+    <header class="harbor-dialog-head">
+      <h2 id="harbor-board-title"></h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <nav class="chart-actions" aria-label="公告板栏目">
+      <button class="btn btn-sm" data-board-tab="matches">岛上钓鱼榜</button>
+      <button class="btn btn-sm" data-board-tab="reports">渔场见闻</button>
+      <button class="btn btn-sm" data-board-tab="personal">我的产地记录</button>
+    </nav>
+    <div id="harbor-records"></div>
+  </dialog>
+  <dialog id="adventure-dialog" class="harbor-dialog" aria-labelledby="adventure-title">
+    <header class="harbor-dialog-head">
+      <h2 id="adventure-title"></h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <div id="adventure-body"></div>
+  </dialog>
+  <dialog id="duel-dialog" class="harbor-dialog" aria-labelledby="duel-title">
+    <header class="harbor-dialog-head">
+      <h2 id="duel-title">岸边钓鱼 PK</h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <div id="duel-body"></div>
+  </dialog>
+
+  <div id="catch-root"></div>
+
+  <!-- Ultimate Final Victory Modal -->
+  <div id="final-victory-modal" class="screen hidden">
+    <div class="panel panel-mid" style="text-align:center;border:2px solid #ffd859;box-shadow:0 0 48px rgba(255,216,89,0.45)">
+      <div style="font-size:3rem;margin-bottom:4px">👑🐉🏆</div>
+      <h2 class="panel-title" style="color:#ffd859;font-size:1.85rem">最终通关！弑龙海皇诞生！</h2>
+      <p style="margin:10px 0 14px;line-height:1.6;color:#e6f6ff">
+        你成功扛住了恶龙狂暴变身后的最高级滔天巨浪与深海鱼群追杀！整片海洋已恢复永恒的碧海晴天！
+      </p>
+      <div style="background:rgba(255,216,89,0.12);border:1px solid rgba(255,216,89,0.45);border-radius:12px;padding:12px 16px;text-align:left;line-height:1.8;font-size:.92rem;margin-bottom:16px">
+        <div>🎁 <b>最终通关终极奖励：</b></div>
+        <div>• 🪙 <b>+1,000,000 海洋金币</b></div>
+        <div>• 📈 <b>+20 船长自由属性点</b></div>
+        <div>• 👑 永久解锁称号与神力<b>【弑龙海皇】</b>：全船航速 <b>+30%</b>、岛上卖鱼价格 <b>+50%</b>、第一海域恢复晴朗平静！</div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button id="btn-victory-continue" class="btn btn-primary btn-big">⛵ 继续自由摸鱼世界</button>
+        <button id="btn-victory-replay" class="btn">🔁 再次挑战最终关卡</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="boot-loader">
+    <div class="boot-spin"></div>
+    <div class="boot-text">正在进入疯狂捉英鱼…</div>
+    <div class="boot-sub">加载 3D 远洋海洋与模型资源</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+// CameraRig with 3 seamless modes:
+// 1. 'menu'        — slow scenic ocean orbit
+// 2. 'play'        — elevated clear 3rd-person view showing the full character on the boat/raft
+// 3. 'firstperson' — unobstructed 1st-person fishing view over the bow/rail looking at bobber & fish!
+
+import * as THREE from "three";
+import { CONFIG } from "../data/config.js";
+import { lerp, clamp } from "../utils/utils.js";
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+export class CameraRig {
+  constructor(camera) {
+    this.camera = camera;
+    this.mode = "menu"; // 'menu' | 'play' | 'firstperson'
+    this.anchor = new THREE.Vector3(0, 0.7, 0);
+    this.aimYaw = 0;
+    this.fovPulse = 0;
+    this.shakeAmt = 0;
+    this.focus = null;
+    this.menuT = 0;
+    this.vesselStage = 0;
+    this.sailing = false;
+    this.shipPitch = 0;
+    this.shipRoll = 0;
+    this.sailOrbitYaw = 0;
+    this.sailOrbitPitch = 0;
+
+    this._pos = new THREE.Vector3();
+    this._look = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+    this._desired = new THREE.Vector3();
+    this.snapNext = true;
+  }
+
+  setAnchor(pos, snap = true) {
+    this.anchor.copy(pos);
+    if (snap) this.snapNext = true;
+  }
+
+  setMode(mode) {
+    if (this.mode !== mode) {
+      const snap = this.mode === "menu" || mode === "menu" || mode === "firstperson_sail";
+      this.mode = mode;
+      if (snap) this.snapNext = true;
+    }
+  }
+
+  setVesselContext(stage, sailing, pitch = 0, roll = 0) {
+    this.vesselStage = stage;
+    this.sailing = sailing;
+    this.shipPitch = pitch;
+    this.shipRoll = roll;
+  }
+
+  setAimYaw(yaw) {
+    this.aimYaw = yaw;
+  }
+
+  setSailOrbit(yawOffset = 0, pitchOffset = 0) {
+    this.sailOrbitYaw = yawOffset;
+    this.sailOrbitPitch = pitchOffset;
+  }
+
+  setFovPulse(p) {
+    this.fovPulse = clamp(p, 0, 1);
+  }
+
+  setFocus(point) {
+    this.focus = point;
+  }
+
+  addShake(amount) {
+    this.shakeAmt = Math.min(this.shakeAmt + amount, 0.8);
+  }
+
+  update(dt) {
+    const cam = this.camera;
+    const C = CONFIG.camera;
+
+    if (this.mode === "menu") {
+      this.menuT += dt * 0.05;
+      const r = 13;
+      this._desired.set(
+        this.anchor.x + Math.sin(this.menuT) * r,
+        this.anchor.y + 4.2,
+        this.anchor.z + Math.cos(this.menuT * 0.7) * 6 + 9
+      );
+      this._look.set(this.anchor.x - Math.sin(this.menuT) * 10, 2.0, this.anchor.z - 42);
+      const k = this.snapNext ? 1 : 1 - Math.exp(-1.6 * dt);
+      this._pos.lerp(this._desired, k);
+      if (this.snapNext) this._pos.copy(this._desired);
+      cam.position.copy(this._pos);
+      if (this.mode === "firstperson_sail") {
+      const r = this.shipRoll * 0.35;
+      cam.up.set(0, Math.cos(r), 0).addScaledVector(this._right, -Math.sin(r)).normalize();
+    } else {
+      cam.up.set(0, 1, 0);
+    }
+    cam.lookAt(this._look);
+      cam.fov = lerp(cam.fov, C.fov + 4, 1 - Math.exp(-2 * dt));
+      cam.updateProjectionMatrix();
+      this.snapNext = false;
+      return;
+    }
+
+    const yaw = this.aimYaw;
+    this._dir.set(Math.sin(yaw), 0, -Math.cos(yaw));
+    this._right.set(Math.cos(yaw), 0, Math.sin(yaw));
+
+    if (this.mode === "firstperson") {
+      // True 1st-Person Angling Perspective right at player's eye level!
+      // Lets you look right down your rod at the bobber and watch the real 3D fish leap up into your hands!
+      this._desired.set(this.anchor.x, this.anchor.y + 1.52, this.anchor.z);
+
+      if (this.focus) {
+        this._look.copy(this.focus);
+        this._look.y = Math.max(this._look.y, 0.25);
+      } else {
+        this._look.set(
+          this.anchor.x + this._dir.x * 16,
+          Math.max(0.2, this.anchor.y - 0.6),
+          this.anchor.z + this._dir.z * 16
+        );
+      }
+    } else if (this.mode === "firstperson_sail") {
+      // FIXED sailing camera anchored to ship center — PLUS hold Left-Click & drag to freely look 360° (front/back/left/right)!
+      const viewYaw = this.aimYaw + this.sailOrbitYaw;
+      const vDirX = Math.sin(viewYaw);
+      const vDirZ = -Math.cos(viewYaw);
+      const vRightX = Math.cos(viewYaw);
+      const vRightZ = Math.sin(viewYaw);
+
+      const back = [6.4, 9.2, 12.2, 17.8, 25.0][this.vesselStage] ?? 9.2;
+      const baseHeight = [4.8, 6.6, 8.4, 12.0, 16.0][this.vesselStage] ?? 6.6;
+      const height = Math.max(2.2, baseHeight + this.sailOrbitPitch * back * 0.55);
+      // Fade slight side offset out smoothly when orbiting so 360° look centers cleanly on the ship!
+      const orbitBlend = clamp(Math.abs(this.sailOrbitYaw) / 0.35, 0, 1);
+      const sideOffset = ([1.2, 1.8, 2.4, 3.6, 5.0][this.vesselStage] ?? 1.8) * (1 - orbitBlend);
+
+      this._desired.set(
+        this.anchor.x - vDirX * back + vRightX * sideOffset,
+        this.anchor.y + height,
+        this.anchor.z - vDirZ * back + vRightZ * sideOffset
+      );
+
+      const lookAhead = lerp(14 + this.vesselStage * 4.8, 6 + this.vesselStage * 1.5, orbitBlend);
+      this._look.set(
+        this.anchor.x + vDirX * lookAhead,
+        this.anchor.y + 1.5 + this.vesselStage * 0.45,
+        this.anchor.z + vDirZ * lookAhead
+      );
+    } else {
+      // Elevated 3rd-person deck/island walking view — ALSO supports Right-Click 360° camera orbit without turning character!
+      const viewYaw = this.aimYaw + this.sailOrbitYaw;
+      const vDirX = Math.sin(viewYaw);
+      const vDirZ = -Math.cos(viewYaw);
+      const vRightX = Math.cos(viewYaw);
+      const vRightZ = Math.sin(viewYaw);
+
+      const back = [4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2;
+      const baseHeight = [3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8;
+      const height = Math.max(1.8, baseHeight + this.sailOrbitPitch * back * 0.45);
+      const orbitBlend = clamp(Math.abs(this.sailOrbitYaw) / 0.35, 0, 1);
+      const sideOffset = ([1.5, 1.9, 2.4, 3.1, 4.0][this.vesselStage] ?? 1.9) * (1 - orbitBlend);
+
+      this._desired.set(
+        this.anchor.x - vDirX * back + vRightX * sideOffset,
+        this.anchor.y + height,
+        this.anchor.z - vDirZ * back + vRightZ * sideOffset
+      );
+
+      const lookAhead = lerp(3.6 + this.vesselStage * 0.9, 0.5, orbitBlend);
+      this._look.set(
+        this.anchor.x + vDirX * lookAhead,
+        this.anchor.y + 1.0,
+        this.anchor.z + vDirZ * lookAhead
+      );
+    }
+
+    const followRate = this.mode === "firstperson" ? 12 : this.mode === "firstperson_sail" ? 10 : 9;
+    const k = this.snapNext ? 1 : 1 - Math.exp(-followRate * dt);
+    this._pos.lerp(this._desired, k);
+    if (this.snapNext) this._pos.copy(this._desired);
+
+    this.shakeAmt *= Math.exp(-5.5 * dt);
+    const sh = this.shakeAmt;
+    cam.position.set(
+      this._pos.x + (Math.random() - 0.5) * sh * 0.5,
+      this._pos.y + (Math.random() - 0.5) * sh * 0.35,
+      this._pos.z + (Math.random() - 0.5) * sh * 0.5
+    );
+    cam.up.set(0, 1, 0);
+    cam.lookAt(this._look);
+
+    const targetFov = (this.mode === "firstperson" ? C.fov + 4 : C.fov) - this.fovPulse * C.chargeFovDrop;
+    cam.fov = lerp(cam.fov, targetFov, 1 - Math.exp(-8 * dt));
+    cam.updateProjectionMatrix();
+    this.snapNext = false;
+  }
+}

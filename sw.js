@@ -1,0 +1,132 @@
+// Auto-generated full-offline precache Service Worker
+const CACHE_NAME = "crazy-fishing-world-mx116udo";
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./manifest.json",
+  "./src/audio/audioManager.js",
+  "./src/core/cameraRig.js",
+  "./src/core/scene.js",
+  "./src/core/time.js",
+  "./src/data/adventure.js",
+  "./src/data/config.js",
+  "./src/data/fishData.js",
+  "./src/data/frontierFish.js",
+  "./src/data/gearData.js",
+  "./src/data/islandRecipes.js",
+  "./src/data/letters.js",
+  "./src/data/locationData.js",
+  "./src/data/reefFishing.js",
+  "./src/data/seaWords.js",
+  "./src/data/vesselData.js",
+  "./src/economy/economy.js",
+  "./src/fish/fishFactory.js",
+  "./src/fish/spawning.js",
+  "./src/gameplay/biteSystem.js",
+  "./src/gameplay/bobber.js",
+  "./src/gameplay/casting.js",
+  "./src/gameplay/fishingDuel.js",
+  "./src/gameplay/reelMinigame.js",
+  "./src/gameplay/shoreTravel.js",
+  "./src/main.js",
+  "./src/player/playerController.js",
+  "./src/state/gameState.js",
+  "./src/state/saveLoad.js",
+  "./src/ui/adventure.js",
+  "./src/ui/catchCard.js",
+  "./src/ui/crewUI.js",
+  "./src/ui/fishSvg.js",
+  "./src/ui/harborBoard.js",
+  "./src/ui/hud.js",
+  "./src/ui/journal.js",
+  "./src/ui/map.js",
+  "./src/ui/mobileControls.js",
+  "./src/ui/screens.js",
+  "./src/ui/shop.js",
+  "./src/ui/vesselUI.js",
+  "./src/utils/utils.js",
+  "./src/world/assetLoader.js",
+  "./src/world/dragonBoss.js",
+  "./src/world/duelStage.js",
+  "./src/world/effects.js",
+  "./src/world/environment.js",
+  "./src/world/npcTraffic.js",
+  "./src/world/oceanFish.js",
+  "./src/world/portLife.js",
+  "./src/world/reefShadows.js",
+  "./src/world/sky.js",
+  "./src/world/vesselBuilder.js",
+  "./src/world/water.js",
+  "./assets/fish/fish_blue_outline.png",
+  "./assets/fish/fish_brown_outline.png",
+  "./assets/fish/fish_green_outline.png",
+  "./assets/fish/fish_grey_long_a_outline.png",
+  "./assets/fish/fish_grey_long_b_outline.png",
+  "./assets/fish/fish_grey_outline.png",
+  "./assets/fish/fish_orange_outline.png",
+  "./assets/fish/fish_pink_outline.png",
+  "./assets/fish/fish_red_outline.png",
+  "./assets/icons/apple-touch-icon.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/models/README.md",
+  "./assets/models/kenney/mini-characters/Textures/colormap.png",
+  "./assets/models/kenney/mini-characters/character-female-a.glb",
+  "./assets/models/kenney/mini-characters/character-male-a.glb",
+  "./assets/models/kenney/pirate/Textures/colormap.png",
+  "./assets/models/kenney/pirate/barrel.glb",
+  "./assets/models/kenney/pirate/boat-row-large.glb",
+  "./assets/models/kenney/pirate/chest.glb",
+  "./assets/models/kenney/pirate/crate.glb",
+  "./assets/models/kenney/pirate/palm-detailed-bend.glb",
+  "./assets/models/kenney/pirate/platform-planks.glb",
+  "./assets/models/kenney/pirate/rocks-sand-a.glb",
+  "./assets/models/kenney/pirate/ship-large.glb",
+  "./assets/models/kenney/pirate/ship-medium.glb",
+  "./assets/models/kenney/pirate/ship-small.glb",
+  "./assets/models/kenney/pirate/tower-complete-large.glb",
+  "./assets/models/kenney/watercraft/Textures/colormap.png",
+  "./assets/models/kenney/watercraft/boat-fishing-small.glb",
+  "./assets/models/kenney/watercraft/boat-sail-a.glb",
+  "./assets/models/kenney/watercraft/buoy-flag.glb",
+  "./assets/models/kenney/watercraft/ship-ocean-liner.glb",
+  "./assets/models/manifest.json",
+  "./vendor/three/addons/loaders/GLTFLoader.js",
+  "./vendor/three/addons/utils/BufferGeometryUtils.js",
+  "./vendor/three/addons/utils/SkeletonUtils.js",
+  "./vendor/three/three.module.js"
+];
+const SCOPE = new URL(self.registration.scope);
+
+self.addEventListener("install", (e) => {
+  const requests = CORE_ASSETS.map((path) => new Request(new URL(path, SCOPE), { cache: "reload" }));
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(requests)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("crazy-fishing-world-") && k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+  );
+});
+self.addEventListener("fetch", (e) => {
+  const request = e.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+  const path = url.pathname.slice(SCOPE.pathname.length);
+  const shell = request.mode === "navigate" || path === "index.html" || path === "styles.css" || path.startsWith("src/");
+
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    if (shell) {
+      try {
+        const live = await fetch(request, { cache: "no-cache" });
+        if (live.ok) return live;
+      } catch {}
+      const cached = await cache.match(request, { ignoreSearch: true }) ||
+        (request.mode === "navigate" ? await cache.match(new URL("./index.html", SCOPE)) : null);
+      return cached || Response.error();
+    }
+    return await cache.match(request) || fetch(request);
+  })());
+});

@@ -1,0 +1,3052 @@
+// TIDELINE — bootstrap, game loop, state machine wiring and input routing.
+
+import * as THREE from "three";
+import { ISLAND_QUEST_GOAL, STARTER_REEF, starterFishCount } from "./data/reefFishing.js";
+import { CONSTRUCTION_SITES, adventureObjective, contractProgress } from "./data/adventure.js";
+import { letterAtDistance } from "./data/letters.js";
+import { FishingDuel } from "./gameplay/fishingDuel.js";
+import { islandRecipe, checkIslandRecipe, needsCatIngredient } from "./data/islandRecipes.js";
+import { HarborBoard, recordFishingReport } from "./ui/harborBoard.js";
+import { PortFauna } from "./world/portLife.js";
+import { DuelStage, duelPosition } from "./world/duelStage.js";
+import { rollFish } from "./fish/spawning.js";
+import { CONFIG } from "./data/config.js";
+import { LOCATION_BY_ID } from "./data/locationData.js";
+import {
+  VESSEL_STAGES,
+  VOYAGE_ZONES,
+  SAFE_ZONES,
+  CREW_SKILL_BY_ID,
+  CORAL_SEA_LIMIT,
+  STORM_SEA_LIMIT,
+  getCustomIslandEngineering,
+  FIRST_SEA_LIMIT,
+  HARBOR_RAID_DELAY,
+  HARBOR_RAID_FISH,
+  INTRO_VESSEL_SPAWN,
+  ISLAND_REEF,
+  getSeaWaveScale,
+  getAttractedFishCount,
+  rollReefMaterials,
+  REEF_STONE_LIMIT,
+  getCrewTeamBonuses,
+  setCustomSafeZones,
+  getAllSafeZones,
+  getVoyageZone,
+  getSafeZoneAt,
+  getDockAt,
+  getDockPoint,
+} from "./data/vesselData.js";
+import { S, events, machine, Phase, isGameplayPhase } from "./state/gameState.js";
+import { loadGame, saveGame, setVesselSavePosition, resetSave } from "./state/saveLoad.js";
+import { audio } from "./audio/audioManager.js";
+import { createCore } from "./core/scene.js";
+import { GameClock } from "./core/time.js";
+import { CameraRig } from "./core/cameraRig.js";
+import { WaterSurface, sampleWaveHeight } from "./world/water.js";
+import { SkySystem } from "./world/sky.js";
+import { VesselManager } from "./world/vesselBuilder.js";
+import { OceanLifeManager } from "./world/oceanFish.js";
+import { NpcTrafficManager } from "./world/npcTraffic.js";
+import { DragonBossManager, crossesDragonGate, DRAGON_WORLD_POS, DRAGON_VOYAGE_LABEL, DRAGON_ARENA_RADIUS, DRAGON_ARENA_WAVE_SCALE, DRAGON_ARENA_WATER, DRAGON_ARENA_SPAWN, DRAGON_ESCAPE_DURATION } from "./world/dragonBoss.js";
+import { Effects } from "./world/effects.js";
+import { PlayerController } from "./player/playerController.js";
+import { CastingSystem } from "./gameplay/casting.js";
+import { findIslandLanding, getIslandWalk, moveUnmooredVessel } from "./gameplay/shoreTravel.js";
+import { Bobber } from "./gameplay/bobber.js";
+import { BiteSystem } from "./gameplay/biteSystem.js";
+import { ReelFight } from "./gameplay/reelMinigame.js";
+import * as economy from "./economy/economy.js";
+import { HUD } from "./ui/hud.js";
+import { Screens } from "./ui/screens.js";
+import { ShopUI } from "./ui/shop.js";
+import { JournalUI, MILESTONES } from "./ui/journal.js";
+import { MapUI } from "./ui/map.js";
+import { AdventureUI, questText, recordContractMine, tagContractCatch } from "./ui/adventure.js";
+import { ReefShadows } from "./world/reefShadows.js";
+import { VesselUI } from "./ui/vesselUI.js";
+import { CrewUI } from "./ui/crewUI.js";
+import { CatchCard } from "./ui/catchCard.js";
+import { MobileControls } from "./ui/mobileControls.js";
+import { GEAR } from "./data/gearData.js";
+import { lerp, clamp, randRange, projectToScreen } from "./utils/utils.js";
+
+// ---------------------------------------------------------------------------
+// boot
+// ---------------------------------------------------------------------------
+
+loadGame();
+
+const container = document.getElementById("canvas-wrap");
+const core = createCore(container);
+const { renderer, scene, camera } = core;
+
+const gclock = new GameClock(S.world.hour);
+const rig = new CameraRig(camera);
+const water = new WaterSurface(scene, S.settings.quality);
+const sky = new SkySystem(scene, renderer, core.sunLight, core.hemiLight, core.ambient, water);
+const vessel = new VesselManager(scene);
+const oceanMap = new THREE.Group();
+scene.add(oceanMap);
+const oceanLife = new OceanLifeManager(oceanMap);
+const effects = new Effects(scene);
+const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
+const dragonBoss = new DragonBossManager(scene, effects);
+const player = new PlayerController(vessel.tiltPivot);
+const casting = new CastingSystem(scene);
+const bobber = new Bobber(scene, effects);
+let castReef = null;
+let castLetterIndex = 0;
+const bite = new BiteSystem(
+  () => ({
+    location: castReef?.location ?? (onIsland ? LOCATION_BY_ID[activeIslandZone?.locId] : null) ?? currentLoc(),
+    seaTier: castReef?.tier ?? getVoyageZone(S.vessel.distance).maxFishSizeTier,
+    reef: castReef,
+    letterIndex: castLetterIndex,
+    wantedSpecies: CONSTRUCTION_SITES.map(site => site.jobs[S.adventure.jobs[site.id]?.active])
+      .find(job => job?.reefId === castReef?.id)?.speciesId ??
+      (adventure.waypoint?.id === castReef?.id ? adventure.waypoint?.planFish : null),
+    hours: gclock.hours,
+    weather: S.world.weather,
+    bait: economy.getStats().bait,
+  }),
+  bobber
+);
+const fight = new ReelFight(scene, effects, audio);
+
+const hud = new HUD();
+const catchCard = new CatchCard();
+const mobileControls = new MobileControls({
+  container,
+  onMove: (nx, ny) => {
+    player.keys.w = ny < -0.22;
+    player.keys.s = ny > 0.35;
+    player.keys.a = nx < -0.28;
+    player.keys.d = nx > 0.28;
+  },
+  onLook: (dx) => {
+    if (paused || vessel.capsized || !isGameplayPhase(machine.current)) return;
+    if (isSailing && machine.is(Phase.IDLE)) {
+      S.vessel.heading += dx * 0.0068;
+    } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
+      charLookYaw += dx * 0.0075;
+    }
+  },
+  onOrbit: (dx, dy) => {
+    if (paused || vessel.capsized || !isGameplayPhase(machine.current)) return;
+    const turnWidth = clamp(container.clientWidth * 0.72, 220, 620);
+    camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * (2 * Math.PI / turnWidth));
+    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0055, -0.22, 0.44);
+  },
+  onFishDown: () => {
+    if (paused || catchCard.active) return;
+    audio.init();
+    if (machine.is(Phase.WAITING, Phase.FLYING)) {
+      cancelFishing();
+      return;
+    }
+    if (isSailing && machine.is(Phase.IDLE)) {
+      boostSailing();
+      return;
+    }
+    eHeld = true;
+    inputHeld = true;
+    waitingHoldT = 0;
+    pressDown("e");
+  },
+  onFishUp: () => {
+    if (!eHeld) return;
+    eHeld = false;
+    inputHeld = false;
+    waitingHoldT = 0;
+    pressUp();
+  },
+  onSail: () => toggleSail(),
+  onBag: () => toggleScreen(Phase.BAG),
+  onRecruit: () => openNearbyRecruit(),
+  onJump: () => jumpPlayer(),
+  onCancelFishing: () => cancelFishing(),
+  onMine: () => mineSeaRockStone(),
+});
+const shopUI = new ShopUI(() => machine.set(Phase.IDLE), () => nearPort("shop"));
+const journalUI = new JournalUI(() => machine.set(Phase.IDLE));
+const vesselUI = new VesselUI(
+  () => machine.set(Phase.IDLE),
+  (newStage) => {
+    rebuildVessel(newStage);
+    player.celebrate();
+  }
+);
+const crewUI = new CrewUI(
+  () => machine.set(Phase.IDLE),
+  () => {
+    vessel.syncCrewVisuals(S.crew || []);
+  },
+  oceanLife
+);
+const adventure = new AdventureUI(() => ({
+  ready: machine.is(Phase.IDLE) && !paused && !harborDialogue.open && !vessel.capsized && !dragonBoss.arenaReturn && !swimming && !crossing,
+  onIsland,
+  island: activeIslandZone,
+  position: onIsland ? player.position : S.vessel,
+  tavern: oceanLife.tavern,
+  moored: S.vessel.moored,
+}), () => {
+  inputHeld = eHeld = false;
+  for (const key of Object.keys(player.keys)) player.keys[key] = false;
+});
+const reefShadows = new ReefShadows(scene);
+const duel = new FishingDuel(() => ({
+  ready: onIsland && machine.is(Phase.IDLE) && !paused && !harborDialogue.open && !adventure.open,
+  island: onIsland ? activeIslandZone : null,
+  npc: nearIslandNpc?.recruit ? nearIslandNpc : null,
+}), () => {
+  inputHeld = eHeld = false;
+  for (const key of Object.keys(player.keys)) player.keys[key] = false;
+});
+const duelStage = new DuelStage(scene);
+const portFauna = new PortFauna(scene);
+const harborBoard = new HarborBoard(point => { adventure.waypoint = point; });
+const courseFacing = new THREE.Vector3();
+const portPosition = new THREE.Vector3();
+let seatedDuel = null;
+
+function localDuel() {
+  const round = duel.stageRound;
+  return onIsland && round?.islandId === activeIslandZone?.id ? round : null;
+}
+
+function nearPort(type) {
+  if (!onIsland || !activeIslandZone) return false;
+  const node = oceanLife.getPortNode(activeIslandZone.id, type);
+  if (!node) return false;
+  node.getWorldPosition(portPosition);
+  return Math.hypot(portPosition.x - player.position.x, portPosition.z - player.position.z) < 5.2;
+}
+
+function enterPort(type) {
+  if (!machine.is(Phase.IDLE, Phase.BAG) || paused || harborDialogue.open || duel.open || adventure.open || harborBoard.open || !nearPort(type)) return false;
+  if (type === "board") {
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    inputHeld = eHeld = false;
+    for (const key of Object.keys(player.keys)) player.keys[key] = false;
+    if (machine.is(Phase.BAG)) machine.set(Phase.IDLE);
+    harborBoard.show(activeIslandZone);
+  } else {
+    machine.set(type === "shop" ? Phase.SHOP : Phase.VESSEL, { tab: "sell" });
+  }
+  return true;
+}
+
+function islandOrigin(island) {
+  if (!island) return null;
+  const spot = duelPosition(island);
+  return { id: "dock:" + island.id, name: island.name + "码头", x: spot.x, z: spot.z + 8, kind: "port" };
+}
+
+function reportNpcCatch(name, reef, island) {
+  const origin = reef ?? islandOrigin(island);
+  const location = reef?.location ?? LOCATION_BY_ID[island?.locId];
+  if (!origin || !location) return;
+  const fish = rollFish({ location, reef, zone: "shallow", hours: gclock.hours, weather: S.world.weather, bait: GEAR.baits[0] });
+  recordFishingReport(origin, fish, name);
+}
+
+const mapUI = new MapUI(() => machine.set(Phase.IDLE), () => {
+  const avatar = onIsland || swimming ? S.world.avatar : null;
+  const position = { x: avatar?.x ?? S.vessel.x, z: avatar?.z ?? S.vessel.z, heading: avatar?.yaw ?? S.vessel.heading };
+  return {
+    position, reefs: oceanLife.getMapReefs(position.x, position.z), landmarks: adventure.landmarks(),
+    waypoint: adventure.waypoint, objective: adventureObjective(S), questText: questText(),
+  };
+}, point => { adventure.waypoint = point; });
+const screens = new Screens({
+  onPlay: () => {
+    audio.init();
+    machine.set(Phase.IDLE);
+    if (S.islandQuest.stage === "collect" && !S.islandQuest.introSeen) {
+      S.islandQuest.introSeen = true;
+      saveGame();
+      openHarborDialogue("fish");
+    }
+  },
+  onResume: () => setPaused(false),
+  onQuitToMenu: () => {
+    leaveDragonArena();
+    saveGame();
+    setPaused(false);
+    machine.set(Phase.MENU);
+    hud.toast("冒险进度已保存", "success");
+  },
+  onSelectSlot: (slotIdx) => {
+    leaveDragonArena();
+    saveGame(); // save current slot first before switching
+    loadGame(slotIdx);
+    dragonBoss.stopFinalStage();
+    hydrateCustomIslands();
+    player.setSkinIndex(S.profile.skinIndex ?? 0);
+    applySettings();
+    travelTo(S.world.current, true);
+    gclock.hours = S.world.hour;
+    hud.refreshAll();
+    const hasProg = S.stats.catches > 0 || S.profile.money !== CONFIG.economy.startMoney || S.profile.level > 1;
+    screens.showMenu(hasProg);
+    hud.toast(`💾 已切换至存档槽 ${slotIdx + 1}`, "success");
+  },
+  onResetSave: () => {
+    leaveDragonArena();
+    resetSave();
+    hydrateCustomIslands();
+    dragonBoss.stopFinalStage();
+    player.setSkinIndex(S.profile.skinIndex ?? 0);
+    applySettings();
+    travelTo(S.world.current, true);
+    gclock.hours = S.world.hour;
+    screens.showMenu(false);
+    if (machine.current !== Phase.MENU) machine.set(Phase.MENU);
+    hud.refreshAll();
+    hud.toast("存档已重置，开启全新垂钓之旅", "warn");
+  },
+  onQualityChange: (q) => {
+    core.setQuality(q);
+    water.setQuality(q);
+    saveGame();
+  },
+});
+
+const currentLoc = () => LOCATION_BY_ID[S.world.current] ?? LOCATION_BY_ID.lake;
+
+function applySettings() {
+  audio.setVolume(S.settings.volume);
+  audio.setMuted(S.settings.muted);
+  core.setQuality(S.settings.quality);
+  water.setQuality(S.settings.quality);
+}
+
+let isSailing = false;
+let onIsland = false;
+let swimming = false;
+let crossing = null;
+let swimClimbDelay = 0;
+const waterAvatar = new THREE.Vector3();
+const swimHeading = new THREE.Vector2();
+let activeIslandZone = null;
+let nearIslandNpc = null;
+let lastZoneId = "";
+let shipSpeed = 0;
+// Surfboard (Stage 0) wave-pumping momentum — repeatedly surfing across waves builds speed all the way up to Stage 3 (48 m/s)!
+let surfBonusSpeed = 0;
+let prevSurfWaveY = 0;
+let surfClimbing = false;
+let surfPumpCd = 0;
+let unsinkableCd = 0;
+let mineStoneCd = 0;
+let nightElapsedSec = 0;
+let lastThreatTier = 0;
+let savedStageBeforeFinal = null;
+const finalVictoryModal = document.getElementById("final-victory-modal");
+const playerWorldPos = new THREE.Vector3();
+const fishingEyePos = new THREE.Vector3();
+const bowWorldPos = new THREE.Vector3();
+const shipCenterPos = new THREE.Vector3();
+
+function ensureVesselState() {
+  if (!S.vessel) S.vessel = { stage: 0, distance: 0, x: 0, z: 0, heading: 0, hp: 60, upgrades: { speed: 0, hp: 0, bag: 0 } };
+  if (typeof S.vessel.x !== "number") S.vessel.x = 0;
+  if (typeof S.vessel.z !== "number") S.vessel.z = -(S.vessel.distance || 0);
+  if (typeof S.vessel.heading !== "number") S.vessel.heading = 0;
+  economy.ensureVesselUpgrades();
+  if (!S.boss) S.boss = { ramDefeated: false, finalCleared: false };
+  const maxHp = economy.getVesselMaxHp(S.vessel.stage);
+  if (typeof S.vessel.hp !== "number" || S.vessel.hp <= 0) S.vessel.hp = maxHp;
+  if (!S.materials) S.materials = { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0 };
+  if (typeof S.materials.barrel !== "number") S.materials.barrel = 0;
+  if (typeof S.materials.stone !== "number") S.materials.stone = 0;
+  if (!Array.isArray(S.crew)) S.crew = [];
+  if (!Array.isArray(S.customIslands)) S.customIslands = [];
+}
+
+function tryEnterDragonArena(previousX = S.vessel.x, previousZ = S.vessel.z) {
+  if (onIsland || swimming || crossing || vessel.capsized || S.boss?.ramDefeated ||
+      !crossesDragonGate(S.vessel.x, S.vessel.z, previousX, previousZ)) return false;
+  setVesselSavePosition(dragonBoss.enterArena(previousX, previousZ));
+  Object.assign(S.vessel, DRAGON_ARENA_SPAWN);
+  oceanMap.visible = false;
+  hud.inDragonArena = true;
+  water.setParams(DRAGON_ARENA_WATER);
+  resetDragonArenaHelm();
+  saveGame();
+  hud.showMoorTip("🐉 进入深渊龙巢！高速撞击恶龙，驶出红色界线可撤退。");
+  return true;
+}
+
+function leaveDragonArena(message) {
+  const arrival = dragonBoss.leaveArena();
+  if (!arrival) return;
+  setVesselSavePosition(null);
+  Object.assign(S.vessel, arrival);
+  oceanMap.visible = true;
+  hud.inDragonArena = false;
+  hud.updateBossBar({ show: false });
+  water.setParams(getVoyageZone(S.vessel.distance).water);
+  resetDragonArenaHelm();
+  if (message) {
+    saveGame();
+    hud.showMoorTip(message);
+  }
+}
+
+function resetDragonArenaHelm() {
+  shipSpeed = 0;
+  waveBoostT = 0;
+  surfBonusSpeed = 0;
+  surfClimbing = false;
+  isSailing = true;
+  vessel.rightVessel();
+  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+  vessel.getCenterWorldPos(shipCenterPos);
+  rig.setAnchor(shipCenterPos, true);
+}
+
+/**
+ * Starts the 2-Phase Final Endgame Challenge at Starter Island (阳光摸鱼大岛):
+ * - STRICTLY SOLO (hired crew temporarily sit out!)
+ * - Phase 1: Ultra-long 1st-person fishing tug-of-war against the Abyssal Sea Dragon!
+ * - Phase 2: Dragon transforms & reverses roles (IT fishes YOU!), forcing you onto a Surfboard on max-tier waves for 45s avoiding summoned fish!
+ */
+function startFinalDragonStage() {
+  ensureVesselState();
+  if (!S.boss.ramDefeated) {
+    hud.showMoorTip(`🐉 请先驶向北方 ${DRAGON_VOYAGE_LABEL} 处，不断用船头撞击击败【深渊恶龙】解锁最终关卡！`);
+    return;
+  }
+  if (dragonBoss.finalMode !== "none") return;
+  finalVictoryModal?.classList.add("hidden");
+  audio.init();
+  audio.play("legendary");
+
+  saveGame();
+  savedStageBeforeFinal = S.vessel.stage;
+  if (onIsland) boardVessel(true);
+  isSailing = false;
+  shipSpeed = 0;
+  // Position ship cleanly just south of Starter Island facing open water
+  S.vessel.x = 0;
+  S.vessel.z = 26;
+  S.vessel.heading = Math.PI;
+  S.vessel.distance = 26;
+  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+  vessel.syncCrewVisuals([]); // STRICTLY SOLO — crew temporarily pause!
+  player.getWorldPos(playerWorldPos);
+
+  const dragonFish = {
+    speciesId: "dragon_boss",
+    name: "深渊灾厄恶龙",
+    rarity: "legendary",
+    sizeCm: 1800,
+    weightKg: 9999,
+    value: 0,
+    xp: 0,
+    isDragonBoss: true,
+    fight: {
+      difficulty: 12,
+      strength: 1.55,
+      heft: 1.35,
+      stamina: 95,
+      surgeEvery: [3.2, 5.4],
+    },
+  };
+
+  dragonBoss.startFinalPhase1(S.vessel.x, S.vessel.z + 26);
+  lastBobberPos.set(S.vessel.x, 0, S.vessel.z + 26);
+  hud.showFinalBossBanner(false);
+  hud.toast("🐉 【最终关卡 · 第一阶段】单人垂钓深渊恶龙开始！撑过超长拉锯条！", "gold");
+  machine.set(Phase.REELING, { fish: dragonFish });
+}
+
+function startFinalPhase2Escape() {
+  audio.play("legendary");
+  rig.addShake(0.95);
+  hud.shake();
+  hud.toast("🔥 恶龙狂暴变身！【攻守逆转：恶龙开始垂钓你！】踩冲浪板在最高级海浪上逃亡 45 秒！", "warn");
+  hud.showMoorTip("🔥 恶龙变身反钓！用冲浪板踏浪狂奔 45 秒 — 不能沉、不能碰到召唤鱼！", 5000);
+
+  // Force player onto Stage 0 Surfboard in open sea arena!
+  S.vessel.stage = 0;
+  S.vessel.moored = false;
+  S.vessel.x = 0;
+  S.vessel.z = 120;
+  S.vessel.heading = 0; // face North (-Z) away from the looming Dragon behind (+Z)
+  S.vessel.distance = 120;
+  rebuildVessel(0);
+  vessel.syncCrewVisuals([]);
+  isSailing = true;
+  shipSpeed = 24;
+  surfBonusSpeed = 14;
+  dragonBoss.startFinalPhase2(S.vessel.x, S.vessel.z);
+  machine.set(Phase.IDLE);
+}
+
+function failFinalStage(reason) {
+  dragonBoss.stopFinalStage();
+  hud.updateBossBar({ show: false });
+  if (savedStageBeforeFinal !== null) {
+    S.vessel.stage = savedStageBeforeFinal;
+    savedStageBeforeFinal = null;
+  }
+  const dp = getDockPoint(SAFE_ZONES[0]);
+  S.vessel.x = dp.x;
+  S.vessel.z = dp.z + 2.5;
+  S.vessel.heading = 0;
+  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  isSailing = false;
+  surfBonusSpeed = 0;
+  vessel.rightVessel();
+  rebuildVessel(S.vessel.stage);
+  vessel.syncCrewVisuals(S.crew || []);
+  capsizeBanner?.classList.add("hidden");
+  machine.set(Phase.IDLE);
+  audio.play("escape");
+  hud.toast(`💀 ${reason} 已安全送回阳光摸鱼大岛，随时可按 K 重试！`, "warn");
+}
+
+function completeFinalVictory() {
+  dragonBoss.stopFinalStage();
+  hud.updateBossBar({ show: false });
+  if (savedStageBeforeFinal !== null) {
+    S.vessel.stage = savedStageBeforeFinal;
+    savedStageBeforeFinal = null;
+  }
+  const dp = getDockPoint(SAFE_ZONES[0]);
+  S.vessel.x = dp.x;
+  S.vessel.z = dp.z + 2.5;
+  S.vessel.heading = 0;
+  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  isSailing = false;
+  surfBonusSpeed = 0;
+  vessel.rightVessel();
+  rebuildVessel(S.vessel.stage);
+  vessel.syncCrewVisuals(S.crew || []);
+  machine.set(Phase.IDLE);
+
+  const firstClear = !S.boss.finalCleared;
+  S.boss.finalCleared = true;
+  if (firstClear) {
+    economy.ensureProfileProgress();
+    S.profile.money += 1000000;
+    S.stats.earned += 1000000;
+    S.profile.statPoints = (S.profile.statPoints || 0) + 20;
+    events.emit("money", { money: S.profile.money, delta: 1000000 });
+  }
+  saveGame();
+  audio.play("legendary");
+  player.celebrate();
+  hud.toast("👑 恭喜达成最终通关！【弑龙海皇】终极奖励已发放！", "gold");
+  finalVictoryModal?.classList.remove("hidden");
+}
+
+function hydrateCustomIslands() {
+  ensureVesselState();
+  setCustomSafeZones(S.customIslands);
+  oceanLife.reefMined = S.reefStoneMined;
+  oceanLife.syncCustomIslands(S.customIslands);
+  oceanLife.syncFixedFishingReefs(S.customIslands);
+  adventure.waypoint = null;
+  if (S.islandQuest.stage === "complete" || S.islandQuest.stage === "build") S.adventure.catCredit = !S.adventure.cat.islandId;
+}
+
+function updateContractCourse() {
+  for (const site of CONSTRUCTION_SITES) {
+    const job = site.jobs[S.adventure.jobs[site.id]?.active];
+    if (job && adventure.waypoint?.id === job.reefId && contractProgress(S, site) >= job.amount) {
+      adventure.waypoint = { ...site, kind: "construction" };
+    }
+  }
+}
+
+function mineSeaRockStone() {
+  if (paused || vessel.capsized || dragonBoss.arenaReturn) return;
+  const nearRock = oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+  if (isSailing || !nearRock || nearRock.tutorial) {
+    hud.showMoorTip("请在外海天然礁石旁拴船，再采石。");
+    return;
+  }
+  const reefId = nearRock.reefProfile.id;
+  const mined = S.reefStoneMined[reefId] ?? 0;
+  if (mined >= REEF_STONE_LIMIT) {
+    hud.showMoorTip("这里的礁石已经采尽，可以继续在原址拴船钓鱼。");
+    return;
+  }
+  if (nearRock.occupiedBy) {
+    hud.showMoorTip(`🚫 该礁石正被【${nearRock.occupiedBy.name}】占领。`);
+    return;
+  }
+  if (mineStoneCd > 0) {
+    hud.showMoorTip(`⛏️ 采石工具冷却中（${mineStoneCd.toFixed(1)} 秒）`);
+    return;
+  }
+  mineStoneCd = 4.0;
+  const loot = rollReefMaterials(nearRock.depth);
+  const bonus = economy.rollSalvageMultiplier(economy.getCaptainAttributeEffects().salvageBonus);
+  const labels = { stone: "石料", wood: "浮木", rope: "绳索", part: "零件" };
+  const drops = [];
+  const stone = Math.min(loot.stone * bonus, REEF_STONE_LIMIT - mined);
+  for (const [material, amount] of Object.entries(loot)) {
+    const acquired = material === "stone" ? stone : amount * bonus;
+    if (!acquired) continue;
+    S.materials[material] = (S.materials[material] || 0) + acquired;
+    drops.push(labels[material] + " +" + acquired);
+  }
+  S.reefStoneMined[reefId] = mined + stone;
+  oceanLife.applyReefDepletion(nearRock);
+  recordContractMine(reefId, stone);
+  updateContractCourse();
+  audio.play("click");
+  rig.addShake(0.18);
+  effects.splash(new THREE.Vector3(nearRock.mesh.position.x, 0.4, nearRock.mesh.position.z), 0.7);
+  events.emit("materials");
+  saveGame();
+  hud.showMoorTip(drops.join(" · ") + (nearRock.depleted ? " · 礁石已采尽" : " · 礁石剩余 " + (REEF_STONE_LIMIT - S.reefStoneMined[reefId])));
+}
+
+function buildCustomIslandAtRock(rock) {
+  if (!rock || rock.tutorial || rock.converted || rock.occupiedBy || isSailing || onIsland ||
+      oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage) !== rock) return;
+  const rx = rock.mesh.position.x;
+  const rz = rock.mesh.position.z;
+  const recipe = islandRecipe(rock.reefProfile);
+  if (!recipe) {
+    hud.showMoorTip("这里是保留渔场。在 M 大地图找有建岛配方的礁石。");
+    return;
+  }
+  const status = checkIslandRecipe(S, recipe);
+  if (!status.ready) {
+    hud.showMoorTip(!status.allowed ? "先完成岛主的交鱼委托。"
+      : "建岛需要指定产地的字母鱼和 " + recipe.stone + " 石料。按 M 查看配方。");
+    return;
+  }
+  const questReef = recipe.quest;
+  const dist = Math.hypot(rx, rz);
+  const zone = getVoyageZone(dist);
+  const num = S.customIslands.length + 1;
+  const baseLevel = Math.max(2, zone.maxFishSizeTier * 2);
+  const island = {
+    id: `custom_${Date.now()}_${num}`,
+    locId: zone.locId,
+    name: questReef ? "猫岛 · cat" : recipe.word + " 岛",
+    word: recipe.word,
+    sourceReef: rock.reefProfile?.id,
+    zoneName: zone.name,
+    x: rx, z: rz + 25,
+    radius: 46, islandOffsetZ: -25, islandR: 13.5,
+    isCustom: true, breakwater: false, guardFryReadyAt: 0,
+    shipStage: S.vessel.stage, crewLv: [baseLevel, baseLevel + 2],
+    hireBase: Math.round(900 + dist * 8), stationedCrew: [], vaultMoney: 0,
+  };
+  S.materials.stone -= recipe.stone;
+  S.inventory = S.inventory.filter((_, index) => !status.ids.has(index));
+  for (const part of status.lines) {
+    if (part.usedCredit) continue;
+    const history = S.reefLetterFish[part.source.id]?.counts;
+    if (history?.[part.letter] > 0) history[part.letter]--;
+  }
+  events.emit("inventory");
+  oceanLife.removeFishingRock(rock);
+  if (questReef) {
+    S.adventure.catCredit = false;
+    S.adventure.cat.islandId = island.id;
+    S.adventure.cat.nextAt = Date.now();
+    S.islandQuest.stage = "complete";
+    adventure.waypoint = null;
+  }
+  S.customIslands.push(island);
+  setCustomSafeZones(S.customIslands);
+  oceanLife.addCustomSafeIsland(island);
+  if (rock.fixed) oceanLife.syncFixedFishingReefs(S.customIslands);
+
+  const dock = getDockPoint(island);
+  const berthOffset = 2.2 + S.vessel.stage * 2.4;
+  Object.assign(S.vessel, { x: dock.x, z: dock.z + berthOffset, heading: 0, distance: Math.hypot(dock.x, dock.z + berthOffset), moored: true });
+  shipSpeed = 0;
+  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+  vessel.getCenterWorldPos(shipCenterPos);
+  rig.setAnchor(shipCenterPos, true);
+  events.emit("materials");
+  saveGame();
+  audio.play("legendary");
+  hud.toast(questReef ? "猫岛建好了！靠岸可以收第一批 cat 鱼。"
+    : "开拓前哨落成！上岛后可筑围礁和投放善鱼苗。", "gold");
+  if (machine.is(Phase.BAG)) machine.set(Phase.IDLE);
+  return true;
+}
+
+function improveFrontierIsland(island, type) {
+  if (!onIsland || activeIslandZone !== island || !island?.isCustom) return;
+  const reefCost = getCustomIslandEngineering(island).breakwaterCost;
+  if (type === "breakwater" && !island.breakwater && S.materials.stone >= reefCost) {
+    S.materials.stone -= reefCost;
+    island.breakwater = true;
+    island.siege = { integrity: 100, clock: 0, remaining: 0, wave: island.siege?.wave ?? 0 };
+    oceanLife.addIslandBreakwater(island);
+    events.emit("materials");
+    hud.showMoorTip("围礁已筑好。南边留了进港口，礁圈内的浪会减弱。");
+  } else if (type === "fry" && island.breakwater && !island.guardFryReadyAt && S.profile.money >= ISLAND_REEF.fryPrice) {
+    S.profile.money -= ISLAND_REEF.fryPrice;
+    island.guardFryReadyAt = Date.now() + ISLAND_REEF.growthMs;
+    events.emit("money", { money: S.profile.money, delta: -ISLAND_REEF.fryPrice });
+    hud.showMoorTip("已向围礁底部投放善鱼苗。长成后会沿围礁巡游。");
+  } else return;
+  saveGame();
+}
+
+const harborDialogue = document.getElementById("harbor-dialog");
+const harborSpeech = document.getElementById("harbor-dialog-speech");
+const questHandIn = document.getElementById("quest-hand-in");
+const questHud = document.getElementById("quest-hud");
+const harborTalk = document.getElementById("harbor-talk");
+const frontierSurf = document.getElementById("frontier-launch-surf");
+const tutorialReefMarker = document.getElementById("tutorial-reef-marker");
+const tutorialReefMarkerWorld = new THREE.Vector3();
+const tutorialReefMarkerScreen = { x: 0, y: 0 };
+const harborOwnerMarker = document.getElementById("harbor-owner-marker");
+const harborOwnerMarkerWorld = new THREE.Vector3();
+const harborOwnerMarkerScreen = { x: 0, y: 0 };
+const adventureMarker = document.getElementById("adventure-marker");
+const adventureMarkerWorld = new THREE.Vector3();
+const adventureMarkerScreen = { x: 0, y: 0 };
+
+function harborDirections() {
+  const dock = getDockPoint(SAFE_ZONES[0]);
+  const dx = dock.x - S.vessel.x;
+  const dz = dock.z - S.vessel.z;
+  const directions = ["东", "东南", "南", "西南", "西", "西北", "北", "东北"];
+  const direction = directions[(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) % 8];
+  return `${direction}方 ${Math.round(Math.hypot(dx, dz))} 米`;
+}
+
+function showHarborTopic(topic) {
+  const story = S.frontier;
+  const touch = mobileControls.enabled;
+  const remaining = Math.max(0, Math.ceil(HARBOR_RAID_DELAY - story.elapsed));
+  const raidTime = `${Math.floor(remaining / 60)} 分 ${remaining % 60} 秒`;
+  const stock = starterFishCount(S.reefLetterFish);
+  const questStage = S.islandQuest.stage;
+  const speeches = {
+    fish: touch
+      ? "我是阳光岛的岛主。请帮我建一座岛：先在阳光浅滩湾的教学礁石钓满 5 条 a 属性鱼。长按「钓鱼」抛竿，咬钩后点「提竿」，再收线。"
+      : "我是阳光岛的岛主。请帮我建一座岛：先在阳光浅滩湾的教学礁石钓满 5 条 a 属性鱼。长按 E 再松手抛竿，咬钩后按 E 提竿，再按住 E 收线。",
+    quest: questStage === "collect" ? "教学礁石的 a 属性鱼还差 " + (ISLAND_QUEST_GOAL - stock) + " 条。"
+      : questStage === "return" ? "带齐了。把教学礁石的 5 条 a 属性鱼交给我，我会告诉你在哪里建岛。"
+      : !S.adventure.cat.islandId ? "我把刚才的一条 a 留给猫岛。再去贝壳礁钓 c，到海风礁钓 t。用大地图导航，拴船后在抛竿条上瞄准目标字母。按 M 看指定鱼种、产地和石料，备齐后在猫岛筑岛礁拴船建岛。"
+      : "猫岛已经建好。收了第一批 cat 鱼，可以带一条去阳光岛酒馆。",
+    trade: `带渔获到岛上的渔货商店，靠近柜台再卖鱼。阳光岛的金色码头在${harborDirections()}。靠近码头后先拴船，再跳上岸卖鱼和买装备。`,
+    sailing: touch
+      ? "摇杆控制航行，按住「环顾」只转镜头。登岛后可以造船，靠近有金色标记的船员点背包查看并雇佣。"
+      : "按 F 解缆或拴船，按住鼠标右键只转镜头，Shift 冲刺。登岛后可造船，走到有金色标记的船员身边按 B 查看并雇佣。",
+    predators: "鱼篓里每满五条鱼，就会引来一条恶鱼。它们会从侧面或船尾撞你并抢鱼。船头正面迎击能反过来抓鱼。礁石拴船后可以躲避追击。",
+    build: "去外海的青环礁石旁拴船、采石，再打开背包打基岩。海越深，用来垫高岛和围礁的石头就越多。建好后上岛筑围礁、投放善鱼苗。",
+    words: "按住抛竿键，松手选中 A 到 Z 的字母。最容易钓中间字母，也可能钓到相邻的。任务鱼仍要在指定礁石钓。",
+    journal: "图鉴按收集到的不同鱼种发金币。打开背包里的「鱼类图鉴」，达标后点对应的里程碑领取。已经领过的记录会保留。",
+    raid: story.step === "raid"
+      ? `援船正在进港，船后还有 ${story.raidRemaining} 条恶鱼。回港后用冲浪板迎击。`
+      : story.step === "countdown"
+        ? `瞭望员说，北面两万米外的恶龙正在集结，准备进攻安全岛。援船还有 ${raidTime} 到港，你可以先卖鱼补给。`
+        : "龙巢在阳光岛正北两万米。开船进入入口五百米范围，就会进入战场。",
+  };
+  const speech = speeches[topic];
+  if (!speech) return;
+  harborSpeech.textContent = speech;
+  questHandIn.classList.toggle("hidden", topic !== "quest" || !canHandInStarterFish());
+  audio.playNpcVoice("owner", topic.length);
+}
+
+function openHarborDialogue(topic = "fish") {
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  if (!harborDialogue.open) {
+    inputHeld = false;
+    eHeld = false;
+    for (const key of Object.keys(player.keys)) player.keys[key] = false;
+    harborDialogue.showModal();
+  }
+  showHarborTopic(topic);
+}
+
+function closeToStarterOwner() {
+  if (!onIsland || activeIslandZone?.id !== "harbor_0" || !oceanLife.islandOwner) return false;
+  player.getWorldPos(playerWorldPos);
+  const position = oceanLife.islandOwner.getWorldPosition(harborOwnerMarkerWorld);
+  return Math.hypot(playerWorldPos.x - position.x, playerWorldPos.z - position.z) < 8;
+}
+
+function canHandInStarterFish() {
+  return S.islandQuest.stage === "return" && starterFishCount(S.reefLetterFish) >= ISLAND_QUEST_GOAL
+    && closeToStarterOwner();
+}
+
+questHandIn.addEventListener("click", () => {
+  if (!canHandInStarterFish()) return;
+  S.reefLetterFish[STARTER_REEF.id].counts.a -= ISLAND_QUEST_GOAL;
+  S.islandQuest.stage = "build";
+  S.adventure.catCredit = true;
+  adventure.waypoint = null;
+  if (S.frontier.step === "sell" || S.frontier.step === "fish") {
+    S.frontier.step = "countdown";
+    S.frontier.elapsed = 0;
+  }
+  saveGame();
+  showHarborTopic("quest");
+});
+
+function canTalkToHarborOwner() {
+  if (swimming || crossing) return false;
+  if (!onIsland && S.islandQuest.stage === "collect") return !isSailing;
+  return closeToStarterOwner();
+}
+
+function talkToHarborOwner() {
+  if (!machine.is(Phase.IDLE) || paused || vessel.capsized || !canTalkToHarborOwner()) return;
+  const topic = S.islandQuest.stage === "complete" ? "raid" : "quest";
+  openHarborDialogue(topic);
+}
+
+for (const button of harborDialogue.querySelectorAll("[data-harbor-topic]")) {
+  button.addEventListener("click", () => showHarborTopic(button.dataset.harborTopic));
+}
+harborDialogue.addEventListener("close", () => window.speechSynthesis?.cancel());
+harborTalk.addEventListener("click", talkToHarborOwner);
+document.getElementById("btn-harbor-guide").addEventListener("click", () => openHarborDialogue("fish"));
+
+function updateFrontierIntro(dt, elapsed, gameplay, separateEncounter) {
+  const story = S.frontier;
+  if (gameplay && !separateEncounter && story.step === "countdown") {
+    story.elapsed = Math.min(HARBOR_RAID_DELAY, story.elapsed + elapsed);
+    if (story.elapsed >= HARBOR_RAID_DELAY) {
+      story.step = "raid";
+      story.raidTravel = 0;
+      saveGame();
+      hud.toast("前哨船到了，船后跟着一群恶鱼！用冲浪板迎击。", "warn");
+    }
+  }
+  if (gameplay && !separateEncounter && story.step === "raid") {
+    story.raidTravel = Math.min(16, story.raidTravel + dt);
+  }
+  const interactive = gameplay && !separateEncounter && !vessel.capsized && !localDuel() && machine.is(Phase.IDLE);
+  harborTalk.classList.toggle("hidden", !(interactive && canTalkToHarborOwner()));
+  const talkLabel = mobileControls.enabled ? "和岛主说话" : "和岛主说话 (T)";
+  if (harborTalk.textContent !== talkLabel) harborTalk.textContent = talkLabel;
+  const nearHarbor = S.vessel.distance <= 230;
+  frontierSurf.classList.toggle("hidden", !(interactive && story.step === "raid" && nearHarbor && (onIsland || !isSailing || S.vessel.stage > 0)));
+  if (story.step !== "raid" || separateEncounter) return null;
+  return { x: 24, z: lerp(147, 15, story.raidTravel / 16), remaining: story.raidRemaining };
+}
+
+function launchHarborSurfboard() {
+  const story = S.frontier;
+  if (!machine.is(Phase.IDLE) || paused || vessel.capsized || story.step !== "raid" || S.vessel.distance > 230) return;
+  if (onIsland) boardVessel(true);
+  if (S.vessel.stage !== 0) {
+    story.originalVessel ??= { stage: S.vessel.stage, hp: S.vessel.hp };
+    rebuildVessel(0);
+  }
+  Object.assign(S.vessel, { x: -12, z: 37, heading: Math.PI, distance: Math.hypot(12, 37), moored: false });
+  resetDragonArenaHelm();
+  saveGame();
+}
+
+function registerHarborRaidHit() {
+  const story = S.frontier;
+  if (story.step !== "raid") return;
+  story.raidRemaining = Math.max(0, story.raidRemaining - 1);
+  if (story.raidRemaining === 0) {
+    story.step = "complete";
+    if (story.originalVessel) {
+      const { stage, hp } = story.originalVessel;
+      story.originalVessel = null;
+      rebuildVessel(stage);
+      S.vessel.hp = Math.min(hp, economy.getVesselMaxHp(stage));
+    }
+    hud.toast("恶鱼群已击退！继续开拓第一海域，北上寻找 20,000 米外的龙巢。", "gold");
+  } else {
+    hud.showMoorTip(`已击退一条恶鱼，还剩 ${story.raidRemaining} 条。`);
+  }
+  saveGame();
+}
+
+frontierSurf.addEventListener("click", launchHarborSurfboard);
+events.on("journal:new", () => {
+  const discovered = Object.keys(S.journal).length;
+  if (MILESTONES.some(({ count }) => count === discovered && !S.milestonesClaimed?.includes(count))) {
+    hud.toast(`图鉴已收录 ${discovered} 种鱼，打开图鉴可领取金币奖励。`, "gold");
+  }
+});
+events.on("fish:sold", () => {
+  if (onIsland && activeIslandZone?.id === "harbor_0" && S.frontier.step === "countdown") S.frontier.sold = true;
+});
+
+function boardVessel(silent = false) {
+  if (!onIsland && !swimming && !crossing && player.root.parent === vessel.tiltPivot) return;
+  onIsland = false;
+  swimming = false;
+  crossing = null;
+  S.world.onIsland = false;
+  S.world.avatar = null;
+  activeIslandZone = null;
+  vessel.tiltPivot.add(player.root);
+  player.setSpawn(vessel.playerSpot.clone(), vessel.walkBounds, []);
+  charLookYaw = 0;
+  player.getWorldPos(playerWorldPos);
+  casting.attachTo(playerWorldPos);
+  rig.setAnchor(playerWorldPos, true);
+  if (!silent) {
+    isSailing = !S.vessel.moored;
+    hud.showMoorTip("已爬回船上。");
+    saveGame();
+  }
+}
+
+function disembarkToIsland(sz, landing, restoring = false) {
+  if (!sz) return;
+  isSailing = false;
+  shipSpeed = 0;
+  onIsland = true;
+  swimming = false;
+  crossing = null;
+  S.world.onIsland = true;
+  activeIslandZone = sz;
+  const { pier, meadow } = getIslandWalk(sz);
+  const fallback = new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
+  const spawnSpot = landing ? new THREE.Vector3(landing.x, landing.y, landing.z) : fallback;
+  const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
+  scene.add(player.root);
+  player.setSpawn(spawnSpot, pier, [meadow]);
+  player.facingYaw = landingYaw;
+  player.targetFacingYaw = landingYaw;
+  player.root.rotation.y = -landingYaw;
+  charLookYaw = landingYaw;
+  camOrbitYaw = 0;
+  camOrbitPitch = 0;
+  player.getWorldPos(playerWorldPos);
+  casting.attachTo(playerWorldPos);
+  casting.syncPosition(playerWorldPos, landingYaw);
+  casting.aimYaw = landingYaw;
+  casting.targetYaw = landingYaw;
+  rig.setAnchor(playerWorldPos, true);
+  rememberAvatar();
+  if (restoring) return;
+
+  hud.showMoorTip(S.vessel.moored ? "已上岛，船仍拴在原处。" : "已上岛。船没拴，会随水流漂走。");
+  saveGame();
+}
+
+function rememberAvatar() {
+  if (onIsland && activeIslandZone) {
+    S.world.avatar = { mode: "island", islandId: activeIslandZone.id,
+      x: player.position.x, y: player.position.y, z: player.position.z, yaw: charLookYaw };
+  } else if (swimming || crossing) {
+    S.world.avatar = { mode: "swim", x: waterAvatar.x, z: waterAvatar.z, yaw: charLookYaw };
+  }
+}
+
+function openWaterScaleAt(x, z) {
+  const distance = Math.hypot(x, z);
+  if (S.boss?.ramDefeated && distance < FIRST_SEA_LIMIT) return 0;
+  const shelter = getSafeZoneAt(x, z);
+  const scale = getSeaWaveScale(distance);
+  return shelter ? lerp(scale, 0.14, shelter.isCustom && !shelter.breakwater ? 0.42 : 0.82) : scale;
+}
+
+function waterHeightAt(x, z) {
+  return sampleWaveHeight(x, z, water.time, openWaterScaleAt(x, z));
+}
+
+function enterSwimming(position, announce = true) {
+  scene.add(player.root);
+  swimming = true;
+  crossing = null;
+  onIsland = false;
+  S.world.onIsland = false;
+  activeIslandZone = null;
+  isSailing = false;
+  waterAvatar.copy(position);
+  player.updateWaterPose(0, waterAvatar, charLookYaw, false, true);
+  rig.setAnchor(waterAvatar, true);
+  swimClimbDelay = 0.72;
+  rememberAvatar();
+  if (announce) {
+    effects.splash(position, 1.35);
+    hud.showMoorTip("已入水。用方向键或摇杆游泳，靠近船边或岸边即可爬上去。", 3800);
+    saveGame();
+  }
+}
+
+function startCrossing(from, target, kind, island = null) {
+  const yaw = Math.atan2(target.x - from.x, from.z - target.z);
+  scene.add(player.root);
+  onIsland = false;
+  swimming = false;
+  activeIslandZone = null;
+  S.world.onIsland = false;
+  isSailing = false;
+  waterAvatar.copy(from);
+  crossing = { from, target, kind, island, yaw, elapsed: 0 };
+  rememberAvatar();
+}
+
+function advanceWaterAvatar(dt) {
+  if (crossing) {
+    const flight = crossing;
+    flight.elapsed += dt;
+    const progress = clamp(flight.elapsed / (flight.kind === "climb" ? 0.72 : 0.65), 0, 1);
+    waterAvatar.lerpVectors(flight.from, flight.target, progress);
+    if (flight.kind !== "climb") waterAvatar.y += 1.65 * Math.sin(progress * Math.PI);
+    if (progress === 1) {
+      if (flight.island) disembarkToIsland(flight.island, flight.target);
+      else if (flight.kind === "board") boardVessel();
+      else {
+        charLookYaw = flight.yaw;
+        enterSwimming(waterAvatar);
+      }
+      return;
+    }
+    player.updateWaterPose(dt, waterAvatar, flight.yaw, true, false);
+    rememberAvatar();
+    return;
+  }
+  if (!swimming) return;
+  swimClimbDelay = Math.max(0, swimClimbDelay - dt);
+  const move = waterMoveDirection(charLookYaw);
+  const moving = move.lengthSq() > 0;
+  if (moving) {
+    const x = waterAvatar.x + move.x * 4.4 * dt;
+    const z = waterAvatar.z + move.y * 4.4 * dt;
+    // Tall cliff faces remain solid. The pier ladder is reachable from the water.
+    if (!oceanLife.isPointOnLand(x, z)) {
+      waterAvatar.x = x;
+      waterAvatar.z = z;
+    }
+    if (swimClimbDelay === 0) {
+      const hull = vessel.getHullBounds();
+      const dx = waterAvatar.x - S.vessel.x;
+      const dz = waterAvatar.z - S.vessel.z;
+      const cos = Math.cos(S.vessel.heading);
+      const sin = Math.sin(S.vessel.heading);
+      const shipX = dx * cos + dz * sin;
+      const shipZ = -dx * sin + dz * cos;
+      const hullDistance = Math.hypot(shipX - clamp(shipX, hull.minX, hull.maxX), shipZ - clamp(shipZ, hull.minZ, hull.maxZ));
+      if (!vessel.capsized && hullDistance <= 1.5 && move.x * -dx + move.y * -dz > 0) {
+        vessel.getCenterWorldPos(shipCenterPos);
+        startCrossing(waterAvatar.clone(), shipCenterPos.clone(), "board");
+        return;
+      }
+      const land = findIslandLanding(getAllSafeZones(), waterAvatar, 2.35, true);
+      if (land && move.x * (land.x - waterAvatar.x) + move.y * (land.z - waterAvatar.z) > 0) {
+        startCrossing(waterAvatar.clone(), new THREE.Vector3(land.x, land.y, land.z), "climb", land.island);
+        return;
+      }
+    }
+  }
+  waterAvatar.y = waterHeightAt(waterAvatar.x, waterAvatar.z) - 0.55 + Math.sin(water.time * 5) * 0.08;
+  const yaw = moving ? Math.atan2(move.x, -move.y) : charLookYaw;
+  player.updateWaterPose(dt, waterAvatar, yaw, moving, true);
+  rememberAvatar();
+}
+
+function waterMoveDirection(yaw) {
+  const x = Number(Boolean(player.keys.d)) - Number(Boolean(player.keys.a));
+  const z = Number(Boolean(player.keys.s)) - Number(Boolean(player.keys.w));
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  return swimHeading.set(x * cos - z * sin, x * sin + z * cos).normalize();
+}
+
+function rebuildVessel(stageIdx) {
+  ensureVesselState();
+  if (onIsland || swimming || crossing) boardVessel(true);
+  const maxHp = economy.getVesselMaxHp(stageIdx);
+  S.vessel.hp = maxHp;
+  const info = vessel.buildStage(stageIdx);
+  // Ensure boat NEVER spawns embedded inside an enlarged Safe Island or Sea Rock!
+  const safeCol = oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, 3.8 + stageIdx * 2.4);
+  if (safeCol.hitIsland) {
+    S.vessel.x = safeCol.x;
+    S.vessel.z = safeCol.z;
+    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  }
+  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+  vessel.syncCrewVisuals(S.crew || []);
+  player.setSpawn(info.playerSpot, info.walkBounds, info.extraZones);
+  player.getWorldPos(playerWorldPos);
+  casting.attachTo(playerWorldPos);
+  rig.setAnchor(playerWorldPos, true);
+  hud.updateVoyage(S.vessel.distance, stageIdx, isSailing, getSafeZoneAt(S.vessel.x, S.vessel.z), onIsland);
+  hud.updateHullHp(S.vessel.hp, maxHp);
+}
+
+function grantSalvage(loots) {
+  if (!loots.length) return;
+  ensureVesselState();
+  const maxHp = economy.getVesselMaxHp();
+  const salvageBonus = economy.getCaptainAttributeEffects().salvageBonus;
+  for (const l of loots) {
+    const bonusMult = economy.rollSalvageMultiplier(salvageBonus);
+    const addWood = (l.wood || 0) * bonusMult;
+    const addRope = (l.rope || 0) * bonusMult;
+    const addPart = (l.part || 0) * bonusMult;
+    const addBarrel = (l.barrel || 0) * bonusMult;
+    const addStone = (l.stone || 0) * bonusMult;
+    S.materials.wood += addWood;
+    S.materials.rope += addRope;
+    S.materials.part += addPart;
+    S.materials.barrel = (S.materials.barrel || 0) + addBarrel;
+    S.materials.stone = (S.materials.stone || 0) + addStone;
+    if (l.healHp > 0) {
+      S.vessel.hp = Math.min(maxHp, (S.vessel.hp ?? maxHp) + l.healHp);
+      hud.updateHullHp(S.vessel.hp, maxHp);
+    }
+    if (l.money > 0) {
+      S.profile.money += l.money;
+      S.stats.earned += l.money;
+      events.emit("money", { money: S.profile.money, delta: l.money });
+    }
+    const bits = [];
+    if (addBarrel) bits.push(`🛢️木桶+${addBarrel}(登岛可建/卖)`);
+    if (l.healHp) bits.push(`❤️耐久+${l.healHp}`);
+    if (addWood) bits.push(`🪵浮木+${addWood}`);
+    if (addStone) bits.push(`🪨石料+${addStone}`);
+    if (addRope) bits.push(`🧵绳索+${addRope}`);
+    if (addPart) bits.push(`⚙️零件+${addPart}`);
+    if (l.money) bits.push(`🪙+${l.money}`);
+    const luckTag = bonusMult > 1 && (addWood || addRope || addPart || addBarrel || addStone) ? `（材料 ×${bonusMult}）` : "";
+    audio.play("buy");
+    if (addBarrel) hud.showMoorTip(`🛢️ 拾取海上木桶 +${addBarrel}${luckTag}（登岛后可造船/修船/出售）`);
+    hud.toast(`拾取【${l.label}】${luckTag}：${bits.join(" · ")}`, "success");
+  }
+  events.emit("materials");
+  saveGame();
+}
+
+function scoopNearbySalvage() {
+  if (dragonBoss.arenaReturn) return;
+  ensureVesselState();
+  if (gclock.segment !== "night") {
+    hud.toast("海上漂流物资只在【星夜】期间刷新！", "info");
+    return;
+  }
+  const vz = getVoyageZone(S.vessel.distance);
+  const picked = oceanLife.collectNear(S.vessel.x, S.vessel.z, 9.5, vz.maxFishSizeTier, true);
+  if (picked.length) {
+    grantSalvage(picked);
+  } else {
+    hud.toast("附近暂无可拾取的漂流物，掌舵靠近发光木箱/木桶吧！", "info");
+  }
+}
+
+function syncOceanZone(silent = false) {
+  ensureVesselState();
+  const vz = getVoyageZone(S.vessel.distance);
+  if (vz.id !== lastZoneId) {
+    lastZoneId = vz.id;
+    S.world.current = vz.locId;
+    if (!S.world.unlocked.includes(vz.locId)) S.world.unlocked.push(vz.locId);
+    water.setParams(vz.water);
+    const loc = currentLoc();
+    effects.setLocationAmbient(loc);
+    audio.setAmbience(loc.ambience, gclock.segment);
+    if (!silent) {
+      const deepWarn = vz.maxFishSizeTier >= 4 ? " 传说深海巨鱼潜伏于此！" : "";
+      hud.toast(`🌊 航行进入【${vz.name}】！${deepWarn}`, vz.maxFishSizeTier >= 3 ? "gold" : "success");
+    }
+  }
+}
+
+function toggleSail() {
+  if (dragonBoss.arenaReturn || swimming || crossing || onIsland) {
+    if (onIsland || swimming) hud.showMoorTip("回到船上后才能收放缆绳。");
+    return;
+  }
+  if (paused || (!machine.is(Phase.IDLE) && !machine.is(Phase.BAG)) || vessel.capsized) return;
+  const dock = getDockAt(S.vessel.x, S.vessel.z, S.vessel.stage);
+  const nearRock = oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+  audio.init();
+  if (S.vessel.moored) {
+    S.vessel.moored = false;
+    isSailing = true;
+    hud.showMoorTip("已解缆出航。");
+  } else {
+    if (!dock && (!nearRock || nearRock.occupiedBy)) {
+      hud.showMoorTip("靠近可用的礁石或金色码头才能拴船。");
+      return;
+    }
+    S.vessel.moored = true;
+    isSailing = false;
+    shipSpeed = 0;
+    surfBonusSpeed = 0;
+    hud.showMoorTip(dock ? "已拴船。按空格或「跳跃」跳上码头。" : "礁石旁已拴船，可以钓鱼。");
+  }
+  audio.play("click");
+  saveGame();
+  if (machine.is(Phase.BAG)) machine.set(Phase.IDLE);
+}
+
+const capsizeBanner = document.getElementById("capsize-banner");
+
+/** Checks if a hired crew member's legendary 【绝不沉船】 skill saves the ship right before capsizing! */
+function trySaveFromCapsize(maxVesselHp) {
+  const crewB = getCrewTeamBonuses(S.crew || []);
+  if (crewB.unsinkable && unsinkableCd <= 0) {
+    unsinkableCd = 25;
+    S.vessel.hp = Math.max(1, Math.round(maxVesselHp * 0.2));
+    vessel.rightVessel();
+    hud.updateHullHp(S.vessel.hp, maxVesselHp);
+    audio.play("buy");
+    hud.toast("🛡️ 船员技能【绝不沉船】触发！强行锁血稳住船体避免沉没（冷却 25 秒）！", "gold");
+    hud.showMoorTip("🛡️ 【绝不沉船】触发！船只免于沉没，快回岛修理或躲避风浪！");
+    return true;
+  }
+  return false;
+}
+
+function rescueFromCapsize() {
+  if (!vessel.capsized) return;
+  audio.init();
+  audio.play("click");
+  const crewB = getCrewTeamBonuses(S.crew || []);
+  // Washed back to origin — special crew skills 【沉船保产】 and 【救生领航】 can preserve loot & crew!
+  S.vessel.x = 0;
+  S.vessel.z = 0;
+  S.vessel.heading = 0;
+  S.vessel.distance = 0;
+  const maxHp = economy.getVesselMaxHp();
+  S.vessel.hp = maxHp;
+
+  let keepLootMsg = "";
+  if (crewB.salvageKeep) {
+    const keepFishCount = Math.ceil(S.inventory.length * 0.6);
+    S.inventory.splice(keepFishCount);
+    keepLootMsg = " · 🛟【沉船保产】保住了全部物资与 60% 渔获！";
+  } else {
+    S.materials = { wood: 0, rope: 0, part: 0, barrel: 0, stone: 0 };
+    S.inventory.length = 0;
+  }
+
+  const prevCrew = Array.isArray(S.crew) ? [...S.crew] : [];
+  let lostCrewCount = prevCrew.length;
+  let savedCrewCount = 0;
+  if (crewB.lifeboatSaves > 0 && prevCrew.length > 0) {
+    // Prioritize keeping lifeboat skill holders first, up to lifeboatSaves!
+    prevCrew.sort((a, b) => ((b.skills || []).includes("lifeboat") ? 1 : 0) - ((a.skills || []).includes("lifeboat") ? 1 : 0));
+    S.crew = prevCrew.slice(0, crewB.lifeboatSaves);
+    savedCrewCount = S.crew.length;
+    lostCrewCount = prevCrew.length - savedCrewCount;
+  } else {
+    S.crew = [];
+  }
+
+  if (onIsland || swimming || crossing) boardVessel(true);
+  S.vessel.moored = true;
+  vessel.rightVessel();
+  vessel.setWorldTransform(0, 0, 0);
+  vessel.syncCrewVisuals(S.crew);
+  isSailing = false;
+  surfBonusSpeed = 0;
+  capsizeBanner?.classList.add("hidden");
+  lastZoneId = "";
+  syncOceanZone(true);
+  events.emit("materials");
+  events.emit("inventory");
+  hud.updateVoyage(0, S.vessel.stage, false, getSafeZoneAt(0, 0), false, 0, getDockAt(0, 0, S.vessel.stage), null);
+  hud.updateHullHp(S.vessel.hp, maxHp);
+  const crewMsg =
+    savedCrewCount > 0
+      ? `🚤【救生领航】救回 ${savedCrewCount} 名船员${lostCrewCount > 0 ? `（失踪 ${lostCrewCount} 名）` : ""}`
+      : lostCrewCount > 0
+        ? `船上 ${lostCrewCount} 名雇佣船员全部丢失`
+        : "已冲回阳光摸鱼大岛";
+  if ((S.frontier.step === "fish" || S.frontier.step === "sell") && S.inventory.length === 0) {
+    S.frontier.step = "fish";
+    Object.assign(S.vessel, INTRO_VESSEL_SPAWN);
+    rebuildVessel(S.vessel.stage);
+  }
+  hud.showMoorTip(`🌊 船只沉没！${crewMsg}${keepLootMsg}`, 4200);
+  saveGame();
+}
+
+document.getElementById("btn-rescue")?.addEventListener("click", rescueFromCapsize);
+
+function travelTo(locId, silent = false) {
+  const loc = LOCATION_BY_ID[locId] ?? LOCATION_BY_ID.lake;
+  S.world.current = loc.id;
+  bite.cancel();
+  bobber.hide();
+  if (fight.active) fight.end();
+  const savedHp = silent ? S.vessel.hp : null;
+  const savedAvatar = silent ? S.world.avatar : null;
+  const legacyIsland = silent && !savedAvatar && S.world.onIsland ? getDockAt(S.vessel.x, S.vessel.z, S.vessel.stage) : null;
+  S.world.avatar = null;
+  isSailing = false;
+  rebuildVessel(S.vessel?.stage ?? 0);
+  if (savedHp > 0) S.vessel.hp = Math.min(savedHp, economy.getVesselMaxHp());
+  if (S.vessel.moored == null) {
+    S.vessel.moored = Boolean(getDockAt(S.vessel.x, S.vessel.z, S.vessel.stage) ||
+      oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage));
+  }
+  const savedIsland = savedAvatar?.mode === "island" && getAllSafeZones().find(zone => zone.id === savedAvatar.islandId);
+  if (savedIsland || legacyIsland) disembarkToIsland(savedIsland || legacyIsland, savedAvatar, true);
+  else if (savedAvatar?.mode === "swim") {
+    charLookYaw = savedAvatar.yaw || 0;
+    enterSwimming(new THREE.Vector3(savedAvatar.x, waterHeightAt(savedAvatar.x, savedAvatar.z) - 0.55, savedAvatar.z), false);
+  }
+  lastZoneId = "";
+  syncOceanZone(silent);
+  hud.updateLocation();
+  hud.updateVoyage(S.vessel?.distance ?? 0, S.vessel?.stage ?? 0, isSailing);
+  events.emit("location", { id: loc.id });
+  if (!silent) {
+    saveGame();
+    hud.toast(`当前海域：${getVoyageZone(S.vessel.distance).name}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// pause (an overlay flag, not a phase — resuming never re-enters a phase)
+// ---------------------------------------------------------------------------
+
+let paused = false;
+
+function setPaused(on) {
+  if (paused === on) return;
+  if (on && !isGameplayPhase(machine.current)) return;
+  paused = on;
+  if (on) {
+    fight.setReeling(false);
+    inputHeld = false;
+    screens.showPause();
+    saveGame();
+  } else {
+    screens.hideAll();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// state machine
+// ---------------------------------------------------------------------------
+
+machine.register(Phase.MENU, {
+  enter() {
+    bite.cancel();
+    bobber.hide();
+    if (fight.active) fight.end();
+    casting.setBend(0);
+    casting.setLineTension(0);
+    hud.hide();
+    rig.setMode("menu");
+    screens.showMenu(S.stats.catches > 0 || S.profile.money !== CONFIG.economy.startMoney || S.profile.level > 1);
+  },
+});
+
+machine.register(Phase.IDLE, {
+  enter() {
+    screens.hideAll();
+    shopUI.close();
+    journalUI.close();
+    mapUI.close();
+    vesselUI.close();
+    crewUI.close();
+    document.getElementById("screen-bag")?.classList.add("hidden");
+    bite.cancel();
+    bobber.hide();
+    casting.setBend(0);
+    casting.setLineTension(0);
+    rig.setMode("play");
+    rig.setFocus(null);
+    hud.show();
+    hud.setClock(gclock.hours, gclock.segment);
+  },
+});
+
+machine.register(Phase.CHARGING, {
+  enter() {
+    casting.beginCharge();
+    hud.showPower(true);
+  },
+  exit() {
+    hud.showPower(false);
+    rig.setFovPulse(0);
+  },
+});
+
+machine.register(Phase.FLYING, {
+  enter() {
+    S.stats.casts += 1;
+    audio.play("whoosh");
+  },
+});
+
+machine.register(Phase.WAITING, {});
+
+machine.register(Phase.BITE, {});
+
+machine.register(Phase.REELING, {
+  enter({ fish }) {
+    bobber.hide();
+    hud.showReel(true, fish);
+    fight.start(fish, lastBobberPos.clone(), playerWorldPos.clone(), economy.getStats());
+    fight.setReeling(inputHeld);
+    rig.setFocus(fight.fishPoint);
+    audio.play("hook");
+  },
+  exit() {
+    rig.setFocus(null);
+    casting.setBend(0);
+    casting.setLineTension(0);
+    hud.showReel(false);
+  },
+});
+
+machine.register(Phase.CATCH, {});
+
+machine.register(Phase.RETRIEVING, {
+  enter() {
+    bite.cancel();
+    bobber.startRetrieve();
+  },
+});
+
+machine.register(Phase.SHOP, {
+  enter(data) {
+    shopUI.open(data?.tab ?? "sell");
+  },
+  exit() {
+    shopUI.close();
+  },
+});
+
+machine.register(Phase.JOURNAL, {
+  enter() {
+    journalUI.open();
+  },
+  exit() {
+    journalUI.close();
+  },
+});
+
+machine.register(Phase.MAP, {
+  enter() {
+    mapUI.open();
+  },
+  exit() {
+    mapUI.close();
+  },
+});
+
+machine.register(Phase.VESSEL, {
+  enter() {
+    vesselUI.open();
+  },
+  exit() {
+    vesselUI.close();
+  },
+});
+
+machine.register(Phase.CREW, {
+  enter() {
+    const island = onIsland ? activeIslandZone || getSafeZoneAt(S.vessel.x, S.vessel.z) : null;
+    crewUI.open(island);
+  },
+  exit() {
+    crewUI.close();
+  },
+});
+
+const bagIslandHooks = {
+  onMineStone: () => mineSeaRockStone(),
+  onBuildIsland: (rockLm) => buildCustomIslandAtRock(rockLm),
+  onImproveIsland: improveFrontierIsland,
+};
+
+let bagOpenCount = 0;
+
+function recordBagInteraction() {
+  bagOpenCount += 1;
+  document.getElementById("bag-secret-console")?.classList.toggle("hidden", bagOpenCount < 10);
+}
+
+function renderCurrentBag() {
+  const zone = activeIslandZone || getSafeZoneAt(S.vessel.x, S.vessel.z);
+  const rock = swimming || crossing || onIsland ? null : oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+  hud.renderBag(zone, isSailing, onIsland, rock, bagIslandHooks);
+}
+
+function grantCheatBossGold() {
+  const amt = 100000;
+  S.profile.money += amt;
+  S.stats.earned += amt;
+  events.emit("money", { money: S.profile.money, delta: amt });
+  saveGame();
+  audio.init();
+  audio.play("buy");
+  if (machine.is(Phase.BAG)) renderCurrentBag();
+}
+
+machine.register(Phase.BAG, {
+  enter() {
+    recordBagInteraction();
+    hud.selectBagTab("actions");
+    renderCurrentBag();
+    document.getElementById("screen-bag")?.classList.remove("hidden");
+  },
+  exit() {
+    document.getElementById("screen-bag")?.classList.add("hidden");
+  },
+});
+
+machine.register(Phase.RECRUIT, {
+  enter(recruit) {
+    recordBagInteraction();
+    hud.showRecruit(recruit, (hired) => {
+      oceanLife.markNpcHired(hired.id);
+      vessel.syncCrewVisuals(S.crew || []);
+      nearIslandNpc = null;
+      machine.set(Phase.IDLE);
+    });
+  },
+  exit() {
+    hud.hideRecruit();
+  },
+});
+
+function openNearbyRecruit() {
+  if (paused || !onIsland || localDuel() || !machine.is(Phase.IDLE)) return false;
+  const npc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 4.8);
+  if (!npc?.recruit || npc.recruit.hired) return false;
+  audio.init();
+  audio.playNpcVoice("angler", npc.recruit.skinIdx ?? 0);
+  machine.set(Phase.RECRUIT, npc.recruit);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// gameplay event wiring
+// ---------------------------------------------------------------------------
+
+const lastBobberPos = new THREE.Vector3();
+
+let lastCastDepthM = 8;
+
+events.on("bobber:landed", () => {
+  // Hooks landing on dry island land, pier planks, or sea rocks CANNOT catch fish — auto-retrieve!
+  if (oceanLife.isPointOnLand(bobber.surfacePoint.x, bobber.surfacePoint.z)) {
+    audio.play("click");
+    hud.showMoorTip("🌊 鱼钩落在了陆地/礁石上，请瞄准大海抛竿！");
+    machine.set(Phase.RETRIEVING);
+    return;
+  }
+  const depthM = lastCastDepthM;
+  const zone = depthM <= 14 ? "shallow" : depthM <= 30 ? "mid" : "deep";
+  audio.play("splash", { strength: 0.9 });
+  hud.setZone(`${CONFIG.zones.labels[zone]} · 鱼钩下潜 ${depthM} 米`);
+  castReef = !onIsland && S.vessel.moored
+    ? oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage)?.reefProfile ?? null : null;
+  bite.begin(zone);
+  machine.set(Phase.WAITING);
+});
+
+events.on("bobber:retrieved", () => {
+  machine.set(Phase.IDLE);
+});
+
+events.on("bite:nibble", () => {
+  audio.play("plip");
+  effects.ripple(bobber.surfacePoint, 1.7, 0.9);
+});
+
+events.on("bite:start", () => {
+  lastBobberPos.copy(bobber.surfacePoint);
+  audio.play("bite");
+  hud.shake();
+  rig.addShake(0.3);
+  effects.splash(bobber.surfacePoint, 0.85);
+  effects.ripple(bobber.surfacePoint, 2.5, 1.0);
+  machine.set(Phase.BITE);
+});
+
+events.on("bite:missed", () => {
+  hud.toast("慢了一步，鱼儿吐钩游走了…", "warn");
+  audio.play("escape");
+  machine.set(Phase.WAITING);
+});
+
+events.on("bite:hooked", ({ fish }) => {
+  lastBobberPos.copy(bobber.surfacePoint);
+  machine.set(Phase.REELING, { fish });
+});
+
+events.on("fight:update", (data) => {
+  hud.updateFight(data);
+  casting.setLineTension(data.tension / 100);
+  casting.setBend(0.25 + (data.tension / 100) * 0.75);
+  player.setStrain(data.tension / 100);
+  if (data.surge === "active") rig.addShake(0.018);
+});
+
+events.on("fight:snap", ({ fish } = {}) => {
+  S.stats.snaps += 1;
+  audio.play("snap");
+  hud.shake();
+  rig.addShake(0.5);
+  if (fish?.isDragonBoss) {
+    failFinalStage("恶龙挣断了鱼线！");
+    return;
+  }
+  hud.toast("啪！鱼线张力过高断开了，大鱼逃走了！", "warn");
+  machine.set(Phase.IDLE);
+});
+
+events.on("fight:escape", ({ fish, reason }) => {
+  audio.play("escape");
+  if (fish?.isDragonBoss) {
+    failFinalStage(reason || "恶龙挣脱逃走了！");
+    return;
+  }
+  hud.toast(reason, "warn");
+  machine.set(Phase.IDLE);
+});
+
+events.on("fight:dragonPhase1Done", () => {
+  startFinalPhase2Escape();
+});
+
+events.on("fight:landed", ({ fish }) => {
+  const source = fish.reefCatch;
+  let readyToReturn = false;
+  if (source) {
+    const stock = S.reefLetterFish[source.reefId] ??= { sea: source.sea, counts: {} };
+    stock.counts[source.letter] = (stock.counts[source.letter] ?? 0) + 1;
+    if (S.islandQuest.stage === "collect" && starterFishCount(S.reefLetterFish) >= ISLAND_QUEST_GOAL) {
+      S.islandQuest.stage = "return";
+      if (S.frontier.step === "fish") S.frontier.step = "sell";
+      readyToReturn = true;
+    }
+  }
+  fish.origin = source ? castReef : islandOrigin(onIsland ? activeIslandZone : null);
+  if (fish.origin) {
+    const { id, name, x, z, kind } = fish.origin;
+    fish.origin = { id, name, x, z, kind };
+    recordFishingReport(fish.origin, fish, "你", true);
+  }
+  tagContractCatch(fish);
+  const duelResult = duel.record(fish, onIsland ? activeIslandZone : null);
+  const result = economy.registerCatch(fish, { hold: duelResult.hold });
+  result.hold = duelResult.hold;
+  if (duelResult.result) {
+    const verdict = duelResult.result.verdict;
+    hud.toast(verdict > 0 ? "钓鱼 PK 获胜！对手最重的鱼归你。" : verdict < 0
+      ? "钓鱼 PK 结束。你最重的鱼交给了对手。" : "钓鱼 PK 同重平局。", "gold");
+  }
+  result.duel = Boolean(localDuel());
+  updateContractCourse();
+  if (source && adventure.waypoint?.id === source.reefId && !S.adventure.cat.islandId &&
+      needsCatIngredient(S)?.source.id !== source.reefId &&
+      !CONSTRUCTION_SITES.some(site => site.jobs[S.adventure.jobs[site.id]?.active]?.reefId === source.reefId)) {
+    adventure.waypoint = null;
+  }
+  if (readyToReturn) adventure.waypoint = null;
+  if (readyToReturn) hud.toast("已钓满 5 条 a 属性鱼，回阳光岛交给岛主。", "success");
+  player.setStrain(0);
+  player.celebrate();
+  rig.addShake(0.25);
+  machine.set(Phase.CATCH);
+  catchCard.show(fish, result, () => {
+    machine.set(Phase.IDLE);
+  });
+});
+
+events.on("gear", () => {
+  casting.castMult = economy.getStats().castMult;
+});
+casting.castMult = economy.getStats().castMult;
+
+// ---------------------------------------------------------------------------
+// input
+// ---------------------------------------------------------------------------
+
+let inputHeld = false;
+let waitingHoldT = 0;
+let eHeld = false;
+
+// Mouse controls:
+// - Normal mouse movement (cursor/pointer) steers the ship bow OR turns the character!
+// - Hold RIGHT Mouse Button (button 2) = pure 3rd-person 360° camera free-look (does NOT turn the ship bow or character!)
+let rmbOrbitDragging = false;
+let camOrbitYaw = 0;
+let camOrbitPitch = 0;
+
+function wrapOrbitYaw(yaw) {
+  return Math.atan2(Math.sin(yaw), Math.cos(yaw));
+}
+let charLookYaw = 0;
+let lastMouseX = null;
+let lastMouseY = null;
+
+let waveBoostT = 0;
+let waveBoostCd = 0;
+let islandHitCd = 0;
+let boatHitCd = 0;
+let surfboardHitCd = 0;
+
+function jumpPlayer() {
+  if (paused || harborDialogue.open || adventure.open || harborBoard.open || localDuel() || vessel.capsized || !machine.is(Phase.IDLE) || crossing || swimming) return;
+  if (dragonBoss.arenaReturn || dragonBoss.finalMode !== "none" || player.jumpY > 0.03) {
+    player.hop();
+    return;
+  }
+  const from = player.getWorldPos(new THREE.Vector3());
+  const yaw = onIsland ? charLookYaw : S.vessel.heading + charLookYaw;
+  const move = waterMoveDirection(yaw);
+  const hasDirection = move.lengthSq() > 0;
+  if (!hasDirection) move.set(Math.sin(yaw), -Math.cos(yaw));
+  if (!onIsland) {
+    const land = findIslandLanding(getAllSafeZones(), from, 7.6);
+    if (land && Math.abs(shipSpeed) < 9) {
+      startCrossing(from, new THREE.Vector3(land.x, land.y, land.z), "jump", land.island);
+      return;
+    }
+    if (!hasDirection || (isSailing && !player.keys.a && !player.keys.d && !player.keys.s)) {
+      player.hop();
+      return;
+    }
+    const probe = vessel.tiltPivot.worldToLocal(new THREE.Vector3(from.x + move.x * 2.2, from.y, from.z + move.y * 2.2));
+    const hull = vessel.getHullBounds();
+    if (probe.x >= hull.minX && probe.x <= hull.maxX && probe.z >= hull.minZ && probe.z <= hull.maxZ) {
+      player.hop();
+      return;
+    }
+  } else {
+    vessel.getCenterWorldPos(shipCenterPos);
+    const dx = shipCenterPos.x - from.x;
+    const dz = shipCenterPos.z - from.z;
+    if (!vessel.capsized && Math.hypot(dx, dz) < 7.6 && move.x * dx + move.y * dz > 0.4 &&
+        shipCenterPos.y - from.y < 2.15) {
+      startCrossing(from, shipCenterPos.clone(), "board");
+      return;
+    }
+    const x = from.x + move.x * 2.2, z = from.z + move.y * 2.2;
+    const walkable = player.clampToWalkable(x, z);
+    if (Math.hypot(x - walkable.x, z - walkable.z) < 0.4 || oceanLife.isPointOnLand(x, z)) {
+      player.hop();
+      return;
+    }
+  }
+  const target = from.clone().add(new THREE.Vector3(move.x * 3.3, 0, move.y * 3.3));
+  target.y = waterHeightAt(target.x, target.z) - 0.55;
+  startCrossing(from, target, "splash");
+}
+
+function boostSailing() {
+  if (paused || vessel.capsized || !isSailing || !machine.is(Phase.IDLE) || waveBoostCd > 0) return;
+  audio.init();
+  waveBoostT = 1.25;
+  waveBoostCd = 3.8;
+  audio.play("whoosh");
+  rig.addShake(0.22);
+}
+
+function cancelFishing() {
+  if (paused || !machine.is(Phase.CHARGING, Phase.FLYING, Phase.WAITING, Phase.BITE, Phase.REELING)) return false;
+  inputHeld = false;
+  eHeld = false;
+  waitingHoldT = 0;
+  audio.play("click");
+  if (machine.is(Phase.CHARGING)) {
+    casting.cancelCharge();
+    machine.set(Phase.IDLE);
+  } else if (machine.is(Phase.REELING)) {
+    fight.end();
+    player.setStrain(0);
+    if (dragonBoss.finalMode === "phase1_reel") failFinalStage("已结束本次恶龙垂钓。");
+    else machine.set(Phase.IDLE);
+  } else {
+    machine.set(Phase.RETRIEVING);
+  }
+  return true;
+}
+
+function pressDown(source = "mouse") {
+  if (paused || swimming || crossing || harborDialogue.open || adventure.open || duel.open || harborBoard.open) return;
+  audio.init();
+  switch (machine.current) {
+    case Phase.IDLE: {
+      if (vessel.capsized) return;
+      if (isSailing || source !== "e") return;
+      const zone = getSafeZoneAt(S.vessel.x, S.vessel.z);
+      if (onIsland && activeIslandZone) {
+        if (localDuel() && (duel.finishTime > 0 || S.fishingDuel.active?.count >= 10)) {
+          hud.showMoorTip("已钓满 10 条，等对手称重。");
+          return;
+        }
+        machine.set(Phase.CHARGING);
+        return;
+      }
+
+      const nearRock = oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+      if (onIsland || zone || !nearRock) {
+        audio.play("error");
+        hud.showMoorTip("🎣 可在岛屿岸边抛竿，也可以在青环礁石拴船垂钓。", 3200);
+        return;
+      }
+      if (nearRock.occupiedBy) {
+        const occ = nearRock.occupiedBy;
+        audio.play("error");
+        hud.showMoorTip(`🚫 该礁石已被【${occ.name}】占领钓鱼中（${occ.catches}/${occ.capacity}条），等其钓满离开后再来！`, 3400);
+        return;
+      }
+      machine.set(Phase.CHARGING);
+      break;
+    }
+    case Phase.BITE:
+      bite.hookAttempt();
+      break;
+    case Phase.REELING:
+      fight.setReeling(true);
+      break;
+    default:
+      break;
+  }
+}
+
+function pressUp() {
+  if (paused) return;
+  switch (machine.current) {
+    case Phase.CHARGING: {
+      const power = casting.endCharge();
+      castLetterIndex = letterAtDistance(casting.distanceRatio(power));
+      const stats = economy.getStats();
+      lastCastDepthM = Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2)));
+      const { origin, velocity } = casting.computeLaunch(power, stats.castMult);
+      bobber.launch(origin, velocity, playerWorldPos.clone(), lastCastDepthM);
+      machine.set(Phase.FLYING);
+      break;
+    }
+    case Phase.REELING:
+      fight.setReeling(false);
+      break;
+    default:
+      break;
+  }
+}
+
+container.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") return;
+  if (paused || vessel.capsized) return;
+  audio.init();
+  // Lock pointer on desktop mouse gameplay click ONLY (never on touch phones!)
+  if (!mobileControls.enabled && isGameplayPhase(machine.current) && document.pointerLockElement !== container) {
+    try {
+      container.requestPointerLock?.();
+    } catch {}
+  }
+  // RIGHT Mouse Button = pure 3rd-person 360° camera orbit (never turns ship bow or character!)
+  if (e.button === 2) {
+    rmbOrbitDragging = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    return;
+  }
+  if (e.button !== 0) return;
+  // During active fishing phases (BITE / REELING / WAITING), Left Click also hooks/reels comfortably!
+  if (!machine.is(Phase.IDLE)) {
+    inputHeld = true;
+    waitingHoldT = 0;
+    pressDown("mouse");
+  }
+});
+
+window.addEventListener("pointerup", (e) => {
+  if (e.pointerType === "touch") return;
+  if (e.button === 2) {
+    rmbOrbitDragging = false;
+    return;
+  }
+  if (e.button !== 0) return;
+  if (!inputHeld) return;
+  inputHeld = false;
+  waitingHoldT = 0;
+  pressUp();
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch" || e.pointerType === "pen") return;
+  if (mobileControls.isOrbiting || paused || harborDialogue.open || adventure.open || vessel.capsized || !isGameplayPhase(machine.current)) {
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    return;
+  }
+  const hasLock = document.pointerLockElement === container;
+  const dx = hasLock
+    ? e.movementX || 0
+    : lastMouseX === null
+      ? 0
+      : e.clientX - lastMouseX;
+  const dy = hasLock
+    ? e.movementY || 0
+    : lastMouseY === null
+      ? 0
+      : e.clientY - lastMouseY;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+
+  if (!hasLock && !rmbOrbitDragging && !(e.target instanceof Node && container.contains(e.target))) return;
+  if (Math.abs(dx) > 220 || Math.abs(dy) > 220) return; // guard against pointer jump spikes
+
+  if (rmbOrbitDragging) {
+    // Hold RIGHT Mouse Button: 3rd-person 360° camera orbit ONLY — ship bow & character do NOT turn!
+    camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.004);
+    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0027, -0.22, 0.44);
+    return;
+  }
+
+  // Normal mouse movement (pointer itself): turns ship bow while sailing, or turns character while walking/aiming!
+  if (isSailing && machine.is(Phase.IDLE)) {
+    S.vessel.heading += dx * 0.0025;
+  } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
+    charLookYaw += dx * 0.0029;
+  }
+});
+
+window.addEventListener("blur", () => {
+  rmbOrbitDragging = false;
+  lastMouseX = null;
+  lastMouseY = null;
+});
+
+window.addEventListener("contextmenu", (e) => {
+  if (e.target.closest("#canvas-wrap")) e.preventDefault();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) return;
+  // Don't hijack typing when focused inside the hidden console text input!
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+    if (e.code === "Escape") e.target.blur();
+    return;
+  }
+  const code = e.key === " " || e.key === "Spacebar" ? "Space" : e.code;
+  if (code === "Space") e.preventDefault();
+  if (e.repeat) return;
+
+  switch (code) {
+    case "Space":
+      if (!catchCard.active) jumpPlayer();
+      break;
+    case "ShiftLeft":
+    case "ShiftRight":
+      boostSailing();
+      break;
+    case "KeyR":
+      if (vessel.capsized) rescueFromCapsize();
+      else cancelFishing();
+      break;
+    case "KeyM":
+      toggleScreen(Phase.MAP);
+      break;
+    case "KeyP":
+      duel.show();
+      break;
+    case "KeyT":
+      if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
+      break;
+    case "KeyB":
+      if (machine.is(Phase.RECRUIT)) machine.set(Phase.IDLE);
+      else if (!openNearbyRecruit()) toggleScreen(Phase.BAG);
+      break;
+    case "KeyJ":
+      toggleScreen(Phase.JOURNAL);
+      break;
+    case "KeyU":
+      if (!enterPort("yard")) toggleScreen(Phase.VESSEL);
+      break;
+    case "KeyH":
+      toggleScreen(Phase.CREW);
+      break;
+    case "KeyF":
+      toggleSail();
+      break;
+    case "KeyQ":
+      mineSeaRockStone();
+      break;
+    case "KeyK": {
+      const szNow = getSafeZoneAt(S.vessel.x, S.vessel.z);
+      if (S.boss?.ramDefeated && szNow?.id === "harbor_0" && dragonBoss.finalMode === "none" && machine.is(Phase.IDLE)) {
+        startFinalDragonStage();
+      }
+      break;
+    }
+    case "KeyE":
+      if (paused || catchCard.active) return;
+      if (machine.is(Phase.WAITING, Phase.FLYING)) {
+        cancelFishing();
+        return;
+      }
+      if (isSailing && machine.is(Phase.IDLE)) {
+        audio.init();
+        scoopNearbySalvage();
+      } else {
+        // Hold E at a Sea Rock to pull out fishing rod & charge cast; press/hold E to hook & reel!
+        eHeld = true;
+        inputHeld = true;
+        waitingHoldT = 0;
+        pressDown("e");
+      }
+      break;
+    case "Escape":
+      handleEscape();
+      break;
+    default:
+      break;
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.code === "KeyE" && eHeld) {
+    eHeld = false;
+    inputHeld = false;
+    waitingHoldT = 0;
+    pressUp();
+  }
+});
+
+function toggleScreen(phase) {
+  if (paused) return;
+  if (!machine.is(phase) && phase === Phase.SHOP && !nearPort("shop")) {
+    hud.showMoorTip("靠近安全岛的渔货商店柜台再交易。");
+    return;
+  }
+  if (!machine.is(phase) && phase === Phase.VESSEL && !nearPort("yard")) {
+    hud.showMoorTip("阳光岛造船厂在码头上岸后的右侧。");
+    return;
+  }
+  if (phase === Phase.MAP && dragonBoss.arenaReturn) {
+    hud.showMoorTip("驶出红色界线后可使用海图。");
+    return;
+  }
+  if (machine.is(phase)) {
+    audio.play("click");
+    machine.set(Phase.IDLE);
+  } else if (machine.is(Phase.IDLE, Phase.BAG, Phase.SHOP, Phase.JOURNAL, Phase.MAP, Phase.VESSEL, Phase.CREW)) {
+    audio.init();
+    audio.play("click");
+    machine.set(phase);
+  }
+}
+
+function handleEscape() {
+  if (catchCard.active) return;
+  if (paused) {
+    setPaused(false);
+    return;
+  }
+  switch (machine.current) {
+    case Phase.MENU:
+      break;
+    case Phase.CHARGING:
+      cancelFishing();
+      break;
+    case Phase.SHOP:
+    case Phase.JOURNAL:
+    case Phase.MAP:
+    case Phase.VESSEL:
+    case Phase.CREW:
+    case Phase.RECRUIT:
+    case Phase.BAG:
+      machine.set(Phase.IDLE);
+      break;
+    default:
+      if (isGameplayPhase(machine.current)) setPaused(true);
+      break;
+  }
+}
+
+for (const mapButton of [document.getElementById("btn-map"), document.getElementById("hud-map-open")]) {
+  mapButton.addEventListener("click", () => toggleScreen(Phase.MAP));
+}
+document.getElementById("btn-shop")?.addEventListener("click", () => toggleScreen(Phase.SHOP));
+document.getElementById("btn-journal")?.addEventListener("click", () => toggleScreen(Phase.JOURNAL));
+document.getElementById("btn-vessel")?.addEventListener("click", () => toggleScreen(Phase.VESSEL));
+document.getElementById("btn-crew")?.addEventListener("click", () => toggleScreen(Phase.CREW));
+document.getElementById("btn-sail")?.addEventListener("click", () => toggleSail());
+document.getElementById("btn-start-final-boss")?.addEventListener("click", () => startFinalDragonStage());
+document.getElementById("btn-skin")?.addEventListener("click", () => {
+  audio.init();
+  audio.play("click");
+  const skin = player.cycleSkin();
+  S.profile.skinIndex = player.skinIndex;
+  saveGame();
+  hud.showMoorTip(`🐾 已选定角色外观：【${skin.name}】`, 3200);
+  if (machine.is(Phase.BAG)) renderCurrentBag();
+});
+document.getElementById("btn-victory-continue")?.addEventListener("click", () => {
+  audio.play("click");
+  finalVictoryModal?.classList.add("hidden");
+});
+document.getElementById("btn-victory-replay")?.addEventListener("click", () => {
+  finalVictoryModal?.classList.add("hidden");
+  startFinalDragonStage();
+});
+document.getElementById("btn-pause")?.addEventListener("click", () => {
+  audio.play("click");
+  if (machine.is(Phase.BAG)) machine.set(Phase.IDLE);
+  setPaused(true);
+});
+document.getElementById("recruit-close").addEventListener("click", () => {
+  audio.play("click");
+  machine.set(Phase.IDLE);
+});
+document.getElementById("bag-close")?.addEventListener("click", () => {
+  audio.play("click");
+  machine.set(Phase.IDLE);
+});
+const submitCheatInput = () => {
+  const inp = document.getElementById("bag-cheat-input");
+  if (!inp) return;
+  const val = (inp.value || "").trim().toLowerCase();
+  inp.value = "";
+  if (val === "boss") {
+    grantCheatBossGold();
+  }
+};
+document.getElementById("bag-cheat-submit")?.addEventListener("click", submitCheatInput);
+document.getElementById("bag-cheat-input")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitCheatInput();
+  }
+});
+for (const port of ["shop", "yard", "board"]) {
+  document.getElementById("port-" + port).addEventListener("click", () => enterPort(port));
+}
+
+window.addEventListener("pointerdown", () => audio.init(), { once: true });
+
+// ---------------------------------------------------------------------------
+// weather
+// ---------------------------------------------------------------------------
+
+let weatherTimer = randRange(...CONFIG.weather.changeEvery);
+let cloudFactor = S.world.weather === "cloudy" ? 1 : 0;
+
+function updateWeather(dt) {
+  weatherTimer -= dt;
+  if (weatherTimer <= 0) {
+    weatherTimer = randRange(...CONFIG.weather.changeEvery);
+    const next = Math.random() < CONFIG.weather.cloudyChance ? "cloudy" : "clear";
+    if (next !== S.world.weather) {
+      S.world.weather = next;
+      events.emit("weather", { weather: next });
+    }
+  }
+  const target = S.world.weather === "cloudy" ? 1 : 0;
+  cloudFactor = lerp(cloudFactor, target, 1 - Math.exp(-0.35 * dt));
+}
+
+// ---------------------------------------------------------------------------
+// main loop
+// ---------------------------------------------------------------------------
+
+const clock3 = new THREE.Clock();
+let autosaveT = 0;
+let lastMinute = -1;
+let lastSegment = "";
+const biteScreenPos = { x: 0, y: 0 };
+
+function tick() {
+  requestAnimationFrame(tick);
+  const elapsed = Math.min(clock3.getDelta(), 0.25);
+  const dt = Math.min(elapsed, 0.05);
+  const phase = machine.current;
+  const gameplay = isGameplayPhase(phase) && !paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open;
+
+  const inFinalEscape = dragonBoss.finalMode === "phase2_escape";
+  const inFinalSolo = dragonBoss.finalMode !== "none";
+  const inDragonArena = Boolean(dragonBoss.arenaReturn);
+  const inSeparateEncounter = inFinalSolo || inDragonArena;
+  if (gameplay && !inSeparateEncounter && machine.is(Phase.IDLE) && tryEnterDragonArena()) return;
+  const calmWorld = Boolean(S.boss?.ramDefeated) && !inFinalEscape &&
+    !inDragonArena && S.vessel.distance < FIRST_SEA_LIMIT;
+  const harborRaid = updateFrontierIntro(dt, elapsed, gameplay, inSeparateEncounter);
+
+  if (gameplay) {
+    if (calmWorld) {
+      gclock.hours = 12;
+      S.world.weather = "clear";
+      cloudFactor = 0;
+    } else {
+      gclock.advance(dt);
+      updateWeather(dt);
+    }
+    S.world.hour = gclock.hours;
+
+    autosaveT += dt;
+    if (!inFinalSolo && autosaveT >= CONFIG.autosaveEvery) {
+      autosaveT = 0;
+      saveGame();
+    }
+  }
+
+  // Eternal Starry Night (daytime removed) + Safe Zone calm harbor sanctuary!
+  if (gclock.segment !== lastSegment) {
+    lastSegment = gclock.segment;
+    audio.setAmbienceSegment(lastSegment);
+  }
+
+  // world always breathes, even behind menus
+  ensureVesselState();
+  const curStage = VESSEL_STAGES[S.vessel.stage] || VESSEL_STAGES[0];
+  const maxVesselHp = economy.getVesselMaxHp(S.vessel.stage);
+  const attrs = economy.getCaptainAttributeEffects();
+  const crewB = getCrewTeamBonuses(inFinalSolo ? [] : S.crew || []);
+  let activeSafeZone = inSeparateEncounter ? null : getSafeZoneAt(S.vessel.x, S.vessel.z);
+  let nearRock = inSeparateEncounter ? null : oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+  // Outside both Safe Islands and Sea Fishing Rocks, the vessel stays under sail!
+  if (!onIsland && !swimming && !crossing && !S.vessel.moored && !isSailing && !vessel.capsized && phase === Phase.IDLE) {
+    isSailing = true;
+  }
+  const steeringActive = gameplay && !onIsland && !swimming && !crossing && isSailing && phase === Phase.IDLE;
+
+  let turnInput = 0;
+  let headOn = 0;
+  if (waveBoostT > 0) waveBoostT = Math.max(0, waveBoostT - dt);
+  if (waveBoostCd > 0) waveBoostCd = Math.max(0, waveBoostCd - dt);
+  boatHitCd = Math.max(0, boatHitCd - dt);
+  surfboardHitCd = Math.max(0, surfboardHitCd - dt);
+  if (islandHitCd > 0) islandHitCd = Math.max(0, islandHitCd - dt);
+  if (unsinkableCd > 0) unsinkableCd = Math.max(0, unsinkableCd - dt);
+  if (mineStoneCd > 0) mineStoneCd = Math.max(0, mineStoneCd - dt);
+
+  if (surfPumpCd > 0) surfPumpCd = Math.max(0, surfPumpCd - dt);
+  if (gameplay && !inSeparateEncounter && !S.vessel.moored && !vessel.capsized && (!steeringActive || Math.abs(shipSpeed) < 2)) {
+    moveUnmooredVessel(S.vessel, water.time, dt, getSeaWaveScale(S.vessel.distance));
+    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  }
+  const sailingSpeedMult = attrs.speedMult * (1 + crewB.speedBonus) * economy.getVesselSpeedUpgradeMult();
+  if (steeringActive) {
+    if (player.keys.a) turnInput -= 1;
+    if (player.keys.d) turnInput += 1;
+    // Both mouse pointer movement AND A/D keys cleanly steer the ship bow!
+    S.vessel.heading += turnInput * curStage.turnSpeed * dt;
+
+    const fwdX = Math.sin(S.vessel.heading);
+    const fwdZ = -Math.cos(S.vessel.heading);
+    headOn = Math.abs(fwdZ);
+
+    // Stage 0 Surfboard wave-pumping acceleration:
+    // Repeatedly riding over ocean wave crests & carving down faces builds bonus speed all the way to 48 m/s (boosted by attributes and crew)!
+    const baseSpeed = curStage.speed * sailingSpeedMult;
+    const maxSurfCap = (curStage.maxSurfSpeed ?? 48) * sailingSpeedMult;
+    const maxSurfBonus = S.vessel.stage === 0 ? Math.max(0, maxSurfCap - baseSpeed) : 0;
+    if (S.vessel.stage === 0 && !activeSafeZone) {
+      const liveWaveScale = inDragonArena ? DRAGON_ARENA_WAVE_SCALE : inFinalEscape ? 4.6 : calmWorld ? 0 : getSeaWaveScale(S.vessel.distance);
+      const curWaveY = sampleWaveHeight(S.vessel.x, S.vessel.z, water.time, liveWaveScale);
+      const waveVelY = (curWaveY - prevSurfWaveY) / Math.max(0.008, dt);
+      prevSurfWaveY = curWaveY;
+
+      if (player.keys.w || waveBoostT > 0) {
+        if (waveVelY > 0.25) {
+          surfClimbing = true;
+        } else if (surfClimbing && waveVelY < -0.15 && surfPumpCd <= 0) {
+          surfClimbing = false;
+          surfPumpCd = 0.65;
+          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + 7.2 * sailingSpeedMult * attrs.surfPumpMult);
+          effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.7);
+          audio.play("whoosh");
+        }
+        if (vessel.pitch < -0.035 || waveBoostT > 0) {
+          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + (waveBoostT > 0 ? 9.0 : 4.6) * sailingSpeedMult * attrs.surfPumpMult * dt);
+        } else {
+          surfBonusSpeed = Math.max(0, surfBonusSpeed - 0.55 * dt);
+        }
+      } else {
+        surfClimbing = false;
+        surfBonusSpeed *= Math.exp(-(player.keys.s ? 3.5 : 1.1) * dt);
+      }
+    } else {
+      surfBonusSpeed *= Math.exp(-1.8 * dt);
+      if (surfBonusSpeed < 0.05) surfBonusSpeed = 0;
+    }
+
+    const accel = ((curStage.accel ?? 10) + (S.vessel.stage === 0 ? surfBonusSpeed * 0.28 : 0)) * sailingSpeedMult;
+    const drag = curStage.drag ?? 1.5;
+    const boostMult = waveBoostT > 0 ? 1.35 : headOn > 0.8 ? 1.08 : 1.0;
+    const maxFwd = S.vessel.stage === 0
+      ? Math.min(maxSurfCap, baseSpeed * boostMult + surfBonusSpeed)
+      : baseSpeed * boostMult;
+    const maxRev = -baseSpeed * 0.42;
+
+    if (player.keys.w || waveBoostT > 0) {
+      shipSpeed = Math.min(maxFwd, shipSpeed + accel * (waveBoostT > 0 ? 1.9 : 1.0) * dt);
+    } else if (player.keys.s) {
+      shipSpeed = Math.max(maxRev, shipSpeed - accel * 1.25 * dt);
+    } else {
+      shipSpeed *= Math.exp(-drag * dt);
+      if (Math.abs(shipSpeed) < 0.08) shipSpeed = 0;
+    }
+
+    const previousX = S.vessel.x;
+    const previousZ = S.vessel.z;
+    S.vessel.x += fwdX * shipSpeed * dt;
+    S.vessel.z += fwdZ * shipSpeed * dt;
+    if (!inSeparateEncounter && tryEnterDragonArena(previousX, previousZ)) return;
+    if (inDragonArena && Math.hypot(S.vessel.x, S.vessel.z) > DRAGON_ARENA_RADIUS) {
+      leaveDragonArena("已撤出深渊龙巢。再次驶进入口 500 米范围即可挑战。");
+      return;
+    }
+
+    // Solid Sea Rock & Island collision: ONLY colliding with rocks/islands consumes hull durability!
+    const shipColRadius = S.vessel.stage === 0 ? 2.1 : 3.5 + S.vessel.stage * 2.4;
+    const boatHit = !inSeparateEncounter && npcTraffic.resolveBoatCollision(
+      previousX, previousZ, S.vessel.x, S.vessel.z, vessel.getHullBounds(), S.vessel.heading, shipSpeed
+    );
+    if (boatHit) {
+      S.vessel.x = boatHit.x;
+      S.vessel.z = boatHit.z;
+      shipSpeed *= -0.2;
+      if (boatHit.speed > 5 && boatHitCd === 0) {
+        boatHitCd = 1.1;
+        const damage = Math.min(55, 5 + boatHit.speed * 1.3) * attrs.ramWearMult;
+        const otherHp = npcTraffic.applyHullDamage(boatHit.boat, Math.round(damage * 0.8));
+        S.vessel.hp = Math.max(0, S.vessel.hp - damage);
+        hud.showMoorTip(`撞到${boatHit.label}！船体 -${Math.max(0.1, Math.round(damage * 10) / 10)} 耐久 · 对方耐久 ${otherHp}`);
+        audio.play("snap");
+        rig.addShake(0.55);
+        if (S.vessel.hp === 0 && !trySaveFromCapsize(maxVesselHp)) {
+          vessel.capsized = true;
+          isSailing = false;
+          capsizeBanner?.classList.remove("hidden");
+        }
+      }
+    }
+    const colRes = !inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, shipColRadius);
+    if (colRes?.hitIsland) {
+      const impactSpeed = Math.abs(shipSpeed);
+      S.vessel.x = colRes.x;
+      S.vessel.z = colRes.z;
+      shipSpeed = -Math.sign(shipSpeed || 1) * Math.min(3.5, impactSpeed * 0.25);
+      surfBonusSpeed *= 0.25;
+      if (impactSpeed > 6 && islandHitCd <= 0) {
+        islandHitCd = 1.1;
+        const wearMult = attrs.ramWearMult;
+        const dmg = Math.min(45, 8 + impactSpeed * 0.65) * wearMult;
+        const damageLabel = dmg < 0.01 ? "<0.01" : Number(dmg.toFixed(2));
+        S.vessel.hp = Math.max(0, S.vessel.hp - dmg);
+        hud.updateHullHp(S.vessel.hp, maxVesselHp);
+        audio.play("snap");
+        hud.shake();
+        rig.addShake(0.5);
+        hud.showMoorTip(`🪨 撞上礁石/岛屿！船体耐久 -${damageLabel}`);
+        if (S.vessel.hp <= 0 && !trySaveFromCapsize(maxVesselHp)) {
+          vessel.capsized = true;
+          isSailing = false;
+          hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, null, nearRock);
+          capsizeBanner?.classList.remove("hidden");
+        }
+      }
+    }
+
+    // Crew 【甲板木匠】 skill + Captain 【坚固】 attribute passively repair hull while sailing!
+    const totalRepair = crewB.repairPerSec + attrs.hullSelfRepair;
+    if (totalRepair > 0 && S.vessel.hp < maxVesselHp) {
+      S.vessel.hp = Math.min(maxVesselHp, S.vessel.hp + totalRepair * dt);
+    }
+
+    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+
+    if (!inDragonArena) syncOceanZone(false);
+    hud.updateVoyage(S.vessel.distance, S.vessel.stage, true, activeSafeZone, false, shipSpeed, null, nearRock);
+
+    const vz = getVoyageZone(S.vessel.distance);
+    const salvagePickupR = 6.8 + S.vessel.stage * 1.95;
+    const autoPicked = inDragonArena ? [] : oceanLife.collectNear(S.vessel.x, S.vessel.z, salvagePickupR, vz.maxFishSizeTier, true);
+    if (autoPicked.length) grantSalvage(autoPicked);
+  } else {
+    shipSpeed *= Math.exp(-3.0 * dt);
+    if (Math.abs(shipSpeed) < 0.05) shipSpeed = 0;
+    // Even while moored, push boat cleanly out of any solid island rock so it can NEVER sit buried inside grass!
+    const moorCol = !inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, 3.8 + S.vessel.stage * 2.4);
+    if (moorCol?.hitIsland) {
+      S.vessel.x = moorCol.x;
+      S.vessel.z = moorCol.z;
+      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    }
+  }
+
+  // Spatial Ocean Atmosphere:
+  // Defeating the dragon calms only the first sea.
+  // - During Final Boss Phase 2 (Reverse-Fishing Surfboard Escape), max-tier towering waves (4.6) roar back for the 45s climax!
+  activeSafeZone = inSeparateEncounter ? null : getSafeZoneAt(S.vessel.x, S.vessel.z);
+  const safeEdgeFactor = activeSafeZone
+    ? clamp(1 - (Math.hypot(S.vessel.x - activeSafeZone.x, S.vessel.z - activeSafeZone.z) / activeSafeZone.radius) * 0.4, 0.7, 1)
+    : 0;
+  const distM = S.vessel.distance;
+  const spatialDayFactor = inDragonArena ? 0.16 : inFinalEscape
+    ? 0.08
+    : calmWorld
+      ? 1.0
+      : distM <= CORAL_SEA_LIMIT
+        ? 1.0
+        : distM <= STORM_SEA_LIMIT
+          ? lerp(1.0, 0.22, (distM - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT))
+          : lerp(0.22, 0.0, clamp((distM - STORM_SEA_LIMIT) / 350, 0, 1));
+  const nightFactor = 1 - spatialDayFactor;
+  const deepNightWave = getSeaWaveScale(distM);
+  nearRock = inSeparateEncounter ? null : oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
+  const protectedMooring = Boolean(S.vessel.moored && nearRock);
+  const guardedHarbor = Boolean(activeSafeZone && (!activeSafeZone.isCustom || activeSafeZone.breakwater || onIsland));
+  const protectedWaters = guardedHarbor || protectedMooring || inSeparateEncounter;
+  const calmHere = Boolean(S.boss?.ramDefeated) && distM < FIRST_SEA_LIMIT;
+  const waveScale = inDragonArena ? DRAGON_ARENA_WAVE_SCALE : inFinalEscape ? 4.6 : calmHere ? 0 : protectedMooring ? 0.14
+    : lerp(deepNightWave, 0.14, activeSafeZone?.isCustom
+      ? (activeSafeZone.breakwater ? safeEdgeFactor : safeEdgeFactor * 0.45) : safeEdgeFactor);
+  const overDepth = Math.max(0, distM - curStage.safeDepth);
+  const totalWaveStab = crewB.waveStab;
+  const danger = inDragonArena ? 0.35 : inFinalEscape
+    ? 0.92
+    : calmWorld
+      ? 0
+      : !protectedWaters && overDepth > 0
+        ? clamp(overDepth / 180, 0, 1) * (1 - totalWaveStab) / attrs.waveResistance
+        : 0;
+
+  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+  const surfRatio = S.vessel.stage === 0 ? clamp((shipSpeed - 12) / 36, 0, 1) : 0;
+  // High-speed hydroplaning stabilizes the surfboard on bigger waves!
+  const surfStab = S.vessel.stage === 0 ? 1 - surfRatio * 0.55 : 1;
+  const { justCapsized, tiltRatio } = vessel.update(dt, {
+    sailing: steeringActive && !vessel.capsized,
+    waveTime: water.time,
+    waveScale,
+    danger: gameplay && !onIsland && !swimming && !crossing ? danger * surfStab : 0,
+    turnInput,
+    headOn,
+    nightFactor,
+    surfRatio,
+  });
+
+  if (gameplay && (swimming || crossing)) advanceWaterAvatar(dt);
+  if (justCapsized) {
+    if (inDragonArena) {
+      leaveDragonArena("船只在龙巢里翻覆，已返回入口外。");
+      return;
+    }
+    if (inFinalEscape) {
+      failFinalStage("冲浪板在最高级海浪中翻沉了！");
+    } else if (!trySaveFromCapsize(maxVesselHp)) {
+      // Boat was PHYSICALLY flipped upside down by a deep-sea wave!
+      isSailing = false;
+      bite.cancel();
+      bobber.hide();
+      if (fight.active) fight.end();
+      if (!machine.is(Phase.IDLE)) machine.set(Phase.IDLE);
+      audio.play("splash", { strength: 1.6 });
+      effects.splash(new THREE.Vector3(S.vessel.x, 0.2, S.vessel.z), 1.6);
+      hud.shake();
+      rig.addShake(0.75);
+      hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, null, nearRock);
+      capsizeBanner?.classList.remove("hidden");
+    }
+  }
+
+  if (gameplay) {
+    const stabilityPct = vessel.capsized ? 0 : Math.round((1 - tiltRatio) * 100);
+    hud.updateStability(stabilityPct, vessel.capsized ? 1 : danger);
+  }
+
+  const isNightNow = !calmWorld;
+  if (gameplay && !inDragonArena && !activeSafeZone && S.inventory.length >= 5) {
+    nightElapsedSec += dt;
+  } else if (gameplay && activeSafeZone) {
+    // Inside a Safe Zone sanctuary: threat escalations cool down & moored hull gently repairs!
+    nightElapsedSec = Math.max(0, nightElapsedSec - dt * 1.5);
+    if (!isSailing && S.vessel.hp < maxVesselHp) {
+      S.vessel.hp = Math.min(maxVesselHp, S.vessel.hp + 8 * dt);
+    }
+  }
+
+  const atDock = inDragonArena ? null : getDockAt(S.vessel.x, S.vessel.z, S.vessel.stage);
+  hud.updateVoyage(S.vessel.distance, S.vessel.stage, isSailing, activeIslandZone || activeSafeZone, onIsland, shipSpeed, atDock, nearRock);
+  hud.updateHullHp(S.vessel.hp, maxVesselHp);
+  hud.showFinalBossBanner(
+    Boolean(S.boss?.ramDefeated) && activeSafeZone?.id === "harbor_0" && !inFinalSolo && phase === Phase.IDLE && !paused,
+    Boolean(S.boss?.finalCleared)
+  );
+
+  // Dragon arena and the two final showdown phases.
+  if (gameplay && inDragonArena) {
+    const dRes = dragonBoss.updateArena(
+      dt,
+      S.vessel.x,
+      S.vessel.z,
+      shipSpeed,
+      S.vessel.stage,
+      water.time,
+      waveScale
+    );
+    if (dRes.rammed) {
+      audio.play("catch");
+      hud.shake();
+      rig.addShake(0.65);
+      shipSpeed = -Math.max(8, shipSpeed * 0.45);
+      hud.showMoorTip(`💥 重撞【深渊恶龙】造成 -${dRes.dmg} 伤害！（剩余 HP ${dRes.hp}/${dRes.maxHp}）`);
+    }
+    if (dRes.defeated) {
+      S.boss.ramDefeated = true;
+      leaveDragonArena();
+      saveGame();
+      audio.play("legendary");
+      hud.updateBossBar({ show: false });
+      hud.toast(`🎉 你击败了 ${DRAGON_VOYAGE_LABEL} 深渊恶龙！第一海域风浪平息！快回【阳光摸鱼大岛】挑战最终关卡！`, "gold");
+      hud.showMoorTip("☀️ 恶龙伏诛！第一海域恢复晴朗平静！返回起点【阳光摸鱼大岛】按 K 开启最终垂钓关卡！", 6000);
+      return;
+    } else {
+      hud.updateBossBar({
+        show: true,
+        kind: "boss",
+        title: `🐉 深渊龙巢 · 恶龙 HP ${dRes.hp} / ${dRes.maxHp}`,
+        sub: "高速驾船撞击恶龙 · 驶出红色界线可撤退",
+        ratio: dRes.hp / dRes.maxHp,
+      });
+    }
+  } else if (gameplay && dragonBoss.finalMode === "phase1_reel") {
+    dragonBoss.updateFinalPhase1(dt, fight.fishPoint, water.time);
+    hud.updateBossBar({ show: false });
+  } else if (gameplay && dragonBoss.finalMode === "phase2_escape") {
+    const esc = dragonBoss.updateFinalPhase2(dt, S.vessel.x, S.vessel.z, water.time, waveScale);
+    if (esc) {
+      // Apply Dragon's reverse-fishing line pull onto player's surfboard!
+      S.vessel.x += esc.pullX * dt;
+      S.vessel.z += esc.pullZ * dt;
+      hud.updateBossBar({
+        show: true,
+        kind: "escape",
+        title: `🔥 恶龙变身反钓你！冲浪逃亡倒计时：${esc.timeLeft.toFixed(1)}s`,
+        sub: "在最高级巨浪上踩冲浪板狂奔 — 不可翻沉、不可碰到恶龙召唤的任何鱼！",
+        ratio: esc.timeLeft / DRAGON_ESCAPE_DURATION,
+      });
+      if (esc.hitFish) {
+        failFinalStage("被恶龙召唤的深海鱼碰到了！");
+      } else if (esc.survived) {
+        completeFinalVictory();
+      }
+    }
+  }
+  hud.updateHelm(steeringActive && !vessel.capsized, S.vessel.stage, turnInput, dt, shipSpeed, curStage.speed);
+  const swimmerView = swimming || Boolean(crossing);
+  const viewX = swimmerView ? waterAvatar.x : onIsland ? player.position.x : S.vessel.x;
+  const viewZ = swimmerView ? waterAvatar.z : onIsland ? player.position.z : S.vessel.z;
+  const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
+  water.setVesselCenter(viewX, viewZ);
+  water.setWaveHeight(viewWave);
+  water.setHarborLight(inSeparateEncounter ? null : oceanLife.getHarborLight(viewX, viewZ));
+  const activeSeaTier = getVoyageZone(S.vessel.distance).maxFishSizeTier;
+  const closeToHarbor = !inSeparateEncounter && (onIsland || getAllSafeZones().some(island =>
+    Math.hypot(island.x - viewX, island.z - viewZ) < island.radius + 35));
+  audio.updateSeaSound(dt, phase === Phase.MENU || paused ? "" :
+    closeToHarbor ? "shore" : activeSeaTier >= 3 && !inSeparateEncounter ? "outer" : "");
+  const cargoSize = harborRaid && distM < 250 ? 0 : S.inventory.length;
+  vessel.root.updateMatrixWorld(true);
+  player.getWorldPos(playerWorldPos);
+  const oceanState = inDragonArena ? {} : oceanLife.update(dt, S.vessel.x, S.vessel.z, waveScale, isNightNow, water.time, nightElapsedSec, activeSeaTier, {
+    heading: S.vessel.heading,
+    playerX: playerWorldPos.x,
+    playerZ: playerWorldPos.z,
+    hullBounds: vessel.getHullBounds(),
+    canCollide: gameplay && !onIsland && !swimming && !crossing && !vessel.capsized && !protectedWaters,
+    canRam: !nearRock && !inFinalSolo,
+    inSafeZone: protectedWaters,
+    customIslands: inSeparateEncounter ? [] : S.customIslands,
+    advanceRaids: gameplay && !inSeparateEncounter,
+    cargoSize,
+    surfboard: S.vessel.stage === 0 && isSailing && Math.abs(shipSpeed) > 4,
+    harborRaid,
+  });
+  npcTraffic.updateHarborRaidBoat(harborRaid, water.time, waveScale);
+  npcTraffic.updateConstructionSites(viewX, viewZ, water.time, waveScale, !inSeparateEncounter);
+  if (!inDragonArena) npcTraffic.update(
+    dt,
+    S.vessel.x,
+    S.vessel.z,
+    waveScale,
+    water.time,
+    activeSeaTier,
+    (customIsland, tax, boatName) => {
+      customIsland.vaultMoney = (customIsland.vaultMoney || 0) + tax;
+      if (activeSafeZone?.id === customIsland.id) {
+        hud.showMoorTip(`💰 访客船【${boatName}】在你的安全岛钓鱼，上缴靠泊分成 +🪙${tax}！`, 2600);
+      }
+    },
+    (sz, boatName, settlers) => {
+      hud.toast(`⛵ 定居船【${boatName}】靠岸【${sz.name}】！新增 ${settlers.length} 名新岛民（含船长与船员），走近按 B 可招募！`, "gold");
+    }, reportNpcCatch
+  );
+  if (oceanState.raidStart) {
+    hud.toast(oceanState.raidStart.name + "遭到第 " + oceanState.raidStart.siege.wave + " 波恶鱼攻击！", "warn");
+  }
+  if (oceanState.raidDamage?.length) {
+    const island = oceanState.raidDamage[0];
+    hud.showMoorTip(island.name + "遭到袭击 · 基岩耐久 " + island.siege.integrity + "/100");
+  }
+  if (oceanState.raidStart || oceanState.raidDamage?.length || oceanState.raidDefended) saveGame();
+  const predatorHits = oceanState?.hits || [];
+  const predatorSlain = oceanState?.slain || [];
+  hud.updateNightRaid(!protectedWaters && !vessel.capsized, oceanState.count, oceanState.charging,
+    oceanState.threat, getAttractedFishCount(cargoSize));
+  hud.updateDragonBeacon(viewX, viewZ, inDragonArena ? dragonBoss.arenaDragonPos : DRAGON_WORLD_POS, inDragonArena);
+  const questStatus = questText();
+  questHud.classList.toggle("hidden", !questStatus || !gameplay || inSeparateEncounter || Boolean(localDuel()));
+  if (questHud.textContent !== questStatus) questHud.textContent = questStatus;
+
+  // Passive Owner Income from Crew Stationed on Player-Built Custom Safe Islands!
+  if (gameplay && !inDragonArena && Array.isArray(S.customIslands) && S.customIslands.length > 0) {
+    for (const ci of S.customIslands) {
+      if (ci.siege?.integrity === 0 || !Array.isArray(ci.stationedCrew) || !ci.stationedCrew.length) continue;
+      for (const m of ci.stationedCrew) {
+        const spdFactor = Math.max(0.6, (m.speedPct ?? 100) / 100);
+        const interval = Math.max(6.5, (18 - m.level * 0.7) / spdFactor);
+        m._islT = (m._islT ?? Math.random() * interval * 0.5) + dt;
+        if (m._islT >= interval) {
+          m._islT = 0;
+          const res = economy.registerIslandCrewIncome(m, ci);
+          if (res.newSkillId) {
+            const sk = CREW_SKILL_BY_ID[res.newSkillId];
+            hud.toast(`✨ 驻岛船员【${m.name}】在【${ci.name}】升至 Lv.${m.level}，领悟新技能【${sk?.icon || ""}${sk?.name || ""}】！`, "gold");
+          }
+        }
+      }
+    }
+  }
+
+  // Automated Crew Fishing Loop (works on ALL vessels including Surfboard when carrying crew via 带人天赋! Paused during Solo Final Boss!)
+  if (gameplay && !inSeparateEncounter && !vessel.capsized && Array.isArray(S.crew) && S.crew.length > 0) {
+    const curLoc = currentLoc();
+    for (const m of S.crew) {
+      const spdFactor = Math.max(0.6, (m.speedPct ?? 100) / 100);
+      const interval = Math.max(4.8, (16.5 - m.level * 0.75) / spdFactor);
+      m._fishT = (m._fishT ?? Math.random() * interval * 0.6) + dt;
+      if (m._fishT >= interval) {
+        m._fishT = 0;
+        const res = economy.registerCrewCatch(m, curLoc);
+        effects.splash(new THREE.Vector3(S.vessel.x + randRange(-4, 4), 0.25, S.vessel.z + randRange(-4, 4)), 0.55);
+        if (res.newSkillId) {
+          const sk = CREW_SKILL_BY_ID[res.newSkillId];
+          hud.toast(`✨ 船员【${m.name}】升至 Lv.${m.level}，领悟随机新技能【${sk?.icon || ""}${sk?.name || ""}】！`, "gold");
+        } else if (res.upgradedGear) {
+          const newRod = GEAR.rods[m.rodIdx]?.name || "";
+          const newLine = GEAR.lines[m.lineIdx]?.name || "";
+          hud.showMoorTip(`🎉 船员【${m.name}】升至 Lv.${m.level}，自动换装 ${newRod} + ${newLine}！`, 3400);
+        } else if (res.leveledUp) {
+          hud.showMoorTip(`⬆️ 船员【${m.name}】钓鱼升至 Lv.${m.level}！`, 2600);
+        }
+      }
+    }
+  }
+
+  // Mouse cursor is hidden during live gameplay and ONLY visible when B (Bag) or menus/modals are open!
+  const showCursor =
+    paused || harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
+    phase === Phase.MENU ||
+    phase === Phase.BAG ||
+    phase === Phase.SHOP ||
+    phase === Phase.JOURNAL ||
+    phase === Phase.MAP ||
+    phase === Phase.VESSEL ||
+    phase === Phase.CREW ||
+    phase === Phase.RECRUIT ||
+    catchCard.active ||
+    vessel.capsized ||
+    Boolean(finalVictoryModal && !finalVictoryModal.classList.contains("hidden")) ||
+    (!mobileControls.enabled && (!frontierSurf.classList.contains("hidden") ||
+      (onIsland && !harborTalk.classList.contains("hidden")) ||
+      (phase === Phase.IDLE && !localDuel() && ["shop", "yard", "board"].some(nearPort)))) ||
+    Boolean(S.boss?.ramDefeated && activeSafeZone?.id === "harbor_0" && !inFinalSolo && phase === Phase.IDLE);
+  document.body.classList.toggle("cursor-hidden", !showCursor && !mobileControls.enabled);
+  mobileControls.setVisible(gameplay && !showCursor);
+  mobileControls.updateContext({
+    inDragonArena,
+    isSailing,
+    onIsland,
+    swimming: swimmerView,
+    moored: S.vessel.moored,
+    atDock,
+    nearRock,
+    nearNpc: nearIslandNpc,
+    canFishFromShore: onIsland && Boolean(activeIslandZone),
+    fishingPhase: phase,
+  });
+  if (showCursor && document.pointerLockElement) {
+    try {
+      document.exitPointerLock?.();
+    } catch {}
+  }
+
+  if (gameplay && predatorSlain.length) {
+    for (const s of predatorSlain) {
+      effects.splash(new THREE.Vector3(s.x, 0.3, s.z), 1.6);
+      audio.play("catch");
+      rig.addShake(0.32);
+      player.hop();
+      if (s.harborRaid) {
+        registerHarborRaidHit();
+        continue;
+      }
+      if (s.killed) {
+        // A bow ram against hostile fish does not wear the hull.
+        const hunt = economy.registerRamHunt(activeSeaTier, S.vessel.distance);
+        grantSalvage([{ label: `撞杀${s.threat.name}`, wood: 0, rope: 0, part: s.threat.rewardPart, money: s.threat.rewardMoney }]);
+
+        const bagCap = economy.getBagCapacity();
+        if (hunt.capFull) {
+          hud.showMoorTip(`🐟 鱼篓已满（${hunt.cap}/${hunt.cap}条）！撞鱼不扣耐久，快回安全岛卖鱼！`);
+        } else {
+          hud.showMoorTip(`💥 撞杀【${s.threat.name}】捕获 +${hunt.count}条（鱼篓 ${S.inventory.length}/${bagCap} · 无耐久损耗）`);
+        }
+      }
+    }
+  }
+
+  if (isNightNow && !protectedWaters && oceanState.threat && oceanState.threat.tier > lastThreatTier) {
+    lastThreatTier = oceanState.threat.tier;
+    if (lastThreatTier >= 2) {
+      hud.toast(`🦈 海域危机升级！更庞大的【${oceanState.threat.name}】正在逼近！`, "warn");
+    }
+  }
+
+  if (gameplay && !protectedWaters && predatorHits.length && !vessel.capsized) {
+    let raidHit = false;
+    for (const hit of predatorHits) {
+      if (hit.harborRaid && S.vessel.stage === 0 && S.vessel.hp > 12) {
+        if (!raidHit) {
+          S.vessel.hp -= 12;
+          raidHit = true;
+          rig.addShake(0.5);
+          hud.showMoorTip("恶鱼擦过冲浪板，耐久 -12。朝鱼群正面冲刺！");
+        }
+        continue;
+      }
+      effects.splash(new THREE.Vector3(hit.x, 0.3, hit.z), 1.5);
+      audio.play("splash", { strength: 1.45 });
+      hud.shake();
+      rig.addShake(0.65);
+
+      const th = hit.threat;
+      // A flank or stern hit steals cargo from any vessel, including the surfboard.
+      if (S.vessel.stage === 0 && surfboardHitCd > 0) continue;
+      const rawLose = Math.max(1, Math.round((2 + th.tier * 2) * (1 - crewB.sharkGuard)));
+      const loseCount = Math.min(S.inventory.length, rawLose);
+      if (loseCount > 0) {
+        S.inventory.splice(S.inventory.length - loseCount, loseCount);
+        events.emit("inventory");
+        hud.showMoorTip(`🦈 ${th.name} 撞船抢走 ${loseCount} 条鱼，鱼篓还剩 ${S.inventory.length} 条。`);
+      } else {
+        hud.showMoorTip(`🦈 遭到【${th.name}】撞击，鱼篓已空。`);
+      }
+
+      let flipped;
+      if (S.vessel.stage === 0) {
+        surfboardHitCd = 1.4;
+        shipSpeed *= 0.5;
+        S.vessel.hp = Math.max(0, S.vessel.hp - (10 + th.tier * 4));
+        flipped = S.vessel.hp === 0;
+      } else {
+        flipped = vessel.applyRamImpulse(hit.sideSign, (0.8 + th.tier * 0.22) * (1 - crewB.waveStab));
+      }
+      if (loseCount > 0 || S.vessel.stage === 0) saveGame();
+      if (flipped && !trySaveFromCapsize(maxVesselHp)) {
+        vessel.capsized = true;
+        vessel.capsizeDir = hit.sideSign;
+        isSailing = false;
+        bite.cancel();
+        bobber.hide();
+        if (fight.active) fight.end();
+        if (!machine.is(Phase.IDLE)) machine.set(Phase.IDLE);
+        hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, atDock, nearRock);
+        capsizeBanner?.classList.remove("hidden");
+      }
+    }
+  }
+  water.update(dt * (steeringActive ? 1.45 : 1.0));
+  sky.setCenter(viewX, viewZ);
+  sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor);
+  effects.update(dt, camera, spatialDayFactor > 0.5 ? "day" : "night");
+
+  const duelEnabled = !paused && (isGameplayPhase(phase) || phase === Phase.CATCH) &&
+    !duel.open && !adventure.open && !harborDialogue.open && !harborBoard.open;
+  if (localDuel()) {
+    duel.tick(dt, activeIslandZone, {
+      location: LOCATION_BY_ID[activeIslandZone.locId] ?? currentLoc(), hours: gclock.hours,
+      weather: S.world.weather, bait: economy.getStats().bait,
+    }, islandOrigin(activeIslandZone), duelEnabled, catchCard.active);
+  } else {
+    duel.tick(dt, null, null, null, duelEnabled);
+  }
+  const stagedDuel = phase === Phase.MENU ? null : localDuel();
+  document.body.classList.toggle("duel-mode", Boolean(stagedDuel));
+  if (stagedDuel && !seatedDuel) {
+    const seat = duelPosition(activeIslandZone);
+    player.setSpawn(new THREE.Vector3(seat.x - 0.85, seat.y, seat.z - 1.5), seat.walk.pier, [seat.walk.meadow]);
+    charLookYaw = Math.PI;
+    player.getWorldPos(playerWorldPos);
+  }
+  seatedDuel = stagedDuel;
+  const isFishingCam = Boolean(stagedDuel) || (
+    phase === Phase.CHARGING ||
+    phase === Phase.FLYING ||
+    phase === Phase.WAITING ||
+    phase === Phase.BITE ||
+    phase === Phase.REELING ||
+    phase === Phase.RETRIEVING);
+
+  if (!paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open && !swimmerView) {
+    const canWalkOnDeck = phase === Phase.IDLE && !isSailing && !vessel.capsized && !stagedDuel;
+    const aiming = phase === Phase.IDLE || phase === Phase.CHARGING;
+    const rodBaseYaw = onIsland ? Math.PI : S.vessel.heading;
+    const activeWorldAimYaw = stagedDuel ? Math.PI : onIsland ? charLookYaw : S.vessel.heading + charLookYaw;
+    const localAimYaw = stagedDuel ? Math.PI : charLookYaw;
+    player.update(dt, {
+      canMove: canWalkOnDeck,
+      aimYaw: isSailing ? 0 : localAimYaw,
+      // W ALWAYS walks straight forward along the current 360° character/camera facing direction!
+      moveYaw: isSailing ? 0 : localAimYaw,
+      reeling: phase === Phase.REELING && fight.reeling,
+      sampleDeck: onIsland ? null : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
+      sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
+    });
+    if (phase !== Phase.REELING) player.setStrain(0);
+    if (stagedDuel && !player.mixer) {
+      player.leftLeg.rotation.x = player.rightLeg.rotation.x = -0.72;
+      player.bodyPivot.position.y = -0.18;
+    }
+    player.getWorldPos(playerWorldPos);
+    if (onIsland) rememberAvatar();
+    // Walk-up island NPC proximity detection (press B beside an NPC to inspect random attributes & hire!)
+    if (onIsland && phase === Phase.IDLE && !paused && !stagedDuel) {
+      nearIslandNpc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 4.8);
+      if (nearIslandNpc?.recruit) {
+        const r = nearIslandNpc.recruit;
+        hud.setPrompt(mobileControls.enabled
+          ? `🧑‍✈️ ${r.name} Lv.${r.level}`
+          : `🧑‍✈️ ${r.name} Lv.${r.level} · <b>P</b> 钓鱼 PK · <b>B</b> 查看船员`);
+      } else {
+        hud.setPrompt("");
+      }
+    } else if (phase === Phase.IDLE) {
+      nearIslandNpc = null;
+      hud.setPrompt("");
+    }
+    // Keep rod cleanly anchored to 1st-person eye height while fishing, or character world pos otherwise!
+    fishingEyePos.copy(playerWorldPos);
+    if (isFishingCam) fishingEyePos.y += 1.52;
+    casting.syncPosition(fishingEyePos, rodBaseYaw);
+    casting.update(dt, {
+      aiming: aiming && !isSailing && !vessel.capsized,
+      manualYaw: activeWorldAimYaw,
+      // Only show aiming preview arc while actively charging with E!
+      previewVisible: phase === Phase.CHARGING && !isSailing && !vessel.capsized,
+      isLand: (x, z) => oceanLife.isPointOnLand(x, z),
+    });
+
+    switch (phase) {
+      case Phase.CHARGING: {
+        const power = casting.power;
+        const stats = economy.getStats();
+        const ratio = casting.distanceRatio(power);
+        hud.setPower({
+          ratio,
+          distance: casting.castDistance(ratio, stats.castMult),
+          depth: Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2))),
+          index: letterAtDistance(ratio),
+          goal: adventure.waypoint?.planLetter ?? (S.islandQuest.stage === "collect" ? "a" :
+            S.islandQuest.stage === "return" || S.adventure.cat.islandId ? null : needsCatIngredient(S)?.letter),
+        });
+        rig.setFovPulse(power);
+        break;
+      }
+      case Phase.FLYING:
+        bobber.update(dt, water.time, waveScale);
+        break;
+      case Phase.WAITING:
+        bobber.update(dt, water.time, waveScale);
+        bite.update(dt);
+        if (inputHeld) {
+          waitingHoldT += dt;
+          if (waitingHoldT >= CONFIG.bite.retrieveHoldTime) {
+            waitingHoldT = 0;
+            inputHeld = false;
+            machine.set(Phase.RETRIEVING);
+          }
+        }
+        break;
+      case Phase.BITE: {
+        bobber.update(dt, water.time, waveScale);
+        bite.update(dt);
+        const p = projectToScreen(bobber.surfacePoint, camera, window.innerWidth, window.innerHeight, biteScreenPos);
+        hud.positionBite(p);
+        break;
+      }
+      case Phase.RETRIEVING:
+        bobber.update(dt, water.time, waveScale);
+        break;
+      case Phase.REELING:
+        fight.update(dt);
+        audio.reelTick(dt, fight.reeling, economy.getStats().reelSpeed);
+        if (fight.active && fight.phase === "fight") {
+          casting.aimAtPoint(fight.fishPoint);
+          rig.setFocus(fight.fishPoint);
+        } else if (fight.active && fight.phase === "landing" && fight.fishMesh) {
+          // Lock 1st-person camera smoothly onto the real leaping & wriggling 3D fish right before your eyes!
+          rig.setFocus(fight.fishMesh.position);
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  // the fishing line follows whatever is on the end of it
+  if (bobber.mode !== "hidden") casting.setLineTarget(bobber.pos);
+  else if (fight.active) casting.setLineTarget(fight.phase === "landing" && fight.fishMesh ? fight.fishMesh.position : fight.fishPoint);
+  else casting.setLineTarget(null);
+
+  if (phase !== Phase.MENU) {
+    if (isFishingCam) rig.setMode("firstperson");
+    else if (isSailing && !vessel.capsized) rig.setMode("firstperson_sail");
+    else rig.setMode("play");
+  }
+  // True 1st-person fishing immersion: hide player head/body during fishing, show lower-right 1st-person fishing rod!
+  player.root.visible = !isFishingCam;
+  casting.rig.visible = (isFishingCam || stagedDuel) && !vessel.capsized;
+  casting.setFirstPerson(isFishingCam);
+
+  rig.setVesselContext(onIsland || swimmerView ? 0 : S.vessel.stage, isSailing, vessel.pitch, vessel.roll);
+  if (isSailing && !vessel.capsized) {
+    // FIXED sailing camera anchored cleanly to the ship hull center (zero player-offset drift!)
+    vessel.getCenterWorldPos(shipCenterPos);
+    rig.setAnchor(shipCenterPos, false);
+  } else {
+    // Keep the deck and shore camera grounded so the leap stays visible.
+    const anchor = swimmerView ? waterAvatar : isFishingCam ? playerWorldPos : player.getGroundWorldPos(shipCenterPos);
+    rig.setAnchor(anchor, false);
+  }
+  if (!rmbOrbitDragging && !mobileControls.isOrbiting) {
+    // Return behind the ship or character after the orbit gesture ends.
+    camOrbitYaw = lerp(camOrbitYaw, 0, 1 - Math.exp(-7 * dt));
+    camOrbitPitch = lerp(camOrbitPitch, 0, 1 - Math.exp(-7 * dt));
+    if (Math.abs(camOrbitYaw) < 0.002) camOrbitYaw = 0;
+    if (Math.abs(camOrbitPitch) < 0.002) camOrbitPitch = 0;
+  }
+  const showingTutorialReef = gameplay && phase === Phase.IDLE && !isSailing && Boolean(nearRock?.tutorial);
+  // Keep the reef in the opening frame while the rod still aims down the clear channel.
+  const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
+  rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
+  rig.setAimYaw(swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.update(dt);
+  duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
+    duelEnabled ? dt : 0, oceanLife.npcAnglers);
+  camera.getWorldDirection(courseFacing);
+  adventure.update({ x: viewX, z: viewZ }, Math.atan2(courseFacing.x, -courseFacing.z),
+    gameplay && phase === Phase.IDLE && !inSeparateEncounter && !stagedDuel);
+  duel.update();
+  for (const port of ["shop", "yard", "board"]) {
+    document.getElementById("port-" + port).classList.toggle("hidden",
+      !gameplay || phase !== Phase.IDLE || Boolean(stagedDuel) || !nearPort(port));
+  }
+  const livelyIsland = inSeparateEncounter ? null : activeIslandZone ?? getAllSafeZones().find(island =>
+    Math.hypot(island.x - viewX, island.z - viewZ) < 125);
+  portFauna.update(livelyIsland, water.time, viewX, viewZ,
+    livelyIsland?.isCustom ? getCustomIslandEngineering(livelyIsland).rise : 0);
+  reefShadows.update(onIsland && !inSeparateEncounter ? activeIslandZone : null, water.time, viewWave);
+
+  const showOwner = gameplay && !stagedDuel && phase === Phase.IDLE && onIsland && activeIslandZone?.id === "harbor_0" && oceanLife.islandOwner;
+  if (showingTutorialReef || showOwner) camera.updateMatrixWorld();
+  if (showingTutorialReef) {
+    const { x, z } = nearRock.mesh.position;
+    tutorialReefMarkerWorld.set(x, 1.65, z);
+  }
+  if (showOwner) {
+    oceanLife.islandOwner.getWorldPosition(harborOwnerMarkerWorld);
+    harborOwnerMarkerWorld.y += 2.6;
+  }
+  positionWorldMarker(tutorialReefMarker, showingTutorialReef ? tutorialReefMarkerWorld : null, tutorialReefMarkerScreen);
+  positionWorldMarker(harborOwnerMarker, showOwner ? harborOwnerMarkerWorld : null, harborOwnerMarkerScreen);
+  let nearbyLandmark = null;
+  if (gameplay && phase === Phase.IDLE && !inSeparateEncounter) {
+    if (onIsland && activeIslandZone && !stagedDuel) {
+      const type = ["shop", "yard", "board"].find(nearPort) ?? (activeIslandZone.id === "harbor_0" ? "tavern" : "shop");
+      const landmark = oceanLife.getPortNode(activeIslandZone.id, type);
+      if (landmark) {
+        landmark.getWorldPosition(adventureMarkerWorld);
+        nearbyLandmark = { shop: "渔货商店", yard: "阳光岛造船厂", board: "公告板", tavern: "阳光岛酒馆" }[type];
+      }
+    } else if (!onIsland && !swimmerView) {
+      const site = npcTraffic.constructionSites.find(site => Math.hypot(site.x - viewX, site.z - viewZ) < 120);
+      if (site) {
+        adventureMarkerWorld.copy(site.mesh.position);
+        nearbyLandmark = site.name;
+      }
+    }
+  }
+  if (nearbyLandmark) {
+    adventureMarkerWorld.y += 5;
+    camera.updateMatrixWorld();
+    if (adventureMarker.textContent !== nearbyLandmark) adventureMarker.textContent = nearbyLandmark;
+  }
+  positionWorldMarker(adventureMarker, nearbyLandmark ? adventureMarkerWorld : null, adventureMarkerScreen);
+
+  // Clean X-Ray silhouette: ONLY shown when ship cabin/mast/funnel actually blocks camera's view of the character!
+  const occluded = !onIsland && !swimmerView && !isFishingCam && player.root.visible && vessel.isOccludedFromCamera(camera.position, playerWorldPos);
+  player.setOccluded(occluded);
+  hud.updateWaterTravel(swimming, onIsland, S.vessel.moored);
+
+  renderer.render(scene, camera);
+}
+
+// ---------------------------------------------------------------------------
+// go
+// ---------------------------------------------------------------------------
+
+function positionWorldMarker(marker, world, screen) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const point = world && projectToScreen(world, camera, width, height, screen);
+  const visible = point && point.x > 45 && point.x < width - 45 && point.y > 48 && point.y < height - 48;
+  marker.classList.toggle("hidden", !visible);
+  if (visible) {
+    marker.style.setProperty("--marker-x", `${Math.round(point.x)}px`);
+    marker.style.setProperty("--marker-y", `${Math.round(point.y)}px`);
+  }
+}
+
+npcTraffic.addConstructionSites(CONSTRUCTION_SITES);
+hydrateCustomIslands();
+player.setSkinIndex(S.profile.skinIndex ?? 0);
+applySettings();
+travelTo(S.world.current, true);
+machine.set(Phase.MENU);
+
+window.addEventListener("beforeunload", () => {
+  if (dragonBoss.finalMode === "none") saveGame();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && dragonBoss.finalMode === "none") saveGame();
+});
+
+tick();
+requestAnimationFrame(() => {
+  document.getElementById("boot-loader")?.remove();
+});
+
+// Register offline PWA Service Worker when served over HTTP(S) so Android & iPhone Home Screen installs work offline!
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+// small debug handle (used by automated smoke tests; harmless in production)
+window.TIDELINE = { S, machine, version: 1 };

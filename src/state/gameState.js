@@ -1,0 +1,117 @@
+// Central mutable game state (S), shared event bus, and finite state machine.
+
+import { EventBus } from "../utils/utils.js";
+import { createAdventureState } from "../data/adventure.js";
+import { CONFIG } from "../data/config.js";
+import { INTRO_VESSEL_SPAWN, HARBOR_RAID_FISH } from "../data/vesselData.js";
+
+export const events = new EventBus();
+
+export const Phase = {
+  MENU: "MENU",
+  IDLE: "IDLE",
+  CHARGING: "CHARGING",
+  FLYING: "FLYING",
+  WAITING: "WAITING",
+  BITE: "BITE",
+  REELING: "REELING",
+  CATCH: "CATCH",
+  RETRIEVING: "RETRIEVING",
+  SHOP: "SHOP",
+  JOURNAL: "JOURNAL",
+  MAP: "MAP",
+  VESSEL: "VESSEL",
+  BAG: "BAG",
+  CREW: "CREW",
+  RECRUIT: "RECRUIT",
+};
+
+const GAMEPLAY_PHASES = new Set([
+  Phase.IDLE, Phase.CHARGING, Phase.FLYING, Phase.WAITING,
+  Phase.BITE, Phase.REELING, Phase.RETRIEVING,
+]);
+
+export const isGameplayPhase = (p) => GAMEPLAY_PHASES.has(p);
+
+export class StateMachine {
+  constructor() {
+    this.defs = {};
+    this.current = null;
+    this.prev = null;
+  }
+  register(name, def) {
+    this.defs[name] = def || {};
+  }
+  set(name, data) {
+    if (this.current === name) return;
+    const from = this.current;
+    this.defs[from]?.exit?.(name);
+    this.prev = from;
+    this.current = name;
+    events.emit("phase", { from, to: name, data });
+    this.defs[name]?.enter?.(data);
+  }
+  is(...names) {
+    return names.includes(this.current);
+  }
+}
+
+export const machine = new StateMachine();
+
+export function createDefaultState() {
+  return {
+    version: 1,
+    profile: {
+      money: CONFIG.economy.startMoney,
+      xp: 0,
+      level: 1,
+      skinIndex: 0,
+      statPoints: 0,
+      attrs: { sailing: 0, strength: 0, luck: 0, cargo: 0, hull: 0 },
+    },
+    gear: {
+      owned: { rods: [0], reels: [0], lines: [0], baits: [0] },
+      equipped: { rods: 0, reels: 0, lines: 0, baits: 0 },
+    },
+    world: {
+      current: "lake",
+      unlocked: ["lake"],
+      hour: CONFIG.time.startHour,
+      weather: "clear",
+      avatar: null,
+    },
+    journal: {}, // speciesId -> { count, bestSize, bestWeight, first, crowns: { large, small } }
+    milestonesClaimed: [],
+    vessel: {
+      stage: 0,
+      ...INTRO_VESSEL_SPAWN,
+      moored: null,
+      hp: 60,
+      upgrades: { speed: 0, hp: 0, bag: 0 },
+    },
+    frontier: { step: "fish", introTalkSeen: false, sold: false, elapsed: 0, raidTravel: 0, raidRemaining: HARBOR_RAID_FISH, originalVessel: null },
+    boss: {
+      ramDefeated: false,
+      finalCleared: false,
+    },
+    materials: { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0 },
+    crew: [],
+    customIslands: [],
+    reefLetterFish: {},
+    reefStoneMined: {},
+    adventure: createAdventureState(),
+    islandQuest: { stage: "collect", introSeen: false },
+    inventory: [],
+    fishingDuel: { active: null, result: null, pending: [] },
+    harborRecords: { matches: {}, sightings: {}, personal: {} },
+    stats: { casts: 0, catches: 0, earned: 0, snaps: 0, bestSpecies: null, bestSize: 0 },
+    settings: { volume: 0.8, muted: false, quality: "high" },
+  };
+}
+
+export const S = createDefaultState();
+
+export function assignState(next) {
+  for (const key of Object.keys(S)) delete S[key];
+  Object.assign(S, next);
+}

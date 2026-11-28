@@ -1,0 +1,88 @@
+// 4 original ocean regions for Crazy Fishing World (疯狂摸鱼世界)
+// Each water has its own catch table.
+import { getExtraFishTable } from "./frontierFish.js";
+
+export const LOCATIONS = [
+  {
+    id: "lake",
+    name: "阳光浅滩湾",
+    en: "Sunlit Shallows",
+    blurb: "阳光明媚、碧波荡漾的近海浅滩，大岛林立、钓客云集，是每位摸鱼船长扬帆的起点。",
+    unlock: { level: 1, cost: 0 },
+    env: "lake",
+    water: { color: 0x26b5a5, deepColor: 0x11697a, foamColor: 0xeaffff, distortion: 1.3, foamScale: 1.0, timeScale: 0.75 },
+    sky: { turbidity: 6, rayleigh: 1.9, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
+    fog: { day: 0xa6e8ea, night: 0x0d1b30, density: 0.0013 },
+    ambience: { waves: 0.28, wind: 0.22, birds: true, crickets: true, gulls: false },
+    biteMult: 1.05,
+    fishTable: [
+      ...getExtraFishTable("lake"),
+      ["hyrule_bass", 24], ["sunshine_perch", 20], ["sanke_carp", 16],
+      ["hearty_bass", 12], ["staminoka_bass", 11],
+      ["mighty_carp", 7], ["armored_carp", 6],
+      ["stealthfin_trout", 3.5], ["luminous_catfish", 3], ["ancient_golden_koi", 1.8],
+    ],
+  },
+  {
+    id: "river",
+    name: "翡翠珊瑚海",
+    en: "Emerald Coral Sea",
+    blurb: "晴空下色彩斑斓的暖流珊瑚礁海域，鱼种丰富高价，但暗礁凶鲨开始在海面巡游！",
+    unlock: { level: 2, cost: 260 },
+    env: "river",
+    water: { color: 0x20bfd1, deepColor: 0x0e6285, foamColor: 0xdffeff, distortion: 2.1, foamScale: 1.3, timeScale: 1.15 },
+    sky: { turbidity: 5, rayleigh: 2.2, mieCoefficient: 0.0035, mieDirectionalG: 0.78 },
+    fog: { day: 0xb0ebf2, night: 0x0d1e2e, density: 0.0015 },
+    ambience: { waves: 0.45, wind: 0.28, birds: true, crickets: true, gulls: false },
+    biteMult: 1.08,
+    fishTable: [
+      ...getExtraFishTable("river"),
+      ["zora_trout", 22], ["chillfin_trout", 18], ["sunshine_perch", 10],
+      ["sizzlefin_trout", 12], ["voltfin_trout", 11], ["shock_eel", 8], ["staminoka_bass", 7],
+      ["fleet_grayling", 7], ["luminous_catfish", 6],
+      ["hearty_salmon", 3.6], ["zora_crown_sturgeon", 1.8],
+    ],
+  },
+  {
+    id: "pier",
+    name: "狂风怒涛洋",
+    en: "Gale Storm Ocean",
+    blurb: "天色渐暗、明月初升的风暴远洋，巨浪翻涌且安全岛稀少，深海电鳗与大型鱼群藏身浪底！",
+    unlock: { level: 4, cost: 950 },
+    env: "pier",
+    water: { color: 0x1fc4c9, deepColor: 0x0a5a96, foamColor: 0xf2ffff, distortion: 2.4, foamScale: 1.15, timeScale: 0.95 },
+    sky: { turbidity: 7, rayleigh: 2.6, mieCoefficient: 0.0045, mieDirectionalG: 0.82 },
+    fog: { day: 0xb8eff7, night: 0x0b192b, density: 0.0012 },
+    ambience: { waves: 0.58, wind: 0.45, birds: false, crickets: false, gulls: true },
+    biteMult: 1.0,
+    fishTable: [
+      ...getExtraFishTable("pier"),
+      ["sunlit_sardine", 20], ["lurelin_porgy", 18], ["sand_flounder", 16],
+      ["mighty_porgy", 11], ["armored_porgy", 11], ["shock_eel", 7],
+      ["coral_butterfly", 7], ["puff_blowfish", 6.5], ["crimson_snapper", 5],
+      ["thunder_manta", 3.5], ["wind_waker_marlin", 1.6],
+    ],
+  },
+  {
+    id: "ocean",
+    name: "月影无尽渊",
+    en: "Moonlit Abyss",
+    blurb: "满月高悬、星辰笼罩的漆黑深渊外海，唯有终极战舰与大邮轮能劈波斩浪，挑战传说深海巨兽！",
+    unlock: { level: 7, cost: 2800 },
+    env: "ocean",
+    water: { color: 0x1688c9, deepColor: 0x08346e, foamColor: 0xdcf7ff, distortion: 2.9, foamScale: 0.9, timeScale: 1.05 },
+    sky: { turbidity: 5, rayleigh: 3.0, mieCoefficient: 0.0045, mieDirectionalG: 0.85 },
+    fog: { day: 0xa2dcf2, night: 0x081326, density: 0.001 },
+    ambience: { waves: 0.72, wind: 0.62, birds: false, crickets: false, gulls: true },
+    biteMult: 0.96,
+    fishTable: [
+      ...getExtraFishTable("ocean"),
+      ["starlight_mackerel", 18], ["sunlit_sardine", 10],
+      ["hyrule_tuna", 14], ["crimson_snapper", 11], ["emerald_mahi", 10],
+      ["thunder_manta", 6], ["abyss_lantern", 5.5], ["ghost_eel", 5], ["silver_swordfish", 4],
+      ["wind_waker_marlin", 2.2], ["guardian_mechafish", 2.0], ["levias_dragonfish", 1.7],
+    ],
+  },
+];
+
+export const LOCATION_BY_ID = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));

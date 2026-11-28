@@ -1,0 +1,16 @@
+{
+  "name": "疯狂捉英鱼 — Crazy EngFish",
+  "short_name": "疯狂捉英鱼",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#081421",
+  "theme_color": "#0c2238",
+  "description": "3D 远洋航海、冲浪踏浪、自建安全岛、雇佣随机技能船员与第一人称垂钓恶龙",
+  "icons": [
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
