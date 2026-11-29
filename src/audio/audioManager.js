@@ -30,10 +30,10 @@ class AudioManager {
     const pick = () => {
       const voices = window.speechSynthesis.getVoices?.() || [];
       if (!voices.length) return;
-      // Prefer sweet female Chinese voice for cute "比波比波"
+      // Prefer sweet natural Chinese child/young-girl neural voices (Xiaoyi / Yunxia / Xiaoxiao / Tingting)
       this._zhVoice =
-        voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /xiaoxiao|xiaoyi|tingting|meijia|female|女/i.test(v.name)) ||
-        voices.find(v => /^zh(?:-|$)/i.test(v.lang) && v.localService) ||
+        voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /xiaoyi|yunxia|xiaoxiao|yaoyao|tingting|meijia|huihui/i.test(v.name)) ||
+        voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /online|natural|neural/i.test(v.name)) ||
         voices.find(v => /^zh(?:-|$)/i.test(v.lang)) ||
         null;
       // Prefer clear natural English voice for English jokes & vocabulary
@@ -154,20 +154,29 @@ class AudioManager {
     this.lastVoiceAt = nowMs;
 
     const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
-    if (synth && typeof SpeechSynthesisUtterance === "function" && this._zhVoice) {
+    if (synth && typeof SpeechSynthesisUtterance === "function") {
+      // Re-scan voices on demand in case browser loaded voices lazily
+      if (!this._zhVoice) {
+        const voices = synth.getVoices?.() || [];
+        this._zhVoice =
+          voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /xiaoyi|yunxia|xiaoxiao|yaoyao|tingting|meijia|huihui/i.test(v.name)) ||
+          voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /online|natural|neural/i.test(v.name)) ||
+          voices.find(v => /^zh(?:-|$)/i.test(v.lang)) ||
+          null;
+      }
       try {
         synth.cancel();
-        const phrases = ["比波，比波！", "比波比波～", "比波比波！"];
+        const phrases = ["比波，比波！", "比波比波！", "比波比波呀！"];
         const u = new SpeechSynthesisUtterance(phrases[Math.floor(Math.random() * phrases.length)]);
-        u.voice = this._zhVoice;
-        u.lang = this._zhVoice.lang || "zh-CN";
-        u.pitch = 1.62;
-        u.rate = 0.92;
+        if (this._zhVoice) u.voice = this._zhVoice;
+        u.lang = this._zhVoice?.lang || "zh-CN";
+        u.pitch = 1.48;
+        u.rate = 0.96;
         u.volume = clamp(this.volume, 0, 1);
         synth.speak(u);
         return;
       } catch {
-        /* fall back to melodic Web Audio synthesis below */
+        /* ignore */
       }
     }
 
