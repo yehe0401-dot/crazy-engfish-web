@@ -1,8 +1,31 @@
-// Reusable Interactive English Joke Theater UI (先猜答案，再揭晓笑点与英语知识点)
+// Reusable Interactive English Joke Theater UI (3 选 1 猜答案 → 揭晓笑点与英语知识点)
 // Shared by Tavern (渔人茶馆), Beach Treasure (沙滩寻宝), Drift Bottle & Sea Monster.
 
-import { englishHub, JOKE_CATEGORY_LABELS, JOKE_LEVELS } from "../data/englishHub.js";
+import { englishHub, JOKE_CATEGORY_LABELS, JOKE_LEVELS, ensureEnglishProgress } from "../data/englishHub.js";
+import { S, events } from "../state/gameState.js";
+import { saveGame } from "../state/saveLoad.js";
 import { audio } from "../audio/audioManager.js";
+
+function buildChoices(joke) {
+  const pool = englishHub.jokes.filter((x) => x.id !== joke.id && x.answer_en !== joke.answer_en);
+  const sameCat = pool.filter((x) => x.category === joke.category);
+  const distractors = [];
+  const src = sameCat.length >= 2 ? sameCat : pool;
+  const copy = [...src];
+  while (distractors.length < 2 && copy.length > 0) {
+    const idx = Math.floor(Math.random() * copy.length);
+    distractors.push(copy.splice(idx, 1)[0]);
+  }
+  const options = [
+    { id: joke.id, en: joke.answer_en, zh: joke.answer_zh, correct: true },
+    ...distractors.map((d) => ({ id: d.id, en: d.answer_en, zh: d.answer_zh, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return options;
+}
 
 export function mountJokeTheater(container, opts = {}) {
   const state = {
@@ -10,11 +33,23 @@ export function mountJokeTheater(container, opts = {}) {
     level: opts.defaultLevel || "all",
     favoritesOnly: false,
     joke: opts.initialJoke || null,
+    choices: [],
+    pickedId: null,
+    pickedCorrect: null,
     revealed: false,
     showZhHint: false,
     compact: Boolean(opts.compact),
     showFilters: opts.showFilters !== false,
-    title: opts.title || "✦ 英语笑话挑战（先猜答案，再揭晓笑点）",
+    title: opts.title || "✦ 英语笑话猜猜乐（先选答案，再看笑点）",
+  };
+
+  const resetJoke = (nextJoke) => {
+    state.joke = nextJoke;
+    state.choices = nextJoke ? buildChoices(nextJoke) : [];
+    state.pickedId = null;
+    state.pickedCorrect = null;
+    state.revealed = false;
+    state.showZhHint = false;
   };
 
   const root = document.createElement("div");
@@ -49,13 +84,11 @@ export function mountJokeTheater(container, opts = {}) {
       }
       catSelect.addEventListener("change", () => {
         state.category = catSelect.value;
-        state.joke = englishHub.drawJoke({
+        resetJoke(englishHub.drawJoke({
           category: state.category,
           level: state.level,
           favoritesOnly: state.favoritesOnly,
-        });
-        state.revealed = false;
-        state.showZhHint = false;
+        }));
         render();
       });
       filters.append(catSelect);
@@ -67,13 +100,11 @@ export function mountJokeTheater(container, opts = {}) {
         btn.textContent = lv === "all" ? "全部难度" : lv;
         btn.addEventListener("click", () => {
           state.level = lv;
-          state.joke = englishHub.drawJoke({
+          resetJoke(englishHub.drawJoke({
             category: state.category,
             level: state.level,
             favoritesOnly: state.favoritesOnly,
-          });
-          state.revealed = false;
-          state.showZhHint = false;
+          }));
           render();
         });
         filters.append(btn);
@@ -85,13 +116,11 @@ export function mountJokeTheater(container, opts = {}) {
       favBtn.textContent = state.favoritesOnly ? "⭐ 已筛收藏" : "☆ 收藏夹";
       favBtn.addEventListener("click", () => {
         state.favoritesOnly = !state.favoritesOnly;
-        state.joke = englishHub.drawJoke({
+        resetJoke(englishHub.drawJoke({
           category: state.category,
           level: state.level,
           favoritesOnly: state.favoritesOnly,
-        });
-        state.revealed = false;
-        state.showZhHint = false;
+        }));
         render();
       });
       filters.append(favBtn);
@@ -102,7 +131,7 @@ export function mountJokeTheater(container, opts = {}) {
       const empty = document.createElement("p");
       empty.className = "joke-empty";
       empty.textContent = state.favoritesOnly
-        ? "收藏夹里还没有笑话，先去听几条并点「⭐ 收藏」吧！"
+        ? "收藏夹里还没有笑话，先去猜几条并点「⭐ 收藏」吧！"
         : "正在加载英语笑话库…";
       root.append(empty);
       return;
@@ -110,6 +139,7 @@ export function mountJokeTheater(container, opts = {}) {
 
     const j = state.joke;
     const fav = englishHub.isFavorite(j.id);
+    if (!state.choices.length) state.choices = buildChoices(j);
 
     const card = document.createElement("div");
     card.className = "joke-card";
@@ -125,10 +155,57 @@ export function mountJokeTheater(container, opts = {}) {
     `;
     root.append(card);
 
+    // 3-Choice Multiple-Choice Guessing Options!
+    const choiceList = document.createElement("div");
+    choiceList.className = "joke-choices";
+    const letters = ["A", "B", "C"];
+    state.choices.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      let cls = "btn joke-choice-btn";
+      if (state.revealed) {
+        if (opt.correct) cls += " is-correct";
+        else if (state.pickedId === opt.id) cls += " is-wrong";
+      }
+      btn.className = cls;
+      btn.disabled = state.revealed;
+      btn.innerHTML = `<span class="joke-opt-letter">${letters[idx]}</span><span class="joke-opt-text">${opt.en}${state.showZhHint || state.revealed ? `<small>${opt.zh}</small>` : ""}</span>`;
+      btn.addEventListener("click", () => {
+        if (state.revealed) return;
+        state.pickedId = opt.id;
+        state.pickedCorrect = opt.correct;
+        state.revealed = true;
+        const el = ensureEnglishProgress();
+        const firstTime = !el.revealedJokes.includes(j.id);
+        englishHub.markRevealed(j.id);
+        if (opt.correct) {
+          audio.play("catch");
+          if (firstTime) {
+            S.profile.money += 15;
+            S.stats.earned += 15;
+            events.emit("money", { money: S.profile.money, delta: 15 });
+            saveGame();
+          }
+        } else {
+          audio.play("plip");
+        }
+        audio.speakEnglish(j.answer_en, 0.9);
+        render();
+      });
+      choiceList.append(btn);
+    });
+    card.append(choiceList);
+
     if (state.revealed) {
       const ans = document.createElement("div");
       ans.className = "joke-answer-box";
+      const verdictLine = state.pickedCorrect === true
+        ? `<div class="joke-verdict ok">🎉 猜对啦！获得科普鼓励 🪙 +15 金币！</div>`
+        : state.pickedCorrect === false
+          ? `<div class="joke-verdict">😄 差一点就猜中啦！一起来看看真正笑点：</div>`
+          : "";
       ans.innerHTML = `
+        ${verdictLine}
         <div class="joke-a-en">💡 ${j.answer_en}</div>
         <div class="joke-a-zh">${j.answer_zh}</div>
         <div class="joke-explain"><b>笑点与词义解析：</b>${j.explanation_zh}</div>
@@ -150,24 +227,23 @@ export function mountJokeTheater(container, opts = {}) {
     };
 
     if (!state.revealed) {
-      addBtn("✨ 我猜好了，揭晓答案", () => {
-        state.revealed = true;
-        englishHub.markRevealed(j.id);
-        audio.play("catch");
-        audio.speakEnglish(j.answer_en, 0.9);
-        render();
-      }, "btn fantasy-btn-gold");
-
       addBtn("🔊 朗读问题", () => {
         audio.speakEnglish(j.question_en, 0.9);
-      });
+      }, "btn fantasy-btn-gold");
 
       if (!state.showZhHint) {
-        addBtn("👀 问题中文提示", () => {
+        addBtn("👀 显示中文提示", () => {
           state.showZhHint = true;
           render();
         });
       }
+
+      addBtn("跳过直接看答案", () => {
+        state.revealed = true;
+        englishHub.markRevealed(j.id);
+        audio.speakEnglish(j.answer_en, 0.9);
+        render();
+      });
     } else {
       addBtn("🔊 重播完整英文", () => {
         audio.speakEnglish(`${j.question_en} ... ${j.answer_en}`, 0.9);
@@ -180,14 +256,12 @@ export function mountJokeTheater(container, opts = {}) {
       });
 
       addBtn("🎲 下一条笑话", () => {
-        state.joke = englishHub.drawJoke({
+        resetJoke(englishHub.drawJoke({
           category: state.category,
           level: state.level,
           favoritesOnly: state.favoritesOnly,
           excludeId: j.id,
-        });
-        state.revealed = false;
-        state.showZhHint = false;
+        }));
         audio.play("click");
         render();
       });
@@ -196,14 +270,13 @@ export function mountJokeTheater(container, opts = {}) {
     root.append(controls);
   };
 
-  // Load pack lazily if needed, then pick initial joke
   englishHub.ensureLoaded().then(() => {
     if (!state.joke) {
-      state.joke = englishHub.drawJoke({
+      resetJoke(englishHub.drawJoke({
         category: state.category,
         level: state.level,
         favoritesOnly: state.favoritesOnly,
-      });
+      }));
     }
     render();
   });

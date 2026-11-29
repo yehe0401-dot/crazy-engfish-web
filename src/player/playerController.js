@@ -670,14 +670,22 @@ export class PlayerController {
     this.targetFacingYaw = yaw;
     this.root.rotation.y = -yaw;
     this.idleT += dt;
-    this.waddleT += dt * (moving ? 7 : 3.5);
+    // Authentic Freestyle (自由泳): prone horizontal body, full overhead alternating crawl strokes, fast flutter kick!
+    this.waddleT += dt * (moving ? 10.5 : 3.6);
     const stroke = Math.sin(this.waddleT);
-    if (this.swimRing) { this.swimRing.visible = Boolean(swimming); this.swimRing.rotation.y = this.idleT * 0.6; }
-    this.bodyPivot.rotation.x = swimming ? 0.4 : -0.06;
-    this.leftArm.rotation.x = swimming ? stroke * 0.95 - 0.45 : -0.55;
-    this.rightArm.rotation.x = swimming ? -stroke * 0.95 - 0.45 : -0.55;
-    this.leftLeg.rotation.x = swimming ? -stroke * 0.42 : 0.24;
-    this.rightLeg.rotation.x = swimming ? stroke * 0.42 : -0.24;
+    const kick = Math.sin(this.waddleT * 2.1);
+    if (this.swimRing) {
+      this.swimRing.visible = Boolean(swimming);
+      this.swimRing.position.set(0, swimming && moving ? 0.46 : 0.62, 0);
+      this.swimRing.rotation.y = this.idleT * 0.6;
+    }
+    this.bodyPivot.rotation.x = swimming ? (moving ? 1.18 : 0.55) : -0.06;
+    this.bodyPivot.rotation.z = swimming && moving ? stroke * 0.22 : 0;
+    this.head.rotation.y = swimming && moving ? stroke * 0.34 : 0;
+    this.leftArm.rotation.x = swimming ? (moving ? -this.waddleT : stroke * 0.45 - 0.4) : -0.55;
+    this.rightArm.rotation.x = swimming ? (moving ? -(this.waddleT + Math.PI) : -stroke * 0.45 - 0.4) : -0.55;
+    this.leftLeg.rotation.x = swimming ? (moving ? kick * 0.58 : -stroke * 0.3) : 0.24;
+    this.rightLeg.rotation.x = swimming ? (moving ? -kick * 0.58 : stroke * 0.3) : -0.24;
     if (this.mixer) {
       this._playGlbAction(swimming ? (moving ? "walk" : "idle") : "jump");
       this.mixer.update(dt);
@@ -687,6 +695,8 @@ export class PlayerController {
   update(dt, opts = {}) {
     if (this.swimRing) this.swimRing.visible = false;
     this.bodyPivot.rotation.x = 0;
+    this.bodyPivot.rotation.z = 0;
+    this.head.rotation.y = 0;
     this.idleT += dt;
     const canMove = Boolean(opts.canMove);
 

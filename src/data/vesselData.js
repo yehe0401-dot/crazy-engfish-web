@@ -12,7 +12,7 @@ export const VESSEL_STAGES = [
     name: "疾风冲浪板",
     en: "Wave Surfboard",
     desc: "灵动轻巧的真冲浪板！起步轻快高加速，浪越高加速度越猛，腾空起跳并完美落板可触发极速冲刺！",
-    speed: 9.5,
+    speed: 7.2,
     maxSurfSpeed: 48,
     accel: 16.5,
     drag: 1.65,

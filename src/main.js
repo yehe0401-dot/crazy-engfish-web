@@ -345,6 +345,18 @@ scene.add(surfLandingRing);
 const boardBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0x6bf0ff }));
 boardBeacon.visible = false;
 scene.add(boardBeacon);
+const surfLeashGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const surfLeashLine = new THREE.Line(surfLeashGeo, new THREE.LineBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.85 }));
+surfLeashLine.visible = false;
+surfLeashLine.frustumCulled = false;
+scene.add(surfLeashLine);
+function canBoardSurfboardAt(x, z) {
+  if (S.vessel.stage !== 0) return true;
+  if (S.boss?.ramDefeated && Math.hypot(x, z) < FIRST_SEA_LIMIT) return Math.hypot(x, z) > 16;
+  // Wave crest height exceeds character height (~1.4m+) once outside calm inner shore!
+  const localScale = openWaterScaleAt(x, z);
+  return localScale * 2.15 >= 1.35 || localScale >= 0.62;
+}
 const boardMarkerEl = document.getElementById('board-marker');
 const boardMarkerWorld = new THREE.Vector3();
 const boardMarkerScreen = new THREE.Vector3();
@@ -1057,7 +1069,7 @@ function advanceWaterAvatar(dt) {
       const shipX = dx * cos + dz * sin;
       const shipZ = -dx * sin + dz * cos;
       const hullDistance = Math.hypot(shipX - clamp(shipX, hull.minX, hull.maxX), shipZ - clamp(shipZ, hull.minZ, hull.maxZ));
-      if (!vessel.capsized && hullDistance <= 1.5 && move.x * -dx + move.y * -dz > 0) {
+      if (!vessel.capsized && (S.vessel.stage > 0 || runawayBoard || canBoardSurfboardAt(waterAvatar.x, waterAvatar.z)) && hullDistance <= 1.5 && move.x * -dx + move.y * -dz > 0) {
         vessel.getCenterWorldPos(shipCenterPos);
         startCrossing(waterAvatar.clone(), shipCenterPos.clone(), "board");
         return;
@@ -1072,6 +1084,19 @@ function advanceWaterAvatar(dt) {
   waterAvatar.y = waterHeightAt(waterAvatar.x, waterAvatar.z) - 0.55 + Math.sin(water.time * 5) * 0.08;
   const yaw = moving ? Math.atan2(move.x, -move.y) : charLookYaw;
   player.updateWaterPose(dt, waterAvatar, yaw, moving, true);
+  if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
+    // Tow surfboard gently on surf leash ~2.3m behind freestyle swimmer
+    const targetBx = waterAvatar.x - Math.sin(yaw) * 2.3;
+    const targetBz = waterAvatar.z + Math.cos(yaw) * 2.3;
+    const followK = 1 - Math.exp(-3.4 * dt);
+    S.vessel.x = lerp(S.vessel.x, targetBx, followK);
+    S.vessel.z = lerp(S.vessel.z, targetBz, followK);
+    S.vessel.heading = yaw;
+    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    if (moving && Math.random() < 0.28) {
+      effects.wakeEmit(waterAvatar.x, waterAvatar.y + 0.5, waterAvatar.z, yaw, 4.5, 0.25);
+    }
+  }
   rememberAvatar();
 }
 
@@ -1183,6 +1208,24 @@ function syncOceanZone(silent = false) {
 }
 
 function toggleSail() {
+  if (swimming && S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
+    if (canBoardSurfboardAt(waterAvatar.x, waterAvatar.z)) {
+      S.vessel.x = waterAvatar.x;
+      S.vessel.z = waterAvatar.z;
+      S.vessel.heading = charLookYaw;
+      S.vessel.moored = false;
+      boardVessel(true);
+      isSailing = true;
+      shipSpeed = 6.5;
+      audio.play('plip');
+      effects.splash(waterAvatar, 1.0);
+      hud.showMoorTip('🏄 已翻身上冲浪板！斜切浪坡、峰顶起跳可爆发加速！', 2600);
+      saveGame();
+    } else {
+      hud.showMoorTip('🌊 岸边浪还不够高（需高于人物），自由泳游向大浪区再按 F 上板！', 2800);
+    }
+    return;
+  }
   if (dragonBoss.arenaReturn || swimming || crossing || onIsland) {
     if (onIsland || swimming) hud.showMoorTip("回到船上后才能收放缆绳。");
     return;
@@ -1736,10 +1779,12 @@ function jumpPlayer() {
     if (S.vessel.stage === 0 && isSailing) {
       // Real Surfing Air Launch: player rides ON the surfboard into the air together!
       const curWaveY = waterHeightAt(S.vessel.x, S.vessel.z);
-      const launchSpeed = Math.max(shipSpeed, 8.5);
+      const onCrest = curWaveY > 0.16;
+      const launchSpeed = Math.max(shipSpeed, 7.2);
       surfAirborne = {
         airY: 0.06,
-        vy: 7.2 + Math.max(0, curWaveY) * 2.0,
+        vy: onCrest ? 8.1 + curWaveY * 2.1 : 5.2,
+        fromCrest: onCrest,
         travelHeading: S.vessel.heading,
         boardSpin: 0,
         boardSpeed: launchSpeed,
@@ -2302,24 +2347,24 @@ function tick() {
           surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + (6.0 + Math.max(0, curWaveY) * 4.2) * sailingSpeedMult * attrs.surfPumpMult);
           effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.55);
         }
-        // Real surfing speed: Drop-in down wave slope + Bottom Turn surge in the wave trough!
+        // Authentic surfing physics: charging straight into wave walls is SLOW; diagonal carving up/along high waves accelerates fast!
         const waveH = Math.max(0, curWaveY);
-        const inTrough = curWaveY < 0.05;
-        const carving = Boolean(player.keys.a || player.keys.d);
-        const droppingDown = vessel.pitch < -0.025 || waveVelY < -0.1;
-        if ((inTrough && carving) || droppingDown || waveBoostT > 0) {
-          const bottomTurnGain = inTrough && carving ? 12.5 + liveWaveScale * 4.5 : 0;
-          const dropGain = droppingDown ? 5.2 + waveH * 8.5 : 0;
-          const boostGain = waveBoostT > 0 ? 10.0 : 0;
-          const totalGain = Math.max(boostGain, bottomTurnGain + dropGain);
-          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + totalGain * sailingSpeedMult * attrs.surfPumpMult * dt);
-          if (Math.abs(shipSpeed) > 3 && (waveH > 0.1 || inTrough)) {
-            const drift = Math.sin(water.time * 1.15) * (0.25 + waveH * 0.4) * dt;
+        const straightIntoWave = headOn > 0.84 && liveWaveScale > 0.25;
+        const diagonalCarve = Math.abs(Math.sin(S.vessel.heading)) >= 0.3;
+        if (straightIntoWave && waveBoostT <= 0) {
+          // Pushing head-on straight through wave walls drains bonus speed!
+          surfBonusSpeed = Math.max(0, surfBonusSpeed - (6.5 + waveH * 5.0) * dt);
+        } else if ((diagonalCarve && waveH > 0.06) || waveBoostT > 0) {
+          const diagFactor = clamp(Math.abs(Math.sin(S.vessel.heading)) * 1.35, 0.4, 1.25);
+          const crestGain = (waveH * 13.5 * diagFactor) + (waveBoostT > 0 ? 9.5 : 0);
+          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + crestGain * sailingSpeedMult * attrs.surfPumpMult * dt);
+          if (Math.abs(shipSpeed) > 3 && waveH > 0.1) {
+            const drift = Math.sin(water.time * 1.15) * waveH * 0.38 * dt;
             S.vessel.x += Math.cos(S.vessel.heading) * drift;
             S.vessel.z += Math.sin(S.vessel.heading) * drift;
           }
         } else {
-          surfBonusSpeed = Math.max(0, surfBonusSpeed - 0.65 * dt);
+          surfBonusSpeed = Math.max(0, surfBonusSpeed - 1.1 * dt);
         }
       } else {
         surfClimbing = false;
@@ -2334,8 +2379,9 @@ function tick() {
     const accel = ((curStage.accel ?? 10) + liveHBoost + (S.vessel.stage === 0 ? surfBonusSpeed * 0.28 : 0)) * sailingSpeedMult;
     const drag = curStage.drag ?? 1.5;
     const boostMult = waveBoostT > 0 ? 1.35 : headOn > 0.8 ? 1.08 : 1.0;
+    const straightPenalty = S.vessel.stage === 0 && headOn > 0.84 && !activeSafeZone && waveBoostT <= 0 ? 0.72 : 1.0;
     const maxFwd = S.vessel.stage === 0
-      ? Math.min(maxSurfCap, baseSpeed * boostMult + surfBonusSpeed)
+      ? Math.min(maxSurfCap, (baseSpeed * boostMult + surfBonusSpeed) * straightPenalty)
       : baseSpeed * boostMult;
     const maxRev = -baseSpeed * 0.42;
 
@@ -2502,7 +2548,7 @@ function tick() {
   surfLandingRing.visible = false;
   if (gameplay && surfAirborne) {
     const air = surfAirborne;
-    const turnKey = Number(Boolean(player.keys.a)) - Number(Boolean(player.keys.d));
+    const turnKey = Number(Boolean(player.keys.d)) - Number(Boolean(player.keys.a));
     air.boardSpin += turnKey * 2.55 * dt;
     air.boardSpeed = Math.max(6.0, air.boardSpeed * Math.exp(-0.15 * dt));
     S.vessel.x += Math.sin(air.travelHeading) * air.boardSpeed * dt;
@@ -2535,12 +2581,19 @@ function tick() {
       vessel.root.position.y = bSurfY;
       if (spinDiff <= 0.73) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
-        waveBoostT = 2.5;
-        surfBonusSpeed = Math.min(48, surfBonusSpeed + 7.0);
-        shipSpeed = Math.min(48, air.boardSpeed + 5.0);
-        audio.play('catch');
-        effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.4);
-        hud.showMoorTip('✨ 完美踏浪落地！浪潮冲刺加速！', 2200);
+        if (air.fromCrest) {
+          waveBoostT = 2.8;
+          surfBonusSpeed = Math.min(48, surfBonusSpeed + 8.5);
+          shipSpeed = Math.min(48, air.boardSpeed + 6.0);
+          audio.play('catch');
+          effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.45);
+          hud.showMoorTip('✨ 峰顶弹射完美落板！爆发加速！', 2200);
+        } else {
+          shipSpeed = Math.min(48, air.boardSpeed + 1.2);
+          audio.play('plip');
+          effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.85);
+          hud.showMoorTip('🏄 稳稳落板！（在浪峰高处起跳可触发爆发加速）', 2000);
+        }
       } else if (spinDiff <= 1.22) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
         shipSpeed = Math.min(48, air.boardSpeed + 2.0);
@@ -3173,7 +3226,22 @@ function tick() {
       boardMarkerEl.style.top = Math.round(clampedY) + 'px';
       boardMarkerEl.classList.remove('hidden');
     }
+    if (S.vessel.stage === 0 && !runawayBoard) {
+      const leashPos = surfLeashLine.geometry.attributes.position;
+      leashPos.setXYZ(0, waterAvatar.x, waterAvatar.y + 0.45, waterAvatar.z);
+      leashPos.setXYZ(1, S.vessel.x, bwY + 0.25, S.vessel.z);
+      leashPos.needsUpdate = true;
+      surfLeashLine.visible = true;
+      if (canBoardSurfboardAt(waterAvatar.x, waterAvatar.z)) {
+        hud.setPrompt('🌊 浪已高过头顶！按 <b>F</b> 翻身上冲浪板');
+      } else {
+        hud.setPrompt('🏊 自由泳游向深水大浪区，浪高过人后按 <b>F</b> 上冲浪板');
+      }
+    } else {
+      surfLeashLine.visible = false;
+    }
   } else if (boardMarkerEl) {
+    surfLeashLine.visible = false;
     boardMarkerEl.classList.add('hidden');
   }
   let nearbyLandmark = null;
