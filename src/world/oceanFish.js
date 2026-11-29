@@ -396,6 +396,7 @@ export class OceanLifeManager {
     this.predators = [];
     this.shipPos = new THREE.Vector3();
     this.cargoSpawnCooldown = 0;
+    this.vesselAttractTimer = 0;
     this.currentSeaTier = 1;
     this.reefCells = new Map();
     this.reefMined = {};
@@ -1007,8 +1008,18 @@ export class OceanLifeManager {
       this.currentSeaTier = seaTier;
     }
     const raid = context?.harborRaid;
-    const patrolTarget = seaTier >= 3 && !context?.inSafeZone ? Math.min(5, seaTier - 1) : 0;
-    const cargoTotal = getAttractedFishCount(context?.cargoSize ?? 0);
+    const rawPatrolTarget = seaTier >= 3 && !context?.inSafeZone ? Math.min(5, seaTier - 1) : 0;
+    const rawCargoTotal = getAttractedFishCount(context?.cargoSize ?? 0);
+    const vesselOutInSea = !context?.inSafeZone && !context?.onIsland;
+    if (vesselOutInSea && (rawCargoTotal > 0 || rawPatrolTarget > 0)) {
+      this.vesselAttractTimer += dt;
+    } else {
+      this.vesselAttractTimer = 0;
+    }
+    // Surfboard & boats only start attracting fish after 15 seconds out on the water
+    const attractReady = this.vesselAttractTimer >= 15;
+    const patrolTarget = attractReady ? rawPatrolTarget : 0;
+    const cargoTotal = attractReady ? rawCargoTotal : 0;
     const cargoTarget = Math.min(12, cargoTotal);
     const raidTarget = raid?.remaining ?? 0;
     const patrolFish = this.predators.filter(p => p.ambientPatrol);
@@ -1355,7 +1366,7 @@ export class OceanLifeManager {
       }
     }
 
-    return { hits, slain, charging: anyCharging, threat: activeThreat, count: this.predators.length, raidStart, raidDamage, raidDefended };
+    return { hits, slain, charging: anyCharging, threat: activeThreat, count: this.predators.length, raidStart, raidDamage, raidDefended, attractReady: this.vesselAttractTimer >= 15 };
   }
 
   /** Returns the nearest un-hired recruit NPC standing next to the player on an island. */

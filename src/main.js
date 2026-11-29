@@ -2313,10 +2313,31 @@ function tick() {
 
   if (surfPumpCd > 0) surfPumpCd = Math.max(0, surfPumpCd - dt);
   if (gameplay && !inSeparateEncounter && !S.vessel.moored && !vessel.capsized && (!steeringActive || Math.abs(shipSpeed) < 2)) {
+    const prevBx = S.vessel.x;
+    const prevBz = S.vessel.z;
     moveUnmooredVessel(S.vessel, water.time, dt, getSeaWaveScale(S.vessel.distance));
+    if (S.vessel.stage === 0 && (swimming || onIsland)) {
+      const ax = swimming ? waterAvatar.x : playerWorldPos.x;
+      const az = swimming ? waterAvatar.z : playerWorldPos.z;
+      const dAfter = Math.hypot(S.vessel.x - ax, S.vessel.z - az);
+      if (dAfter > 50) {
+        const dBefore = Math.hypot(prevBx - ax, prevBz - az);
+        if (dBefore >= 50) {
+          S.vessel.x = prevBx;
+          S.vessel.z = prevBz;
+        } else {
+          const k = 50 / dAfter;
+          S.vessel.x = ax + (S.vessel.x - ax) * k;
+          S.vessel.z = az + (S.vessel.z - az) * k;
+        }
+      }
+    }
     S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
   }
-  const sailingSpeedMult = attrs.speedMult * (1 + crewB.speedBonus) * economy.getVesselSpeedUpgradeMult();
+  // First two sea zones (tier 1-2) cap speed at 50%; last two sea zones (tier 3+) & boss arenas unlock 100% full speed!
+  const curSeaTier = getVoyageZone(S.vessel.distance).maxFishSizeTier;
+  const seaZoneSpeedMult = (inDragonArena || inFinalEscape || curSeaTier >= 3) ? 1.0 : 0.5;
+  const sailingSpeedMult = attrs.speedMult * (1 + crewB.speedBonus) * economy.getVesselSpeedUpgradeMult() * seaZoneSpeedMult;
   if (steeringActive) {
     if (player.keys.a) turnInput -= 1;
     if (player.keys.d) turnInput += 1;
@@ -2579,46 +2600,53 @@ function tick() {
       surfAirborne = null;
       surfLandingRing.visible = false;
       vessel.root.position.y = bSurfY;
+      const landingMaxCap = (curStage.maxSurfSpeed ?? 48) * sailingSpeedMult;
       if (spinDiff <= 0.73) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
         if (air.fromCrest) {
           waveBoostT = 2.8;
-          surfBonusSpeed = Math.min(48, surfBonusSpeed + 8.5);
-          shipSpeed = Math.min(48, air.boardSpeed + 6.0);
+          surfBonusSpeed = Math.min(landingMaxCap, surfBonusSpeed + 8.5 * seaZoneSpeedMult);
+          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 6.0 * seaZoneSpeedMult);
           audio.play('catch');
           effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.45);
           hud.showMoorTip('✨ 峰顶弹射完美落板！爆发加速！', 2200);
         } else {
-          shipSpeed = Math.min(48, air.boardSpeed + 1.2);
+          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 1.2 * seaZoneSpeedMult);
           audio.play('plip');
           effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.85);
           hud.showMoorTip('🏄 稳稳落板！（在浪峰高处起跳可触发爆发加速）', 2000);
         }
       } else if (spinDiff <= 1.22) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
-        shipSpeed = Math.min(48, air.boardSpeed + 2.0);
+        shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 2.0 * seaZoneSpeedMult);
         audio.play('plip');
         effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.95);
         hud.showMoorTip('🏄 稳稳落板！继续压浪！', 1800);
       } else {
-        // Sideways wipeout! Player splashes in with swim ring, board slides away toward nearest reef!
+        // Sideways wipeout! Player splashes in with swim ring, board slides away (max 50m) toward nearest reef!
         const dropPos = new THREE.Vector3(S.vessel.x, bSurfY - 0.4, S.vessel.z);
         S.vessel.heading = air.travelHeading;
-        runawayBoard = { speed: Math.max(10.5, air.boardSpeed), heading: air.travelHeading, timeLeft: 7.5 };
+        runawayBoard = {
+          speed: Math.max(10.5, air.boardSpeed),
+          heading: air.travelHeading,
+          timeLeft: 7.5,
+          originX: S.vessel.x,
+          originZ: S.vessel.z,
+        };
         shipSpeed = 0;
         enterSwimming(dropPos);
-        hud.showMoorTip('🛟 横板摔落入水！已标出冲浪板位置，小心滑板撞礁石！', 3600);
+        hud.showMoorTip('🛟 横板摔落入水！已标出冲浪板位置，最多漂出 50 米！', 3600);
       }
     }
   }
-  // Advance runaway surfboard when player misses landing: glides forward into nearest reef and loses durability
+  // Advance runaway surfboard when player misses landing: glides forward (max 50m) into nearest reef and loses durability
   if (gameplay && runawayBoard && swimming && S.vessel.stage === 0) {
     runawayBoard.timeLeft -= dt;
     const fx = Math.sin(runawayBoard.heading);
     const fz = -Math.cos(runawayBoard.heading);
     const reefs = oceanLife.getMapReefs(S.vessel.x, S.vessel.z);
     let nearestRock = null;
-    let bestD = 75;
+    let bestD = 50;
     for (const r of reefs) {
       const rx = r.x - S.vessel.x, rz = r.z - S.vessel.z;
       const d = Math.hypot(rx, rz);
@@ -2632,6 +2660,20 @@ function tick() {
     S.vessel.heading = runawayBoard.heading;
     S.vessel.x += Math.sin(runawayBoard.heading) * runawayBoard.speed * dt;
     S.vessel.z += -Math.cos(runawayBoard.heading) * runawayBoard.speed * dt;
+    const distFromOrigin = Math.hypot(S.vessel.x - runawayBoard.originX, S.vessel.z - runawayBoard.originZ);
+    const distFromSwimmer = Math.hypot(S.vessel.x - waterAvatar.x, S.vessel.z - waterAvatar.z);
+    const reachedMaxDrift = distFromSwimmer >= 50 || distFromOrigin >= 50;
+    if (distFromOrigin > 50) {
+      const k = 50 / distFromOrigin;
+      S.vessel.x = runawayBoard.originX + (S.vessel.x - runawayBoard.originX) * k;
+      S.vessel.z = runawayBoard.originZ + (S.vessel.z - runawayBoard.originZ) * k;
+    }
+    const clampedSwimmerDist = Math.hypot(S.vessel.x - waterAvatar.x, S.vessel.z - waterAvatar.z);
+    if (clampedSwimmerDist > 50) {
+      const k = 50 / clampedSwimmerDist;
+      S.vessel.x = waterAvatar.x + (S.vessel.x - waterAvatar.x) * k;
+      S.vessel.z = waterAvatar.z + (S.vessel.z - waterAvatar.z) * k;
+    }
     S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
     const bwy = waterHeightAt(S.vessel.x, S.vessel.z);
     effects.wakeEmit(S.vessel.x, bwy, S.vessel.z, runawayBoard.heading, runawayBoard.speed, 0.42);
@@ -2647,6 +2689,9 @@ function tick() {
       hud.showMoorTip(`🪨 冲浪板滑走撞上礁石！耐久 -${dmg}，游过去接回滑板吧！`, 3600);
       runawayBoard = null;
       saveGame();
+    } else if (reachedMaxDrift) {
+      hud.showMoorTip('🏄 冲浪板在 50 米外停稳了，游过去接回吧！', 2800);
+      runawayBoard = null;
     } else if (runawayBoard.timeLeft <= 0) {
       runawayBoard = null;
     }
@@ -2782,6 +2827,7 @@ function tick() {
     canCollide: gameplay && !onIsland && !swimming && !crossing && !vessel.capsized && !protectedWaters,
     canRam: !nearRock && !inFinalSolo,
     inSafeZone: protectedWaters,
+    onIsland,
     customIslands: inSeparateEncounter ? [] : S.customIslands,
     advanceRaids: gameplay && !inSeparateEncounter,
     cargoSize,
@@ -2818,7 +2864,7 @@ function tick() {
   const predatorHits = oceanState?.hits || [];
   const predatorSlain = oceanState?.slain || [];
   hud.updateNightRaid(!protectedWaters && !vessel.capsized, oceanState.count, oceanState.charging,
-    oceanState.threat, getAttractedFishCount(cargoSize));
+    oceanState.threat, oceanState.attractReady ? getAttractedFishCount(cargoSize) : 0);
   hud.updateDragonBeacon(viewX, viewZ, inDragonArena ? dragonBoss.arenaDragonPos : DRAGON_WORLD_POS, inDragonArena);
   const questStatus = questText();
   questHud.classList.toggle("hidden", !questStatus || !gameplay || inSeparateEncounter || Boolean(localDuel()));

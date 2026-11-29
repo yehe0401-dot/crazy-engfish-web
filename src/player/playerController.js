@@ -679,8 +679,10 @@ export class PlayerController {
       this.swimRing.position.set(0, swimming && moving ? 0.46 : 0.62, 0);
       this.swimRing.rotation.y = this.idleT * 0.6;
     }
-    this.bodyPivot.rotation.x = swimming ? (moving ? 1.18 : 0.55) : -0.06;
+    // Character faces -Z, so negative rotation.x pitches head forward into prone Freestyle (自由泳)!
+    this.bodyPivot.rotation.x = swimming ? (moving ? -1.18 : -0.45) : -0.06;
     this.bodyPivot.rotation.z = swimming && moving ? stroke * 0.22 : 0;
+    this.head.rotation.x = swimming && moving ? 0.48 : 0;
     this.head.rotation.y = swimming && moving ? stroke * 0.34 : 0;
     this.leftArm.rotation.x = swimming ? (moving ? -this.waddleT : stroke * 0.45 - 0.4) : -0.55;
     this.rightArm.rotation.x = swimming ? (moving ? -(this.waddleT + Math.PI) : -stroke * 0.45 - 0.4) : -0.55;
@@ -696,6 +698,7 @@ export class PlayerController {
     if (this.swimRing) this.swimRing.visible = false;
     this.bodyPivot.rotation.x = 0;
     this.bodyPivot.rotation.z = 0;
+    this.head.rotation.x = 0;
     this.head.rotation.y = 0;
     this.idleT += dt;
     const canMove = Boolean(opts.canMove);
