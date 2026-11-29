@@ -510,6 +510,12 @@ export class OceanLifeManager {
     if (sz.id === "harbor_0") {
       this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
+      this.harborColliders = (port.colliders || []).map((c) => ({
+        minX: c.minX + sz.x,
+        maxX: c.maxX + sz.x,
+        minZ: c.minZ + sz.z + iz,
+        maxZ: c.maxZ + sz.z + iz,
+      }));
     }
 
     // If Player-Built Custom Safe Island: permanently anchor the converted Tier 4/5 Grand Flagship beside the pier as the fixed harbor fortress!

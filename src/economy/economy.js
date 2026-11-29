@@ -593,9 +593,19 @@ export function sellFishAt(index) {
 }
 
 export function sellAll() {
-  const total = inventoryValue();
+  const kept = [];
+  let total = 0;
+  const mult = getSellMultiplier();
+  for (const fish of S.inventory) {
+    if (fish?.tavernTrophy) {
+      kept.push(fish);
+    } else {
+      total += Math.round((fish?.value || 0) * mult);
+    }
+  }
   if (total <= 0) return 0;
   S.inventory.length = 0;
+  S.inventory.push(...kept);
   S.profile.money += total;
   S.stats.earned += total;
   emitMoney(total);

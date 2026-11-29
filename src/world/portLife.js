@@ -164,7 +164,20 @@ function buildFishingWorkshop(parent, radius) {
   roof(roofGroup, roofAccent, 0, 3.36, -0.05, 5.6, 0.45, 5.0);
   ws.add(roofGroup);
 
-  return { group: ws, roofGroup, halfW: 3.1, halfD: 2.8, label: "钓鱼工坊" };
+  const wx = ws.position.x, wz = ws.position.z;
+  const colliders = [
+    // Back wall
+    { minX: wx - 3.15, maxX: wx + 3.15, minZ: wz - 2.75, maxZ: wz - 2.35 },
+    // Left & right walls
+    { minX: wx - 3.15, maxX: wx - 2.75, minZ: wz - 2.75, maxZ: wz + 2.65 },
+    { minX: wx + 2.75, maxX: wx + 3.15, minZ: wz - 2.75, maxZ: wz + 2.65 },
+    // Front wall flanks (leaving 2.6m wide center doorway at wx-1.3 .. wx+1.3)
+    { minX: wx - 3.15, maxX: wx - 1.32, minZ: wz + 2.28, maxZ: wz + 2.65 },
+    { minX: wx + 1.32, maxX: wx + 3.15, minZ: wz + 2.28, maxZ: wz + 2.65 },
+    // Interior workbench counter
+    { minX: wx - 1.98, maxX: wx + 1.98, minZ: wz - 1.82, maxZ: wz - 0.88 },
+  ];
+  return { group: ws, roofGroup, halfW: 3.1, halfD: 2.8, label: "钓鱼工坊", id: "workshop", colliders };
 }
 
 function buildHarborLandmarks(parent, radius) {
@@ -213,7 +226,43 @@ function buildHarborLandmarks(parent, radius) {
   }
   parent.add(buoys);
 
-  return { backPier, boardingRamp, sandSlope, quarryReef, buoys };
+  // 5. Dynamic Pier Upgrade Props (Stone Pillar + Wood Railing) & Dockside Fish Vault Crate + 2 Floating Drift Logs
+  const pierStonePillar = new THREE.Group();
+  for (const px of [-2.0, 2.0]) {
+    cyl(pierStonePillar, stoneMat, px, 0.35, radius + 3.6, 0.72, 2.4, 0.72);
+  }
+  block(pierStonePillar, stoneMat, 0, 1.35, radius + 3.6, 5.2, 0.45, 2.4);
+  pierStonePillar.visible = false;
+  parent.add(pierStonePillar);
+
+  const pierWoodRail = new THREE.Group();
+  for (const sx of [-2.45, 2.45]) {
+    block(pierWoodRail, warmWood, sx, 2.15, radius + 2.2, 0.16, 0.16, 5.6);
+    for (const pz of [radius - 0.2, radius + 2.2, radius + 4.6]) {
+      block(pierWoodRail, dark, sx, 1.82, pz, 0.18, 0.85, 0.18);
+    }
+  }
+  pierWoodRail.visible = false;
+  parent.add(pierWoodRail);
+
+  const fishVaultBox = stand(parent, -4.6, radius - 0.8);
+  block(fishVaultBox, warmWood, 0, 0.48, 0, 1.9, 0.96, 1.25);
+  block(fishVaultBox, goldMat, 0, 1.0, 0, 1.98, 0.14, 1.32);
+  block(fishVaultBox, iron, 0, 0.56, 0.65, 0.34, 0.26, 0.08);
+
+  const driftLogs = [];
+  for (const [lx, lz] of [[15.5, radius + 5.5], [22.0, radius + 11.5]]) {
+    const log = new THREE.Group();
+    log.position.set(lx, 0.12, lz);
+    const trunk = cyl(log, warmWood, 0, 0, 0, 0.42, 2.2, 0.42);
+    trunk.rotation.z = Math.PI / 2;
+    orb(log, warmGlow, 0, 0.52, 0, 0.36, 0.36, 0.36);
+    log.visible = false;
+    parent.add(log);
+    driftLogs.push({ mesh: log, collected: false });
+  }
+
+  return { backPier, boardingRamp, sandSlope, quarryReef, buoys, pierStonePillar, pierWoodRail, fishVaultBox, driftLogs };
 }
 
 function buildTavern(parent) {
@@ -335,7 +384,19 @@ export function addPortBuildings(parent, island, radius) {
   board.position.z = 11.2;
   const workshop = buildFishingWorkshop(parent, radius);
   const tavern = buildTavern(parent);
-  const tavernZone = { group: tavern, roofGroup: tavern.userData.roofGroup, halfW: 3.4, halfD: 3.2, label: "海边小馆" };
+  const tx = tavern.position.x, tz = tavern.position.z;
+  const tavernColliders = [
+    // Tavern back & side walls (front porch + doorway at tz+0.4..tz+3.0 stays open for entry!)
+    { minX: tx - 3.05, maxX: tx + 3.05, minZ: tz - 3.35, maxZ: tz - 2.9 },
+    { minX: tx - 3.05, maxX: tx - 2.65, minZ: tz - 3.35, maxZ: tz + 2.95 },
+    { minX: tx + 2.65, maxX: tx + 3.05, minZ: tz - 3.35, maxZ: tz + 2.95 },
+    // Front railing flanks leaving wide center entrance (tx-1.35 .. tx+1.35)
+    { minX: tx - 3.05, maxX: tx - 1.38, minZ: tz + 2.68, maxZ: tz + 3.05 },
+    { minX: tx + 1.38, maxX: tx + 3.05, minZ: tz + 2.68, maxZ: tz + 3.05 },
+    // Interior bar counter
+    { minX: tx - 1.88, maxX: tx + 1.88, minZ: tz + 0.6, maxZ: tz + 1.32 },
+  ];
+  const tavernZone = { group: tavern, roofGroup: tavern.userData.roofGroup, halfW: 3.2, halfD: 3.1, label: "海边小馆", id: "tavern", colliders: tavernColliders };
   const landmarks = buildHarborLandmarks(parent, radius);
   return {
     shop: workshop.group,
@@ -343,6 +404,7 @@ export function addPortBuildings(parent, island, radius) {
     yard: buildYard(parent, radius),
     tavern,
     interiors: [workshop, tavernZone],
+    colliders: [...workshop.colliders, ...tavernColliders],
     landmarks,
   };
 }

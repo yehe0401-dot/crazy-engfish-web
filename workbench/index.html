@@ -320,6 +320,26 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-09",
+          "title": "M2 实体房屋防穿模 + 阳光岛开场主线核心系统（免费升级、5条教学PK、防误卖战利品、动态修码头、岸边鱼仓）",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/m2-collision-opening-quests",
+          "files": [
+            "src/player/playerController.js",
+            "src/world/portLife.js",
+            "src/world/oceanFish.js",
+            "src/state/gameState.js",
+            "src/economy/economy.js",
+            "src/gameplay/fishingDuel.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 修复房屋穿模：PlayerController 新增 2D 实体墙面/工作台 AABB 滑动碰撞，钓鱼工坊与海边小馆仅正面门框可进出；2) 落地 M2 核心系统：钓鱼工坊 B 键免费升 1 级鱼竿+鱼线（每存档 1 次）、海边小馆 5 条教学赛 / 10 条正式赛与战利品鱼防一键误卖、沙滩教学礁 B 键采 3 石出石墩、内港游泳捞 2 截发光漂木装护栏、码头岸边鱼仓存/取防丢鱼。",
+          "createdAt": "2026-11-30 03:47"
+        },
+        {
           "id": "ISSUE-08",
           "title": "M1 阳光岛扩建与可走通环形布局（可进出工坊/小馆 + 后码头 + 登船踏板 + 沙坡礁石 + 浮标）",
           "severity": "P1",
@@ -459,10 +479,49 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "e5c2d23",
+          "date": "2026-11-30 02:38",
+          "source": "codex_main",
+          "branch": "gemini/m2-collision-opening-quests",
+          "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
+          "files": []
+        },
+        {
+          "sha": "0dccbdb",
+          "date": "2026-11-30 02:36",
+          "source": "gemini",
+          "branch": "gemini/m2-collision-opening-quests",
+          "title": "Merge pull request #6 from yehe0401-dot/gemini/m1-sunlight-island-layout",
+          "files": []
+        },
+        {
+          "sha": "cc803bf",
+          "date": "2026-11-30 02:36",
+          "source": "gemini",
+          "branch": "gemini/m2-collision-opening-quests",
+          "title": "Merge pull request #2 from yehe0401-dot/codex/pr-1-workflows",
+          "files": []
+        },
+        {
+          "sha": "d67da79",
+          "date": "2026-11-29 17:56",
+          "source": "gemini",
+          "branch": "origin/gemini/m1-sunlight-island-layout",
+          "title": "M1: expand Sunlight Island ring layout, enterable Workshop & Tavern interiors, back pier duel stage, ramp, reef, and buoys",
+          "files": [
+            "index.html",
+            "src/core/cameraRig.js",
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js"
+          ]
+        },
+        {
           "sha": "79164cb",
           "date": "2026-11-29 17:30",
           "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
+          "branch": "origin/gemini/visual-batch2-blob-shadow",
           "title": "Implement Batch 2 player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding",
           "files": [
             "src/main.js",
@@ -476,7 +535,7 @@
           "sha": "56ac135",
           "date": "2026-11-29 17:29",
           "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
+          "branch": "gemini/m2-collision-opening-quests",
           "title": "Visual Batch 2: player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding without forced swim",
           "files": [
             "sw.js",
@@ -553,7 +612,7 @@
           "sha": "2c152a7",
           "date": "2026-11-29 13:40",
           "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
+          "branch": "gemini/m2-collision-opening-quests",
           "title": "Add Surf Combo multiplier, English cheer callouts, gold/boost rewards, and mid-air 360 spin bonus",
           "files": [
             "index.html",
@@ -581,7 +640,7 @@
           "sha": "134f1e8",
           "date": "2026-11-29 12:54",
           "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
+          "branch": "gemini/m2-collision-opening-quests",
           "title": "Polish workbench HTML formatting and check command label",
           "files": [
             "workbench/index.html"
@@ -591,63 +650,10 @@
           "sha": "569e38a",
           "date": "2026-11-29 12:53",
           "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
+          "branch": "gemini/m2-collision-opening-quests",
           "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
           "files": [
             "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "c740a68",
-          "date": "2026-11-29 08:53",
-          "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
-          "title": "Add OpenGame + Codex game dev workbench, AGENTS.md, and 4MB quality gate",
-          "files": [
-            "AGENTS.md",
-            "workbench/README.md",
-            "workbench/check-game.mjs",
-            "workbench/setup-opengame.ps1",
-            "workbench/setup-opengame.sh"
-          ]
-        },
-        {
-          "sha": "6ae865d",
-          "date": "2026-11-29 08:48",
-          "source": "gemini",
-          "branch": "origin/gemini/surf-mechanics-wake-ring",
-          "title": "Clamp runaway surfboard drift strictly within 50m of both origin and swimmer",
-          "files": [
-            "src/main.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "1661f64",
-          "date": "2026-11-29 08:16",
-          "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
-          "title": "Fix freestyle swim orientation, sea-zone speed cap, 50m board drift limit, and 15s fish attraction delay",
-          "files": [
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/world/oceanFish.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "d50ae6e",
-          "date": "2026-11-29 08:00",
-          "source": "gemini",
-          "branch": "gemini/m1-sunlight-island-layout",
-          "title": "Add 3-choice English jokes, fix surf steering sign, add freestyle swimming + leash F-mount + diagonal carving & lip boost",
-          "files": [
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/ui/jokeTheater.js",
-            "styles.css",
-            "sw.js"
           ]
         }
       ];

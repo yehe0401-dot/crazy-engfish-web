@@ -101,6 +101,15 @@ export function createDefaultState() {
     reefStoneMined: {},
     adventure: createAdventureState(),
     islandQuest: { stage: "collect", introSeen: false },
+    openingQuest: {
+      step: "f_fish", // f_fish -> workshop -> tavern_pk -> stone -> wood -> guard_pier -> complete
+      workshopUpgraded: false,
+      tavernWon: false,
+      stoneCount: 0,
+      woodCount: 0,
+      tutorialDuelLosses: 0,
+    },
+    fishVault: [],
     inventory: [],
     fishingDuel: { active: null, result: null, pending: [] },
     englishLearning: { seenJokes: [], favoriteJokes: [], revealedJokes: [], treasures: {}, dugSpots: {}, totalStudied: 0 },

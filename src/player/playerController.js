@@ -275,6 +275,7 @@ export class PlayerController {
     // Walkable region set by active location
     this.bounds = { minX: -1.1, maxX: 1.1, minZ: -3.5, maxZ: 8.5, y: 0.66 };
     this.extraZones = []; // optional secondary rectangles (e.g. shoreline meadow)
+    this.obstacles = []; // solid 2D AABB wall & counter colliders { minX, maxX, minZ, maxZ }
 
     // Movement & Party Animals physics state
     this.keys = { w: false, a: false, s: false, d: false, shift: false };
@@ -659,20 +660,57 @@ export class PlayerController {
     return { x: cx, z: cz, y: r.y };
   }
 
-  /** Keeps character cleanly inside the boat deck. */
+  setObstacles(list = []) {
+    this.obstacles = Array.isArray(list) ? list : [];
+  }
+
+  /** Keeps character cleanly inside the boat deck / island AND prevents clipping through solid house walls. */
   clampToWalkable(nx, nz) {
+    let best;
     if (!this.extraZones.length) {
-      return this._clampToTaperedRect(nx, nz, this.bounds);
+      best = this._clampToTaperedRect(nx, nz, this.bounds);
+    } else {
+      const all = [this.bounds, ...this.extraZones];
+      best = null;
+      let bestD2 = Infinity;
+      for (const r of all) {
+        const pt = this._clampToTaperedRect(nx, nz, r);
+        const d2 = (pt.x - nx) * (pt.x - nx) + (pt.z - nz) * (pt.z - nz);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          best = pt;
+        }
+      }
     }
-    const all = [this.bounds, ...this.extraZones];
-    let best = null;
-    let bestD2 = Infinity;
-    for (const r of all) {
-      const pt = this._clampToTaperedRect(nx, nz, r);
-      const d2 = (pt.x - nx) * (pt.x - nx) + (pt.z - nz) * (pt.z - nz);
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        best = pt;
+    if (this.obstacles.length && best) {
+      const rad = 0.42;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const o of this.obstacles) {
+          const cx = clamp(best.x, o.minX, o.maxX);
+          const cz = clamp(best.z, o.minZ, o.maxZ);
+          const dx = best.x - cx;
+          const dz = best.z - cz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < rad * rad) {
+            if (d2 > 1e-6) {
+              const d = Math.sqrt(d2);
+              const push = rad - d;
+              best.x += (dx / d) * push;
+              best.z += (dz / d) * push;
+            } else {
+              // Inside box center: push out along nearest edge
+              const dl = Math.abs(best.x - o.minX);
+              const dr = Math.abs(o.maxX - best.x);
+              const dt = Math.abs(best.z - o.minZ);
+              const db = Math.abs(o.maxZ - best.z);
+              const m = Math.min(dl, dr, dt, db);
+              if (m === dl) best.x = o.minX - rad;
+              else if (m === dr) best.x = o.maxX + rad;
+              else if (m === dt) best.z = o.minZ - rad;
+              else best.z = o.maxZ + rad;
+            }
+          }
+        }
       }
     }
     return best;

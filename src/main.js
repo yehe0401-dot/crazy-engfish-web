@@ -969,6 +969,7 @@ function boardVessel(silent = false) {
   activeIslandZone = null;
   vessel.tiltPivot.add(player.root);
   player.setSpawn(vessel.playerSpot.clone(), vessel.walkBounds, []);
+  player.setObstacles([]);
   charLookYaw = 0;
   player.getWorldPos(playerWorldPos);
   casting.attachTo(playerWorldPos);
@@ -1005,6 +1006,7 @@ function disembarkToIsland(sz, landing, restoring = false) {
   }
   scene.add(player.root);
   player.setSpawn(spawnSpot, pier, extraWalkZones);
+  player.setObstacles(sz.id === "harbor_0" ? (oceanLife.harborColliders || []) : []);
   player.facingYaw = landingYaw;
   player.targetFacingYaw = landingYaw;
   player.root.rotation.y = -landingYaw;
@@ -2104,7 +2106,105 @@ window.addEventListener("keydown", (e) => {
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
     case "KeyB":
-      if (machine.is(Phase.RECRUIT)) machine.set(Phase.IDLE);
+      if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
+      if (!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused) {
+        const oq = S.openingQuest;
+        const lm = oceanLife.harborLandmarks;
+        const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+        if (wsRoom && oq && !oq.workshopUpgraded) {
+          const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
+          if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW && Math.abs(player.position.z - wp.z) <= wsRoom.halfD) {
+            oq.workshopUpgraded = true;
+            const nextRod = Math.min(economy.RODS.length - 1, (S.gear.rodIdx || 0) + 1);
+            const nextLine = Math.min(economy.LINES.length - 1, (S.gear.lineIdx || 0) + 1);
+            if (!S.gear.ownedRods.includes(nextRod)) S.gear.ownedRods.push(nextRod);
+            if (!S.gear.ownedLines.includes(nextLine)) S.gear.ownedLines.push(nextLine);
+            S.gear.rodIdx = nextRod;
+            S.gear.lineIdx = nextLine;
+            if (oq.step === "workshop" || oq.step === "f_fish") oq.step = "tavern_pk";
+            audio.play("buy");
+            hud.toast(`🔧 免费升级完成！鱼竿升至【${economy.RODS[nextRod].name}】，鱼线升至【${economy.LINES[nextLine].name}】！去旁边海边小馆试手 PK 吧！`, "gold");
+            saveGame();
+            break;
+          }
+        }
+        const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
+        if (tvRoom && oq?.step === "tavern_pk") {
+          const tp = tvRoom.group.getWorldPosition(new THREE.Vector3());
+          if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW && Math.abs(player.position.z - tp.z) <= tvRoom.halfD) {
+            const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
+            if (oq.tavernWon && trophyIdx >= 0) {
+              const prize = S.inventory.splice(trophyIdx, 1)[0];
+              oq.step = "stone";
+              S.profile.money += 120;
+              S.stats.earned += 120;
+              events.emit("money", { money: S.profile.money, delta: 120 });
+              events.emit("inventory");
+              audio.play("catch");
+              hud.toast(`🏆 战利品鱼（${(prize.weightKg || 1).toFixed(2)}kg）已称重登上小黑板！奖 +🪙120，快去沙滩教学礁采 3 块石料帮岛主修码头！`, "gold");
+              saveGame();
+              break;
+            }
+            if (!S.fishingDuel.active) {
+              S.fishingDuel.active = {
+                islandId: "harbor_0",
+                opponent: oq.tutorialDuelLosses >= 2 ? "新手见习钓手" : "海边小馆挑战者",
+                opponentSkin: 2,
+                limit: 5,
+                isTutorial: true,
+                count: 0,
+                npcCount: 0,
+                best: null,
+                npcBest: null,
+              };
+              audio.play("click");
+              hud.toast("🎣 已接下【5 条鱼教学 PK】！到后码头抛竿钓 5 条，最重者胜出！", "gold");
+              saveGame();
+              break;
+            }
+          }
+        }
+        if (lm?.quarryReef && oq?.step === "stone") {
+          const qp = lm.quarryReef.getWorldPosition(new THREE.Vector3());
+          if (Math.hypot(player.position.x - qp.x, player.position.z - qp.z) <= 5.2) {
+            oq.stoneCount = Math.min(3, (oq.stoneCount || 0) + 1);
+            S.materials.stone = (S.materials.stone || 0) + 1;
+            audio.play("hook");
+            effects.splash(qp, 0.7);
+            if (oq.stoneCount >= 3) {
+              oq.step = "wood";
+              hud.toast("🪨 3 块石料采齐！码头石墩已打好，快从沙滩沙坡下水捞回 2 截漂木装护栏！", "gold");
+            } else {
+              hud.toast(`🪨 采到教学石料 (${oq.stoneCount}/3)！继续按 B 采集`, "success");
+            }
+            saveGame();
+            break;
+          }
+        }
+        if (lm?.fishVaultBox) {
+          const vp = lm.fishVaultBox.getWorldPosition(new THREE.Vector3());
+          if (Math.hypot(player.position.x - vp.x, player.position.z - vp.z) <= 3.6) {
+            if (S.inventory.length > 0) {
+              const f = S.inventory.pop();
+              S.fishVault.push(f);
+              events.emit("inventory");
+              audio.play("buy");
+              hud.toast(`📦 已将 1 条鱼存入岸边鱼仓（当前存仓 ${S.fishVault.length} 条，出海翻船不丢失）！`, "success");
+              saveGame();
+              break;
+            } else if (S.fishVault.length > 0) {
+              const f = S.fishVault.pop();
+              S.inventory.push(f);
+              events.emit("inventory");
+              audio.play("click");
+              hud.toast(`📦 已从鱼仓取出 1 条鱼回随身鱼篓（剩余存仓 ${S.fishVault.length} 条）！`, "success");
+              saveGame();
+              break;
+            }
+          }
+        }
+      }
+      if (false) ;
       else if (adventure.show()) break;
       else if (onIsland && activeIslandZone && beachTreasure.tryDig(activeIslandZone)) break;
       else if (onIsland && (enterPort("shop") || enterPort("yard") || enterPort("board"))) break;
@@ -3194,8 +3294,39 @@ function tick() {
     }
   }
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
+  // Sync dynamic M2 pier repair visuals & drift logs
+  const oq = S.openingQuest;
+  const lm = oceanLife.harborLandmarks;
+  if (lm && oq) {
+    if (lm.pierStonePillar) lm.pierStonePillar.visible = ["wood", "guard_pier", "complete"].includes(oq.step);
+    if (lm.pierWoodRail) lm.pierWoodRail.visible = ["guard_pier", "complete"].includes(oq.step);
+    if (Array.isArray(lm.driftLogs)) {
+      const showLogs = oq.step === "wood";
+      for (const dl of lm.driftLogs) {
+        dl.mesh.visible = showLogs && !dl.collected;
+        if (dl.mesh.visible && swimming) {
+          const lp = dl.mesh.getWorldPosition(new THREE.Vector3());
+          if (Math.hypot(waterAvatar.x - lp.x, waterAvatar.z - lp.z) < 2.6) {
+            dl.collected = true;
+            dl.mesh.visible = false;
+            oq.woodCount = Math.min(2, (oq.woodCount || 0) + 1);
+            S.materials.wood = (S.materials.wood || 0) + 1;
+            audio.play("buy");
+            hud.toast(`🪵 已捞回漂木 (${oq.woodCount}/2)！${oq.woodCount >= 2 ? "从沙坡上岸交给阳光岛主吧！" : "继续捞下一截！"}`, "gold");
+            saveGame();
+          }
+        }
+      }
+    }
+  }
   if (insideRoomLabel && gameplay && machine.is(Phase.IDLE)) {
-    hud.setPrompt(`🏠 已进入【${insideRoomLabel}】室内视角 · 走出门口返回阳光岛广场`);
+    if (insideRoomLabel === "钓鱼工坊" && oq && !oq.workshopUpgraded) {
+      hud.setPrompt("🔧 【钓鱼工坊】按 <b>B</b> 免费升级鱼竿与鱼线（每存档 1 次）");
+    } else if (insideRoomLabel === "海边小馆" && oq?.step === "tavern_pk") {
+      hud.setPrompt(oq.tavernWon ? "🏆 【海边小馆】按 <b>B</b> 交付酒馆战利品鱼称重上榜！" : "🎣 【海边小馆】按 <b>B</b> 接 5 条鱼教学 PK 挑战！");
+    } else {
+      hud.setPrompt(`🏠 已进入【${insideRoomLabel}】室内视角 · 走出门口返回阳光岛广场`);
+    }
   }
 
   water.update(dt * (steeringActive ? 1.45 : 1.0), dt);

@@ -90,7 +90,8 @@ export class FishingDuel {
 
   record(fish, island) {
     const round = S.fishingDuel.active;
-    if (!round || island?.id !== round.islandId || round.count >= LIMIT) return { hold: false, result: null };
+    const lim = round?.limit || LIMIT;
+    if (!round || island?.id !== round.islandId || round.count >= lim) return { hold: false, result: null };
     const hold = !round.best || fish.weightKg > round.best.weightKg;
     if (hold) {
       if (round.best) this.retain(round.best);
@@ -118,9 +119,10 @@ export class FishingDuel {
       round.npcCount ??= round.count;
       round.npcFails ??= 0;
       this.npcCastDist = 10 + Math.random() * 4;
-      this.setNpcState(round.npcCount >= LIMIT ? "done" : "charge", 0.72);
+      const lim = round.limit || LIMIT;
+      this.setNpcState(round.npcCount >= lim ? "done" : "charge", 0.72);
     }
-    if (round.npcCount >= LIMIT) {
+    if (round.npcCount >= (round.limit || LIMIT)) {
       if (this.npcState === "catch") {
         this.npcStateT += dt;
         if (this.npcStateT >= this.npcStateDur) this.setNpcState("done", 1);
@@ -185,16 +187,29 @@ export class FishingDuel {
   }
 
   settle(round) {
-    if (round.count < LIMIT || round.npcCount < LIMIT || !round.npcBest) return null;
+    const lim = round.limit || LIMIT;
+    if (round.count < lim || round.npcCount < lim || !round.npcBest) return null;
     const verdict = Math.sign(round.best.weightKg - round.npcBest.weightKg);
-    if (verdict >= 0) this.retain(round.best);
-    if (verdict > 0) this.retain(round.npcBest);
+    if (round.isTutorial) {
+      // Tutorial 5-fish duel protects player's fish & tags won fish as tavernTrophy (unsellable)
+      this.retain(round.best);
+      if (verdict > 0) {
+        this.retain({ ...round.npcBest, tavernTrophy: true });
+        if (S.openingQuest) S.openingQuest.tavernWon = true;
+      } else if (verdict < 0 && S.openingQuest) {
+        S.openingQuest.tutorialDuelLosses = (S.openingQuest.tutorialDuelLosses || 0) + 1;
+      }
+    } else {
+      if (verdict >= 0) this.retain(round.best);
+      if (verdict > 0) this.retain(round.npcBest);
+    }
     S.fishingDuel.result = { ...round, verdict };
     S.fishingDuel.active = null;
     recordDuel(S.fishingDuel.result);
     this.finishTime = 3.4;
-    this.say(verdict > 0 ? "你获胜！" + round.opponent + "把最重的鱼交给你。"
-      : verdict < 0 ? round.opponent + "获胜，带走你最重的鱼。" : "同重平局，双方各自留鱼。", 3.4);
+    this.say(verdict > 0 ? "你获胜！" + round.opponent + "把最重的鱼交给你（已标为酒馆战利品，不会被误卖）。"
+      : verdict < 0 ? (round.isTutorial ? round.opponent + "略胜一筹！教学赛不扣鱼，可立刻重赛！" : round.opponent + "获胜，带走你最重的鱼。")
+      : "同重平局，双方各自留鱼。", 3.4);
     events.emit("inventory");
     return S.fishingDuel.result;
   }
