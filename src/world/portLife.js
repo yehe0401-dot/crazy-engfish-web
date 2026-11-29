@@ -123,8 +123,101 @@ function buildFlowerBox(parent, x, y, z) {
   }
 }
 
+function buildFishingWorkshop(parent, radius) {
+  const ws = stand(parent, Math.min(13.5, radius * 0.44), 6.2);
+  // Open-front walk-in timber cabin (floor + back/side walls + doorway frame)
+  block(ws, boards, 0, 0.08, 0, 6.2, 0.16, 5.4);
+  block(ws, stoneMat, 0, 0.34, -2.55, 6.2, 0.56, 0.3);
+  block(ws, plasterMat, 0, 1.68, -2.55, 6.0, 2.15, 0.24);
+  for (const sx of [-2.95, 2.95]) {
+    block(ws, plasterMat, sx, 1.45, -0.1, 0.24, 2.65, 5.1);
+    block(ws, dark, sx, 1.45, 2.45, 0.22, 2.7, 0.22);
+  }
+  // Front wall flanks leaving wide 2.6m walk-in doorway
+  for (const sx of [-2.12, 2.12]) {
+    block(ws, plasterMat, sx, 1.42, 2.45, 1.52, 2.6, 0.22);
+  }
+  block(ws, dark, 0, 2.58, 2.45, 6.1, 0.24, 0.26);
+  // Signboard above workshop door
+  block(ws, dark, 0, 3.02, 2.56, 2.6, 0.52, 0.14);
+  block(ws, goldMat, 0, 3.02, 2.64, 2.38, 0.38, 0.06);
+
+  // Interior placeholder displays: workbench, 4 wall-mounted fishing rods, 3 line spools, clerk NPC
+  block(ws, warmWood, 0, 0.52, -1.35, 3.8, 0.86, 0.82);
+  block(ws, dark, 0, 0.98, -1.35, 3.96, 0.1, 0.92);
+  for (let i = 0; i < 4; i++) {
+    const rx = -1.65 + i * 1.1;
+    const rod = cyl(ws, i % 2 === 0 ? goldMat : warmWood, rx, 1.62, -2.35, 0.05, 1.85, 0.05);
+    rod.rotation.z = 0.08 * (i - 1.5);
+  }
+  for (let i = 0; i < 3; i++) {
+    cyl(ws, i === 1 ? awningRed : goldMat, -0.95 + i * 0.95, 1.15, -1.35, 0.22, 0.24, 0.22);
+  }
+  const clerk = buildCuteAnimalRig(ANIMAL_SKINS[1]);
+  clerk.position.set(0, 0.16, -2.02);
+  clerk.rotation.y = Math.PI;
+  ws.add(clerk);
+
+  // Removable roofGroup (fades/hides seamlessly when player enters workshop)
+  const roofGroup = new THREE.Group();
+  roof(roofGroup, roofMat, 0, 3.72, -0.05, 5.4, 2.1, 4.8);
+  roof(roofGroup, roofAccent, 0, 3.36, -0.05, 5.6, 0.45, 5.0);
+  ws.add(roofGroup);
+
+  return { group: ws, roofGroup, halfW: 3.1, halfD: 2.8, label: "钓鱼工坊" };
+}
+
+function buildHarborLandmarks(parent, radius) {
+  // 1. Back Pier Duel Stage (north/back shore behind Tavern: 2 marked PK angling spots)
+  const backPier = stand(parent, -10.5, -(radius - 0.5));
+  block(backPier, boards, 0, -0.25, -2.2, 8.2, 0.34, 6.4);
+  for (const px of [-3.6, 0, 3.6]) {
+    cyl(backPier, dark, px, -1.6, -4.8, 0.28, 3.0, 0.28);
+    cyl(backPier, dark, px, -1.6, 0.4, 0.28, 3.0, 0.28);
+  }
+  // 2 side-by-side duel spots + duel post
+  for (const sx of [-2.1, 2.1]) {
+    block(backPier, goldMat, sx, -0.05, -3.5, 1.75, 0.06, 1.75);
+    block(backPier, warmWood, sx, -0.04, -3.5, 1.48, 0.07, 1.48);
+  }
+  block(backPier, dark, 0, 0.9, -4.9, 0.16, 2.0, 0.16);
+  block(backPier, awningRed, 0, 1.65, -4.9, 1.5, 0.55, 0.1);
+
+  // 2. Fixed Boarding Ramp (right beside front harbor pier for M4 NPC boat boarding)
+  const boardingRamp = stand(parent, 7.2, radius + 1.8);
+  block(boardingRamp, warmWood, 0, -0.32, 0, 4.6, 0.32, 5.6);
+  block(boardingRamp, goldMat, 0, -0.14, 2.65, 4.6, 0.14, 0.26);
+  for (const px of [-2.0, 2.0]) {
+    cyl(boardingRamp, dark, px, -1.65, 2.3, 0.24, 3.0, 0.24);
+    block(boardingRamp, goldMat, px, 0.45, 2.3, 0.22, 0.9, 0.22);
+  }
+
+  // 3. Sand Slope & Starter Quarry Reef (east/southeast shore: visible from plaza & water!)
+  const sandSlope = stand(parent, 17.5, 16.5);
+  const rampMesh = block(sandSlope, awningCream, 0, -0.95, 2.2, 6.2, 0.45, 7.5);
+  rampMesh.rotation.x = 0.24;
+  // Starter quarry rocks right beside sand slope
+  const quarryReef = stand(parent, 21.8, 12.2);
+  orb(quarryReef, stoneMat, 0, 0.45, 0, 2.6, 1.8, 2.2);
+  orb(quarryReef, stoneMat, 1.6, 0.1, 1.1, 1.6, 1.2, 1.5);
+  orb(quarryReef, iron, -0.8, 0.9, -0.5, 0.85, 0.75, 0.85);
+
+  // 4. First pair of Channel Buoys outside harbor mouth (escort / departure reference)
+  const buoys = new THREE.Group();
+  for (const [bx, colMat] of [[-7.8, awningRed], [7.8, leafMat]]) {
+    const b = new THREE.Group();
+    b.position.set(bx, 0.35, radius + 16.5);
+    cyl(b, colMat, 0, 0.55, 0, 0.72, 1.35, 0.72);
+    orb(b, warmGlow, 0, 1.42, 0, 0.36, 0.36, 0.36);
+    buoys.add(b);
+  }
+  parent.add(buoys);
+
+  return { backPier, boardingRamp, sandSlope, quarryReef, buoys };
+}
+
 function buildTavern(parent) {
-  const tavern = stand(parent, -9.3, 4.0);
+  const tavern = stand(parent, -12.0, 5.0);
 
   block(tavern, stoneMat, 0, 0.32, -1.35, 5.8, 0.64, 3.85);
   block(tavern, plasterMat, 0, 1.72, -1.35, 5.45, 2.28, 3.55);
@@ -137,17 +230,23 @@ function buildTavern(parent) {
   block(tavern, dark, 0, 2.86, 0.44, 5.68, 0.2, 0.22);
   block(tavern, dark, 0, 0.66, 0.44, 5.68, 0.18, 0.2);
 
-  roof(tavern, roofMat, 0, 3.92, -1.35, 4.75, 2.25, 3.45);
-  roof(tavern, roofAccent, 0, 3.56, -1.35, 4.95, 0.55, 3.65);
-  block(tavern, goldMat, 0, 5.02, -1.35, 0.24, 0.34, 0.24);
-  orb(tavern, light, 0, 5.26, -1.35, 0.26, 0.26, 0.26);
-
-  block(tavern, plasterMat, 0, 3.48, 0.08, 1.28, 0.85, 0.92);
-  roof(tavern, roofMat, 0, 4.18, 0.12, 1.18, 0.68, 0.96);
-  block(tavern, dark, 0, 3.48, 0.55, 0.8, 0.56, 0.1);
-  block(tavern, warmGlow, 0, 3.48, 0.58, 0.64, 0.42, 0.08);
-  block(tavern, dark, 0, 3.48, 0.62, 0.07, 0.44, 0.05);
-  block(tavern, dark, 0, 3.48, 0.62, 0.66, 0.07, 0.05);
+  // Group tavern roof so walking inside seamlessly reveals interior weigh-in table & chalkboard!
+  const roofGroup = new THREE.Group();
+  roof(roofGroup, roofMat, 0, 3.92, -1.35, 4.75, 2.25, 3.45);
+  roof(roofGroup, roofAccent, 0, 3.56, -1.35, 4.95, 0.55, 3.65);
+  block(roofGroup, goldMat, 0, 5.02, -1.35, 0.24, 0.34, 0.24);
+  orb(roofGroup, light, 0, 5.26, -1.35, 0.26, 0.26, 0.26);
+  block(roofGroup, plasterMat, 0, 3.48, 0.08, 1.28, 0.85, 0.92);
+  roof(roofGroup, roofMat, 0, 4.18, 0.12, 1.18, 0.68, 0.96);
+  block(roofGroup, dark, 0, 3.48, 0.55, 0.8, 0.56, 0.1);
+  block(roofGroup, warmGlow, 0, 3.48, 0.58, 0.64, 0.42, 0.08);
+  block(roofGroup, dark, 0, 3.48, 0.62, 0.07, 0.44, 0.05);
+  block(roofGroup, dark, 0, 3.48, 0.62, 0.66, 0.07, 0.05);
+  tavern.add(roofGroup);
+  // Interior fish weigh-in scale & chalkboard leaderboard placeholder
+  block(tavern, dark, -1.5, 1.65, -2.85, 1.75, 1.05, 0.1);
+  block(tavern, goldMat, 0.9, 1.08, -1.5, 0.58, 0.1, 0.58);
+  tavern.userData.roofGroup = roofGroup;
 
   block(tavern, stoneMat, 2.35, 3.15, -2.35, 0.88, 3.95, 0.88);
   block(tavern, dark, 2.35, 5.18, -2.35, 1.06, 0.18, 1.06);
@@ -231,9 +330,21 @@ export function addPortBuildings(parent, island, radius) {
   block(board, dark, 0, 1.68, 0.08, 2.1, 1.18, 0.22);
   for (const x of [-0.62, 0, 0.62]) block(board, light, x, 1.68, 0.214, 0.29, 0.46, 0.025);
   if (island.id !== "harbor_0") return { shop, board };
-  board.position.x = -6.7;
-  board.position.z = 7.4;
-  return { shop, board, yard: buildYard(parent, radius), tavern: buildTavern(parent) };
+  shop.visible = false;
+  board.position.x = -5.6;
+  board.position.z = 11.2;
+  const workshop = buildFishingWorkshop(parent, radius);
+  const tavern = buildTavern(parent);
+  const tavernZone = { group: tavern, roofGroup: tavern.userData.roofGroup, halfW: 3.4, halfD: 3.2, label: "海边小馆" };
+  const landmarks = buildHarborLandmarks(parent, radius);
+  return {
+    shop: workshop.group,
+    board,
+    yard: buildYard(parent, radius),
+    tavern,
+    interiors: [workshop, tavernZone],
+    landmarks,
+  };
 }
 
 /** Cute stylized 3D cartoon crab: wide domed red shell, raised eyestalks, waving big claws & bent legs! */

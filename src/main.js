@@ -351,11 +351,8 @@ surfLeashLine.visible = false;
 surfLeashLine.frustumCulled = false;
 scene.add(surfLeashLine);
 function canBoardSurfboardAt(x, z) {
-  if (S.vessel.stage !== 0) return true;
-  if (S.boss?.ramDefeated && Math.hypot(x, z) < FIRST_SEA_LIMIT) return Math.hypot(x, z) > 16;
-  // Wave crest height exceeds character height (~1.4m+) once outside calm inner shore!
-  const localScale = openWaterScaleAt(x, z);
-  return localScale * 2.15 >= 1.35 || localScale >= 0.62;
+  // Always allow instant surfboard boarding right from shore (no forced swimming first)
+  return true;
 }
 const boardMarkerEl = document.getElementById('board-marker');
 const boardMarkerWorld = new THREE.Vector3();
@@ -996,8 +993,18 @@ function disembarkToIsland(sz, landing, restoring = false) {
   const fallback = new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
   const spawnSpot = landing ? new THREE.Vector3(landing.x, landing.y, landing.z) : fallback;
   const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
+  const extraWalkZones = [meadow];
+  if (sz.id === "harbor_0") {
+    const icZ = sz.z + (sz.islandOffsetZ ?? -40);
+    const ir = sz.islandR ?? 29.0;
+    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on Sunlight Island
+    extraWalkZones.push(
+      { minX: sz.x - 14.8, maxX: sz.x - 6.2, minZ: icZ - ir - 5.2, maxZ: icZ - ir + 2.5, y: 1.85 },
+      { minX: sz.x + 4.8, maxX: sz.x + 9.6, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 4.8, y: 1.72 }
+    );
+  }
   scene.add(player.root);
-  player.setSpawn(spawnSpot, pier, [meadow]);
+  player.setSpawn(spawnSpot, pier, extraWalkZones);
   player.facingYaw = landingYaw;
   player.targetFacingYaw = landingYaw;
   player.root.rotation.y = -landingYaw;
@@ -1082,7 +1089,19 @@ function advanceWaterAvatar(dt) {
     if (progress === 1) {
       if (flight.island) disembarkToIsland(flight.island, flight.target);
       else if (flight.kind === "board") boardVessel();
-      else {
+      else if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
+        S.vessel.x = waterAvatar.x;
+        S.vessel.z = waterAvatar.z;
+        S.vessel.heading = flight.yaw;
+        S.vessel.moored = false;
+        boardVessel(true);
+        isSailing = true;
+        shipSpeed = 6.5;
+        audio.play("plip");
+        effects.splash(waterAvatar, 1.0);
+        hud.showMoorTip("🏄 已直接踏上冲浪板出发！斜切浪坡、峰顶起跳可爆发加速！", 2600);
+        saveGame();
+      } else {
         charLookYaw = flight.yaw;
         enterSwimming(waterAvatar);
       }
@@ -2681,8 +2700,9 @@ function tick() {
     const spinDiff = Math.abs(Math.atan2(Math.sin(air.boardSpin), Math.cos(air.boardSpin)));
     surfLandingRing.visible = true;
     surfLandingRing.position.set(S.vessel.x, bSurfY + 0.08, S.vessel.z);
-    const ringCol = spinDiff <= 0.73 ? 0x52ffa8 : spinDiff <= 1.22 ? 0xffdf66 : 0xff6b57;
+    const ringCol = spinDiff <= 0.73 ? 0x46ffb8 : spinDiff <= 1.22 ? 0xffe169 : 0xff6452;
     surfLandingRingMat.color.setHex(ringCol);
+    surfLandingRingMat.opacity = spinDiff <= 0.73 ? 0.74 + Math.sin(water.time * 12) * 0.12 : 0.72;
     surfLandingRing.scale.setScalar(0.95 + Math.sin(water.time * 10) * 0.1);
 
     if (air.vy < 0 && air.airY <= 0) {
@@ -3156,6 +3176,28 @@ function tick() {
     : 0;
   rig.setSurfFovOffset(targetSurfFov);
 
+  // M1 Sunlight Island enterable interiors (roof fade-out + smooth close-up camera)
+  let insideRoomLabel = "";
+  if (onIsland && activeIslandZone?.id === "harbor_0" && Array.isArray(oceanLife.harborInteriors)) {
+    const tmpRoomPos = new THREE.Vector3();
+    for (const room of oceanLife.harborInteriors) {
+      room.group.getWorldPosition(tmpRoomPos);
+      const inside =
+        Math.abs(player.position.x - tmpRoomPos.x) <= room.halfW &&
+        Math.abs(player.position.z - tmpRoomPos.z) <= room.halfD;
+      if (room.roofGroup) room.roofGroup.visible = !inside;
+      if (inside) insideRoomLabel = room.label;
+    }
+  } else if (Array.isArray(oceanLife.harborInteriors)) {
+    for (const room of oceanLife.harborInteriors) {
+      if (room.roofGroup) room.roofGroup.visible = true;
+    }
+  }
+  rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
+  if (insideRoomLabel && gameplay && machine.is(Phase.IDLE)) {
+    hud.setPrompt(`🏠 已进入【${insideRoomLabel}】室内视角 · 走出门口返回阳光岛广场`);
+  }
+
   water.update(dt * (steeringActive ? 1.45 : 1.0), dt);
   sky.setCenter(viewX, viewZ);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
@@ -3396,11 +3438,7 @@ function tick() {
       leashPos.setXYZ(1, S.vessel.x, bwY + 0.25, S.vessel.z);
       leashPos.needsUpdate = true;
       surfLeashLine.visible = true;
-      if (canBoardSurfboardAt(waterAvatar.x, waterAvatar.z)) {
-        hud.setPrompt('🌊 浪已高过头顶！按 <b>F</b> 翻身上冲浪板');
-      } else {
-        hud.setPrompt('🏊 自由泳游向深水大浪区，浪高过人后按 <b>F</b> 上冲浪板');
-      }
+      hud.setPrompt('🏄 按 <b>F</b> 直接翻身上冲浪板出发');
     } else {
       surfLeashLine.visible = false;
     }

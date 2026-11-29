@@ -320,6 +320,40 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-08",
+          "title": "M1 阳光岛扩建与可走通环形布局（可进出工坊/小馆 + 后码头 + 登船踏板 + 沙坡礁石 + 浮标）",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/m1-sunlight-island-layout",
+          "files": [
+            "src/data/vesselData.js",
+            "src/world/portLife.js",
+            "src/world/oceanFish.js",
+            "src/core/cameraRig.js",
+            "src/main.js",
+            "index.html",
+            "sw.js"
+          ],
+          "summary": "按终版 8 步主线设计先落地 M1 可走通布局：阳光岛半径扩至 29m；钓鱼工坊与海边小馆改为可走入房屋（进门屋顶自动隐藏 + 相机平滑推近室内近景，预置基础鱼竿墙/线轮/称鱼台/黑板）；新增后码头双人比赛位、固定登船踏板、沙滩沙坡与岸边教学礁、港外第一对护航浮标，并给阳光岛主头顶加上金色 ! 标识。动线试玩通过后再开 M2。",
+          "createdAt": "2026-11-30 02:57"
+        },
+        {
+          "id": "ISSUE-07",
+          "title": "第二批美术升级（主角贴地接触阴影 + 落点环微调）+ 开局直接上冲浪板",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/visual-batch2-blob-shadow",
+          "files": [
+            "src/player/playerController.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "基于 codex/visual-batch1-release (ae2698d) 完成：1) 新增全局共享 64×64 冷靛蓝径向渐变 CanvasTexture（约 16 KiB）作为主角贴地接触阴影，支持站岸/站船自动贴合甲板、起跳原位缩淡、落水隐藏；2) 微调落点环对比度与脉冲透明度；3) 取消岸边强制游泳门槛，从岛上跳入水中或按 F 即可直接上冲浪板出发。",
+          "createdAt": "2026-11-30 02:30"
+        },
+        {
           "id": "ISSUE-06",
           "title": "第一批零负担美术升级：四大海域平滑调色 + 冲浪动态 FOV（+3°~+4°）",
           "severity": "P1",
@@ -425,10 +459,78 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "79164cb",
+          "date": "2026-11-29 17:30",
+          "source": "gemini",
+          "branch": "gemini/m1-sunlight-island-layout",
+          "title": "Implement Batch 2 player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding",
+          "files": [
+            "src/main.js",
+            "src/player/playerController.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "56ac135",
+          "date": "2026-11-29 17:29",
+          "source": "gemini",
+          "branch": "gemini/m1-sunlight-island-layout",
+          "title": "Visual Batch 2: player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding without forced swim",
+          "files": [
+            "sw.js",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "ae2698d",
+          "date": "2026-11-30 01:16",
+          "source": "codex_main",
+          "branch": "origin/codex/visual-batch1-release",
+          "title": "Keep visual transitions consistent across mobile frame rates",
+          "files": [
+            "src/core/cameraRig.js",
+            "src/main.js",
+            "src/world/sky.js",
+            "src/world/water.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "de8dcb7",
+          "date": "2026-11-29 17:08",
+          "source": "gemini",
+          "branch": "origin/gemini/visual-batch1-atmosphere-fov",
+          "title": "Visual Batch 1: smooth per-zone atmosphere grading in SkySystem and dedicated surf FOV offset (+0-4 deg)",
+          "files": [
+            "src/core/cameraRig.js",
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/world/sky.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
+          "sha": "c1e871a",
+          "date": "2026-11-29 23:31",
+          "source": "codex_main",
+          "branch": "origin/codex/pr-1-workflows",
+          "title": "Activate and harden EngFish PR gates and Pages deployment",
+          "files": [
+            ".github/workflows/deploy-web.yml",
+            ".github/workflows/pr-gate.yml",
+            "workbench/stage-public-web.py",
+            "workbench/workflows/deploy-web.yml",
+            "workbench/workflows/pr-gate.yml"
+          ]
+        },
+        {
           "sha": "fb56fca",
           "date": "2026-11-29 15:10",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "origin/gemini/surf-combo-360",
           "title": "Add GitHub Actions workflow templates under workbench/workflows for PR gate & web deploy",
           "files": [
             "workbench/workflows/deploy-web.yml",
@@ -451,7 +553,7 @@
           "sha": "2c152a7",
           "date": "2026-11-29 13:40",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Add Surf Combo multiplier, English cheer callouts, gold/boost rewards, and mid-air 360 spin bonus",
           "files": [
             "index.html",
@@ -479,7 +581,7 @@
           "sha": "134f1e8",
           "date": "2026-11-29 12:54",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Polish workbench HTML formatting and check command label",
           "files": [
             "workbench/index.html"
@@ -489,7 +591,7 @@
           "sha": "569e38a",
           "date": "2026-11-29 12:53",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
           "files": [
             "workbench/index.html"
@@ -499,7 +601,7 @@
           "sha": "c740a68",
           "date": "2026-11-29 08:53",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Add OpenGame + Codex game dev workbench, AGENTS.md, and 4MB quality gate",
           "files": [
             "AGENTS.md",
@@ -524,7 +626,7 @@
           "sha": "1661f64",
           "date": "2026-11-29 08:16",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Fix freestyle swim orientation, sea-zone speed cap, 50m board drift limit, and 15s fish attraction delay",
           "files": [
             "src/main.js",
@@ -537,7 +639,7 @@
           "sha": "d50ae6e",
           "date": "2026-11-29 08:00",
           "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "branch": "gemini/m1-sunlight-island-layout",
           "title": "Add 3-choice English jokes, fix surf steering sign, add freestyle swimming + leash F-mount + diagonal carving & lip boost",
           "files": [
             "src/data/vesselData.js",
@@ -545,70 +647,6 @@
             "src/player/playerController.js",
             "src/ui/jokeTheater.js",
             "styles.css",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "575bf7b",
-          "date": "2026-11-29 07:40",
-          "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
-          "title": "Add real bibobibo.mp3 child voice, board-attached air launch, bottom-turn boost, and runaway board locator",
-          "files": [
-            "assets/audio/bibobibo.mp3",
-            "index.html",
-            "src/audio/audioManager.js",
-            "src/main.js",
-            "styles.css",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "14affac",
-          "date": "2026-11-29 07:20",
-          "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
-          "title": "Fix surfboard jump camera yaw flipping backward and show fishing rod only while fishing (E)",
-          "files": [
-            "src/main.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "f2b3dcb",
-          "date": "2026-11-29 07:17",
-          "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
-          "title": "Add apex low-gravity hang-time, coordinated relative surf jump, and water landing ring",
-          "files": [
-            "src/main.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "d0018de",
-          "date": "2026-11-29 07:09",
-          "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
-          "title": "Fix surfboard air-jump momentum sync and force natural sweet child voice",
-          "files": [
-            "src/audio/audioManager.js",
-            "src/main.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "ecaac39",
-          "date": "2026-11-29 07:02",
-          "source": "gemini",
-          "branch": "gemini/visual-batch1-atmosphere-fov",
-          "title": "Upgrade surfing: remove slap sound, real surfboard + V-wake, wave-height accel, air-jump snap, swim ring, runaway reef hit",
-          "files": [
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/world/effects.js",
-            "src/world/vesselBuilder.js",
             "sw.js"
           ]
         }

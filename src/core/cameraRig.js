@@ -17,6 +17,7 @@ export class CameraRig {
     this.aimYaw = 0;
     this.fovPulse = 0;
     this.surfFovOffset = 0;
+    this.interiorZoom = 0;
     this.shakeAmt = 0;
     this.focus = null;
     this.menuT = 0;
@@ -70,6 +71,10 @@ export class CameraRig {
 
   setSurfFovOffset(deg = 0) {
     this.surfFovOffset = clamp(deg, 0, 4);
+  }
+
+  setInteriorZoom(level = 0) {
+    this.interiorZoom = clamp(level, 0, 1);
   }
 
   setFocus(point) {
@@ -164,8 +169,9 @@ export class CameraRig {
       const vRightX = Math.cos(viewYaw);
       const vRightZ = Math.sin(viewYaw);
 
-      const back = [4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2;
-      const baseHeight = [3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8;
+      const zoomScale = lerp(1.0, 0.56, this.interiorZoom);
+      const back = ([4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2) * zoomScale;
+      const baseHeight = ([3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8) * lerp(1.0, 0.64, this.interiorZoom);
       const height = Math.max(1.8, baseHeight + this.sailOrbitPitch * back * 0.45);
       const orbitBlend = clamp(Math.abs(this.sailOrbitYaw) / 0.35, 0, 1);
       const sideOffset = ([1.5, 1.9, 2.4, 3.1, 4.0][this.vesselStage] ?? 1.9) * (1 - orbitBlend);

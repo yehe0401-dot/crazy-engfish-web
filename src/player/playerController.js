@@ -7,6 +7,25 @@ import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
 import { clamp, lerp } from "../utils/utils.js";
 
+let sharedContactShadowTex = null;
+function getContactShadowTexture() {
+  if (sharedContactShadowTex) return sharedContactShadowTex;
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0.0, "rgba(14, 28, 48, 0.52)");
+  g.addColorStop(0.55, "rgba(14, 28, 48, 0.26)");
+  g.addColorStop(1.0, "rgba(14, 28, 48, 0.0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  sharedContactShadowTex = new THREE.CanvasTexture(c);
+  sharedContactShadowTex.needsUpdate = true;
+  return sharedContactShadowTex;
+}
+
 export const ANIMAL_SKINS = [
   {
     id: "shiba",
@@ -226,6 +245,24 @@ export class PlayerController {
     this.swimRing.visible = false;
     this.root.add(this.swimRing);
     parentNode.add(this.root);
+
+    // Lightweight procedural 64x64 player contact shadow (visible on island & deck, fades on jump, hidden in water)
+    this.contactShadowMat = new THREE.MeshBasicMaterial({
+      map: getContactShadowTexture(),
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    });
+    this.contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.12), this.contactShadowMat);
+    this.contactShadow.rotation.x = -Math.PI / 2;
+    this.contactShadow.position.set(0, 0.03, 0);
+    this.contactShadow.renderOrder = 2;
+    this.contactShadow.castShadow = false;
+    this.contactShadow.receiveShadow = false;
+    this.root.add(this.contactShadow);
 
     this.bodyPivot = new THREE.Group();
     this.root.add(this.bodyPivot);
@@ -674,6 +711,7 @@ export class PlayerController {
     this.waddleT += dt * (moving ? 10.5 : 3.6);
     const stroke = Math.sin(this.waddleT);
     const kick = Math.sin(this.waddleT * 2.1);
+    if (this.contactShadow) this.contactShadow.visible = false;
     if (this.swimRing) {
       this.swimRing.visible = Boolean(swimming);
       this.swimRing.position.set(0, swimming && moving ? 0.46 : 0.62, 0);
@@ -796,6 +834,14 @@ export class PlayerController {
     }
     this.root.position.copy(this.position);
     this.root.position.y += this.jumpY;
+    if (this.contactShadow) {
+      const hFade = clamp(1 - this.jumpY * 0.55, 0, 1);
+      const hScale = clamp(1 - this.jumpY * 0.2, 0.45, 1.0);
+      this.contactShadow.visible = hFade > 0.02;
+      this.contactShadow.position.y = 0.03 - this.jumpY;
+      this.contactShadow.scale.setScalar(hScale);
+      this.contactShadowMat.opacity = 0.88 * hFade;
+    }
     this.squash = lerp(this.squash, 1, 1 - Math.exp(-11 * dt));
 
     // Party Animals bouncy waddle animation!

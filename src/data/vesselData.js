@@ -346,7 +346,7 @@ export function getNightThreatTier(elapsedSec, spec = HOSTILE_FISH[0], seaTier =
  * - Deeper seas (狂风怒涛洋 / 月影无尽渊): Fewer, smaller remote islands!
  */
 export const SAFE_ZONES = [
-  { id: "harbor_0", locId: "lake",  name: "阳光摸鱼大岛", zoneName: "阳光浅滩湾", x: 0,    z: 0,     radius: 58, islandOffsetZ: -35, islandR: 22.0, npcCount: 6, crewLv: [1, 2], hireBase: 320 },
+  { id: "harbor_0", locId: "lake",  name: "阳光摸鱼大岛", zoneName: "阳光浅滩湾", x: 0,    z: 0,     radius: 68, islandOffsetZ: -40, islandR: 29.0, npcCount: 6, crewLv: [1, 2], hireBase: 320 },
   { id: "harbor_1", locId: "lake",  name: "椰风渔村大岛", zoneName: "阳光浅滩湾", x: -155, z: -175,  radius: 50, islandOffsetZ: -31, islandR: 18.0, npcCount: 4, crewLv: [2, 3], hireBase: 580 },
   { id: "harbor_2", locId: "river", name: "翡翠珊瑚岛",   zoneName: "翡翠珊瑚海", x: 175,  z: -420,  radius: 46, islandOffsetZ: -28, islandR: 15.0, npcCount: 3, crewLv: [3, 5], hireBase: 1800 },
   { id: "harbor_3", locId: "river", name: "白沙珊瑚岛",   zoneName: "翡翠珊瑚海", x: -245, z: -620,  radius: 44, islandOffsetZ: -26, islandR: 13.5, npcCount: 2, crewLv: [4, 6], hireBase: 2800 },

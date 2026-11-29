@@ -507,6 +507,10 @@ export class OceanLifeManager {
 
     const port = addPortBuildings(islandGrp, sz, ir);
     if (port.tavern) this.tavern = port.tavern;
+    if (sz.id === "harbor_0") {
+      this.harborInteriors = port.interiors || [];
+      this.harborLandmarks = port.landmarks || null;
+    }
 
     // If Player-Built Custom Safe Island: permanently anchor the converted Tier 4/5 Grand Flagship beside the pier as the fixed harbor fortress!
     if (sz.isCustom) {
@@ -600,6 +604,17 @@ export class OceanLifeManager {
       if (n === 0) {
         const z = iz + ir + 5;
         this.positionIslandAngler(npc, sz, g, -1.85, z, 0, 1, rise + 1.45);
+        if (sz.id === "harbor_0") {
+          const exMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });
+          const exGrp = new THREE.Group();
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.18), exMat);
+          bar.position.y = 0.42;
+          const dot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), exMat);
+          dot.position.y = 0.0;
+          exGrp.add(bar, dot);
+          exGrp.position.set(0, 2.15, 0);
+          npc.root.add(exGrp);
+        }
       } else {
         const angle = n / npcCount * Math.PI * 2;
         this.positionShoreAngler(npc, sz, g, angle, rise);
