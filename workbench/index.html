@@ -320,6 +320,22 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-05",
+          "title": "冲浪特技连击（Surf Combo）+ 空中 360° 转体喝彩上线审查",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/surf-combo-360",
+          "files": [
+            "index.html",
+            "styles.css",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "新增斜切借浪+浪峰起跳+稳稳落板连击计数（×1~×5+，9.5秒续连条）、分级英文喝彩词（NICE LANDING / AWESOME / WAVE RIDER / TIDAL RUSH / OCEAN LEGEND）、金币与爆发加速奖励、摔板 WIPEOUT 清零，以及空中 360°/720° 实时转体喝彩与额外落板大奖；空中转速调至 4.55 rad/s 便于浪峰起跳完成整圈 360°。",
+          "createdAt": "2026-11-29 22:40"
+        },
+        {
           "id": "ISSUE-01",
           "title": "公开试玩仓 main 部署交接（6ae865d → crazy-engfish-web）+ 上线固定工作台",
           "severity": "P0",
@@ -392,10 +408,23 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "fc7b2a9",
+          "date": "2026-11-29 13:18",
+          "source": "gemini",
+          "branch": "gemini/surf-combo-360",
+          "title": "Add persistent handoffs.json, auto build-dashboard.mjs, and fixed workbench workflow",
+          "files": [
+            "AGENTS.md",
+            "workbench/build-dashboard.mjs",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "134f1e8",
           "date": "2026-11-29 12:54",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Polish workbench HTML formatting and check command label",
           "files": [
             "workbench/index.html"
@@ -405,7 +434,7 @@
           "sha": "569e38a",
           "date": "2026-11-29 12:53",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
           "files": [
             "workbench/index.html"
@@ -415,7 +444,7 @@
           "sha": "c740a68",
           "date": "2026-11-29 08:53",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Add OpenGame + Codex game dev workbench, AGENTS.md, and 4MB quality gate",
           "files": [
             "AGENTS.md",
@@ -440,7 +469,7 @@
           "sha": "1661f64",
           "date": "2026-11-29 08:16",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Fix freestyle swim orientation, sea-zone speed cap, 50m board drift limit, and 15s fish attraction delay",
           "files": [
             "src/main.js",
@@ -453,7 +482,7 @@
           "sha": "d50ae6e",
           "date": "2026-11-29 08:00",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Add 3-choice English jokes, fix surf steering sign, add freestyle swimming + leash F-mount + diagonal carving & lip boost",
           "files": [
             "src/data/vesselData.js",
@@ -468,7 +497,7 @@
           "sha": "575bf7b",
           "date": "2026-11-29 07:40",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Add real bibobibo.mp3 child voice, board-attached air launch, bottom-turn boost, and runaway board locator",
           "files": [
             "assets/audio/bibobibo.mp3",
@@ -483,7 +512,7 @@
           "sha": "14affac",
           "date": "2026-11-29 07:20",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Fix surfboard jump camera yaw flipping backward and show fishing rod only while fishing (E)",
           "files": [
             "src/main.js",
@@ -494,7 +523,7 @@
           "sha": "f2b3dcb",
           "date": "2026-11-29 07:17",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Add apex low-gravity hang-time, coordinated relative surf jump, and water landing ring",
           "files": [
             "src/main.js",
@@ -505,7 +534,7 @@
           "sha": "d0018de",
           "date": "2026-11-29 07:09",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Fix surfboard air-jump momentum sync and force natural sweet child voice",
           "files": [
             "src/audio/audioManager.js",
@@ -517,7 +546,7 @@
           "sha": "ecaac39",
           "date": "2026-11-29 07:02",
           "source": "gemini",
-          "branch": "gemini/opengame-workbench",
+          "branch": "gemini/surf-combo-360",
           "title": "Upgrade surfing: remove slap sound, real surfboard + V-wake, wave-height accel, air-jump snap, swim ring, runaway reef hit",
           "files": [
             "src/data/vesselData.js",
@@ -571,21 +600,6 @@
             "src/main.js",
             "src/ui/adventure.js",
             "src/ui/crewUI.js"
-          ]
-        },
-        {
-          "sha": "ece916a",
-          "date": "2026-11-29 06:59",
-          "source": "codex_main",
-          "branch": "gemini/opengame-workbench",
-          "title": "Add harbor life, island blueprints and staged fishing matches",
-          "files": [
-            "index.html",
-            "src/data/adventure.js",
-            "src/data/islandRecipes.js",
-            "src/data/reefFishing.js",
-            "src/gameplay/fishingDuel.js",
-            "src/main.js"
           ]
         }
       ];

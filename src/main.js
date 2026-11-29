@@ -360,6 +360,49 @@ function canBoardSurfboardAt(x, z) {
 const boardMarkerEl = document.getElementById('board-marker');
 const boardMarkerWorld = new THREE.Vector3();
 const boardMarkerScreen = new THREE.Vector3();
+const surfComboHudEl = document.getElementById('surf-combo-hud');
+const surfComboMultEl = document.getElementById('surf-combo-mult');
+const surfComboFillEl = document.getElementById('surf-combo-fill');
+const surfCalloutEl = document.getElementById('surf-callout');
+const surfCalloutEnEl = document.getElementById('surf-callout-en');
+const surfCalloutZhEl = document.getElementById('surf-callout-zh');
+let surfCombo = 0;
+let surfComboTimer = 0;
+const SURF_COMBO_WINDOW = 9.5;
+let surfCarveCharge = 0;
+let surfCalloutTimer = 0;
+
+function showSurfCallout(enText, zhText, tone = "gold", duration = 2.0) {
+  if (!surfCalloutEl) return;
+  surfCalloutEnEl.textContent = enText;
+  surfCalloutZhEl.textContent = zhText;
+  surfCalloutEl.classList.remove("hidden", "tone-spin", "tone-wipeout");
+  if (tone === "spin") surfCalloutEl.classList.add("tone-spin");
+  else if (tone === "wipeout") surfCalloutEl.classList.add("tone-wipeout");
+  // Retrigger pop animation
+  surfCalloutEl.style.animation = "none";
+  void surfCalloutEl.offsetWidth;
+  surfCalloutEl.style.animation = "";
+  surfCalloutTimer = duration;
+}
+
+function resetSurfCombo(announceWipeout = false) {
+  const hadCombo = surfCombo > 0;
+  surfCombo = 0;
+  surfComboTimer = 0;
+  surfCarveCharge = 0;
+  if (surfComboHudEl) surfComboHudEl.classList.add("hidden");
+  if (announceWipeout && hadCombo) {
+    showSurfCallout("WIPEOUT!", "摔板连击清零 · 重新起势！", "wipeout", 2.2);
+  }
+}
+
+function awardSurfGold(amount) {
+  if (amount <= 0) return;
+  S.profile.money += amount;
+  S.stats.earned += amount;
+  events.emit("money", { money: S.profile.money, delta: amount });
+}
 let crossing = null;
 let swimClimbDelay = 0;
 const waterAvatar = new THREE.Vector3();
@@ -996,6 +1039,7 @@ function waterHeightAt(x, z) {
 }
 
 function enterSwimming(position, announce = true) {
+  resetSurfCombo(false);
   scene.add(player.root);
   swimming = true;
   crossing = null;
@@ -1787,6 +1831,8 @@ function jumpPlayer() {
         fromCrest: onCrest,
         travelHeading: S.vessel.heading,
         boardSpin: 0,
+        totalSpinAbs: 0,
+        spinsAwarded: 0,
         boardSpeed: launchSpeed,
       };
       audio.init();
@@ -2379,6 +2425,20 @@ function tick() {
           const diagFactor = clamp(Math.abs(Math.sin(S.vessel.heading)) * 1.35, 0.4, 1.25);
           const crestGain = (waveH * 13.5 * diagFactor) + (waveBoostT > 0 ? 9.5 : 0);
           surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + crestGain * sailingSpeedMult * attrs.surfPumpMult * dt);
+          if (diagonalCarve && waveH > 0.06 && Math.abs(shipSpeed) > 4.5) {
+            if (surfCombo > 0) surfComboTimer = Math.max(surfComboTimer, SURF_COMBO_WINDOW);
+            surfCarveCharge += dt;
+            if (surfCarveCharge >= 2.0) {
+              surfCarveCharge = 0;
+              if (surfCombo < 2) {
+                surfCombo += 1;
+                surfComboTimer = SURF_COMBO_WINDOW;
+                awardSurfGold(5 * surfCombo);
+                audio.play('plip');
+                showSurfCallout(`CARVE BOOST! ×${surfCombo}`, `斜切借浪连招 +🪙${5 * surfCombo}`, "gold", 1.7);
+              }
+            }
+          }
           if (Math.abs(shipSpeed) > 3 && waveH > 0.1) {
             const drift = Math.sin(water.time * 1.15) * waveH * 0.38 * dt;
             S.vessel.x += Math.cos(S.vessel.heading) * drift;
@@ -2565,12 +2625,41 @@ function tick() {
       wakeEmitTimer = clamp(0.16 - Math.abs(shipSpeed) * 0.0028, 0.055, 0.14);
     }
   }
+  // Update Surf Combo timer & callout banner visibility
+  if (surfCalloutTimer > 0) {
+    surfCalloutTimer = Math.max(0, surfCalloutTimer - dt);
+    if (surfCalloutTimer === 0 && surfCalloutEl) surfCalloutEl.classList.add("hidden");
+  }
+  if (surfCombo > 0) {
+    if (!gameplay || onIsland || swimming || S.vessel.stage !== 0 || S.vessel.moored || vessel.capsized) {
+      resetSurfCombo(false);
+    } else if (!surfAirborne) {
+      surfComboTimer = Math.max(0, surfComboTimer - dt);
+      if (surfComboTimer === 0) resetSurfCombo(false);
+    }
+    if (surfCombo > 0 && surfComboHudEl) {
+      surfComboHudEl.classList.remove("hidden");
+      surfComboMultEl.textContent = `×${surfCombo}`;
+      surfComboFillEl.style.width = `${clamp((surfComboTimer / SURF_COMBO_WINDOW) * 100, 0, 100)}%`;
+    }
+  } else if (surfComboHudEl) {
+    surfComboHudEl.classList.add("hidden");
+  }
+
   // Board-attached Surf Air Launch: board & rider fly TOGETHER with apex hang-time & alignment landing ring!
   surfLandingRing.visible = false;
   if (gameplay && surfAirborne) {
     const air = surfAirborne;
     const turnKey = Number(Boolean(player.keys.d)) - Number(Boolean(player.keys.a));
-    air.boardSpin += turnKey * 2.55 * dt;
+    const dSpin = turnKey * 4.55 * dt;
+    air.boardSpin += dSpin;
+    air.totalSpinAbs = (air.totalSpinAbs || 0) + Math.abs(dSpin);
+    const fullSpins = Math.floor((air.totalSpinAbs + 0.32) / (Math.PI * 2));
+    if (fullSpins > (air.spinsAwarded || 0)) {
+      air.spinsAwarded = fullSpins;
+      audio.play('buy');
+      showSurfCallout(`🌀 ${fullSpins * 360}° SPIN!`, `空中转体 ${fullSpins * 360}°！稳稳落板领大奖！`, "spin", 1.8);
+    }
     air.boardSpeed = Math.max(6.0, air.boardSpeed * Math.exp(-0.15 * dt));
     S.vessel.x += Math.sin(air.travelHeading) * air.boardSpeed * dt;
     S.vessel.z += -Math.cos(air.travelHeading) * air.boardSpeed * dt;
@@ -2601,29 +2690,48 @@ function tick() {
       surfLandingRing.visible = false;
       vessel.root.position.y = bSurfY;
       const landingMaxCap = (curStage.maxSurfSpeed ?? 48) * sailingSpeedMult;
+      const landedSpins = air.spinsAwarded || 0;
+      const CHEER_WORDS = ["NICE LANDING!", "AWESOME!", "WAVE RIDER!", "TIDAL RUSH!", "OCEAN LEGEND!"];
       if (spinDiff <= 0.73) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
-        if (air.fromCrest) {
-          waveBoostT = 2.8;
-          surfBonusSpeed = Math.min(landingMaxCap, surfBonusSpeed + 8.5 * seaZoneSpeedMult);
-          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 6.0 * seaZoneSpeedMult);
+        surfCombo = Math.min(99, surfCombo + 1 + landedSpins);
+        surfComboTimer = SURF_COMBO_WINDOW;
+        const multCap = Math.min(5, surfCombo);
+        const goldReward = (air.fromCrest ? 10 : 5) * multCap + landedSpins * 15;
+        awardSurfGold(goldReward);
+        const cheerBase = landedSpins >= 2
+          ? `🌀 ${landedSpins * 360}° SKY LEGEND!`
+          : landedSpins === 1
+            ? "🌀 FULL 360°! AWESOME!"
+            : CHEER_WORDS[Math.min(CHEER_WORDS.length - 1, surfCombo - 1)];
+        if (air.fromCrest || landedSpins > 0) {
+          waveBoostT = Math.max(waveBoostT, landedSpins > 0 ? 3.2 : 2.8);
+          surfBonusSpeed = Math.min(landingMaxCap, surfBonusSpeed + (8.5 + landedSpins * 4.0) * seaZoneSpeedMult);
+          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + (6.0 + landedSpins * 2.5) * seaZoneSpeedMult);
           audio.play('catch');
           effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.45);
-          hud.showMoorTip('✨ 峰顶弹射完美落板！爆发加速！', 2200);
+          showSurfCallout(`${cheerBase} ×${surfCombo}`, `${landedSpins > 0 ? `${landedSpins * 360}°完美落板` : "峰顶完美落板"} +🪙${goldReward} · 爆发加速！`, landedSpins > 0 ? "spin" : "gold", 2.3);
         } else {
-          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 1.2 * seaZoneSpeedMult);
+          waveBoostT = Math.max(waveBoostT, 1.4);
+          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 2.2 * seaZoneSpeedMult);
           audio.play('plip');
           effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.85);
-          hud.showMoorTip('🏄 稳稳落板！（在浪峰高处起跳可触发爆发加速）', 2000);
+          showSurfCallout(`${cheerBase} ×${surfCombo}`, `稳稳落板 +🪙${goldReward}（浪峰起跳加成更高）`, "gold", 2.0);
         }
       } else if (spinDiff <= 1.22) {
         S.vessel.heading = air.travelHeading + air.boardSpin;
+        surfCombo = Math.min(99, Math.max(1, surfCombo + (landedSpins > 0 ? 1 : 0)));
+        surfComboTimer = SURF_COMBO_WINDOW - 1.5;
+        const goldReward = 5 + landedSpins * 10;
+        awardSurfGold(goldReward);
         shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 2.0 * seaZoneSpeedMult);
         audio.play('plip');
         effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.95);
-        hud.showMoorTip('🏄 稳稳落板！继续压浪！', 1800);
+        showSurfCallout(landedSpins > 0 ? `🌀 360° SAVED! ×${surfCombo}` : `GOOD SAVE! ×${surfCombo}`, `稳住落板 +🪙${goldReward} · 继续连击！`, landedSpins > 0 ? "spin" : "gold", 1.9);
       } else {
-        // Sideways wipeout! Player splashes in with swim ring, board slides away (max 50m) toward nearest reef!
+        // Sideways wipeout! Reset combo & splash in with swim ring, board slides away (max 50m)!
+        const hadComboOrSpin = surfCombo > 0 || landedSpins > 0;
+        resetSurfCombo(false);
         const dropPos = new THREE.Vector3(S.vessel.x, bSurfY - 0.4, S.vessel.z);
         S.vessel.heading = air.travelHeading;
         runawayBoard = {
@@ -2635,6 +2743,9 @@ function tick() {
         };
         shipSpeed = 0;
         enterSwimming(dropPos);
+        if (hadComboOrSpin) {
+          showSurfCallout("WIPEOUT!", "摔板连击清零 · 游回滑板重新起势！", "wipeout", 2.3);
+        }
         hud.showMoorTip('🛟 横板摔落入水！已标出冲浪板位置，最多漂出 50 米！', 3600);
       }
     }

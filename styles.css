@@ -2215,3 +2215,96 @@ body.mobile-ui {
 .joke-opt-text small { font-size: 0.78rem; color: #b7d7e8; }
 .joke-verdict { font-size: 0.86rem; font-weight: 800; margin-bottom: 5px; color: #ffd98a; }
 .joke-verdict.ok { color: #6effb8; }
+
+/* === Surf Combo & 360 Spin Callout HUD === */
+.surf-combo-hud {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  min-width: 176px;
+  padding: 7px 14px 8px;
+  border-radius: 14px;
+  background: rgba(10, 28, 46, 0.86);
+  border: 1.5px solid rgba(94, 242, 214, 0.72);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  color: #f0fdff;
+  pointer-events: none;
+  text-align: center;
+}
+.surf-combo-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+.surf-combo-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7ef9e5;
+}
+.surf-combo-mult {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffd54f;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.surf-combo-bar {
+  margin-top: 5px;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.surf-combo-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38ef7d, #ffd54f);
+  transition: width 0.08s linear;
+}
+.surf-callout {
+  position: fixed;
+  top: 142px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 27;
+  padding: 8px 18px;
+  border-radius: 16px;
+  background: rgba(12, 32, 54, 0.9);
+  border: 1.5px solid rgba(255, 213, 79, 0.85);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  text-align: center;
+  pointer-events: none;
+  animation: surfCalloutPop 0.24s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.surf-callout.tone-spin {
+  border-color: rgba(112, 240, 255, 0.95);
+  background: rgba(12, 26, 62, 0.92);
+}
+.surf-callout.tone-wipeout {
+  border-color: rgba(255, 118, 102, 0.9);
+  background: rgba(58, 18, 24, 0.9);
+}
+.surf-callout-en {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffe066;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.surf-callout.tone-spin .surf-callout-en { color: #7af5ff; }
+.surf-callout.tone-wipeout .surf-callout-en { color: #ff9c90; }
+.surf-callout-zh {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e6f7ff;
+}
+@keyframes surfCalloutPop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.75); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
