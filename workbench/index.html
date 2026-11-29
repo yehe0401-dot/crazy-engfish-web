@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《疯狂捉英鱼》开发审查与进度工作台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .tab-active { background-color: #0f766e; color: #ffffff; }
+    .tab-idle { background-color: #ffffff; color: #334155; }
+    .tab-idle:hover { background-color: #f1f5f9; }
+    .toast-enter { animation: slideUp 0.22s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-lg shrink-0">🎣</div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">《疯狂捉英鱼》开发审查与进度工作台</h1>
+          <p class="text-xs text-slate-400 truncate">Gemini × Codex 协作排查 · 4 MB 微信小游戏门禁 · 历代版本追踪</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-medium">门禁通过 56/56</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 font-medium">线上待同步 6ae865d</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[64px] z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div id="tab-bar" class="flex flex-wrap gap-1.5" role="tablist">
+        <button data-tab="overview" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">总览与门禁</button>
+        <button data-tab="bugs" class="tab-btn tab-idle px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">Bug 排查 &amp; Codex 审查 <span id="badge-open-bugs" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">0</span></button>
+        <button data-tab="progress" class="tab-btn tab-idle px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">游戏进度与内容</button>
+        <button data-tab="history" class="tab-btn tab-idle px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">历代更新日志</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-export-json" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">导出交接 JSON</button>
+        <button id="btn-copy-summary" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer">复制全局交接给 Codex</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="panel-overview" class="tab-panel space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">静态包体 / 4 MB 红线</div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-slate-900">3780.5 KB</span>
+            <span class="text-xs text-emerald-600 font-semibold">余 315.5 KB</span>
+          </div>
+          <div class="mt-2.5 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-teal-600 h-2 rounded-full" style="width: 92.3%"></div>
+          </div>
+          <div class="mt-1.5 text-xs text-slate-500">已占 92.3%（上限 4096 KB）</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">代码与离线缓存状态</div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-slate-900">56 模块</span>
+            <span class="text-xs text-teal-600 font-semibold">100 缓存文件</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-500">ES Module 语法校验 100% 通过，<code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">sw.js</code> 清单同步无遗漏。</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">私有仓 vs 公开试玩仓</div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-xl font-bold text-slate-900 font-mono">6ae865d</span>
+            <span class="text-xs text-slate-400">→</span>
+            <span class="text-xl font-bold text-amber-600 font-mono">5e1ea41</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-500">公开试玩仓待同步 4 个网页文件（自由泳/限速/50m/15s）。</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">待处理排查 / 审查工单</div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span id="kpi-open-issues" class="text-2xl font-bold text-amber-600">0</span>
+            <span id="kpi-total-issues" class="text-xs text-slate-500">/ 0 总工单</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-500">支持一键生成标准 Codex 审查提示词，不再手动翻聊天记录。</div>
+        </div>
+      </div>
+
+      <!-- Charts & Gates Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">微信小游戏 4 MB 包体构成分析</h2>
+              <p class="text-xs text-slate-500">数据来自 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">node workbench/check-game.mjs</code> 实测（工作台文件不计入线上包体）</p>
+            </div>
+            <span class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">4096 KB 预算</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-bundle"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 mb-3">自动化红线门禁</h2>
+            <ul class="space-y-3 text-sm">
+              <li class="flex items-start gap-2.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-100">
+                <span class="text-emerald-600 font-bold">✓</span>
+                <div>
+                  <div class="font-semibold text-slate-800">56 个 JS 模块语法校验</div>
+                  <div class="text-xs text-slate-600">全部通过 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">node --input-type=module --check</code></div>
+                </div>
+              </li>
+              <li class="flex items-start gap-2.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-100">
+                <span class="text-emerald-600 font-bold">✓</span>
+                <div>
+                  <div class="font-semibold text-slate-800">3 槽位存档 &amp; boss 秘籍守卫</div>
+                  <div class="text-xs text-slate-600"><code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">grantCheatBossGold</code> 与存档读写完整保留</div>
+                </div>
+              </li>
+              <li class="flex items-start gap-2.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-100">
+                <span class="text-emerald-600 font-bold">✓</span>
+                <div>
+                  <div class="font-semibold text-slate-800">敏感凭证与仓库隐私</div>
+                  <div class="text-xs text-slate-600">源码仓 Private，无硬编码 Token / 密钥</div>
+                </div>
+              </li>
+              <li class="flex items-start gap-2.5 p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                <span class="text-amber-600 font-bold">!</span>
+                <div>
+                  <div class="font-semibold text-slate-800">公开试玩仓同步待放行</div>
+                  <div class="text-xs text-slate-600">线上停在 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">5e1ea41</code>，需由 Codex 同步 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">6ae865d</code></div>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            本地刷新命令：<code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">node workbench/check-game.mjs</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BUGS & CODEX REVIEW -->
+    <section id="panel-bugs" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2" id="bug-filter-bar">
+          <button data-bug-filter="all" class="bug-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">全部</button>
+          <button data-bug-filter="codex_review" class="bug-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">待 Codex 审查</button>
+          <button data-bug-filter="investigating" class="bug-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">排查中</button>
+          <button data-bug-filter="verified" class="bug-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">已验证关闭</button>
+        </div>
+        <button id="btn-toggle-new-bug" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer">+ 新建 Bug / 审查交接单</button>
+      </div>
+
+      <!-- Collapsible New Bug Form -->
+      <form id="form-new-bug" class="hidden bg-white p-5 rounded-xl border border-teal-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">登记新的 Bug 或交给 Codex 审查的问题</h3>
+          <button type="button" id="btn-cancel-new-bug" class="text-xs text-slate-500 hover:text-slate-700 cursor-pointer">取消</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">问题标题 *</label>
+            <input id="input-bug-title" type="text" required placeholder="例如：冲浪板在浪谷按 F 无法触发上板提示" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">优先级</label>
+            <select id="input-bug-severity" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white">
+              <option value="P0">P0 · 阻塞上线</option>
+              <option value="P1" selected>P1 · 核心玩法</option>
+              <option value="P2">P2 · 手感/体验优化</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">涉及文件（逗号分隔）</label>
+            <input id="input-bug-files" type="text" placeholder="src/main.js, src/player/playerController.js" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">关联分支 / Commit</label>
+            <input id="input-bug-commit" type="text" value="gemini/surf-mechanics-wake-ring @ 6ae865d" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">现象描述 / 复现步骤 / 需 Codex 重点核查点 *</label>
+          <textarea id="input-bug-desc" rows="3" required placeholder="写清触发条件、预期表现和需要 Codex 审查的具体逻辑..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer">保存工单并生成 Codex 审查提示词</button>
+        </div>
+      </form>
+
+      <!-- Bug List Container -->
+      <div id="bug-list" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 3: PROGRESS & CONTENT -->
+    <section id="panel-progress" class="tab-panel hidden space-y-6">
+      <!-- Content Inventory Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">船只阶段</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">5</div>
+          <div class="text-[11px] text-slate-400">冲浪板→蒸汽邮轮</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">海域区间</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">5</div>
+          <div class="text-[11px] text-slate-400">前2半速 / 后3满速</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">鱼类配置</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">49</div>
+          <div class="text-[11px] text-slate-400">41 基础 + 8 前沿</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">英语笑话</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">100</div>
+          <div class="text-[11px] text-slate-400">9大主题 · A1-B1</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">3D 模型</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">17</div>
+          <div class="text-[11px] text-slate-400">GLB 轻量资产</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-center shadow-sm">
+          <div class="text-xs text-slate-500">真实童声</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">5.2 KB</div>
+          <div class="text-[11px] text-slate-400">bibobibo.mp3</div>
+        </div>
+      </div>
+
+      <!-- Module Progress + Joke Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">核心系统开发进度看板</h2>
+            <div id="progress-filter-bar" class="flex gap-1.5">
+              <button data-prog-filter="all" class="prog-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-900 text-white cursor-pointer">全部</button>
+              <button data-prog-filter="done" class="prog-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer">已完成</button>
+              <button data-prog-filter="in_progress" class="prog-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer">调优/待上线</button>
+              <button data-prog-filter="planned" class="prog-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer">后续规划</button>
+            </div>
+          </div>
+          <div id="progress-list" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-bold text-slate-900 mb-1">100 条英语笑话主题分布</h2>
+            <p class="text-xs text-slate-500 mb-3">A1: 1 条 · A2: 92 条 · B1: 7 条</p>
+            <div class="relative h-60">
+              <canvas id="chart-jokes"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-slate-900">船只与海域清单</h2>
+            <div>
+              <div class="text-xs font-semibold text-slate-500 mb-1.5">5 阶段载具</div>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <span class="px-2 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200">0. 疾风冲浪板</span>
+                <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">1. 近海小渔船</span>
+                <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">2. 疾风远洋帆船</span>
+                <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">3. 双桅探险战舰</span>
+                <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">4. 终极蒸汽大邮轮</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500 mb-1.5">5 大海域（含限速规则）</div>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">阳光浅滩湾 (50%)</span>
+                <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">翡翠珊瑚海 (50%)</span>
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">狂风怒涛洋 (100%)</span>
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">月影无尽渊 (100%)</span>
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">第一海域外缘 (100%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RELEASE & COMMIT HISTORY -->
+    <section id="panel-history" class="tab-panel hidden space-y-5">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div id="history-filter-bar" class="flex flex-wrap gap-1.5">
+          <button data-hist-filter="all" class="hist-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">全部记录</button>
+          <button data-hist-filter="gemini" class="hist-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Gemini 开发分支</button>
+          <button data-hist-filter="codex_main" class="hist-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Codex / Main 基线</button>
+          <button data-hist-filter="public_web" class="hist-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">公开试玩仓发布</button>
+        </div>
+        <input id="input-history-search" type="search" placeholder="搜索版本号、关键词（如 自由泳、笑话、50m）..." class="w-full sm:w-72 px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+
+      <div id="history-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "crazy_engfish_workbench_issues_v1";
+
+      const DEFAULT_ISSUES = [
+        {
+          "id": "ISSUE-01",
+          "title": "公开试玩仓 main 部署交接（6ae865d → crazy-engfish-web）+ 上线固定工作台",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/opengame-workbench",
+          "files": [
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/world/oceanFish.js",
+            "sw.js",
+            "workbench/index.html"
+          ],
+          "summary": "Gemini 远程环境策略拦截了向公开仓 main 的推送。请 Codex 将游戏更新（4 个网页文件）以及工作台单页 workbench/index.html 同步推送到 crazy-engfish-web main，上线固定工作台网址 https://yehe0401-dot.github.io/crazy-engfish-web/workbench/。",
+          "createdAt": "2026-11-29 22:18"
+        },
+        {
+          "id": "ISSUE-02",
+          "title": "冲浪板 50 米漂移双边界钳位实机回归",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/surf-mechanics-wake-ring @ 6ae865d",
+          "files": [
+            "src/main.js"
+          ],
+          "summary": "已对原落水点（origin）与人物当前位置（waterAvatar）做严格 ≤50m 双边界钳位，并限制未抛锚漂移不超过 50m；请实机验证朝板游动与反向游动两种边界场景。",
+          "createdAt": "2026-11-29 17:48"
+        },
+        {
+          "id": "ISSUE-03",
+          "title": "自由泳正向俯身与脚绳 F 键上板手感验收",
+          "severity": "P1",
+          "status": "investigating",
+          "owner": "Gemini + 用户试玩",
+          "branch": "gemini/surf-mechanics-wake-ring @ 1661f64",
+          "files": [
+            "src/player/playerController.js",
+            "src/main.js"
+          ],
+          "summary": "已修正自由泳俯身朝向（bodyPivot.rotation.x = -1.18）与抬头复位，需上线后实机确认划臂方向、脚绳位置及海浪高于人物按 F 上板门槛。",
+          "createdAt": "2026-11-29 17:16"
+        },
+        {
+          "id": "ISSUE-04",
+          "title": "前两海域 50% 限速与 15 秒鱼群吸引延迟验收",
+          "severity": "P2",
+          "status": "investigating",
+          "owner": "Codex + 用户试玩",
+          "branch": "gemini/surf-mechanics-wake-ring @ 1661f64",
+          "files": [
+            "src/main.js",
+            "src/world/oceanFish.js"
+          ],
+          "summary": "阳光浅滩湾与翡翠珊瑚海限速 50%，狂风怒涛洋及更远海域恢复 100% 满速；船只与冲浪板下海满 15 秒后才吸引鱼群，需验证跨海域速度切换与吸鱼时机。",
+          "createdAt": "2026-11-29 17:16"
+        }
+      ];
+
+      const PROGRESS_MODULES = [
+        { name: "自由泳入水 + 脚绳 + 借浪斜切冲浪物理", status: "in_progress", pct: 92, branch: "gemini/surf-mechanics-wake-ring", note: "代码已在 6ae865d 完成，待 Codex 同步上线并完成实机手感验收。" },
+        { name: "100 条原创英语笑话三选一 & 沙滩寻宝系统", status: "done", pct: 100, branch: "gemini/english-jokes-beach-treasure", note: "A/B/C 猜谜、+15 金币首答奖励、英文朗读与 9 大主题均已上线 5e1ea41。" },
+        { name: "真实童声配音（bibobibo.mp3）与海边小馆", status: "done", pct: 100, branch: "gemini/surf-mechanics-wake-ring", note: "5.2 KB 真实童声已替换电子音，海边小馆全年龄茶室氛围与钓鱼对决已整合。" },
+        { name: "四大海域分层限速 & 15 秒吸鱼保护机制", status: "in_progress", pct: 90, branch: "gemini/surf-mechanics-wake-ring", note: "前两海域半速、后两海域满速、15 秒后吸鱼已在 1661f64 实现，待上线验证。" },
+        { name: "开发审查与 4 MB 质量门禁工作台", status: "done", pct: 100, branch: "gemini/opengame-workbench", note: "AGENTS.md、check-game.mjs、OpenGame 安装脚本与本可视化审查台已落地。" },
+        { name: "微信小游戏 4 MB 分包与瘦身（Phase 1）", status: "planned", pct: 20, branch: "规划中", note: "当前静态包 3780.5 KB（余 315.5 KB），后续通过 Three.js 压缩与模型分包释放 >1.2 MB 空间。" },
+        { name: "多人水世界（最多 6 人同岛游玩与共建）", status: "planned", pct: 10, branch: "规划中", note: "已完成算力与同步架构讨论，采用确定性海浪公式 + 低频状态同步，待核心玩法稳定后立项。" },
+        { name: "漂流瓶英语故事 & 可爱全年龄海怪", status: "planned", pct: 15, branch: "规划中", note: "已列入四大扩展总方案，待 Phase 1 包体瘦身后分批接入。" }
+      ];
+
+      const HISTORY_ITEMS = [
+        {
+          "sha": "134f1e8",
+          "date": "2026-11-29 12:54",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Polish workbench HTML formatting and check command label",
+          "files": [
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "569e38a",
+          "date": "2026-11-29 12:53",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
+          "files": [
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "c740a68",
+          "date": "2026-11-29 08:53",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add OpenGame + Codex game dev workbench, AGENTS.md, and 4MB quality gate",
+          "files": [
+            "AGENTS.md",
+            "workbench/README.md",
+            "workbench/check-game.mjs",
+            "workbench/setup-opengame.ps1",
+            "workbench/setup-opengame.sh"
+          ]
+        },
+        {
+          "sha": "6ae865d",
+          "date": "2026-11-29 08:48",
+          "source": "gemini",
+          "branch": "origin/gemini/surf-mechanics-wake-ring",
+          "title": "Clamp runaway surfboard drift strictly within 50m of both origin and swimmer",
+          "files": [
+            "src/main.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "1661f64",
+          "date": "2026-11-29 08:16",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Fix freestyle swim orientation, sea-zone speed cap, 50m board drift limit, and 15s fish attraction delay",
+          "files": [
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/world/oceanFish.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "d50ae6e",
+          "date": "2026-11-29 08:00",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add 3-choice English jokes, fix surf steering sign, add freestyle swimming + leash F-mount + diagonal carving & lip boost",
+          "files": [
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/ui/jokeTheater.js",
+            "styles.css",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "575bf7b",
+          "date": "2026-11-29 07:40",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add real bibobibo.mp3 child voice, board-attached air launch, bottom-turn boost, and runaway board locator",
+          "files": [
+            "assets/audio/bibobibo.mp3",
+            "index.html",
+            "src/audio/audioManager.js",
+            "src/main.js",
+            "styles.css",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "14affac",
+          "date": "2026-11-29 07:20",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Fix surfboard jump camera yaw flipping backward and show fishing rod only while fishing (E)",
+          "files": [
+            "src/main.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "f2b3dcb",
+          "date": "2026-11-29 07:17",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add apex low-gravity hang-time, coordinated relative surf jump, and water landing ring",
+          "files": [
+            "src/main.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "d0018de",
+          "date": "2026-11-29 07:09",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Fix surfboard air-jump momentum sync and force natural sweet child voice",
+          "files": [
+            "src/audio/audioManager.js",
+            "src/main.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "ecaac39",
+          "date": "2026-11-29 07:02",
+          "source": "gemini",
+          "branch": "gemini/opengame-workbench",
+          "title": "Upgrade surfing: remove slap sound, real surfboard + V-wake, wave-height accel, air-jump snap, swim ring, runaway reef hit",
+          "files": [
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/world/effects.js",
+            "src/world/vesselBuilder.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "d75d190",
+          "date": "2026-11-29 06:40",
+          "source": "gemini",
+          "branch": "origin/gemini/english-jokes-beach-treasure",
+          "title": "Add sweet girl bibo voice, 100-joke English Content Hub, and procedural Beach Treasure system",
+          "files": [
+            "assets/data/english_content_manifest.json",
+            "assets/data/english_jokes_vol1.json",
+            "index.html",
+            "src/audio/audioManager.js",
+            "src/data/englishHub.js",
+            "src/main.js"
+          ]
+        },
+        {
+          "sha": "43d8f78",
+          "date": "2026-11-29 06:18",
+          "source": "gemini",
+          "branch": "origin/gemini/perf-voice-bkey-critters",
+          "title": "Optimize web FPS, unify girl bibo voice, unify island B key, sculpt crabs and shrimp",
+          "files": [
+            "index.html",
+            "src/audio/audioManager.js",
+            "src/core/scene.js",
+            "src/data/config.js",
+            "src/main.js",
+            "src/ui/adventure.js"
+          ]
+        },
+        {
+          "sha": "125fb7e",
+          "date": "2026-11-29 07:21",
+          "source": "codex_main",
+          "branch": "origin/codex/tavern-voice-duel",
+          "title": "Import tavern voice and fishing duel update",
+          "files": [
+            "00_GEMINI_HANDOFF.md",
+            "src/audio/audioManager.js",
+            "src/gameplay/fishingDuel.js",
+            "src/main.js",
+            "src/ui/adventure.js",
+            "src/ui/crewUI.js"
+          ]
+        },
+        {
+          "sha": "ece916a",
+          "date": "2026-11-29 06:59",
+          "source": "codex_main",
+          "branch": "gemini/opengame-workbench",
+          "title": "Add harbor life, island blueprints and staged fishing matches",
+          "files": [
+            "index.html",
+            "src/data/adventure.js",
+            "src/data/islandRecipes.js",
+            "src/data/reefFishing.js",
+            "src/gameplay/fishingDuel.js",
+            "src/main.js"
+          ]
+        }
+      ];
+
+      // State
+      let state = {
+        activeTab: "overview",
+        bugFilter: "all",
+        progFilter: "all",
+        histFilter: "all",
+        histSearch: "",
+        issues: loadIssues()
+      };
+
+      function loadIssues() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        return JSON.parse(JSON.stringify(DEFAULT_ISSUES));
+      }
+
+      function saveIssues() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.issues));
+        } catch (_) {}
+      }
+
+      function showToast(msg, tone = "teal") {
+        const box = document.getElementById("toast-box");
+        const el = document.createElement("div");
+        const bg = tone === "amber" ? "bg-amber-600" : "bg-slate-900";
+        el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-lg text-xs font-medium text-white shadow-lg ${bg}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`已复制：${label}`),
+            () => fallbackCopy(text, label)
+          );
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(`已复制：${label}`);
+        } catch (_) {
+          showToast("复制失败，请手动选中复制", "amber");
+        }
+        ta.remove();
+      }
+
+      function buildCodexReviewPrompt(issue) {
+        return [
+          `请审查《疯狂捉英鱼》工作台工单 ${issue.id}：${issue.title}`,
+          `- 优先级：${issue.severity} | 当前状态：${statusLabel(issue.status)}`,
+          `- 源仓库：yehe0401-dot/crazy-fishing-world`,
+          `- 关联分支/提交：${issue.branch}`,
+          `- 涉及文件：${(issue.files || []).join(", ") || "见提交 diff"}`,
+          `- 问题描述与审查要求：${issue.summary}`,
+          `- 约束：保持私有仓 Private、不强制推送、提交前运行 node scripts/gen-sw.mjs 与 node workbench/check-game.mjs，确保包体 < 4 MB 且保留 3 槽位存档与隐藏 boss 秘籍。`
+        ].join("\n");
+      }
+
+      function statusLabel(s) {
+        if (s === "codex_review") return "待 Codex 审查";
+        if (s === "investigating") return "排查中";
+        return "已验证关闭";
+      }
+
+      function statusClass(s) {
+        if (s === "codex_review") return "bg-amber-100 text-amber-800 border-amber-200";
+        if (s === "investigating") return "bg-sky-100 text-sky-800 border-sky-200";
+        return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      }
+
+      function severityClass(sev) {
+        if (sev === "P0") return "bg-rose-100 text-rose-800 border-rose-200";
+        if (sev === "P1") return "bg-orange-100 text-orange-800 border-orange-200";
+        return "bg-slate-100 text-slate-700 border-slate-200";
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderCounts() {
+        const openCount = state.issues.filter((i) => i.status !== "verified").length;
+        document.getElementById("badge-open-bugs").textContent = String(openCount);
+        document.getElementById("kpi-open-issues").textContent = String(openCount);
+        document.getElementById("kpi-total-issues").textContent = `/ ${state.issues.length} 总工单`;
+      }
+
+      function renderBugs() {
+        const container = document.getElementById("bug-list");
+        const filtered = state.issues.filter((item) =>
+          state.bugFilter === "all" ? true : item.status === state.bugFilter
+        );
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">当前筛选条件下没有工单。</div>`;
+          return;
+        }
+        container.innerHTML = filtered
+          .map((item) => {
+            const fileBadges = (item.files || [])
+              .map((f) => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtml(f)}</span>`)
+              .join(" ");
+            return `
+              <article class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3" data-issue-id="${escapeHtml(item.id)}">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-xs font-bold text-slate-500">${escapeHtml(item.id)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${severityClass(item.severity)}">${escapeHtml(item.severity)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusClass(item.status)}">${statusLabel(item.status)}</span>
+                      <span class="text-xs text-slate-400">${escapeHtml(item.createdAt)}</span>
+                    </div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(item.title)}</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select class="issue-status-select px-2.5 py-1 rounded-lg text-xs border border-slate-300 bg-white cursor-pointer" data-issue-id="${escapeHtml(item.id)}">
+                      <option value="codex_review" ${item.status === "codex_review" ? "selected" : ""}>待 Codex 审查</option>
+                      <option value="investigating" ${item.status === "investigating" ? "selected" : ""}>排查中</option>
+                      <option value="verified" ${item.status === "verified" ? "selected" : ""}>已验证关闭</option>
+                    </select>
+                    <button class="btn-copy-codex px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer" data-issue-id="${escapeHtml(item.id)}">复制给 Codex 审查</button>
+                  </div>
+                </div>
+                <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(item.summary)}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-slate-400">涉及文件：</span>${fileBadges || '<span class="text-slate-400">无</span>'}
+                  </div>
+                  <span class="font-mono text-slate-500">${escapeHtml(item.branch)}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function renderProgress() {
+        const container = document.getElementById("progress-list");
+        const filtered = PROGRESS_MODULES.filter((m) =>
+          state.progFilter === "all" ? true : m.status === state.progFilter
+        );
+        container.innerHTML = filtered
+          .map((m) => {
+            const pill =
+              m.status === "done"
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">已完成</span>'
+                : m.status === "in_progress"
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">调优 / 待上线</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">后续规划</span>';
+            const barColor = m.status === "done" ? "bg-emerald-500" : m.status === "in_progress" ? "bg-amber-500" : "bg-slate-400";
+            return `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="font-semibold text-sm text-slate-900">${escapeHtml(m.name)}</div>
+                  <div class="flex items-center gap-2">
+                    ${pill}
+                    <span class="text-xs font-bold text-slate-700">${m.pct}%</span>
+                  </div>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                  <div class="${barColor} h-1.5 rounded-full" style="width:${m.pct}%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <span>${escapeHtml(m.note)}</span>
+                  <span class="font-mono text-[11px] text-slate-400">${escapeHtml(m.branch)}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderHistory() {
+        const container = document.getElementById("history-list");
+        const q = state.histSearch.trim().toLowerCase();
+        const filtered = HISTORY_ITEMS.filter((h) => {
+          const matchSrc = state.histFilter === "all" || h.source === state.histFilter;
+          const matchQ =
+            !q ||
+            h.sha.toLowerCase().includes(q) ||
+            h.title.toLowerCase().includes(q) ||
+            h.branch.toLowerCase().includes(q) ||
+            h.files.join(" ").toLowerCase().includes(q);
+          return matchSrc && matchQ;
+        });
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">未匹配到历史更新记录。</div>`;
+          return;
+        }
+        container.innerHTML = filtered
+          .map((h) => {
+            const tag =
+              h.source === "public_web"
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">公开试玩仓</span>'
+                : h.source === "codex_main"
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800">Codex / Main</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-100 text-teal-800">Gemini 分支</span>';
+            const filesHtml = h.files
+              .map((f) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[11px]">${escapeHtml(f)}</span>`)
+              .join(" ");
+            return `
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${escapeHtml(h.sha)}</span>
+                    ${tag}
+                    <span class="font-mono text-xs text-slate-500">${escapeHtml(h.branch)}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(h.date)}</span>
+                  </div>
+                  <div class="text-sm font-semibold text-slate-900">${escapeHtml(h.title)}</div>
+                  <div class="flex flex-wrap gap-1">${filesHtml}</div>
+                </div>
+                <button class="btn-copy-commit shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer" data-sha="${escapeHtml(h.sha)}">复制 Codex 审查此版本</button>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(`panel-${tabId}`)?.classList.remove("hidden");
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const active = b.dataset.tab === tabId;
+          b.classList.toggle("tab-active", active);
+          b.classList.toggle("tab-idle", !active);
+        });
+      }
+
+      // Wire events
+      document.getElementById("tab-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab-btn");
+        if (btn) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById("bug-filter-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".bug-filter-btn");
+        if (!btn) return;
+        state.bugFilter = btn.dataset.bugFilter;
+        document.querySelectorAll(".bug-filter-btn").forEach((b) => {
+          const on = b.dataset.bugFilter === state.bugFilter;
+          b.className = `bug-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+        });
+        renderBugs();
+      });
+
+      document.getElementById("progress-filter-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".prog-filter-btn");
+        if (!btn) return;
+        state.progFilter = btn.dataset.progFilter;
+        document.querySelectorAll(".prog-filter-btn").forEach((b) => {
+          const on = b.dataset.progFilter === state.progFilter;
+          b.className = `prog-filter-btn px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`;
+        });
+        renderProgress();
+      });
+
+      document.getElementById("history-filter-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".hist-filter-btn");
+        if (!btn) return;
+        state.histFilter = btn.dataset.histFilter;
+        document.querySelectorAll(".hist-filter-btn").forEach((b) => {
+          const on = b.dataset.histFilter === state.histFilter;
+          b.className = `hist-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+        });
+        renderHistory();
+      });
+
+      document.getElementById("input-history-search").addEventListener("input", (e) => {
+        state.histSearch = e.target.value;
+        renderHistory();
+      });
+
+      document.getElementById("btn-toggle-new-bug").addEventListener("click", () => {
+        document.getElementById("form-new-bug").classList.toggle("hidden");
+      });
+
+      document.getElementById("btn-cancel-new-bug").addEventListener("click", () => {
+        document.getElementById("form-new-bug").classList.add("hidden");
+      });
+
+      document.getElementById("form-new-bug").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("input-bug-title").value.trim();
+        const severity = document.getElementById("input-bug-severity").value;
+        const files = document.getElementById("input-bug-files").value
+          .split(/[,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const branch = document.getElementById("input-bug-commit").value.trim() || "gemini/surf-mechanics-wake-ring @ 6ae865d";
+        const summary = document.getElementById("input-bug-desc").value.trim();
+        if (!title || !summary) return;
+        const nextNum = String(state.issues.length + 1).padStart(2, "0");
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const newIssue = {
+          id: `ISSUE-${nextNum}`,
+          title,
+          severity,
+          status: "codex_review",
+          owner: "Codex",
+          branch,
+          files,
+          summary,
+          createdAt: stamp
+        };
+        state.issues.unshift(newIssue);
+        saveIssues();
+        renderCounts();
+        renderBugs();
+        e.target.reset();
+        document.getElementById("form-new-bug").classList.add("hidden");
+        copyText(buildCodexReviewPrompt(newIssue), `${newIssue.id} 的 Codex 审查提示词`);
+      });
+
+      document.getElementById("bug-list").addEventListener("change", (e) => {
+        const sel = e.target.closest(".issue-status-select");
+        if (!sel) return;
+        const issue = state.issues.find((i) => i.id === sel.dataset.issueId);
+        if (!issue) return;
+        issue.status = sel.value;
+        saveIssues();
+        renderCounts();
+        renderBugs();
+        showToast(`${issue.id} 状态已更新为：${statusLabel(issue.status)}`);
+      });
+
+      document.getElementById("bug-list").addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-copy-codex");
+        if (!btn) return;
+        const issue = state.issues.find((i) => i.id === btn.dataset.issueId);
+        if (issue) copyText(buildCodexReviewPrompt(issue), `${issue.id} 审查提示词`);
+      });
+
+      document.getElementById("history-list").addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-copy-commit");
+        if (!btn) return;
+        const item = HISTORY_ITEMS.find((h) => h.sha === btn.dataset.sha);
+        if (!item) return;
+        const prompt = [
+          `请 Codex 审查《疯狂捉英鱼》历史提交 ${item.sha}（${item.branch}，${item.date}）：`,
+          `- 更新内容：${item.title}`,
+          `- 涉及文件：${item.files.join(", ")}`,
+          `- 请检查该提交的代码差异、边界条件以及对 4 MB 包体与 3 槽位存档的影响。`
+        ].join("\n");
+        copyText(prompt, `提交 ${item.sha} 审查指令`);
+      });
+
+      document.getElementById("btn-copy-summary").addEventListener("click", () => {
+        const openIssues = state.issues.filter((i) => i.status !== "verified");
+        const lines = [
+          "【《疯狂捉英鱼》工作台交接总览 — 请 Codex 审查】",
+          "- 私有仓最新游戏提交：yehe0401-dot/crazy-fishing-world @ gemini/surf-mechanics-wake-ring (6ae865d)",
+          "- 公开试玩仓当前线上：yehe0401-dot/crazy-engfish-web @ main (5e1ea41)",
+          "- 包体与门禁：3780.5 KB / 4096 KB（56 模块语法全过，100 运行时文件缓存完整）",
+          `- 当前未关闭工单（${openIssues.length} 项）：`,
+          ...openIssues.map((i) => `  * [${i.id}][${i.severity}][${statusLabel(i.status)}] ${i.title}（${i.files.join(", ")}）`)
+        ];
+        copyText(lines.join("\n"), "全局工作台交接摘要");
+      });
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const payload = JSON.stringify(
+          {
+            exportedAt: new Date().toISOString(),
+            repo: "yehe0401-dot/crazy-fishing-world",
+            publicRepo: "yehe0401-dot/crazy-engfish-web",
+            latestSourceCommit: "6ae865d",
+            liveWebCommit: "5e1ea41",
+            bundleKB: 3780.5,
+            budgetKB: 4096,
+            issues: state.issues
+          },
+          null,
+          2
+        );
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "crazy-engfish-handoffs.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("已导出 crazy-engfish-handoffs.json");
+      });
+
+      // Charts
+      function initCharts() {
+        if (typeof Chart === "undefined") return;
+        const bundleCtx = document.getElementById("chart-bundle");
+        if (bundleCtx) {
+          new Chart(bundleCtx, {
+            type: "bar",
+            data: {
+              labels: ["assets (3D模型/音频/笑话)", "vendor (Three.js)", "src (56个模块)", "root (HTML/CSS/SW)", "剩余 4MB 预算"],
+              datasets: [{
+                label: "体积 (KB)",
+                data: [1539.4, 1431.2, 708.7, 101.2, 315.5],
+                backgroundColor: ["#0d9488", "#0284c7", "#6366f1", "#64748b", "#d1fae5"],
+                borderColor: ["#0f766e", "#0369a1", "#4f46e5", "#475569", "#10b981"],
+                borderWidth: 1,
+                borderRadius: 6
+              }]
+            },
+            options: {
+              indexAxis: "y",
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, title: { display: true, text: "KB" } } }
+            }
+          });
+        }
+
+        const jokeCtx = document.getElementById("chart-jokes");
+        if (jokeCtx) {
+          new Chart(jokeCtx, {
+            type: "bar",
+            data: {
+              labels: ["海洋", "海怪", "沙滩寻宝", "海边小馆", "校园", "美食", "动物", "日常", "天气"],
+              datasets: [{
+                label: "笑话条数",
+                data: [20, 10, 10, 10, 10, 10, 10, 10, 10],
+                backgroundColor: "#0d9488",
+                borderRadius: 5
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true, ticks: { stepSize: 5 } } }
+            }
+          });
+        }
+      }
+
+      // Init
+      renderCounts();
+      renderBugs();
+      renderProgress();
+      renderHistory();
+      initCharts();
+    })();
+  </script>
+</body>
+</html>
