@@ -365,7 +365,7 @@ export class HUD {
       .join("");
   }
 
-  showRecruit(recruit, onHire) {
+  showRecruit(recruit, onHire, onDuel = null) {
     const rod = GEAR.rods[recruit.rodIdx] || GEAR.rods[0];
     const line = GEAR.lines[recruit.lineIdx] || GEAR.lines[0];
     const capacity = getMaxCrewSlots(S.vessel.stage, [...(S.crew || []), recruit]);
@@ -387,10 +387,14 @@ export class HUD {
       <p class="bag-info-line">${rod.name} · ${line.name}（${line.maxDepthM}m）</p>
       <div class="recruit-skills">${formatCrewSkillBadges(recruit.skills)}</div>
       <button id="recruit-hire" class="btn btn-buy" type="button" ${canHire ? "" : "disabled"}>${hireLabel}</button>
+      ${onDuel ? `<button id="recruit-duel" class="btn btn-primary" type="button" style="width:100%;margin-top:8px">🎣 发起钓鱼 PK</button>` : ""}
     `;
     this.recruitDetail.querySelector("#recruit-hire").addEventListener("click", () => {
       hireRecruitToShip(recruit, onHire);
     });
+    if (onDuel) {
+      this.recruitDetail.querySelector("#recruit-duel")?.addEventListener("click", () => onDuel());
+    }
     this.recruitScreen.classList.remove("hidden");
   }
 

@@ -32,7 +32,7 @@ export function createCore(container) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
 
@@ -50,7 +50,7 @@ export function createCore(container) {
 
   const sunLight = new THREE.DirectionalLight(0xfff5dc, 2.2);
   sunLight.position.set(45, 70, 25);
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.mapSize.set(512, 512);
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 220;
   sunLight.shadow.camera.left = -35;

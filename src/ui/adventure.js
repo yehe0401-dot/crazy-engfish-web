@@ -118,7 +118,7 @@ export class AdventureUI {
     const activity = enabled ? this.available() : null;
     this.action.classList.toggle("hidden", !activity);
     if (activity) {
-      const text = activity.type === "contract" ? "找施工船长 (T)" : activity.type === "tavern" ? "进入阳光岛酒馆 (T)" : "收取 cat 鱼 (T)";
+      const text = activity.type === "contract" ? "找施工船长 (B)" : activity.type === "tavern" ? "进入阳光岛酒馆 (B)" : "收取 cat 鱼 (B)";
       if (this.action.textContent !== text) this.action.textContent = text;
     }
   }

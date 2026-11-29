@@ -4,15 +4,6 @@
 
 import { clamp, randRange } from "../utils/utils.js";
 
-const NPC_VOICE_PROFILES = {
-  tavern: { base: 340, span: 150, wave: "triangle", count: [4, 5], step: 0.095, formant: [950, 1750], cheer: 1.18 },
-  owner: { base: 255, span: 110, wave: "triangle", count: [4, 5], step: 0.105, formant: [780, 1450], cheer: 1.08 },
-  merchant: { base: 430, span: 190, wave: "sine", count: [3, 5], step: 0.085, formant: [1150, 2100], cheer: 1.22 },
-  shipwright: { base: 215, span: 95, wave: "triangle", count: [3, 4], step: 0.11, formant: [680, 1280], cheer: 1.06 },
-  captain: { base: 285, span: 135, wave: "triangle", count: [4, 5], step: 0.092, formant: [860, 1620], cheer: 1.15 },
-  angler: { base: 375, span: 175, wave: "sine", count: [3, 5], step: 0.088, formant: [1050, 2050], cheer: 1.2 },
-};
-
 class AudioManager {
   constructor() {
     this.ctx = null;
@@ -123,75 +114,120 @@ class AudioManager {
   }
 
   /**
-   * Kid-friendly playful gibberish syllables ("比波比波 / 哒嘀咕噜 / 哔哩啵噜")
-   * synthesized via Web Audio formants — zero external audio files.
+   * Unified cute little-girl "比波比波 (bi-bo-bi-bo)" procedural voice cue.
+   * 100% Web Audio API dual-formant synthesis — original & copyright-free.
    */
-  playNpcVoice(profileKey = "angler", variant = 0) {
+  playNpcVoice(_profileKey = "angler", _variant = 0) {
     this.init();
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    if (now - this.lastVoiceAt < 0.18) return;
+    if (now - this.lastVoiceAt < 0.16) return;
     this.lastVoiceAt = now;
 
-    const spec = NPC_VOICE_PROFILES[profileKey] || NPC_VOICE_PROFILES.angler;
-    const pitchShift = 1 + (((Math.abs(Number(variant) || 0) % 5) - 2) * 0.075);
-    const count = spec.count[0] + Math.floor(Math.random() * (spec.count[1] - spec.count[0] + 1));
-    const patterns = [
-      [1.0, 1.24, 0.96, 1.32, 1.12],
-      [1.18, 0.92, 1.26, 1.04, 1.35],
-      [0.95, 1.15, 1.3, 1.0, 1.22],
+    // Sweet little-girl melodic "bi - bo - bi - bo!" contours (all bright & playful)
+    const melodies = [
+      [
+        { v: "bi", f0: 660, f1: 760, dur: 0.088 },
+        { v: "bo", f0: 560, f1: 525, dur: 0.095 },
+        { v: "bi", f0: 700, f1: 810, dur: 0.088 },
+        { v: "bo", f0: 590, f1: 685, dur: 0.125 },
+      ],
+      [
+        { v: "bi", f0: 690, f1: 790, dur: 0.085 },
+        { v: "bo", f0: 575, f1: 540, dur: 0.09 },
+        { v: "bi", f0: 740, f1: 845, dur: 0.085 },
+        { v: "bo", f0: 620, f1: 730, dur: 0.125 },
+      ],
+      [
+        { v: "bi", f0: 640, f1: 730, dur: 0.088 },
+        { v: "bo", f0: 580, f1: 620, dur: 0.092 },
+        { v: "bi", f0: 720, f1: 820, dur: 0.088 },
+        { v: "bo", f0: 605, f1: 695, dur: 0.12 },
+      ],
     ];
-    const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+    const phrase = melodies[Math.floor(Math.random() * melodies.length)];
+    const jitter = randRange(0.97, 1.04);
 
-    for (let i = 0; i < count; i++) {
-      const t0 = i * spec.step + randRange(0, 0.014);
-      const isLast = i === count - 1;
-      const mul = pattern[i % pattern.length];
-      const fStart = clamp((spec.base * mul + randRange(-18, 22)) * pitchShift, 150, 920);
-      const fEnd = clamp(fStart * (isLast ? spec.cheer : i % 2 === 0 ? 1.14 : 0.88), 140, 1080);
-      const dur = isLast ? 0.115 : 0.075;
+    phrase.forEach((syl, idx) => {
+      const t0 = idx * 0.102;
+      const start = now + t0;
+      const dur = syl.dur;
+      const fStart = syl.f0 * jitter;
+      const fEnd = syl.f1 * jitter;
+      const isBi = syl.v === "bi";
 
       try {
-        const start = now + t0;
-        const osc = this.ctx.createOscillator();
-        const overtone = this.ctx.createOscillator();
-        const formant = this.ctx.createBiquadFilter();
-        const g = this.ctx.createGain();
-        const overGain = this.ctx.createGain();
+        // Warm vocal source: pure sine + soft triangle harmonic (cute, never harsh)
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const mix = this.ctx.createGain();
+        const subGain = this.ctx.createGain();
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        subGain.gain.value = 0.28;
 
-        osc.type = spec.wave;
-        osc.frequency.setValueAtTime(fStart * 0.86, start);
-        osc.frequency.exponentialRampToValueAtTime(fStart, start + 0.016);
-        osc.frequency.exponentialRampToValueAtTime(fEnd, start + dur);
+        // Soft "b" lip-pop onset glide
+        osc1.frequency.setValueAtTime(fStart * 0.72, start);
+        osc1.frequency.exponentialRampToValueAtTime(fStart, start + 0.018);
+        osc1.frequency.exponentialRampToValueAtTime(fEnd, start + dur);
 
-        overtone.type = "sine";
-        overtone.frequency.setValueAtTime(fStart * 2, start);
-        overtone.frequency.exponentialRampToValueAtTime(fEnd * 2, start + dur);
-        overGain.gain.value = 0.24;
+        osc2.frequency.setValueAtTime(fStart * 1.44, start);
+        osc2.frequency.exponentialRampToValueAtTime(fStart * 2.0, start + 0.018);
+        osc2.frequency.exponentialRampToValueAtTime(fEnd * 2.0, start + dur);
 
-        formant.type = "bandpass";
-        const fVowel = randRange(spec.formant[0], spec.formant[1]) * pitchShift;
-        formant.frequency.setValueAtTime(fVowel, start);
-        formant.frequency.exponentialRampToValueAtTime(clamp(fVowel * (i % 2 === 0 ? 1.2 : 0.82), 500, 2800), start + dur);
-        formant.Q.value = 2.2;
+        // Gentle cheerful vibrato on the last syllable
+        let vib = null;
+        if (idx === phrase.length - 1) {
+          vib = this.ctx.createOscillator();
+          const vibGain = this.ctx.createGain();
+          vib.frequency.value = 7.5;
+          vibGain.gain.value = 11;
+          vib.connect(vibGain).connect(osc1.frequency);
+          vib.start(start);
+          vib.stop(start + dur + 0.06);
+        }
 
-        this.env(g, start, 0.19, 0.012, dur);
+        // Dual vocal formant filters for clear "bi" (i) vs "bo" (o)
+        const f1 = this.ctx.createBiquadFilter();
+        f1.type = "bandpass";
+        f1.frequency.setValueAtTime(isBi ? 460 : 660, start);
+        f1.Q.value = 1.8;
 
-        osc.connect(formant);
-        overtone.connect(overGain).connect(formant);
-        formant.connect(g).connect(this.master);
+        const f2 = this.ctx.createBiquadFilter();
+        f2.type = "bandpass";
+        f2.frequency.setValueAtTime(isBi ? 2550 : 1220, start);
+        f2.Q.value = 2.6;
 
-        // Soft consonant pop ("b/p/d") at syllable start
-        this.noise({ t0, dur: 0.016, peak: 0.032, filterType: "bandpass", freq: fVowel * 1.1, Q: 2.0, attack: 0.002 });
+        const f1Gain = this.ctx.createGain();
+        const f2Gain = this.ctx.createGain();
+        f1Gain.gain.value = 0.75;
+        f2Gain.gain.value = isBi ? 0.65 : 0.45;
 
-        osc.start(start);
-        overtone.start(start);
-        osc.stop(start + dur + 0.05);
-        overtone.stop(start + dur + 0.05);
+        // Direct gentle body tone so the voice stays crystal clear and cute
+        const bodyGain = this.ctx.createGain();
+        bodyGain.gain.value = 0.42;
+
+        const out = this.ctx.createGain();
+        this.env(out, start, 0.2, 0.014, dur);
+
+        osc1.connect(mix);
+        osc2.connect(subGain).connect(mix);
+        mix.connect(f1).connect(f1Gain).connect(out);
+        mix.connect(f2).connect(f2Gain).connect(out);
+        osc1.connect(bodyGain).connect(out);
+        out.connect(this.master);
+
+        // Tiny soft "b" plosive puff
+        this.noise({ t0, dur: 0.01, peak: 0.018, filterType: "lowpass", freq: 900, attack: 0.002 });
+
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.06);
+        osc2.stop(start + dur + 0.06);
       } catch {
         /* ignore */
       }
-    }
+    });
   }
 
   // ----- one-shot game cues ------------------------------------------------
@@ -238,8 +274,8 @@ class AudioManager {
         this.tone({ type: "sine", freq: 420, freqEnd: 210, dur: 0.35, peak: 0.12 });
         break;
       case "npcFail":
-        this.tone({ type: "triangle", freq: 390, freqEnd: 250, dur: 0.14, peak: 0.09 });
-        this.tone({ type: "triangle", freq: 270, freqEnd: 175, t0: 0.12, dur: 0.18, peak: 0.085 });
+        this.tone({ type: "sine", freq: 640, freqEnd: 460, dur: 0.13, peak: 0.1 });
+        this.tone({ type: "sine", freq: 480, freqEnd: 350, t0: 0.11, dur: 0.17, peak: 0.09 });
         break;
       case "catch": {
         const notes = [523, 659, 784, 1046];
@@ -312,7 +348,6 @@ class AudioManager {
     const amb = { nodes: [], timers: [] };
     this.ambience = amb;
     try {
-      // water lapping: looped noise, lowpass, slow LFO on gain
       const water = this.ctx.createBufferSource();
       water.buffer = this.noiseBuffer;
       water.loop = true;
@@ -331,7 +366,6 @@ class AudioManager {
       lfo.start();
       amb.nodes.push(water, lfo);
 
-      // wind: looped noise through gentle bandpass
       const wind = this.ctx.createBufferSource();
       wind.buffer = this.noiseBuffer;
       wind.loop = true;
@@ -387,7 +421,6 @@ class AudioManager {
       this.seaDelay = randRange(2.6, 4.1);
       return;
     }
-    // Original four-bar motif, synthesized on demand.
     const motif = [146.83, 220, 293.66, 261.63, 130.81, 196, 261.63, 220, 116.54, 174.61, 233.08, 196, 110, 164.81, 220, 261.63];
     const i = this.seaBeat++ % motif.length;
     this.tone({ type: "triangle", freq: motif[i], dur: 0.18, peak: 0.12, output: this.seaMusic });

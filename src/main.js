@@ -832,7 +832,7 @@ function updateFrontierIntro(dt, elapsed, gameplay, separateEncounter) {
   }
   const interactive = gameplay && !separateEncounter && !vessel.capsized && !localDuel() && machine.is(Phase.IDLE);
   harborTalk.classList.toggle("hidden", !(interactive && canTalkToHarborOwner()));
-  const talkLabel = mobileControls.enabled ? "和岛主说话" : "和岛主说话 (T)";
+  const talkLabel = mobileControls.enabled ? "和岛主说话" : "和岛主说话 (B)";
   if (harborTalk.textContent !== talkLabel) harborTalk.textContent = talkLabel;
   const nearHarbor = S.vessel.distance <= 230;
   frontierSurf.classList.toggle("hidden", !(interactive && story.step === "raid" && nearHarbor && (onIsland || !isSailing || S.vessel.stage > 0)));
@@ -1507,6 +1507,9 @@ machine.register(Phase.RECRUIT, {
       vessel.syncCrewVisuals(S.crew || []);
       nearIslandNpc = null;
       machine.set(Phase.IDLE);
+    }, () => {
+      machine.set(Phase.IDLE);
+      duel.show();
     });
   },
   exit() {
@@ -1956,7 +1959,12 @@ window.addEventListener("keydown", (e) => {
       break;
     case "KeyB":
       if (machine.is(Phase.RECRUIT)) machine.set(Phase.IDLE);
-      else if (!openNearbyRecruit()) toggleScreen(Phase.BAG);
+      else if (adventure.show()) break;
+      else if (onIsland && (enterPort("shop") || enterPort("yard") || enterPort("board"))) break;
+      else if (onIsland && canTalkToHarborOwner()) talkToHarborOwner();
+      else if (onIsland && openNearbyRecruit()) break;
+      else if (onIsland && localDuel() && duel.show()) break;
+      else toggleScreen(Phase.BAG);
       break;
     case "KeyJ":
       toggleScreen(Phase.JOURNAL);
@@ -2831,7 +2839,7 @@ function tick() {
         const r = nearIslandNpc.recruit;
         hud.setPrompt(mobileControls.enabled
           ? `🧑‍✈️ ${r.name} Lv.${r.level}`
-          : `🧑‍✈️ ${r.name} Lv.${r.level} · <b>P</b> 钓鱼 PK · <b>B</b> 查看船员`);
+          : `🧑‍✈️ ${r.name} Lv.${r.level} · <b>B</b> 互动（招募/PK）`);
       } else {
         hud.setPrompt("");
       }
