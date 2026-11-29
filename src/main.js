@@ -342,6 +342,12 @@ surfLandingRing.rotation.x = -Math.PI / 2;
 surfLandingRing.visible = false;
 surfLandingRing.renderOrder = 4;
 scene.add(surfLandingRing);
+const boardBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0x6bf0ff }));
+boardBeacon.visible = false;
+scene.add(boardBeacon);
+const boardMarkerEl = document.getElementById('board-marker');
+const boardMarkerWorld = new THREE.Vector3();
+const boardMarkerScreen = new THREE.Vector3();
 let crossing = null;
 let swimClimbDelay = 0;
 const waterAvatar = new THREE.Vector3();
@@ -1728,25 +1734,19 @@ function jumpPlayer() {
       return;
     }
     if (S.vessel.stage === 0 && isSailing) {
-      // Coordinated Surf-Jump: shared trajectory + apex low-gravity hang-time + live landing ring!
+      // Real Surfing Air Launch: player rides ON the surfboard into the air together!
       const curWaveY = waterHeightAt(S.vessel.x, S.vessel.z);
-      const launchSpeed = Math.max(shipSpeed, 8.0);
-      scene.add(player.root);
-      waterAvatar.copy(from);
-      waterAvatar.y += 0.25;
+      const launchSpeed = Math.max(shipSpeed, 8.5);
       surfAirborne = {
-        relX: 0,
-        relZ: 0,
-        relVx: 0,
-        relVz: 0,
-        vy: 6.6 + Math.max(0, curWaveY) * 1.7,
+        airY: 0.06,
+        vy: 7.2 + Math.max(0, curWaveY) * 2.0,
+        travelHeading: S.vessel.heading,
+        boardSpin: 0,
         boardSpeed: launchSpeed,
-        boardHeading: S.vessel.heading,
-        yaw: S.vessel.heading,
       };
       audio.init();
       audio.play("hook");
-      effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.65);
+      effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.75);
       return;
     }
     if (!hasDirection || (isSailing && !player.keys.a && !player.keys.d && !player.keys.s)) {
@@ -2302,18 +2302,24 @@ function tick() {
           surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + (6.0 + Math.max(0, curWaveY) * 4.2) * sailingSpeedMult * attrs.surfPumpMult);
           effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.55);
         }
-        // Higher wave height gives stronger continuous acceleration & gentle lateral wave push!
+        // Real surfing speed: Drop-in down wave slope + Bottom Turn surge in the wave trough!
         const waveH = Math.max(0, curWaveY);
-        if (waveH > 0.08 || vessel.pitch < -0.035 || waveBoostT > 0) {
-          const waveAccelGain = (waveBoostT > 0 ? 9.5 : 3.2) + waveH * 7.8;
-          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + waveAccelGain * sailingSpeedMult * attrs.surfPumpMult * dt);
-          if (waveH > 0.15 && Math.abs(shipSpeed) > 3) {
-            const drift = Math.sin(water.time * 1.15) * waveH * 0.42 * dt;
+        const inTrough = curWaveY < 0.05;
+        const carving = Boolean(player.keys.a || player.keys.d);
+        const droppingDown = vessel.pitch < -0.025 || waveVelY < -0.1;
+        if ((inTrough && carving) || droppingDown || waveBoostT > 0) {
+          const bottomTurnGain = inTrough && carving ? 12.5 + liveWaveScale * 4.5 : 0;
+          const dropGain = droppingDown ? 5.2 + waveH * 8.5 : 0;
+          const boostGain = waveBoostT > 0 ? 10.0 : 0;
+          const totalGain = Math.max(boostGain, bottomTurnGain + dropGain);
+          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + totalGain * sailingSpeedMult * attrs.surfPumpMult * dt);
+          if (Math.abs(shipSpeed) > 3 && (waveH > 0.1 || inTrough)) {
+            const drift = Math.sin(water.time * 1.15) * (0.25 + waveH * 0.4) * dt;
             S.vessel.x += Math.cos(S.vessel.heading) * drift;
             S.vessel.z += Math.sin(S.vessel.heading) * drift;
           }
         } else {
-          surfBonusSpeed = Math.max(0, surfBonusSpeed - 0.55 * dt);
+          surfBonusSpeed = Math.max(0, surfBonusSpeed - 0.65 * dt);
         }
       } else {
         surfClimbing = false;
@@ -2483,7 +2489,7 @@ function tick() {
   });
 
   // Emit V-shaped foam wake behind moving surfboard or vessel
-  if (gameplay && !onIsland && !vessel.capsized && Math.abs(shipSpeed) > 1.8) {
+  if (gameplay && !onIsland && !surfAirborne && !vessel.capsized && Math.abs(shipSpeed) > 1.8) {
     wakeEmitTimer -= dt;
     if (wakeEmitTimer <= 0) {
       const wy = waterHeightAt(S.vessel.x, S.vessel.z);
@@ -2492,79 +2498,63 @@ function tick() {
       wakeEmitTimer = clamp(0.16 - Math.abs(shipSpeed) * 0.0028, 0.055, 0.14);
     }
   }
-  // Coordinated surfboard air-jump: apex low-gravity hang-time + relative offset control + color-coded landing ring
+  // Board-attached Surf Air Launch: board & rider fly TOGETHER with apex hang-time & alignment landing ring!
   surfLandingRing.visible = false;
   if (gameplay && surfAirborne) {
     const air = surfAirborne;
-    // Board glides smoothly forward; player can gently carve heading in mid-air with A/D!
     const turnKey = Number(Boolean(player.keys.a)) - Number(Boolean(player.keys.d));
-    air.boardHeading += turnKey * 1.15 * dt;
-    S.vessel.heading = air.boardHeading;
-    air.boardSpeed = Math.max(5.0, air.boardSpeed * Math.exp(-0.22 * dt));
-    S.vessel.x += Math.sin(air.boardHeading) * air.boardSpeed * dt;
-    S.vessel.z += -Math.cos(air.boardHeading) * air.boardSpeed * dt;
+    air.boardSpin += turnKey * 2.55 * dt;
+    air.boardSpeed = Math.max(6.0, air.boardSpeed * Math.exp(-0.15 * dt));
+    S.vessel.x += Math.sin(air.travelHeading) * air.boardSpeed * dt;
+    S.vessel.z += -Math.cos(air.travelHeading) * air.boardSpeed * dt;
     S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
     shipSpeed = air.boardSpeed;
-    const bSurfY = waterHeightAt(S.vessel.x, S.vessel.z);
-    effects.wakeEmit(S.vessel.x, bSurfY, S.vessel.z, air.boardHeading, air.boardSpeed, 0.42);
 
-    // Relative offset steering (A/D/W/S shifts landing spot relative to the gliding board)
-    const steer = waterMoveDirection(air.boardHeading + charLookYaw);
-    if (steer.lengthSq() > 0) {
-      air.relVx += steer.x * 10.5 * dt;
-      air.relVz += steer.y * 10.5 * dt;
-    }
-    // Subtle natural wave breeze nudge + gentle air damping so normal jumps stay right over the board
-    const breeze = Math.max(0, bSurfY) * 0.55;
-    air.relVx += Math.cos(air.boardHeading) * Math.sin(water.time * 1.4) * breeze * dt;
-    air.relVx *= Math.exp(-2.2 * dt);
-    air.relVz *= Math.exp(-2.2 * dt);
-    air.relX += air.relVx * dt;
-    air.relZ += air.relVz * dt;
-
-    // Apex Hang-Time: reduce gravity to ~37% near jump peak for smooth bullet-time feel (100% multiplayer-safe!)
-    const gravity = Math.abs(air.vy) < 2.2 ? 5.8 : 15.5;
+    // Apex low-gravity hang-time (100% multiplayer-safe, no global slow-motion)
+    const gravity = Math.abs(air.vy) < 2.2 ? 5.8 : 15.8;
     air.vy -= gravity * dt;
-    waterAvatar.x = S.vessel.x + air.relX;
-    waterAvatar.z = S.vessel.z + air.relZ;
-    waterAvatar.y += air.vy * dt;
-    air.yaw = air.boardHeading;
-    const surfY = waterHeightAt(waterAvatar.x, waterAvatar.z);
-    player.updateWaterPose(dt, waterAvatar, air.yaw, false, false);
+    air.airY += air.vy * dt;
 
-    // Live color-coded water landing ring (green=perfect <=1.9m, gold=magnet <=3.6m, red=miss >3.6m)
-    const distToBoard = Math.hypot(air.relX, air.relZ);
+    const bSurfY = waterHeightAt(S.vessel.x, S.vessel.z);
+    vessel.setWorldTransform(S.vessel.x, S.vessel.z, air.travelHeading + air.boardSpin);
+    vessel.root.position.y = bSurfY + Math.max(0, air.airY);
+    vessel.tiltPivot.rotation.x = clamp(air.vy * 0.042, -0.22, 0.34);
+    vessel.tiltPivot.rotation.z = clamp(turnKey * 0.24, -0.28, 0.28);
+
+    // Color-coded water landing alignment ring directly below the flying surfboard
+    const spinDiff = Math.abs(Math.atan2(Math.sin(air.boardSpin), Math.cos(air.boardSpin)));
     surfLandingRing.visible = true;
-    surfLandingRing.position.set(waterAvatar.x, surfY + 0.08, waterAvatar.z);
-    const ringCol = distToBoard <= 1.9 ? 0x52ffa8 : distToBoard <= 3.6 ? 0xffdf66 : 0xff6b57;
+    surfLandingRing.position.set(S.vessel.x, bSurfY + 0.08, S.vessel.z);
+    const ringCol = spinDiff <= 0.73 ? 0x52ffa8 : spinDiff <= 1.22 ? 0xffdf66 : 0xff6b57;
     surfLandingRingMat.color.setHex(ringCol);
-    const rScale = 0.85 + Math.sin(water.time * 10) * 0.1;
-    surfLandingRing.scale.setScalar(rScale);
+    surfLandingRing.scale.setScalar(0.95 + Math.sin(water.time * 10) * 0.1);
 
-    if (air.vy < 0 && waterAvatar.y <= surfY + 0.35) {
+    if (air.vy < 0 && air.airY <= 0) {
       surfAirborne = null;
       surfLandingRing.visible = false;
-      if (distToBoard <= 1.9) {
-        boardVessel(true);
-        isSailing = true;
+      vessel.root.position.y = bSurfY;
+      if (spinDiff <= 0.73) {
+        S.vessel.heading = air.travelHeading + air.boardSpin;
         waveBoostT = 2.5;
-        surfBonusSpeed = Math.min(48, surfBonusSpeed + 6.5);
+        surfBonusSpeed = Math.min(48, surfBonusSpeed + 7.0);
         shipSpeed = Math.min(48, air.boardSpeed + 5.0);
         audio.play('catch');
-        effects.splash(new THREE.Vector3(S.vessel.x, surfY + 0.15, S.vessel.z), 1.35);
-        hud.showMoorTip('✨ 完美落板！触发浪潮冲刺加速！', 2200);
-      } else if (distToBoard <= 3.6) {
-        boardVessel(true);
-        isSailing = true;
+        effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.4);
+        hud.showMoorTip('✨ 完美踏浪落地！浪潮冲刺加速！', 2200);
+      } else if (spinDiff <= 1.22) {
+        S.vessel.heading = air.travelHeading + air.boardSpin;
         shipSpeed = Math.min(48, air.boardSpeed + 2.0);
         audio.play('plip');
-        effects.splash(new THREE.Vector3(S.vessel.x, surfY + 0.12, S.vessel.z), 0.9);
-        hud.showMoorTip('🏄 稳稳吸附回冲浪板！', 1800);
+        effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.95);
+        hud.showMoorTip('🏄 稳稳落板！继续压浪！', 1800);
       } else {
-        runawayBoard = { speed: Math.max(9.5, air.boardSpeed), heading: air.boardHeading, timeLeft: 7.5 };
+        // Sideways wipeout! Player splashes in with swim ring, board slides away toward nearest reef!
+        const dropPos = new THREE.Vector3(S.vessel.x, bSurfY - 0.4, S.vessel.z);
+        S.vessel.heading = air.travelHeading;
+        runawayBoard = { speed: Math.max(10.5, air.boardSpeed), heading: air.travelHeading, timeLeft: 7.5 };
         shipSpeed = 0;
-        enterSwimming(waterAvatar);
-        hud.showMoorTip('🛟 偏离落水！已戴上游泳圈，小心滑板滑走撞礁石！', 3400);
+        enterSwimming(dropPos);
+        hud.showMoorTip('🛟 横板摔落入水！已标出冲浪板位置，小心滑板撞礁石！', 3600);
       }
     }
   }
@@ -2716,7 +2706,7 @@ function tick() {
     }
   }
   hud.updateHelm(steeringActive && !vessel.capsized, S.vessel.stage, turnInput, dt, shipSpeed, curStage.speed);
-  const swimmerView = swimming || Boolean(crossing) || Boolean(surfAirborne);
+  const swimmerView = swimming || Boolean(crossing);
   const viewX = swimmerView ? waterAvatar.x : onIsland ? player.position.x : S.vessel.x;
   const viewZ = swimmerView ? waterAvatar.z : onIsland ? player.position.z : S.vessel.z;
   const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
@@ -3124,7 +3114,7 @@ function tick() {
   // Keep the reef in the opening frame while the rod still aims down the clear channel.
   const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
-  rig.setAimYaw(surfAirborne ? surfAirborne.boardHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.setAimYaw(surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
   rig.update(dt);
   duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
     duelEnabled ? dt : 0, oceanLife.npcAnglers);
@@ -3159,6 +3149,33 @@ function tick() {
   }
   positionWorldMarker(tutorialReefMarker, showingTutorialReef ? tutorialReefMarkerWorld : null, tutorialReefMarkerScreen);
   positionWorldMarker(harborOwnerMarker, showOwner ? harborOwnerMarkerWorld : null, harborOwnerMarkerScreen);
+  const showBoardLocator = gameplay && swimming && !inSeparateEncounter;
+  boardBeacon.visible = showBoardLocator;
+  if (showBoardLocator) {
+    const bwY = waterHeightAt(S.vessel.x, S.vessel.z);
+    boardBeacon.position.set(S.vessel.x, bwY + 1.85 + Math.sin(water.time * 5) * 0.22, S.vessel.z);
+    boardBeacon.rotation.y = water.time * 3.0;
+    if (boardMarkerEl) {
+      const distBoard = Math.round(Math.hypot(S.vessel.x - waterAvatar.x, S.vessel.z - waterAvatar.z));
+      boardMarkerWorld.set(S.vessel.x, bwY + 2.3, S.vessel.z);
+      boardMarkerScreen.copy(boardMarkerWorld).project(camera);
+      const w = window.innerWidth, h = window.innerHeight;
+      let sx = (boardMarkerScreen.x * 0.5 + 0.5) * w;
+      let sy = (-boardMarkerScreen.y * 0.5 + 0.5) * h;
+      const behind = boardMarkerScreen.z > 1;
+      if (behind) { sx = w - sx; sy = h - 76; }
+      const padX = 78, padY = 58;
+      const clampedX = clamp(sx, padX, w - padX);
+      const clampedY = clamp(sy, padY, h - 76);
+      const dirArrow = behind ? '⬇️ ' : sx < padX ? '⬅️ ' : sx > w - padX ? '➡️ ' : '🏄 ';
+      boardMarkerEl.textContent = `${dirArrow}${S.vessel.stage === 0 ? '冲浪板' : '我的船'} · ${distBoard} 米`;
+      boardMarkerEl.style.left = Math.round(clampedX) + 'px';
+      boardMarkerEl.style.top = Math.round(clampedY) + 'px';
+      boardMarkerEl.classList.remove('hidden');
+    }
+  } else if (boardMarkerEl) {
+    boardMarkerEl.classList.add('hidden');
+  }
   let nearbyLandmark = null;
   if (gameplay && phase === Phase.IDLE && !inSeparateEncounter) {
     if (onIsland && activeIslandZone && !stagedDuel) {

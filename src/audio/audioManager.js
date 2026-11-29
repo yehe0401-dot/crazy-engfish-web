@@ -18,6 +18,10 @@ class AudioManager {
     this.seaBeat = 0;
     this.seaDelay = 0;
     this.lastVoiceAt = 0;
+    this._biboBuffer = null;
+    this._biboLoading = false;
+    this._biboEl = typeof Audio === 'function' ? new Audio('./assets/audio/bibobibo.mp3') : null;
+    if (this._biboEl) this._biboEl.preload = 'auto';
     this._zhVoice = null;
     this._enVoice = null;
     this._voicesBound = false;
@@ -62,6 +66,7 @@ class AudioManager {
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
       this.noiseBuffer = this.makeNoiseBuffer(2);
+      this._loadBiboBuffer();
       if (this.ambienceProfile) this.setAmbience(this.ambienceProfile, this.ambienceSegment);
     } catch {
       this.ctx = null;
@@ -146,89 +151,49 @@ class AudioManager {
    * Uses local SpeechSynthesis sweet child-pitched voice when available, with a
    * gentle melodic Web Audio vocal fallback so it works offline & on WeChat too.
    */
+  _loadBiboBuffer() {
+    if (this._biboBuffer || this._biboLoading || !this.ctx || typeof fetch !== 'function') return;
+    this._biboLoading = true;
+    fetch('./assets/audio/bibobibo.mp3')
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(buf => buf && this.ctx ? this.ctx.decodeAudioData(buf) : null)
+      .then(decoded => { if (decoded) this._biboBuffer = decoded; })
+      .catch(() => {})
+      .finally(() => { this._biboLoading = false; });
+  }
+
+  /**
+   * Play the real sweet child voice clip (bibobibo.mp3) with slight natural pitch variation.
+   */
   playNpcVoice(_profileKey = "angler", _variant = 0) {
     this.init();
     if (this.muted) return;
     const nowMs = Date.now();
-    if (nowMs - this.lastVoiceAt < 280) return;
+    if (nowMs - this.lastVoiceAt < 220) return;
     this.lastVoiceAt = nowMs;
 
-    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
-    if (synth && typeof SpeechSynthesisUtterance === "function") {
-      // Re-scan voices on demand in case browser loaded voices lazily
-      if (!this._zhVoice) {
-        const voices = synth.getVoices?.() || [];
-        this._zhVoice =
-          voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /xiaoyi|yunxia|xiaoxiao|yaoyao|tingting|meijia|huihui/i.test(v.name)) ||
-          voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /online|natural|neural/i.test(v.name)) ||
-          voices.find(v => /^zh(?:-|$)/i.test(v.lang)) ||
-          null;
-      }
+    if (this.ctx && this._biboBuffer) {
       try {
-        synth.cancel();
-        const phrases = ["比波，比波！", "比波比波！", "比波比波呀！"];
-        const u = new SpeechSynthesisUtterance(phrases[Math.floor(Math.random() * phrases.length)]);
-        if (this._zhVoice) u.voice = this._zhVoice;
-        u.lang = this._zhVoice?.lang || "zh-CN";
-        u.pitch = 1.48;
-        u.rate = 0.96;
-        u.volume = clamp(this.volume, 0, 1);
-        synth.speak(u);
+        const src = this.ctx.createBufferSource();
+        src.buffer = this._biboBuffer;
+        src.playbackRate.value = randRange(0.96, 1.05);
+        const g = this.ctx.createGain();
+        g.gain.value = 0.95;
+        src.connect(g).connect(this.master);
+        src.start();
         return;
-      } catch {
-        /* ignore */
-      }
+      } catch { /* fall through to HTMLAudio */ }
     }
-
-    // Gentle, unhurried sweet little-girl melodic "比～波～比～波～" fallback
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const phrase = [
-      { v: "bi", f0: 587, f1: 659, dur: 0.175, gap: 0.0 },
-      { v: "bo", f0: 523, f1: 494, dur: 0.185, gap: 0.21 },
-      { v: "bi", f0: 659, f1: 740, dur: 0.175, gap: 0.43 },
-      { v: "bo", f0: 587, f1: 659, dur: 0.235, gap: 0.64 },
-    ];
-    phrase.forEach((syl) => {
-      const start = now + syl.gap;
-      const isBi = syl.v === "bi";
+    this._loadBiboBuffer();
+    if (this._biboEl) {
       try {
-        const osc = this.ctx.createOscillator();
-        const over = this.ctx.createOscillator();
-        const overGain = this.ctx.createGain();
-        const formant = this.ctx.createBiquadFilter();
-        const out = this.ctx.createGain();
-
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(syl.f0 * 0.85, start);
-        osc.frequency.exponentialRampToValueAtTime(syl.f0, start + 0.032);
-        osc.frequency.exponentialRampToValueAtTime(syl.f1, start + syl.dur);
-
-        over.type = "triangle";
-        over.frequency.setValueAtTime(syl.f0 * 2, start);
-        over.frequency.exponentialRampToValueAtTime(syl.f1 * 2, start + syl.dur);
-        overGain.gain.value = 0.18;
-
-        formant.type = "peaking";
-        formant.frequency.setValueAtTime(isBi ? 2350 : 1150, start);
-        formant.Q.value = 1.6;
-        formant.gain.value = 5;
-
-        this.env(out, start, 0.18, 0.028, syl.dur);
-        osc.connect(formant);
-        over.connect(overGain).connect(formant);
-        formant.connect(out).connect(this.master);
-
-        osc.start(start);
-        over.start(start);
-        osc.stop(start + syl.dur + 0.07);
-        over.stop(start + syl.dur + 0.07);
-      } catch {
-        /* ignore */
-      }
-    });
+        this._biboEl.pause();
+        this._biboEl.currentTime = 0;
+        this._biboEl.volume = clamp(this.volume, 0, 1);
+        this._biboEl.play().catch(() => {});
+      } catch { /* ignore */ }
+    }
   }
-
   /**
    * Lightweight English speech playback for jokes, vocabulary & sentences.
    * Safe no-op when muted or unsupported; supports instant replay.
