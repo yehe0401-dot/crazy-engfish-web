@@ -100,10 +100,17 @@ export class SkySystem {
     this._fogDay = new THREE.Color();
     this._fogNight = new THREE.Color();
     this._fogMix = new THREE.Color();
+    this._zoneHemiSky = new THREE.Color(0xa4ebff);
+    this._zoneHemiGnd = new THREE.Color(0x4ca687);
+    this._zoneSunTint = new THREE.Color(0xfff8e6);
+    this._zoneFogDay = new THREE.Color(0xbaf3f7);
+    this._zoneFogNight = new THREE.Color(0x102542);
+    this._zoneTargetColor = new THREE.Color();
+    this._zoneFogDensity = 0.00108;
+    this._zoneExposure = 1.08;
+    this._zoneInitialized = false;
     this._duskTint = new THREE.Color(0xffa96b);
-    this._hemiSkyDay = new THREE.Color(0xbceaff);
     this._hemiSkyNight = new THREE.Color(0x21365e);
-    this._hemiGndDay = new THREE.Color(0x5c8b4e);
     this._hemiGndNight = new THREE.Color(0x101c28);
     this._sunWarm = new THREE.Color(0xffb563);
     this._sunWhite = new THREE.Color(0xfff6e0);
@@ -187,7 +194,19 @@ export class SkySystem {
     this.clouds.position.set(x, 0, z);
   }
 
-  update(hours, cloud, loc, forcedDayFactor = null) {
+  update(hours, cloud, loc, forcedDayFactor = null, zone = null, dt = 1 / 60) {
+    // Smoothly blend active sea-zone atmosphere (no boundary color popping, zero per-frame allocations)
+    const atm = zone?.atmosphere;
+    const zFog = zone?.fog || loc.fog;
+    const blendK = this._zoneInitialized ? 1 - Math.exp(-3.7 * dt) : 1;
+    this._zoneInitialized = true;
+    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(atm?.hemiSky ?? 0xa4ebff), blendK);
+    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(atm?.hemiGnd ?? 0x4ca687), blendK);
+    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(atm?.sunTint ?? 0xfff8e6), blendK);
+    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(zFog?.day ?? loc.fog.day), blendK);
+    this._zoneFogNight.lerp(this._zoneTargetColor.setHex(zFog?.night ?? 0x0e1f3a), blendK);
+    this._zoneFogDensity = lerp(this._zoneFogDensity, zFog?.density ?? loc.fog.density, blendK);
+    this._zoneExposure = lerp(this._zoneExposure, atm?.exposure ?? 1.08, blendK);
     const elevDeg = Math.sin(((hours - 6) / 12) * Math.PI) * 52;
     const isDay = hours >= 6 && hours < 19;
 
@@ -239,34 +258,35 @@ export class SkySystem {
     this.cloudMat.color.copy(this._tmpColor);
     this.cloudMat.opacity = lerp(0.55, 0.92, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
 
-    // Directional sun/moon light
+    // Directional sun/moon light blended with sea-zone warm/cool tint
     if (df > 0.5) {
-      this.sunColor.copy(this._sunWhite).lerp(this._sunWarm, horizonWarmth);
+      this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.55).lerp(this._sunWarm, horizonWarmth);
       this.sunLight.color.copy(this.sunColor);
       this.sunLight.intensity = lerp(0.45, 2.35, df) * (1 - cloud * 0.25);
       this.sunLight.position.copy(this.sunDir).multiplyScalar(120);
     } else {
-      this.sunColor.copy(this._moonBlue);
-      this.sunLight.color.copy(this._moonBlue);
-      this.sunLight.intensity = 0.68 * (1 - cloud * 0.2);
+      this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);
+      this.sunLight.color.copy(this.sunColor);
+      this.sunLight.intensity = 0.72 * (1 - cloud * 0.2);
       this.sunLight.position.copy(this.moonDir).multiplyScalar(120);
     }
     u.uSunColor.value.copy(this.sunColor);
 
-    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._hemiSkyDay, df);
-    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._hemiGndDay, df);
-    this.hemiLight.intensity = lerp(0.48, 1.0, df) * (1 - cloud * 0.15);
+    // Hemisphere light synthesizes day/night + active sea-zone cool/warm contrast
+    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df);
+    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df);
+    this.hemiLight.intensity = lerp(0.52, 1.02, df) * (1 - cloud * 0.15);
     this.ambient.intensity = lerp(0.22, 0.3, df);
 
-    // Fog: crisp horizon by day, luminous moonlit indigo at night
-    this._fogDay.setHex(loc.fog.day);
-    this._fogNight.setHex(0x0e1f3a);
+    // Fog: smoothly blended per sea zone + day/night + weather
+    this._fogDay.copy(this._zoneFogDay);
+    this._fogNight.copy(this._zoneFogNight);
     this._fogMix.copy(this._fogNight).lerp(this._fogDay, df);
     if (df > 0.5) this._fogMix.lerp(this._duskTint, horizonWarmth * 0.35);
     this.scene.fog.color.copy(this._fogMix);
-    this.scene.fog.density = loc.fog.density * lerp(2.2, 1.0, df) * (1 + cloud * 0.2);
+    this.scene.fog.density = this._zoneFogDensity * lerp(2.0, 1.0, df) * (1 + cloud * 0.2);
 
-    this.renderer.toneMappingExposure = lerp(0.92, 1.08, df);
+    this.renderer.toneMappingExposure = lerp(0.92, this._zoneExposure, df);
     this.stars.material.opacity = (1 - df) * (1 - cloud * 0.7) * 0.98;
 
     // Sync water specular reflections to active Sun or Full Moon!

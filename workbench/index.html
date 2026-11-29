@@ -320,6 +320,23 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-06",
+          "title": "第一批零负担美术升级：四大海域平滑调色 + 冲浪动态 FOV（+3°~+4°）",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "files": [
+            "src/data/vesselData.js",
+            "src/world/sky.js",
+            "src/core/cameraRig.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "完全采纳 GPT 代码评审意见：不改 Toon 色带 R 通道、零新增纹理/零新增 Draw Call。在 SkySystem.update() 中复用临时 Color 对象平滑插值五大海域的天光/地光/雾色/曝光（防跨界跳色）；在 cameraRig.js 新增独立 surfFovOffset（上限 +4°，不干扰抛竿 fovPulse，落水/上岛/钓鱼视角自动归零）。",
+          "createdAt": "2026-11-30 02:10"
+        },
+        {
           "id": "ISSUE-05",
           "title": "冲浪特技连击（Surf Combo）+ 空中 360° 转体喝彩上线审查",
           "severity": "P1",
@@ -408,10 +425,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "fb56fca",
+          "date": "2026-11-29 15:10",
+          "source": "gemini",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "title": "Add GitHub Actions workflow templates under workbench/workflows for PR gate & web deploy",
+          "files": [
+            "workbench/workflows/deploy-web.yml",
+            "workbench/workflows/pr-gate.yml"
+          ]
+        },
+        {
+          "sha": "573ea46",
+          "date": "2026-11-29 15:09",
+          "source": "gemini",
+          "branch": "gemini/actions-pr-deploy",
+          "title": "Add PR quality-gate and automated public web/workbench deploy GitHub Actions",
+          "files": [
+            ".github/workflows/deploy-web.yml",
+            ".github/workflows/pr-gate.yml",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "2c152a7",
+          "date": "2026-11-29 13:40",
+          "source": "gemini",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
+          "title": "Add Surf Combo multiplier, English cheer callouts, gold/boost rewards, and mid-air 360 spin bonus",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "styles.css",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "fc7b2a9",
           "date": "2026-11-29 13:18",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "origin/gemini/opengame-workbench",
           "title": "Add persistent handoffs.json, auto build-dashboard.mjs, and fixed workbench workflow",
           "files": [
             "AGENTS.md",
@@ -424,7 +479,7 @@
           "sha": "134f1e8",
           "date": "2026-11-29 12:54",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Polish workbench HTML formatting and check command label",
           "files": [
             "workbench/index.html"
@@ -434,7 +489,7 @@
           "sha": "569e38a",
           "date": "2026-11-29 12:53",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
           "files": [
             "workbench/index.html"
@@ -444,7 +499,7 @@
           "sha": "c740a68",
           "date": "2026-11-29 08:53",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Add OpenGame + Codex game dev workbench, AGENTS.md, and 4MB quality gate",
           "files": [
             "AGENTS.md",
@@ -469,7 +524,7 @@
           "sha": "1661f64",
           "date": "2026-11-29 08:16",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Fix freestyle swim orientation, sea-zone speed cap, 50m board drift limit, and 15s fish attraction delay",
           "files": [
             "src/main.js",
@@ -482,7 +537,7 @@
           "sha": "d50ae6e",
           "date": "2026-11-29 08:00",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Add 3-choice English jokes, fix surf steering sign, add freestyle swimming + leash F-mount + diagonal carving & lip boost",
           "files": [
             "src/data/vesselData.js",
@@ -497,7 +552,7 @@
           "sha": "575bf7b",
           "date": "2026-11-29 07:40",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Add real bibobibo.mp3 child voice, board-attached air launch, bottom-turn boost, and runaway board locator",
           "files": [
             "assets/audio/bibobibo.mp3",
@@ -512,7 +567,7 @@
           "sha": "14affac",
           "date": "2026-11-29 07:20",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Fix surfboard jump camera yaw flipping backward and show fishing rod only while fishing (E)",
           "files": [
             "src/main.js",
@@ -523,7 +578,7 @@
           "sha": "f2b3dcb",
           "date": "2026-11-29 07:17",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Add apex low-gravity hang-time, coordinated relative surf jump, and water landing ring",
           "files": [
             "src/main.js",
@@ -534,7 +589,7 @@
           "sha": "d0018de",
           "date": "2026-11-29 07:09",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Fix surfboard air-jump momentum sync and force natural sweet child voice",
           "files": [
             "src/audio/audioManager.js",
@@ -546,7 +601,7 @@
           "sha": "ecaac39",
           "date": "2026-11-29 07:02",
           "source": "gemini",
-          "branch": "gemini/surf-combo-360",
+          "branch": "gemini/visual-batch1-atmosphere-fov",
           "title": "Upgrade surfing: remove slap sound, real surfboard + V-wake, wave-height accel, air-jump snap, swim ring, runaway reef hit",
           "files": [
             "src/data/vesselData.js",
@@ -555,51 +610,6 @@
             "src/world/effects.js",
             "src/world/vesselBuilder.js",
             "sw.js"
-          ]
-        },
-        {
-          "sha": "d75d190",
-          "date": "2026-11-29 06:40",
-          "source": "gemini",
-          "branch": "origin/gemini/english-jokes-beach-treasure",
-          "title": "Add sweet girl bibo voice, 100-joke English Content Hub, and procedural Beach Treasure system",
-          "files": [
-            "assets/data/english_content_manifest.json",
-            "assets/data/english_jokes_vol1.json",
-            "index.html",
-            "src/audio/audioManager.js",
-            "src/data/englishHub.js",
-            "src/main.js"
-          ]
-        },
-        {
-          "sha": "43d8f78",
-          "date": "2026-11-29 06:18",
-          "source": "gemini",
-          "branch": "origin/gemini/perf-voice-bkey-critters",
-          "title": "Optimize web FPS, unify girl bibo voice, unify island B key, sculpt crabs and shrimp",
-          "files": [
-            "index.html",
-            "src/audio/audioManager.js",
-            "src/core/scene.js",
-            "src/data/config.js",
-            "src/main.js",
-            "src/ui/adventure.js"
-          ]
-        },
-        {
-          "sha": "125fb7e",
-          "date": "2026-11-29 07:21",
-          "source": "codex_main",
-          "branch": "origin/codex/tavern-voice-duel",
-          "title": "Import tavern voice and fishing duel update",
-          "files": [
-            "00_GEMINI_HANDOFF.md",
-            "src/audio/audioManager.js",
-            "src/gameplay/fishingDuel.js",
-            "src/main.js",
-            "src/ui/adventure.js",
-            "src/ui/crewUI.js"
           ]
         }
       ];

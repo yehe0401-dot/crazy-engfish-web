@@ -1240,7 +1240,7 @@ function syncOceanZone(silent = false) {
     lastZoneId = vz.id;
     S.world.current = vz.locId;
     if (!S.world.unlocked.includes(vz.locId)) S.world.unlocked.push(vz.locId);
-    water.setParams(vz.water);
+    water.setParams(vz.water, !silent);
     const loc = currentLoc();
     effects.setLocationAmbient(loc);
     audio.setAmbience(loc.ambience, gclock.segment);
@@ -3149,9 +3149,16 @@ function tick() {
       }
     }
   }
-  water.update(dt * (steeringActive ? 1.45 : 1.0));
+  const surfSpeedNorm = clamp((Math.abs(shipSpeed) - 6.5) / 18, 0, 1);
+  const surfBoostFov = waveBoostT > 0 ? surfSpeedNorm * 1.5 : 0;
+  const targetSurfFov = (S.vessel.stage === 0 && steeringActive && !S.vessel.moored && !vessel.capsized)
+    ? clamp(surfSpeedNorm * 2.5 + surfBoostFov, 0, 4.0)
+    : 0;
+  rig.setSurfFovOffset(targetSurfFov);
+
+  water.update(dt * (steeringActive ? 1.45 : 1.0), dt);
   sky.setCenter(viewX, viewZ);
-  sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor);
+  sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
   effects.update(dt, camera, spatialDayFactor > 0.5 ? "day" : "night");
 
   const duelEnabled = !paused && (isGameplayPhase(phase) || phase === Phase.CATCH) &&

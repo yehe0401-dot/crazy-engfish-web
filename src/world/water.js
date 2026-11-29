@@ -169,6 +169,8 @@ export class WaterSurface {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.material = null;
+    this.paletteTargets = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
+    this.paletteTimeLeft = 0;
     this.build();
   }
 
@@ -215,14 +217,27 @@ export class WaterSurface {
     this.group.add(outerMesh);
   }
 
-  setParams(p) {
+  setParams(p, blendPalette = false) {
     this.params = { ...this.params, ...p };
+    const [shallow, deep, foam] = this.paletteTargets;
+    shallow.setHex(this.params.color);
+    if (this.params.deepColor == null) {
+      deep.copy(shallow).multiplyScalar(0.45);
+    } else {
+      deep.setHex(this.params.deepColor);
+    }
+    foam.setHex(this.params.foamColor ?? 0xf4ffff);
+
+    this.paletteTimeLeft = blendPalette ? 1.8 : 0;
+    if (!blendPalette) this.blendPalette(1);
+    this.material.uniforms.uFoamScale.value = this.params.foamScale ?? 1.0;
+  }
+
+  blendPalette(alpha) {
     const u = this.material.uniforms;
-    u.uShallowColor.value.setHex(this.params.color);
-    const deepHex = this.params.deepColor ?? new THREE.Color(this.params.color).multiplyScalar(0.45).getHex();
-    u.uDeepColor.value.setHex(deepHex);
-    u.uFoamColor.value.setHex(this.params.foamColor ?? 0xf4ffff);
-    u.uFoamScale.value = this.params.foamScale ?? 1.0;
+    u.uShallowColor.value.lerp(this.paletteTargets[0], alpha);
+    u.uDeepColor.value.lerp(this.paletteTargets[1], alpha);
+    u.uFoamColor.value.lerp(this.paletteTargets[2], alpha);
   }
 
   setSun(direction, color) {
@@ -254,9 +269,13 @@ export class WaterSurface {
     if (this.material) this.material.uniforms.uVesselPos.value.set(x, z);
   }
 
-  update(dt) {
+  update(dt, paletteDt = dt) {
     this.time += dt * (this.params.timeScale ?? 0.95);
     this.material.uniforms.uTime.value = this.time;
+    if (this.paletteTimeLeft > 0) {
+      this.paletteTimeLeft = Math.max(0, this.paletteTimeLeft - paletteDt);
+      this.blendPalette(this.paletteTimeLeft > 0 ? 1 - Math.exp(-3.7 * paletteDt) : 1);
+    }
   }
 
   setQuality(quality) {

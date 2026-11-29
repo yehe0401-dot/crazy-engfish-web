@@ -16,6 +16,7 @@ export class CameraRig {
     this.anchor = new THREE.Vector3(0, 0.7, 0);
     this.aimYaw = 0;
     this.fovPulse = 0;
+    this.surfFovOffset = 0;
     this.shakeAmt = 0;
     this.focus = null;
     this.menuT = 0;
@@ -65,6 +66,10 @@ export class CameraRig {
 
   setFovPulse(p) {
     this.fovPulse = clamp(p, 0, 1);
+  }
+
+  setSurfFovOffset(deg = 0) {
+    this.surfFovOffset = clamp(deg, 0, 4);
   }
 
   setFocus(point) {
@@ -194,7 +199,8 @@ export class CameraRig {
     cam.up.set(0, 1, 0);
     cam.lookAt(this._look);
 
-    const targetFov = (this.mode === "firstperson" ? C.fov + 4 : C.fov) - this.fovPulse * C.chargeFovDrop;
+    const activeSurfFov = this.mode === "firstperson_sail" ? this.surfFovOffset : 0;
+    const targetFov = (this.mode === "firstperson" ? C.fov + 4 : C.fov) + activeSurfFov - this.fovPulse * C.chargeFovDrop;
     cam.fov = lerp(cam.fov, targetFov, 1 - Math.exp(-8 * dt));
     cam.updateProjectionMatrix();
     this.snapNext = false;
