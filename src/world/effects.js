@@ -181,6 +181,19 @@ export class Effects {
     this.rippleGeo.userData.shared = true;
     this.ripples = Array.from({ length: 14 }, () => new Ripple(scene, this.rippleGeo));
     this.flocks = [];
+    // Lightweight V-shaped foam wake pool behind moving surfboards & boats (0 external textures)
+    const wakeGeo = new THREE.PlaneGeometry(0.72, 1.35);
+    wakeGeo.rotateX(-Math.PI / 2);
+    this.wakes = Array.from({ length: 24 }, () => {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xeefbff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(wakeGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 3;
+      scene.add(mesh);
+      return { mesh, mat, vx: 0, vz: 0, life: 0, maxLife: 1, baseScale: 1 };
+    });
+    this.wakeIdx = 0;
+    this.wakeTimer = 0;
     this.birdTimer = randRange(8, 20);
     this.birdsEnabled = true;
     this.birdColor = 0x1c2228;
@@ -224,6 +237,27 @@ export class Effects {
     burst.fire(pos, strength);
   }
 
+  wakeEmit(x, y, z, heading, speed, halfWidth = 0.55) {
+    const absS = Math.abs(speed);
+    if (absS < 1.8) return;
+    const fwdX = Math.sin(heading), fwdZ = -Math.cos(heading);
+    const rightX = Math.cos(heading), rightZ = Math.sin(heading);
+    const speedRatio = clamp(absS / 18, 0.45, 2.2);
+    for (const side of [-1, 1]) {
+      const w = this.wakes[this.wakeIdx++ % this.wakes.length];
+      const spread = halfWidth + 0.18;
+      w.mesh.position.set(x - fwdX * 1.45 + rightX * side * spread, y + 0.06, z - fwdZ * 1.45 + rightZ * side * spread);
+      w.mesh.rotation.y = -heading + side * 0.34;
+      w.baseScale = 0.65 + speedRatio * 0.55;
+      w.mesh.scale.set(w.baseScale * 0.85, 1, w.baseScale * (1.1 + speedRatio * 0.45));
+      w.vx = rightX * side * (1.1 + speedRatio * 0.9) - fwdX * 0.5;
+      w.vz = rightZ * side * (1.1 + speedRatio * 0.9) - fwdZ * 0.5;
+      w.maxLife = 0.72 + speedRatio * 0.35;
+      w.life = w.maxLife;
+      w.mat.opacity = 0.58;
+      w.mesh.visible = true;
+    }
+  }
   ripple(pos, maxScale = 3, dur = 1.2) {
     const r = this.ripples.find((x) => x.t >= 1) || this.ripples[0];
     r.fire(pos, maxScale, dur);
@@ -232,6 +266,17 @@ export class Effects {
   update(dt, camera, segment) {
     for (const s of this.splashes) s.update(dt);
     for (const r of this.ripples) r.update(dt);
+    for (const w of this.wakes) {
+      if (w.life <= 0) continue;
+      w.life -= dt;
+      if (w.life <= 0) { w.mesh.visible = false; continue; }
+      const k = w.life / w.maxLife;
+      w.mesh.position.x += w.vx * dt;
+      w.mesh.position.z += w.vz * dt;
+      const grow = 1 + (1 - k) * 1.15;
+      w.mesh.scale.set(w.baseScale * grow, 1, w.baseScale * (1.1 + (1 - k) * 0.6));
+      w.mat.opacity = k * 0.52;
+    }
 
     // motes drift gently; at night they glow firefly-green
     const t = performance.now() * 0.001;

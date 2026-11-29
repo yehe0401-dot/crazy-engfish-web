@@ -206,6 +206,25 @@ export class PlayerController {
     this.skinIndex = 0;
 
     this.root = new THREE.Group();
+    // Cute striped swim ring shown automatically when swimming in the ocean!
+    this.swimRing = new THREE.Group();
+    const ringMain = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.14, 10, 22),
+      new THREE.MeshToonMaterial({ color: 0xff7043, gradientMap: getToonGradient() })
+    );
+    ringMain.rotation.x = Math.PI / 2;
+    this.swimRing.add(ringMain);
+    const stripeMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: getToonGradient() });
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.042, 8, 12), stripeMat);
+      band.position.set(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46);
+      band.rotation.y = -a;
+      this.swimRing.add(band);
+    }
+    this.swimRing.position.set(0, 0.62, 0);
+    this.swimRing.visible = false;
+    this.root.add(this.swimRing);
     parentNode.add(this.root);
 
     this.bodyPivot = new THREE.Group();
@@ -653,6 +672,7 @@ export class PlayerController {
     this.idleT += dt;
     this.waddleT += dt * (moving ? 7 : 3.5);
     const stroke = Math.sin(this.waddleT);
+    if (this.swimRing) { this.swimRing.visible = Boolean(swimming); this.swimRing.rotation.y = this.idleT * 0.6; }
     this.bodyPivot.rotation.x = swimming ? 0.4 : -0.06;
     this.leftArm.rotation.x = swimming ? stroke * 0.95 - 0.45 : -0.55;
     this.rightArm.rotation.x = swimming ? -stroke * 0.95 - 0.45 : -0.55;
@@ -665,6 +685,7 @@ export class PlayerController {
   }
 
   update(dt, opts = {}) {
+    if (this.swimRing) this.swimRing.visible = false;
     this.bodyPivot.rotation.x = 0;
     this.idleT += dt;
     const canMove = Boolean(opts.canMove);

@@ -108,50 +108,74 @@ export class VesselManager {
       this.deckY = 0.22;
       // Sleek stylized 3D Wave Surfboard (疾风冲浪板: curved nose, racing stripe, grip pad, twin fins & speed wake!)
       const grad = getToonGradient();
+      // Sleek real surfboard silhouette: narrow pointed nose, smooth mid-rail, swallow/squash tail
       const boardShape = new THREE.Shape();
-      boardShape.moveTo(0, -1.95); // pointed front nose (-Z)
-      boardShape.bezierCurveTo(0.82, -1.35, 0.86, 0.75, 0.52, 1.85);
-      boardShape.quadraticCurveTo(0, 1.98, -0.52, 1.85);
-      boardShape.bezierCurveTo(-0.86, 0.75, -0.82, -1.35, 0, -1.95);
+      boardShape.moveTo(0, -2.05);
+      boardShape.bezierCurveTo(0.46, -1.55, 0.58, -0.35, 0.54, 0.72);
+      boardShape.bezierCurveTo(0.50, 1.42, 0.36, 1.82, 0.24, 1.96);
+      boardShape.lineTo(0, 1.84); // subtle swallow tail notch
+      boardShape.lineTo(-0.24, 1.96);
+      boardShape.bezierCurveTo(-0.36, 1.82, -0.50, 1.42, -0.54, 0.72);
+      boardShape.bezierCurveTo(-0.58, -0.35, -0.46, -1.55, 0, -2.05);
 
       const boardGeo = new THREE.ExtrudeGeometry(boardShape, {
-        depth: 0.14,
+        depth: 0.09,
         bevelEnabled: true,
-        bevelThickness: 0.05,
-        bevelSize: 0.06,
+        bevelThickness: 0.045,
+        bevelSize: 0.045,
         bevelSegments: 3,
       });
       boardGeo.rotateX(Math.PI / 2);
-      // Slight upward nose rocker for realistic wave carving!
+      // Pronounced upward nose rocker + subtle tail kick
       const bp = boardGeo.attributes.position;
       for (let i = 0; i < bp.count; i++) {
         const pz = bp.getZ(i);
-        if (pz < -0.9) {
-          const lift = Math.pow((-0.9 - pz) / 1.05, 2) * 0.24;
+        if (pz < -0.75) {
+          const lift = Math.pow((-0.75 - pz) / 1.35, 2) * 0.34;
           bp.setY(i, bp.getY(i) + lift);
+        } else if (pz > 1.25) {
+          const tailLift = Math.pow((pz - 1.25) / 0.75, 2) * 0.08;
+          bp.setY(i, bp.getY(i) + tailLift);
         }
       }
       boardGeo.computeVertexNormals();
 
-      const boardMat = new THREE.MeshToonMaterial({ color: 0x26d0ce, gradientMap: grad });
-      const stripeMat = new THREE.MeshToonMaterial({ color: 0xff6b57, gradientMap: grad });
-      const padMat = new THREE.MeshToonMaterial({ color: 0x1b2b3b, gradientMap: grad });
-      const finMat = new THREE.MeshToonMaterial({ color: 0xffd15c, gradientMap: grad });
+      const boardMat = new THREE.MeshToonMaterial({ color: 0xf7fbff, gradientMap: grad });
+      const stripeMat = new THREE.MeshToonMaterial({ color: 0xff5f49, gradientMap: grad });
+      const railMat = new THREE.MeshToonMaterial({ color: 0x18c6cc, gradientMap: grad });
+      const padMat = new THREE.MeshToonMaterial({ color: 0x1d2b3a, gradientMap: grad });
+      const finMat = new THREE.MeshToonMaterial({ color: 0xffcf4d, gradientMap: grad });
 
       const boardMesh = new THREE.Mesh(boardGeo, boardMat);
       boardMesh.position.y = 0.2;
       hullWrap.add(boardMesh);
 
-      // Center racing stripe & anti-slip tail traction pad
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 3.2), stripeMat);
-      stripe.position.set(0, 0.23, -0.05);
-      const gripPad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 1.15), padMat);
-      gripPad.position.set(0, 0.232, 0.55);
-      // Twin underwater surfboard fins
-      for (const fx of [-0.28, 0.28]) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.42), finMat);
-        fin.position.set(fx, -0.05, 1.38);
-        fin.rotation.x = 0.28;
+      // Center stringer racing stripe + twin turquoise side accents + contoured tail traction pad
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 3.25), stripeMat);
+      stripe.position.set(0, 0.228, -0.02);
+      for (const sx of [-0.24, 0.24]) {
+        const accent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 2.5), railMat);
+        accent.position.set(sx, 0.224, 0.08);
+        g.add(accent);
+      }
+      const gripPad = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.92), padMat);
+      gripPad.position.set(0, 0.23, 0.92);
+      const kickTail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.16), padMat);
+      kickTail.position.set(0, 0.26, 1.42);
+      kickTail.rotation.x = 0.35;
+      g.add(kickTail);
+      // Thruster 3-fin setup (center skeg + twin side fins)
+      const centerFin = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 4), finMat);
+      centerFin.position.set(0, -0.05, 1.48);
+      centerFin.rotation.x = Math.PI + 0.36;
+      centerFin.scale.set(0.28, 1, 1.25);
+      g.add(centerFin);
+      for (const fx of [-0.24, 0.24]) {
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), finMat);
+        fin.position.set(fx, -0.02, 1.18);
+        fin.rotation.x = Math.PI + 0.32;
+        fin.rotation.z = fx > 0 ? -0.18 : 0.18;
+        fin.scale.set(0.25, 1, 1.1);
         g.add(fin);
       }
       // Glowing cyan hydroplane wake behind the surfboard tail (scales up with wave-pumping speed!)
