@@ -2973,13 +2973,14 @@ function tick() {
     player.getWorldPos(playerWorldPos);
   }
   seatedDuel = stagedDuel;
-  const isFishingCam = Boolean(stagedDuel) || (
+  const isFishingActive = (
     phase === Phase.CHARGING ||
     phase === Phase.FLYING ||
     phase === Phase.WAITING ||
     phase === Phase.BITE ||
     phase === Phase.REELING ||
     phase === Phase.RETRIEVING);
+  const isFishingCam = Boolean(stagedDuel) || isFishingActive;
 
   if (!paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open && !swimmerView) {
     const canWalkOnDeck = phase === Phase.IDLE && !isSailing && !vessel.capsized && !stagedDuel;
@@ -3099,7 +3100,7 @@ function tick() {
   }
   // True 1st-person fishing immersion: hide player head/body during fishing, show lower-right 1st-person fishing rod!
   player.root.visible = !isFishingCam;
-  casting.rig.visible = (isFishingCam || stagedDuel) && !vessel.capsized;
+  casting.rig.visible = isFishingActive && !vessel.capsized;
   casting.setFirstPerson(isFishingCam);
 
   rig.setVesselContext(onIsland || swimmerView ? 0 : S.vessel.stage, isSailing, vessel.pitch, vessel.roll);
@@ -3123,7 +3124,7 @@ function tick() {
   // Keep the reef in the opening frame while the rod still aims down the clear channel.
   const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
-  rig.setAimYaw(swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.setAimYaw(surfAirborne ? surfAirborne.boardHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
   rig.update(dt);
   duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
     duelEnabled ? dt : 0, oceanLife.npcAnglers);
