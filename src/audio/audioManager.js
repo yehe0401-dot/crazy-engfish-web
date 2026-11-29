@@ -1,6 +1,5 @@
-// Fully procedural Web Audio sound design: no external files, every cue is
-// synthesized. Each public method is safe to call even if the AudioContext
-// could not be created — the game must run silently without errors.
+// Fully procedural Web Audio sound design + lightweight SpeechSynthesis support.
+// Zero external audio files, copyright-free, safe to call even without AudioContext.
 
 import { clamp, randRange } from "../utils/utils.js";
 
@@ -19,10 +18,38 @@ class AudioManager {
     this.seaBeat = 0;
     this.seaDelay = 0;
     this.lastVoiceAt = 0;
+    this._zhVoice = null;
+    this._enVoice = null;
+    this._voicesBound = false;
+    this._bindVoices();
+  }
+
+  _bindVoices() {
+    if (this._voicesBound || typeof window === "undefined" || !window.speechSynthesis) return;
+    this._voicesBound = true;
+    const pick = () => {
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      if (!voices.length) return;
+      // Prefer sweet female Chinese voice for cute "比波比波"
+      this._zhVoice =
+        voices.find(v => /^zh(?:-CN|-Hans)?$/i.test(v.lang) && /xiaoxiao|xiaoyi|tingting|meijia|female|女/i.test(v.name)) ||
+        voices.find(v => /^zh(?:-|$)/i.test(v.lang) && v.localService) ||
+        voices.find(v => /^zh(?:-|$)/i.test(v.lang)) ||
+        null;
+      // Prefer clear natural English voice for English jokes & vocabulary
+      this._enVoice =
+        voices.find(v => /^en-US$/i.test(v.lang) && /aria|jenny|samantha|siri|google us|zira|female/i.test(v.name)) ||
+        voices.find(v => /^en-US$/i.test(v.lang)) ||
+        voices.find(v => /^en(?:-|$)/i.test(v.lang)) ||
+        null;
+    };
+    pick();
+    window.speechSynthesis.addEventListener?.("voiceschanged", pick);
   }
 
   /** Must be called from a user gesture. Safe to call repeatedly. */
   init() {
+    this._bindVoices();
     if (this.ctx) {
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       return;
@@ -53,6 +80,7 @@ class AudioManager {
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : this.volume;
+    if (m && typeof window !== "undefined") window.speechSynthesis?.cancel?.();
   }
 
   makeNoiseBuffer(seconds) {
@@ -114,120 +142,113 @@ class AudioManager {
   }
 
   /**
-   * Unified cute little-girl "比波比波 (bi-bo-bi-bo)" procedural voice cue.
-   * 100% Web Audio API dual-formant synthesis — original & copyright-free.
+   * Sweet, gentle little-girl voice saying "比波比波" (unhurried, warm, joyful).
+   * Uses local SpeechSynthesis sweet child-pitched voice when available, with a
+   * gentle melodic Web Audio vocal fallback so it works offline & on WeChat too.
    */
   playNpcVoice(_profileKey = "angler", _variant = 0) {
     this.init();
-    if (!this.ctx || this.muted) return;
-    const now = this.ctx.currentTime;
-    if (now - this.lastVoiceAt < 0.16) return;
-    this.lastVoiceAt = now;
+    if (this.muted) return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastVoiceAt < 280) return;
+    this.lastVoiceAt = nowMs;
 
-    // Sweet little-girl melodic "bi - bo - bi - bo!" contours (all bright & playful)
-    const melodies = [
-      [
-        { v: "bi", f0: 660, f1: 760, dur: 0.088 },
-        { v: "bo", f0: 560, f1: 525, dur: 0.095 },
-        { v: "bi", f0: 700, f1: 810, dur: 0.088 },
-        { v: "bo", f0: 590, f1: 685, dur: 0.125 },
-      ],
-      [
-        { v: "bi", f0: 690, f1: 790, dur: 0.085 },
-        { v: "bo", f0: 575, f1: 540, dur: 0.09 },
-        { v: "bi", f0: 740, f1: 845, dur: 0.085 },
-        { v: "bo", f0: 620, f1: 730, dur: 0.125 },
-      ],
-      [
-        { v: "bi", f0: 640, f1: 730, dur: 0.088 },
-        { v: "bo", f0: 580, f1: 620, dur: 0.092 },
-        { v: "bi", f0: 720, f1: 820, dur: 0.088 },
-        { v: "bo", f0: 605, f1: 695, dur: 0.12 },
-      ],
-    ];
-    const phrase = melodies[Math.floor(Math.random() * melodies.length)];
-    const jitter = randRange(0.97, 1.04);
-
-    phrase.forEach((syl, idx) => {
-      const t0 = idx * 0.102;
-      const start = now + t0;
-      const dur = syl.dur;
-      const fStart = syl.f0 * jitter;
-      const fEnd = syl.f1 * jitter;
-      const isBi = syl.v === "bi";
-
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (synth && typeof SpeechSynthesisUtterance === "function" && this._zhVoice) {
       try {
-        // Warm vocal source: pure sine + soft triangle harmonic (cute, never harsh)
-        const osc1 = this.ctx.createOscillator();
-        const osc2 = this.ctx.createOscillator();
-        const mix = this.ctx.createGain();
-        const subGain = this.ctx.createGain();
-        osc1.type = "sine";
-        osc2.type = "triangle";
-        subGain.gain.value = 0.28;
+        synth.cancel();
+        const phrases = ["比波，比波！", "比波比波～", "比波比波！"];
+        const u = new SpeechSynthesisUtterance(phrases[Math.floor(Math.random() * phrases.length)]);
+        u.voice = this._zhVoice;
+        u.lang = this._zhVoice.lang || "zh-CN";
+        u.pitch = 1.62;
+        u.rate = 0.92;
+        u.volume = clamp(this.volume, 0, 1);
+        synth.speak(u);
+        return;
+      } catch {
+        /* fall back to melodic Web Audio synthesis below */
+      }
+    }
 
-        // Soft "b" lip-pop onset glide
-        osc1.frequency.setValueAtTime(fStart * 0.72, start);
-        osc1.frequency.exponentialRampToValueAtTime(fStart, start + 0.018);
-        osc1.frequency.exponentialRampToValueAtTime(fEnd, start + dur);
-
-        osc2.frequency.setValueAtTime(fStart * 1.44, start);
-        osc2.frequency.exponentialRampToValueAtTime(fStart * 2.0, start + 0.018);
-        osc2.frequency.exponentialRampToValueAtTime(fEnd * 2.0, start + dur);
-
-        // Gentle cheerful vibrato on the last syllable
-        let vib = null;
-        if (idx === phrase.length - 1) {
-          vib = this.ctx.createOscillator();
-          const vibGain = this.ctx.createGain();
-          vib.frequency.value = 7.5;
-          vibGain.gain.value = 11;
-          vib.connect(vibGain).connect(osc1.frequency);
-          vib.start(start);
-          vib.stop(start + dur + 0.06);
-        }
-
-        // Dual vocal formant filters for clear "bi" (i) vs "bo" (o)
-        const f1 = this.ctx.createBiquadFilter();
-        f1.type = "bandpass";
-        f1.frequency.setValueAtTime(isBi ? 460 : 660, start);
-        f1.Q.value = 1.8;
-
-        const f2 = this.ctx.createBiquadFilter();
-        f2.type = "bandpass";
-        f2.frequency.setValueAtTime(isBi ? 2550 : 1220, start);
-        f2.Q.value = 2.6;
-
-        const f1Gain = this.ctx.createGain();
-        const f2Gain = this.ctx.createGain();
-        f1Gain.gain.value = 0.75;
-        f2Gain.gain.value = isBi ? 0.65 : 0.45;
-
-        // Direct gentle body tone so the voice stays crystal clear and cute
-        const bodyGain = this.ctx.createGain();
-        bodyGain.gain.value = 0.42;
-
+    // Gentle, unhurried sweet little-girl melodic "比～波～比～波～" fallback
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const phrase = [
+      { v: "bi", f0: 587, f1: 659, dur: 0.175, gap: 0.0 },
+      { v: "bo", f0: 523, f1: 494, dur: 0.185, gap: 0.21 },
+      { v: "bi", f0: 659, f1: 740, dur: 0.175, gap: 0.43 },
+      { v: "bo", f0: 587, f1: 659, dur: 0.235, gap: 0.64 },
+    ];
+    phrase.forEach((syl) => {
+      const start = now + syl.gap;
+      const isBi = syl.v === "bi";
+      try {
+        const osc = this.ctx.createOscillator();
+        const over = this.ctx.createOscillator();
+        const overGain = this.ctx.createGain();
+        const formant = this.ctx.createBiquadFilter();
         const out = this.ctx.createGain();
-        this.env(out, start, 0.2, 0.014, dur);
 
-        osc1.connect(mix);
-        osc2.connect(subGain).connect(mix);
-        mix.connect(f1).connect(f1Gain).connect(out);
-        mix.connect(f2).connect(f2Gain).connect(out);
-        osc1.connect(bodyGain).connect(out);
-        out.connect(this.master);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(syl.f0 * 0.85, start);
+        osc.frequency.exponentialRampToValueAtTime(syl.f0, start + 0.032);
+        osc.frequency.exponentialRampToValueAtTime(syl.f1, start + syl.dur);
 
-        // Tiny soft "b" plosive puff
-        this.noise({ t0, dur: 0.01, peak: 0.018, filterType: "lowpass", freq: 900, attack: 0.002 });
+        over.type = "triangle";
+        over.frequency.setValueAtTime(syl.f0 * 2, start);
+        over.frequency.exponentialRampToValueAtTime(syl.f1 * 2, start + syl.dur);
+        overGain.gain.value = 0.18;
 
-        osc1.start(start);
-        osc2.start(start);
-        osc1.stop(start + dur + 0.06);
-        osc2.stop(start + dur + 0.06);
+        formant.type = "peaking";
+        formant.frequency.setValueAtTime(isBi ? 2350 : 1150, start);
+        formant.Q.value = 1.6;
+        formant.gain.value = 5;
+
+        this.env(out, start, 0.18, 0.028, syl.dur);
+        osc.connect(formant);
+        over.connect(overGain).connect(formant);
+        formant.connect(out).connect(this.master);
+
+        osc.start(start);
+        over.start(start);
+        osc.stop(start + syl.dur + 0.07);
+        over.stop(start + syl.dur + 0.07);
       } catch {
         /* ignore */
       }
     });
+  }
+
+  /**
+   * Lightweight English speech playback for jokes, vocabulary & sentences.
+   * Safe no-op when muted or unsupported; supports instant replay.
+   */
+  speakEnglish(text, rate = 0.92) {
+    this.init();
+    if (this.muted || !text) return false;
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (!synth || typeof SpeechSynthesisUtterance !== "function") {
+      this.play("click");
+      return false;
+    }
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(String(text));
+      if (this._enVoice) u.voice = this._enVoice;
+      u.lang = this._enVoice?.lang || "en-US";
+      u.rate = clamp(rate, 0.7, 1.15);
+      u.pitch = 1.06;
+      u.volume = clamp(this.volume, 0, 1);
+      synth.speak(u);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  stopSpeech() {
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel?.();
   }
 
   // ----- one-shot game cues ------------------------------------------------
@@ -276,6 +297,14 @@ class AudioManager {
       case "npcFail":
         this.tone({ type: "sine", freq: 640, freqEnd: 460, dur: 0.13, peak: 0.1 });
         this.tone({ type: "sine", freq: 480, freqEnd: 350, t0: 0.11, dur: 0.17, peak: 0.09 });
+        break;
+      case "dig":
+        this.noise({ dur: 0.18, peak: 0.2, filterType: "bandpass", freq: 620, freqEnd: 320, Q: 1.1, attack: 0.01 });
+        this.tone({ type: "triangle", freq: 587, t0: 0.1, dur: 0.12, peak: 0.14 });
+        this.tone({ type: "triangle", freq: 880, t0: 0.19, dur: 0.16, peak: 0.16 });
+        break;
+      case "radar":
+        this.tone({ type: "sine", freq: opts.freq ?? 920, dur: 0.06, peak: 0.07 });
         break;
       case "catch": {
         const notes = [523, 659, 784, 1046];
@@ -336,10 +365,6 @@ class AudioManager {
     this.ambience = null;
   }
 
-  /**
-   * Per-location ambient bed: lapping water + wind, plus randomized wildlife
-   * chirps appropriate to the location and time of day.
-   */
   setAmbience(profile, segment) {
     this.ambienceProfile = profile;
     this.ambienceSegment = segment;

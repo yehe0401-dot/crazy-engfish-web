@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx1g73mv";
+const CACHE_NAME = "crazy-fishing-world-mx1gz2tr";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   "./src/core/time.js",
   "./src/data/adventure.js",
   "./src/data/config.js",
+  "./src/data/englishHub.js",
   "./src/data/fishData.js",
   "./src/data/frontierFish.js",
   "./src/data/gearData.js",
@@ -33,12 +34,14 @@ const CORE_ASSETS = [
   "./src/player/playerController.js",
   "./src/state/gameState.js",
   "./src/state/saveLoad.js",
+  "./src/systems/beachTreasure.js",
   "./src/ui/adventure.js",
   "./src/ui/catchCard.js",
   "./src/ui/crewUI.js",
   "./src/ui/fishSvg.js",
   "./src/ui/harborBoard.js",
   "./src/ui/hud.js",
+  "./src/ui/jokeTheater.js",
   "./src/ui/journal.js",
   "./src/ui/map.js",
   "./src/ui/mobileControls.js",
@@ -58,6 +61,8 @@ const CORE_ASSETS = [
   "./src/world/sky.js",
   "./src/world/vesselBuilder.js",
   "./src/world/water.js",
+  "./assets/data/english_content_manifest.json",
+  "./assets/data/english_jokes_vol1.json",
   "./assets/fish/fish_blue_outline.png",
   "./assets/fish/fish_brown_outline.png",
   "./assets/fish/fish_green_outline.png",

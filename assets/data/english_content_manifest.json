@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "contentCenter": "Crazy Fishing World English Learning Hub",
+  "audience": "general / family-friendly",
+  "packs": [
+    {
+      "id": "jokes_vol1",
+      "type": "jokes",
+      "title": "疯狂钓鱼世界 · 原创英语笑话库 Vol. 1",
+      "version": "1.0",
+      "count": 100,
+      "path": "./assets/data/english_jokes_vol1.json",
+      "categories": [
+        "animals",
+        "beach_treasure",
+        "daily_life",
+        "food",
+        "ocean",
+        "school",
+        "sea_monster",
+        "tavern",
+        "weather"
+      ],
+      "levels": [
+        "A1",
+        "A2",
+        "B1"
+      ],
+      "subpackageHint": "english_content_p1"
+    }
+  ]
+}

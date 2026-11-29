@@ -9,6 +9,7 @@ import { islandRecipe, checkIslandRecipe, needsCatIngredient } from "./data/isla
 import { HarborBoard, recordFishingReport } from "./ui/harborBoard.js";
 import { PortFauna } from "./world/portLife.js";
 import { DuelStage, duelPosition } from "./world/duelStage.js";
+import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
 import { LOCATION_BY_ID } from "./data/locationData.js";
@@ -206,6 +207,12 @@ const duel = new FishingDuel(() => ({
 });
 const duelStage = new DuelStage(scene);
 const portFauna = new PortFauna(scene);
+const beachTreasure = new BeachTreasureSystem(scene, () => {
+  inputHeld = eHeld = false;
+  for (const key of Object.keys(player.keys)) player.keys[key] = false;
+});
+const beachDigBtn = document.getElementById("beach-dig");
+beachDigBtn?.addEventListener("click", () => { if (onIsland && activeIslandZone) beachTreasure.tryDig(activeIslandZone); });
 const harborBoard = new HarborBoard(point => { adventure.waypoint = point; });
 const courseFacing = new THREE.Vector3();
 const portPosition = new THREE.Vector3();
@@ -1960,6 +1967,7 @@ window.addEventListener("keydown", (e) => {
     case "KeyB":
       if (machine.is(Phase.RECRUIT)) machine.set(Phase.IDLE);
       else if (adventure.show()) break;
+      else if (onIsland && activeIslandZone && beachTreasure.tryDig(activeIslandZone)) break;
       else if (onIsland && (enterPort("shop") || enterPort("yard") || enterPort("board"))) break;
       else if (onIsland && canTalkToHarborOwner()) talkToHarborOwner();
       else if (onIsland && openNearbyRecruit()) break;
@@ -2969,6 +2977,11 @@ function tick() {
   portFauna.update(livelyIsland, water.time, viewX, viewZ,
     livelyIsland?.isCustom ? getCustomIslandEngineering(livelyIsland).rise : 0);
   reefShadows.update(onIsland && !inSeparateEncounter ? activeIslandZone : null, water.time, viewWave);
+  const beachState = beachTreasure.update(
+    activeIslandZone, onIsland && !inSeparateEncounter && !stagedDuel, playerWorldPos, water.time, dt,
+    gameplay && phase === Phase.IDLE && !stagedDuel
+  );
+  beachDigBtn?.classList.toggle("hidden", !(gameplay && phase === Phase.IDLE && !stagedDuel && beachState?.canDig));
 
   const showOwner = gameplay && !stagedDuel && phase === Phase.IDLE && onIsland && activeIslandZone?.id === "harbor_0" && oceanLife.islandOwner;
   if (showingTutorialReef || showOwner) camera.updateMatrixWorld();

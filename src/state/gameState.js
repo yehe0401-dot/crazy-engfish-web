@@ -103,6 +103,7 @@ export function createDefaultState() {
     islandQuest: { stage: "collect", introSeen: false },
     inventory: [],
     fishingDuel: { active: null, result: null, pending: [] },
+    englishLearning: { seenJokes: [], favoriteJokes: [], revealedJokes: [], treasures: {}, dugSpots: {}, totalStudied: 0 },
     harborRecords: { matches: {}, sightings: {}, personal: {} },
     stats: { casts: 0, catches: 0, earned: 0, snaps: 0, bestSpecies: null, bestSize: 0 },
     settings: { volume: 0.8, muted: false, quality: "high" },

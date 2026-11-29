@@ -7,17 +7,10 @@ import { ISLAND_QUEST_GOAL, ISLAND_QUEST_STONE, starterFishCount } from "../data
 import { getDockPoint } from "../data/vesselData.js";
 import { audio } from "../audio/audioManager.js";
 import { FISH_BY_ID } from "../data/fishData.js";
+import { mountJokeTheater } from "./jokeTheater.js";
 
 const $ = id => document.getElementById(id);
 const distance = (from, to) => Math.hypot(from.x - to.x, from.z - to.z);
-
-const TAVERN_TRIVIA = [
-  { word: "Starfish", zh: "海星", note: "star（星星）+ fish（鱼）= 海星，其实它没有鱼鳃，是用小管足在海底走路的！" },
-  { word: "Seahorse", zh: "海马", note: "sea（海）+ horse（马）= 海马，而且海马世界里是爸爸负责孵小宝宝哦！" },
-  { word: "Jellyfish", zh: "水母", note: "jelly（果冻）+ fish（鱼）= 水母，身体里超过 95% 都是水，像透明的小果冻伞！" },
-  { word: "Sunfish", zh: "翻车鱼", note: "sun（太阳）+ fish（鱼）= 翻车鱼，它们最喜欢躺在水面上晒太阳！" },
-  { word: "Clownfish", zh: "小丑鱼", note: "clown（小丑）+ fish（鱼）= 小丑鱼，住在海葵里不怕刺，像穿了橘白条纹花衣！" },
-];
 
 export function questText() {
   if (S.islandQuest.stage === "collect") return "岛主委托 · 教学礁 a 属性鱼 " + starterFishCount(S.reefLetterFish) + " / " + ISLAND_QUEST_GOAL;
@@ -68,8 +61,8 @@ export class AdventureUI {
     this.arrow = $("course-arrow");
     this.label = $("course-label");
     this.action.addEventListener("click", () => this.show());
+    this.dialog.addEventListener("close", () => audio.stopSpeech());
     this.tavernPos = new THREE.Vector3();
-    this.triviaIndex = 0;
   }
 
   get open() { return this.dialog.open; }
@@ -118,7 +111,7 @@ export class AdventureUI {
     const activity = enabled ? this.available() : null;
     this.action.classList.toggle("hidden", !activity);
     if (activity) {
-      const text = activity.type === "contract" ? "找施工船长 (B)" : activity.type === "tavern" ? "进入阳光岛酒馆 (B)" : "收取 cat 鱼 (B)";
+      const text = activity.type === "contract" ? "找施工船长 (B)" : activity.type === "tavern" ? "进入阳光岛茶馆 (B)" : "收取 cat 鱼 (B)";
       if (this.action.textContent !== text) this.action.textContent = text;
     }
   }
@@ -167,7 +160,7 @@ export class AdventureUI {
       return;
     }
     const cat = S.adventure.cat;
-    $("adventure-title").textContent = activity.type === "tavern" ? "✦ 阳光岛酒馆 ✦" : "猫岛养鱼场";
+    $("adventure-title").textContent = activity.type === "tavern" ? "✦ 阳光岛渔人茶馆 ✦" : "猫岛养鱼场";
     if (activity.type === "harvest") {
       const harvest = () => 3 * (Math.floor((Date.now() - cat.nextAt) / CAT_GROW_MS) + 1);
       this.addText(cat.nextAt <= Date.now() ? "待收 " + Math.min(12, harvest()) + " 条 cat 鱼。"
@@ -196,8 +189,8 @@ export class AdventureUI {
     speaker.innerHTML = `
       <div class="fantasy-medallion" aria-hidden="true">🏮</div>
       <div class="fantasy-speaker-meta">
-        <div class="fantasy-speaker-name">阳光酒保 <span class="fantasy-rank-tag">海港故事家</span></div>
-        <div class="fantasy-speaker-sub">风暖灯明 · 旅人歇脚与海洋英语小酒馆</div>
+        <div class="fantasy-speaker-name">阳光茶馆掌柜 <span class="fantasy-rank-tag">海港故事家</span></div>
+        <div class="fantasy-speaker-sub">风暖灯明 · 全年龄海洋英语笑话与冒险情报驿站</div>
       </div>
     `;
     this.body.append(speaker);
@@ -216,7 +209,7 @@ export class AdventureUI {
       `;
     } else {
       card.innerHTML = `
-        <p class="fantasy-quote">“欢迎来到阳光岛酒馆！带我一条猫岛产的 <b>cat 鱼</b>，我就讲个超好玩的海洋英语笑话，再送你一条施工船线索！”</p>
+        <p class="fantasy-quote">“欢迎来到阳光岛渔人茶馆！带我一条猫岛产的 <b>cat 鱼</b>，我就送你 100 金币和施工船线索；现在也可以直接挑战下面的 100 条原创英语笑话哦！”</p>
         <div class="fantasy-word-badge">
           <span class="fantasy-word-chip">当前库存</span>
           <span>猫岛 cat 鱼：<b>${cat.stock}</b> / 1 条</span>
@@ -225,17 +218,9 @@ export class AdventureUI {
     }
     this.body.append(card);
 
-    const trivia = TAVERN_TRIVIA[this.triviaIndex % TAVERN_TRIVIA.length];
-    const triviaCard = document.createElement("div");
-    triviaCard.className = "fantasy-trivia-card";
-    triviaCard.innerHTML = `
-      <div class="fantasy-trivia-head">✦ 酒馆海洋词卡 · <b>${trivia.word}</b>（${trivia.zh}）</div>
-      <div class="fantasy-trivia-text">${trivia.note}</div>
-    `;
-    this.body.append(triviaCard);
-
     const actions = document.createElement("div");
     actions.className = "fantasy-actions";
+    actions.style.marginBottom = "12px";
     this.body.append(actions);
 
     const addFantasyBtn = (label, onClick, disabled = false, primary = true) => {
@@ -266,11 +251,12 @@ export class AdventureUI {
       }, cat.stock < 1, true);
     }
 
-    addFantasyBtn("🎵 换一张海洋词卡", () => {
-      this.triviaIndex = (this.triviaIndex + 1) % TAVERN_TRIVIA.length;
-      audio.playNpcVoice("tavern", this.triviaIndex);
-      this.render(activity);
-    }, false, false);
+    // Mount the full shared 100-joke English Learning Theater inside the Tavern!
+    mountJokeTheater(this.body, {
+      defaultCategory: "all",
+      showFilters: true,
+      title: "✦ 茶馆英语笑话屋（100 条原创题库）",
+    });
   }
 
   renderContract(activity) {

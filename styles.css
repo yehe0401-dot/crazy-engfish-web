@@ -2019,3 +2019,131 @@ body.mobile-ui {
 .fantasy-btn-ghost:hover:not(:disabled) {
   background: rgba(246, 231, 194, 0.16);
 }
+
+/* --- Unified English Joke Theater & Beach Treasure UI --- */
+.joke-theater {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: rgba(16, 28, 42, 0.72);
+  border: 1px solid rgba(226, 190, 116, 0.38);
+}
+.joke-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.joke-title { font-size: 0.92rem; font-weight: 800; color: #ffe39b; }
+.joke-progress { font-size: 0.78rem; color: #b9deee; }
+.joke-progress b { color: #ffe39b; }
+.joke-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.joke-select {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 190, 116, 0.5);
+  background: #182738;
+  color: #f7ecd5;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.joke-chip {
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 0.78rem !important;
+  border-radius: 999px !important;
+  margin: 0 !important;
+}
+.joke-chip.active {
+  background: linear-gradient(180deg, #f9e4ad 0%, #d8ab54 100%) !important;
+  color: #271b0e !important;
+  border-color: #fff0c2 !important;
+  font-weight: 800;
+}
+.joke-card {
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: rgba(255, 248, 232, 0.06);
+  border: 1px solid rgba(230, 198, 130, 0.25);
+}
+.joke-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.joke-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  background: rgba(120, 200, 230, 0.16);
+  color: #bfeaff;
+}
+.joke-kw { background: rgba(245, 216, 139, 0.18); color: #ffe28f; font-weight: 700; }
+.joke-q-en {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #fffaf0;
+}
+.joke-q-zh {
+  margin-top: 5px;
+  font-size: 0.86rem;
+  color: #d4e4ee;
+}
+.joke-answer-box {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(245, 216, 139, 0.12);
+  border-left: 3px solid #f5d88b;
+}
+.joke-a-en { font-size: 0.96rem; font-weight: 800; color: #ffe494; line-height: 1.48; }
+.joke-a-zh { margin-top: 4px; font-size: 0.86rem; color: #f6efe0; }
+.joke-explain { margin-top: 6px; font-size: 0.82rem; line-height: 1.5; color: #c7e6f5; }
+.joke-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.joke-empty { margin: 8px 0; font-size: 0.86rem; color: #c9dce6; }
+
+.treasure-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.treasure-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 1.7rem;
+  background: radial-gradient(circle at 35% 30%, #4e3b24, #221b14);
+  border: 2px solid #e6c47a;
+}
+.treasure-word {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffeaaf;
+}
+.treasure-reward { margin-top: 3px; font-size: 0.8rem; color: #cde8f5; }
+.treasure-example-en { font-size: 0.95rem; font-weight: 700; color: #fff8ea; line-height: 1.5; }
+.treasure-example-zh { margin-top: 3px; font-size: 0.84rem; color: #d4e4ee; }
