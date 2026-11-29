@@ -336,6 +336,12 @@ let swimming = false;
 let surfAirborne = null;
 let runawayBoard = null;
 let wakeEmitTimer = 0;
+const surfLandingRingMat = new THREE.MeshBasicMaterial({ color: 0x52ffa8, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
+const surfLandingRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.88, 22), surfLandingRingMat);
+surfLandingRing.rotation.x = -Math.PI / 2;
+surfLandingRing.visible = false;
+surfLandingRing.renderOrder = 4;
+scene.add(surfLandingRing);
 let crossing = null;
 let swimClimbDelay = 0;
 const waterAvatar = new THREE.Vector3();
@@ -1722,19 +1728,19 @@ function jumpPlayer() {
       return;
     }
     if (S.vessel.stage === 0 && isSailing) {
-      // Surfboard air-jump: player & board share momentum so they fly together, with a slight +1.2m/s board glide!
+      // Coordinated Surf-Jump: shared trajectory + apex low-gravity hang-time + live landing ring!
       const curWaveY = waterHeightAt(S.vessel.x, S.vessel.z);
-      const fwdX = Math.sin(S.vessel.heading);
-      const fwdZ = -Math.cos(S.vessel.heading);
-      const launchSpeed = Math.max(shipSpeed, 7.5);
+      const launchSpeed = Math.max(shipSpeed, 8.0);
       scene.add(player.root);
       waterAvatar.copy(from);
       waterAvatar.y += 0.25;
       surfAirborne = {
-        vx: fwdX * launchSpeed,
-        vz: fwdZ * launchSpeed,
-        vy: 6.8 + Math.max(0, curWaveY) * 1.8,
-        boardSpeed: launchSpeed + 1.2,
+        relX: 0,
+        relZ: 0,
+        relVx: 0,
+        relVz: 0,
+        vy: 6.6 + Math.max(0, curWaveY) * 1.7,
+        boardSpeed: launchSpeed,
         boardHeading: S.vessel.heading,
         yaw: S.vessel.heading,
       };
@@ -2486,34 +2492,59 @@ function tick() {
       wakeEmitTimer = clamp(0.16 - Math.abs(shipSpeed) * 0.0028, 0.055, 0.14);
     }
   }
-  // Advance airborne surfboard jump (board & player move together, mid-air steering + smooth magnet landing)
+  // Coordinated surfboard air-jump: apex low-gravity hang-time + relative offset control + color-coded landing ring
+  surfLandingRing.visible = false;
   if (gameplay && surfAirborne) {
     const air = surfAirborne;
-    // Glide the board smoothly underneath at controlled speed
-    air.boardSpeed = Math.max(4.5, air.boardSpeed * Math.exp(-0.35 * dt));
+    // Board glides smoothly forward; player can gently carve heading in mid-air with A/D!
+    const turnKey = Number(Boolean(player.keys.a)) - Number(Boolean(player.keys.d));
+    air.boardHeading += turnKey * 1.15 * dt;
+    S.vessel.heading = air.boardHeading;
+    air.boardSpeed = Math.max(5.0, air.boardSpeed * Math.exp(-0.22 * dt));
     S.vessel.x += Math.sin(air.boardHeading) * air.boardSpeed * dt;
     S.vessel.z += -Math.cos(air.boardHeading) * air.boardSpeed * dt;
     S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
     shipSpeed = air.boardSpeed;
     const bSurfY = waterHeightAt(S.vessel.x, S.vessel.z);
     effects.wakeEmit(S.vessel.x, bSurfY, S.vessel.z, air.boardHeading, air.boardSpeed, 0.42);
-    // Allow responsive mid-air steering relative to flight direction
+
+    // Relative offset steering (A/D/W/S shifts landing spot relative to the gliding board)
     const steer = waterMoveDirection(air.boardHeading + charLookYaw);
     if (steer.lengthSq() > 0) {
-      air.vx += steer.x * 11.5 * dt;
-      air.vz += steer.y * 11.5 * dt;
-      air.yaw = Math.atan2(air.vx, -air.vz);
+      air.relVx += steer.x * 10.5 * dt;
+      air.relVz += steer.y * 10.5 * dt;
     }
-    air.vy -= 14.5 * dt;
-    waterAvatar.x += air.vx * dt;
-    waterAvatar.z += air.vz * dt;
+    // Subtle natural wave breeze nudge + gentle air damping so normal jumps stay right over the board
+    const breeze = Math.max(0, bSurfY) * 0.55;
+    air.relVx += Math.cos(air.boardHeading) * Math.sin(water.time * 1.4) * breeze * dt;
+    air.relVx *= Math.exp(-2.2 * dt);
+    air.relVz *= Math.exp(-2.2 * dt);
+    air.relX += air.relVx * dt;
+    air.relZ += air.relVz * dt;
+
+    // Apex Hang-Time: reduce gravity to ~37% near jump peak for smooth bullet-time feel (100% multiplayer-safe!)
+    const gravity = Math.abs(air.vy) < 2.2 ? 5.8 : 15.5;
+    air.vy -= gravity * dt;
+    waterAvatar.x = S.vessel.x + air.relX;
+    waterAvatar.z = S.vessel.z + air.relZ;
     waterAvatar.y += air.vy * dt;
+    air.yaw = air.boardHeading;
     const surfY = waterHeightAt(waterAvatar.x, waterAvatar.z);
     player.updateWaterPose(dt, waterAvatar, air.yaw, false, false);
+
+    // Live color-coded water landing ring (green=perfect <=1.9m, gold=magnet <=3.6m, red=miss >3.6m)
+    const distToBoard = Math.hypot(air.relX, air.relZ);
+    surfLandingRing.visible = true;
+    surfLandingRing.position.set(waterAvatar.x, surfY + 0.08, waterAvatar.z);
+    const ringCol = distToBoard <= 1.9 ? 0x52ffa8 : distToBoard <= 3.6 ? 0xffdf66 : 0xff6b57;
+    surfLandingRingMat.color.setHex(ringCol);
+    const rScale = 0.85 + Math.sin(water.time * 10) * 0.1;
+    surfLandingRing.scale.setScalar(rScale);
+
     if (air.vy < 0 && waterAvatar.y <= surfY + 0.35) {
-      const distToBoard = Math.hypot(waterAvatar.x - S.vessel.x, waterAvatar.z - S.vessel.z);
       surfAirborne = null;
-      if (distToBoard <= 2.2) {
+      surfLandingRing.visible = false;
+      if (distToBoard <= 1.9) {
         boardVessel(true);
         isSailing = true;
         waveBoostT = 2.5;
@@ -2522,7 +2553,7 @@ function tick() {
         audio.play('catch');
         effects.splash(new THREE.Vector3(S.vessel.x, surfY + 0.15, S.vessel.z), 1.35);
         hud.showMoorTip('✨ 完美落板！触发浪潮冲刺加速！', 2200);
-      } else if (distToBoard <= 4.2) {
+      } else if (distToBoard <= 3.6) {
         boardVessel(true);
         isSailing = true;
         shipSpeed = Math.min(48, air.boardSpeed + 2.0);
@@ -2533,7 +2564,7 @@ function tick() {
         runawayBoard = { speed: Math.max(9.5, air.boardSpeed), heading: air.boardHeading, timeLeft: 7.5 };
         shipSpeed = 0;
         enterSwimming(waterAvatar);
-        hud.showMoorTip('🛟 没踩中冲浪板！已戴上游泳圈，小心滑板滑走撞礁石！', 3400);
+        hud.showMoorTip('🛟 偏离落水！已戴上游泳圈，小心滑板滑走撞礁石！', 3400);
       }
     }
   }
