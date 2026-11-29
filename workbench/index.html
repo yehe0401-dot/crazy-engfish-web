@@ -320,6 +320,24 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-10",
+          "title": "M3+M4 一次性收官：完整 8 步开场闭环 + 翻船漂浮装备包 + B 键登船享船长 Buff + 建首座安全岛与善鱼苗",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/m3-m4-escort-boarding-island",
+          "files": [
+            "src/systems/openingCampaign.js",
+            "src/state/gameState.js",
+            "src/main.js",
+            "index.html",
+            "styles.css",
+            "sw.js"
+          ],
+          "summary": "一次性补齐全部开场清单：顶部 1/8->8/8 主线进度条；主线 06 踏板守码头踩恶鱼；主线 07 满载渔船护航进港 + 鱼仓存鱼；主线 08 固定登船踏板 B 键登船享船长 Buff 前往半成品教学安全岛，完成补料建岛→驱鱼→补建外围安全礁石→放养 8 条发光善鱼苗护岛闭环；并补齐翻船掉落发光漂浮装备包可游回捞取恢复机制。",
+          "createdAt": "2026-11-30 03:58"
+        },
+        {
           "id": "ISSUE-09",
           "title": "M2 实体房屋防穿模 + 阳光岛开场主线核心系统（免费升级、5条教学PK、防误卖战利品、动态修码头、岸边鱼仓）",
           "severity": "P0",
@@ -479,10 +497,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "de0115b",
+          "date": "2026-11-30 02:49",
+          "source": "codex_main",
+          "branch": "gemini/m3-m4-escort-boarding-island",
+          "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
+          "files": []
+        },
+        {
+          "sha": "1e7f591",
+          "date": "2026-11-29 18:48",
+          "source": "gemini",
+          "branch": "origin/gemini/m2-collision-opening-quests",
+          "title": "M2: solid house wall/counter collision (no clipping), workshop free upgrade, 5-fish tutorial PK + trophy lock, dynamic pier repair, and dockside fish vault",
+          "files": [
+            "src/economy/economy.js",
+            "src/gameplay/fishingDuel.js",
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/state/gameState.js",
+            "src/world/oceanFish.js"
+          ]
+        },
+        {
           "sha": "e5c2d23",
           "date": "2026-11-30 02:38",
-          "source": "codex_main",
-          "branch": "gemini/m2-collision-opening-quests",
+          "source": "gemini",
+          "branch": "gemini/m3-m4-escort-boarding-island",
           "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
           "files": []
         },
@@ -490,7 +531,7 @@
           "sha": "0dccbdb",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
+          "branch": "gemini/m3-m4-escort-boarding-island",
           "title": "Merge pull request #6 from yehe0401-dot/gemini/m1-sunlight-island-layout",
           "files": []
         },
@@ -498,7 +539,7 @@
           "sha": "cc803bf",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
+          "branch": "gemini/m3-m4-escort-boarding-island",
           "title": "Merge pull request #2 from yehe0401-dot/codex/pr-1-workflows",
           "files": []
         },
@@ -535,7 +576,7 @@
           "sha": "56ac135",
           "date": "2026-11-29 17:29",
           "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
+          "branch": "gemini/m3-m4-escort-boarding-island",
           "title": "Visual Batch 2: player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding without forced swim",
           "files": [
             "sw.js",
@@ -612,7 +653,7 @@
           "sha": "2c152a7",
           "date": "2026-11-29 13:40",
           "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
+          "branch": "gemini/m3-m4-escort-boarding-island",
           "title": "Add Surf Combo multiplier, English cheer callouts, gold/boost rewards, and mid-air 360 spin bonus",
           "files": [
             "index.html",
@@ -633,26 +674,6 @@
             "AGENTS.md",
             "workbench/build-dashboard.mjs",
             "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "134f1e8",
-          "date": "2026-11-29 12:54",
-          "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
-          "title": "Polish workbench HTML formatting and check command label",
-          "files": [
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "569e38a",
-          "date": "2026-11-29 12:53",
-          "source": "gemini",
-          "branch": "gemini/m2-collision-opening-quests",
-          "title": "Add interactive dev review, bug handoff, progress, and release history workbench (workbench/index.html)",
-          "files": [
             "workbench/index.html"
           ]
         }

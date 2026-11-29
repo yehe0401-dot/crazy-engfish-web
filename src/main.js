@@ -10,6 +10,7 @@ import { HarborBoard, recordFishingReport } from "./ui/harborBoard.js";
 import { PortFauna } from "./world/portLife.js";
 import { DuelStage, duelPosition } from "./world/duelStage.js";
 import { BeachTreasureSystem } from "./systems/beachTreasure.js";
+import { OpeningCampaign } from "./systems/openingCampaign.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
 import { LOCATION_BY_ID } from "./data/locationData.js";
@@ -93,6 +94,7 @@ const oceanLife = new OceanLifeManager(oceanMap);
 const effects = new Effects(scene);
 const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
 const dragonBoss = new DragonBossManager(scene, effects);
+const openingCampaign = new OpeningCampaign(scene);
 const player = new PlayerController(vessel.tiltPivot);
 const casting = new CastingSystem(scene);
 const bobber = new Bobber(scene, effects);
@@ -2107,6 +2109,9 @@ window.addEventListener("keydown", (e) => {
       break;
     case "KeyB":
       if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
+      if (!localDuel() && machine.is(Phase.IDLE) && !paused && openingCampaign.tryInteractB({
+        S, playerPos: player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
+      })) break;
       if (!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused) {
         const oq = S.openingQuest;
         const lm = oceanLife.harborLandmarks;
@@ -2624,7 +2629,8 @@ function tick() {
         if (S.vessel.hp === 0 && !trySaveFromCapsize(maxVesselHp)) {
           vessel.capsized = true;
           isSailing = false;
-          capsizeBanner?.classList.remove("hidden");
+          openingCampaign.onCapsizeDropGear(S, S.vessel.x, S.vessel.z, hud);
+        capsizeBanner?.classList.remove("hidden");
         }
       }
     }
@@ -2650,7 +2656,8 @@ function tick() {
           vessel.capsized = true;
           isSailing = false;
           hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, null, nearRock);
-          capsizeBanner?.classList.remove("hidden");
+          openingCampaign.onCapsizeDropGear(S, S.vessel.x, S.vessel.z, hud);
+        capsizeBanner?.classList.remove("hidden");
         }
       }
     }
@@ -3265,6 +3272,7 @@ function tick() {
         if (fight.active) fight.end();
         if (!machine.is(Phase.IDLE)) machine.set(Phase.IDLE);
         hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, atDock, nearRock);
+        openingCampaign.onCapsizeDropGear(S, S.vessel.x, S.vessel.z, hud);
         capsizeBanner?.classList.remove("hidden");
       }
     }
@@ -3294,6 +3302,17 @@ function tick() {
     }
   }
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
+  if (gameplay && !inSeparateEncounter) {
+    openingCampaign.update(dt, {
+      S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
+      waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
+    });
+    if (openingCampaign.ridingBoat) {
+      S.vessel.x = openingCampaign.escortBoat.position.x;
+      S.vessel.z = openingCampaign.escortBoat.position.z;
+      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    }
+  }
   // Sync dynamic M2 pier repair visuals & drift logs
   const oq = S.openingQuest;
   const lm = oceanLife.harborLandmarks;

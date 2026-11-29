@@ -2308,3 +2308,23 @@ body.mobile-ui {
   0% { opacity: 0; transform: translateX(-50%) scale(0.75); }
   100% { opacity: 1; transform: translateX(-50%) scale(1); }
 }
+
+/* === Opening 8-Step Main Quest Tracker === */
+.opening-quest-bar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  max-width: min(92vw, 460px);
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: rgba(11, 30, 50, 0.88);
+  border: 1.5px solid rgba(255, 213, 79, 0.78);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  color: #f3fbff;
+  pointer-events: none;
+  text-align: center;
+}
+.oq-title { font-size: 12px; font-weight: 800; color: #ffe066; }
+.oq-desc { margin-top: 2px; font-size: 11px; color: #dff6ff; }
