@@ -14,8 +14,11 @@ import {
   sampleShoreRadius,
   createIslandShoreGeometry,
   createShoreFoamGeometry,
+  getFacetedCliffContour,
   createFacetedCliffGeometry,
+  samplePathRibbonData,
   createPathRibbonGeometry,
+  createContinuousStairsGeometry,
   createHullGeometry,
   createWoodPlankGeometry,
   createStoneTileGeometry,
@@ -50,11 +53,44 @@ const BACK_RAMP = { x0: -14.8, z0: -22.0, y0: L2_Y, x1: -14.5, z1: -39.5, y1: 1.
 
 /** 04. Shared Terrain Descriptors — both 3D cliff meshes and sampleSunlightTerrainHeight read this single source of truth! */
 export const CLIFF_DESCRIPTORS = [
-  { id: "cliff_lighthouse", x: -11.8, z: -14.8, rx: 6.4, rz: 6.0, baseY: L2_Y, topY: L3_Y, rotY: 0.14, seed: 1.7, walkable: true },
-  { id: "cliff_landing",    x: -0.5,  z: -8.8,  rx: 6.2, rz: 4.4, baseY: L2_Y, topY: L3_Y, rotY: -0.06, seed: 2.6, walkable: true },
-  { id: "cliff_crag",       x: 4.2,   z: -16.8, rx: 5.0, rz: 4.8, baseY: L2_Y, topY: CRAG_Y, rotY: 0.22, seed: 4.1, walkable: false },
-  { id: "cliff_pavilion",   x: 12.2,  z: -14.8, rx: 5.8, rz: 5.6, baseY: L2_Y, topY: PEAK_Y, rotY: -0.16, seed: 5.3, walkable: true },
+  { id: "cliff_lighthouse", x: -11.8, z: -14.8, rx: 6.8, rz: 6.2, baseY: L2_Y, topY: L3_Y, rotY: 0.14, seed: 1.7, walkable: true },
+  { id: "cliff_landing",    x: -3.2,  z: -9.6,  rx: 7.4, rz: 5.4, baseY: L2_Y, topY: L3_Y, rotY: 0.0,  seed: 2.6, walkable: true },
+  { id: "cliff_crag",       x: 4.8,   z: -18.2, rx: 4.8, rz: 4.6, baseY: L2_Y, topY: CRAG_Y, rotY: 0.22, seed: 4.1, walkable: false },
+  { id: "cliff_pavilion",   x: 12.2,  z: -14.8, rx: 6.0, rz: 5.8, baseY: L2_Y, topY: PEAK_Y, rotY: -0.16, seed: 5.3, walkable: true },
 ];
+
+// Precompute EXACT rendered cliff top polygons & cached CatmullRomCurve3 path samples (100% render == physics!)
+const CLIFF_POLYGONS = CLIFF_DESCRIPTORS.map((cd) => ({
+  ...cd,
+  poly: getFacetedCliffContour(cd.rx, cd.rz, cd.seed, 10, 1.03),
+}));
+const EAST_SLOPE_PTS = [
+  { x: 26.5, y: 0.58, z: 26.0 },
+  { x: 23.0, y: 1.65, z: 22.0 },
+  { x: 19.5, y: L2_Y, z: 18.0 },
+];
+const BACK_RAMP_PTS = [
+  { x: -14.8, y: L2_Y, z: -22.0 },
+  { x: -14.6, y: 2.2,  z: -30.5 },
+  { x: -14.5, y: 1.60, z: -39.5 },
+];
+const CACHED_PATHS = [
+  { id: "trail_peak",  width: PEAK_RAMP_WIDTH, tier: 2, surface: "trail", samples: samplePathRibbonData(PEAK_RAMP, PEAK_RAMP_WIDTH, 22) },
+  { id: "ramp_east",   width: 5.8,             tier: 1, surface: "ramp",  samples: samplePathRibbonData(EAST_SLOPE_PTS, 5.8, 12) },
+  { id: "ramp_back",   width: 4.6,             tier: 0, surface: "ramp",  samples: samplePathRibbonData(BACK_RAMP_PTS, 4.6, 14) },
+];
+
+function pointInPoly2D(px, pz, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, zi = poly[i].z;
+    const xj = poly[j].x, zj = poly[j].z;
+    if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-9) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
@@ -133,31 +169,30 @@ function makeMidPlateauGeo(rx, rz, height, segs = 32, seed = 2.0) {
 }
 
 /** 17. Beveled Stone Staircase with subtle step shading and slope-matched retaining walls. */
-function buildBeveledStairs(parent, st, steps, mats) {
-  const dz = (st.z1 - st.z0) / steps;
-  const dy = (st.y1 - st.y0) / steps;
-  const treadGeo = createBeveledBoxGeometry(1.0, 1.0, 1.0, 0.03);
-  for (let i = 0; i < steps; i++) {
-    const yTop = st.y0 + dy * (i + 1);
-    const zMid = st.z0 + dz * (i + 0.5);
-    const stepH = yTop - st.y0 + 0.42;
-    const tread = new THREE.Mesh(treadGeo, i % 2 === 0 ? mats.stoneLight : mats.stone);
-    tread.position.set(st.x, st.y0 + stepH * 0.5 - 0.42, zMid);
-    tread.scale.set(st.w, stepH, Math.abs(dz) + 0.22);
-    tread.castShadow = true;
-    tread.receiveShadow = true;
-    parent.add(tread);
-  }
+function buildBeveledStairs(parent, st, steps, mats, occluders = null) {
+  // TASK 06: Single unified watertight continuous stepped geometry (zero overlapping boxes, zero Z-fighting/shadow acne!)
+  const stairsMesh = new THREE.Mesh(
+    createContinuousStairsGeometry(st.w, steps, st.z0, st.y0, st.z1, st.y1),
+    mats.stoneLight
+  );
+  stairsMesh.position.x = st.x;
+  stairsMesh.castShadow = true;
+  stairsMesh.receiveShadow = true;
+  parent.add(stairsMesh);
+  if (occluders) occluders.push(stairsMesh);
+
+  const wallGeo = createBeveledBoxGeometry(1.0, 1.0, 1.0, 0.03);
   const totalLen = Math.hypot(st.z1 - st.z0, st.y1 - st.y0);
   const pitch = Math.atan2(st.y1 - st.y0, Math.abs(st.z1 - st.z0));
   for (const s of [-1, 1]) {
-    const wall = new THREE.Mesh(treadGeo, mats.stoneDark);
-    wall.position.set(st.x + s * (st.w * 0.5 + 0.34), (st.y0 + st.y1) * 0.5 + 0.16, (st.z0 + st.z1) * 0.5);
+    const wall = new THREE.Mesh(wallGeo, mats.stoneDark);
+    wall.position.set(st.x + s * (st.w * 0.5 + 0.32), (st.y0 + st.y1) * 0.5 + 0.16, (st.z0 + st.z1) * 0.5);
     wall.rotation.x = pitch;
-    wall.scale.set(0.6, 0.85, totalLen + 0.35);
+    wall.scale.set(0.56, 0.82, totalLen + 0.12);
     wall.castShadow = true;
     wall.receiveShadow = true;
     parent.add(wall);
+    if (occluders) occluders.push(wall);
   }
 }
 
@@ -366,6 +401,7 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     }
   });
 
+  const occluders = [];
   // ==================== 03. TRUE MULTI-RING FACETED POLYHEDRON CLIFFS ====================
   for (const cd of CLIFF_DESCRIPTORS) {
     const cliff = new THREE.Mesh(
@@ -378,15 +414,26 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     cliff.castShadow = true;
     cliff.receiveShadow = true;
     root.add(cliff);
+    occluders.push(cliff);
   }
 
-  // ==================== 17. CONTINUOUS CURVED PATH RIBBONS & BEVELED STAIRS ====================
-  const mountainRibbon = new THREE.Mesh(
-    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH, { segments: 22, thickness: 3.6, colorA: P.roadWarm, colorB: P.cliffMain }),
+  // ==================== 02 & 17. SEPARATE THIN PAVING (0.20m) + CLOSED RETAINING EMBANKMENT ====================
+  const mountainPaving = new THREE.Mesh(
+    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH, { segments: 22, thickness: 0.20, colorA: P.roadWarm, colorB: P.stoneLight }),
     mats.vertexSmooth
   );
-  mountainRibbon.receiveShadow = true;
-  root.add(mountainRibbon);
+  mountainPaving.name = "mountain_road_paving";
+  mountainPaving.receiveShadow = true;
+  const mountainSupport = new THREE.Mesh(
+    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH - 0.14, { segments: 22, bottomY: L2_Y - 0.12, skirtExpand: 0.55, colorA: P.cliffMain, colorB: P.cliffDark }),
+    mats.vertexTerrain
+  );
+  mountainSupport.name = "mountain_road_embankment";
+  mountainSupport.position.y = -0.18;
+  mountainSupport.castShadow = true;
+  mountainSupport.receiveShadow = true;
+  root.add(mountainSupport, mountainPaving);
+  occluders.push(mountainSupport);
 
   // Curved village approach paths (smooth continuous ribbons connecting stairs -> plaza -> buildings)
   const mainRibbon = new THREE.Mesh(
@@ -433,8 +480,8 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     root.add(pole, banner, emblem);
   }
 
-  buildBeveledStairs(root, FRONT_STAIRS, 9, mats);
-  buildBeveledStairs(root, REAR_STAIRS, 14, mats);
+  buildBeveledStairs(root, FRONT_STAIRS, 9, mats, occluders);
+  buildBeveledStairs(root, REAR_STAIRS, 14, mats, occluders);
 
   // Southeast sand slope & North back-pier ramp
   const sRamp = new THREE.Mesh(
@@ -672,6 +719,7 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
 
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
   batch.flush(root);
+  root.userData.occluders = occluders;
 
   islandGrp.add(root);
   return root;
@@ -681,75 +729,101 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
  * 04. Unified Terrain Height Sampler sharing exact CLIFF_DESCRIPTORS, rotated footprints,
  * PEAK_RAMP_WIDTH (3.2m), and shoreline contour (sampleShoreRadius)!
  */
-export function sampleSunlightTerrainHeight(localX, localZ) {
+/**
+ * TASK 03 & 04: Real polygon & cached CatmullRomCurve3 ground sampler with step-height reachability.
+ * Prevents snapping from L2 up to L3 cliffs and physically rejects non-walkable steep crags!
+ */
+export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0, playerRadius = 0.42 } = {}) {
+  const candidates = [];
+  const push = (y, tier, walkable, surfaceId, surfaceType) => candidates.push({ y, tier, walkable, surfaceId, surfaceType });
+
   // 1. Front Pier + T-Boardwalk + Boarding Ramp + Back Pier
-  if (Math.abs(localX) <= 3.6 && localZ >= 39.0 && localZ <= 51.0) return { y: PIER_Y + 0.15, tier: 0, onRamp: false, surface: "pier" };
-  if (localX >= -7.2 && localX <= 10.2 && localZ >= 38.8 && localZ <= 43.4) return { y: PIER_Y + 0.04, tier: 0, onRamp: false, surface: "pier" };
-  if (localX >= 5.0 && localX <= 11.4 && localZ >= 38.2 && localZ <= 48.0) return { y: 1.53, tier: 0, onRamp: false, surface: "pier" };
-  if (localX >= -19.6 && localX <= -9.4 && localZ <= -37.5 && localZ >= -49.5) return { y: 1.60, tier: 0, onRamp: false, surface: "pier" };
+  if (Math.abs(x) <= 3.6 && z >= 39.0 && z <= 51.0) push(PIER_Y + 0.15, 0, true, "front_pier", "pier");
+  if (x >= -7.2 && x <= 10.2 && z >= 38.8 && z <= 43.4) push(PIER_Y + 0.04, 0, true, "t_boardwalk", "pier");
+  if (x >= 5.0 && x <= 11.4 && z >= 38.2 && z <= 48.0) push(1.53, 0, true, "boarding_ramp", "pier");
+  if (x >= -19.6 && x <= -9.4 && z <= -37.5 && z >= -49.5) push(1.60, 0, true, "back_pier", "pier");
 
-  // 2. Front Stone Stairs (L1 -> L2)
-  if (Math.abs(localX - FRONT_STAIRS.x) <= FRONT_STAIRS.w * 0.56 && localZ >= FRONT_STAIRS.z1 && localZ <= FRONT_STAIRS.z0) {
-    const t = clamp((FRONT_STAIRS.z0 - localZ) / (FRONT_STAIRS.z0 - FRONT_STAIRS.z1), 0, 1);
-    return { y: lerp(FRONT_STAIRS.y0, FRONT_STAIRS.y1, t), tier: 1, onRamp: true, surface: "stairs" };
+  // 2. Front & Rear Stone Staircases (exact visual half-width minus player radius margin)
+  if (Math.abs(x - FRONT_STAIRS.x) <= FRONT_STAIRS.w * 0.5 && z >= FRONT_STAIRS.z1 - 0.3 && z <= FRONT_STAIRS.z0 + 0.3) {
+    const t = clamp((FRONT_STAIRS.z0 - z) / (FRONT_STAIRS.z0 - FRONT_STAIRS.z1), 0, 1);
+    push(lerp(FRONT_STAIRS.y0, FRONT_STAIRS.y1, t), 1, true, "front_stairs", "stairs");
+  }
+  if (Math.abs(x - REAR_STAIRS.x) <= REAR_STAIRS.w * 0.5 && z >= REAR_STAIRS.z1 - 0.4 && z <= REAR_STAIRS.z0 + 0.3) {
+    const t = clamp((REAR_STAIRS.z0 - z) / (REAR_STAIRS.z0 - REAR_STAIRS.z1), 0, 1);
+    push(lerp(REAR_STAIRS.y0, REAR_STAIRS.y1, t), 2, true, "rear_stairs", "stairs");
   }
 
-  // 3. Central Rear Stone Stairs (L2 -> L3)
-  if (Math.abs(localX - REAR_STAIRS.x) <= REAR_STAIRS.w * 0.58 && localZ >= REAR_STAIRS.z1 && localZ <= REAR_STAIRS.z0) {
-    const t = clamp((REAR_STAIRS.z0 - localZ) / (REAR_STAIRS.z0 - REAR_STAIRS.z1), 0, 1);
-    return { y: lerp(REAR_STAIRS.y0, REAR_STAIRS.y1, t), tier: 2, onRamp: true, surface: "stairs" };
-  }
-
-  // 4. Winding Switchback Mountain Trail (exact half-width matching PEAK_RAMP_WIDTH = 3.2m!)
-  const rampHalfW = PEAK_RAMP_WIDTH * 0.56;
-  for (let i = 0; i < PEAK_RAMP.length - 1; i++) {
-    const a = PEAK_RAMP[i], b = PEAK_RAMP[i + 1];
-    const dx = b.x - a.x, dz = b.z - a.z;
-    const len2 = dx * dx + dz * dz || 1;
-    const t = clamp(((localX - a.x) * dx + (localZ - a.z) * dz) / len2, 0, 1);
-    if (Math.hypot(localX - (a.x + dx * t), localZ - (a.z + dz * t)) <= rampHalfW) {
-      return { y: lerp(a.y, b.y, t), tier: 2, onRamp: true, surface: "trail" };
+  // 3. Cached CatmullRomCurve3 Paths (exact visual half-width minus player edge margin!)
+  for (const path of CACHED_PATHS) {
+    const pts = path.samples;
+    const effHalfW = Math.max(0.55, path.width * 0.5 - playerRadius * 0.45);
+    let bestD = Infinity, bestY = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i].center, b = pts[i + 1].center;
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz || 1;
+      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / len2, 0, 1);
+      const d = Math.hypot(x - (a.x + dx * t), z - (a.z + dz * t));
+      if (d <= effHalfW && d < bestD) {
+        bestD = d;
+        bestY = lerp(a.y, b.y, t);
+      }
     }
+    if (bestD < Infinity) push(bestY, path.tier, true, path.id, path.surface);
   }
 
-  // 5. Back Pier Ramp & East Sand Slope
-  if (localX >= -17.5 && localX <= -12.0 && localZ <= BACK_RAMP.z0 && localZ >= BACK_RAMP.z1) {
-    const t = clamp((BACK_RAMP.z0 - localZ) / (BACK_RAMP.z0 - BACK_RAMP.z1), 0, 1);
-    return { y: lerp(BACK_RAMP.y0, BACK_RAMP.y1, t), tier: 0, onRamp: true, surface: "ramp" };
-  }
-  {
-    const dx = EAST_SLOPE.x1 - EAST_SLOPE.x0, dz = EAST_SLOPE.z1 - EAST_SLOPE.z0;
-    const len2 = dx * dx + dz * dz || 1;
-    const t = clamp(((localX - EAST_SLOPE.x0) * dx + (localZ - EAST_SLOPE.z0) * dz) / len2, 0, 1);
-    if (Math.hypot(localX - (EAST_SLOPE.x0 + dx * t), localZ - (EAST_SLOPE.z0 + dz * t)) <= EAST_SLOPE.w * 0.52) {
-      return { y: lerp(EAST_SLOPE.y0, EAST_SLOPE.y1, t), tier: 1, onRamp: true, surface: "ramp" };
-    }
-  }
-
-  // 6. Rotated High-Layer Cliffs from shared CLIFF_DESCRIPTORS (including center crag!)
-  let bestCliff = null;
-  for (const cd of CLIFF_DESCRIPTORS) {
-    const cosR = Math.cos(cd.rotY), sinR = Math.sin(cd.rotY);
-    const dx = localX - cd.x, dz = localZ - cd.z;
+  // 4. Real Polygon Point-in-Polygon check against rendered CLIFF_POLYGONS (zero ellipse approximation!)
+  for (const cp of CLIFF_POLYGONS) {
+    const cosR = Math.cos(cp.rotY), sinR = Math.sin(cp.rotY);
+    const dx = x - cp.x, dz = z - cp.z;
     const lx = dx * cosR - dz * sinR;
     const lz = dx * sinR + dz * cosR;
-    const normR = Math.hypot(lx / cd.rx, lz / cd.rz);
-    if (normR <= 1.04 && (!bestCliff || cd.topY > bestCliff.y)) {
-      bestCliff = { y: cd.topY, tier: 2, onRamp: false, surface: cd.walkable ? "summit" : "steep_crag" };
+    if (pointInPoly2D(lx, lz, cp.poly)) {
+      push(cp.topY, 2, cp.walkable, cp.id, cp.walkable ? "summit" : "steep_crag");
     }
   }
-  if (bestCliff) return bestCliff;
 
-  // 7. L2 Village Plateau (matching perturbed contour!)
-  const midAngle = Math.atan2(localZ - 2.0, localX);
+  // 5. L2 Village Plateau (matching perturbed contour)
+  const midAngle = Math.atan2(z - 2.0, x);
   const midR = 29.5 * (1 + 0.055 * Math.sin(midAngle * 3 + 2.0) + 0.03 * Math.cos(midAngle * 5 - 2.4));
-  if (Math.hypot(localX, localZ - 2.0) <= midR + 0.4) return { y: L2_Y, tier: 1, onRamp: false, surface: "plaza" };
+  if (Math.hypot(x, z - 2.0) <= midR) push(L2_Y, 1, true, "l2_plaza", "plaza");
 
-  // 8. L1 Sandy Beach vs Ocean (matching exact sampleShoreRadius!)
-  const shoreAngle = Math.atan2(localZ, localX);
+  // 6. L1 Beach vs Ocean (matching exact sampleShoreRadius!)
+  const shoreAngle = Math.atan2(z, x);
   const shoreR = sampleShoreRadius(shoreAngle, 42.0, 1.4);
-  const dist = Math.hypot(localX, localZ);
-  if (dist <= shoreR * 0.96) return { y: L1_Y, tier: 0, onRamp: false, surface: "beach" };
-  if (dist <= shoreR * 1.04) return { y: lerp(L1_Y, 0.1, (dist - shoreR * 0.96) / (shoreR * 0.08)), tier: 0, onRamp: false, surface: "intertidal" };
-  return { y: 0.0, tier: -1, onRamp: false, surface: "ocean" };
+  const dist = Math.hypot(x, z);
+  if (dist <= shoreR * 0.96) push(L1_Y, 0, true, "l1_beach", "beach");
+  else if (dist <= shoreR * 1.03) push(lerp(L1_Y, 0.12, (dist - shoreR * 0.96) / (shoreR * 0.07)), 0, true, "l1_intertidal", "intertidal");
+
+  if (!candidates.length) {
+    return { valid: false, y: 0.0, walkable: false, tier: -1, surfaceId: "ocean", surfaceType: "ocean" };
+  }
+
+  // If no currentY provided (static prop placement), pick highest candidate
+  if (typeof currentY !== "number") {
+    candidates.sort((a, b) => b.y - a.y);
+    const top = candidates[0];
+    return { valid: top.walkable, ...top };
+  }
+
+  // Check if a non-walkable steep crag blocks this spot at player's height
+  const blockingCrag = candidates.find((c) => !c.walkable && currentY < c.y + 0.5 && currentY >= L2_Y - 0.5);
+  if (blockingCrag) {
+    return { valid: false, y: blockingCrag.y, walkable: false, tier: 2, surfaceId: blockingCrag.surfaceId, surfaceType: "steep_crag" };
+  }
+
+  // Filter strictly to reachable surfaces within [currentY - maxStepDown, currentY + maxStepUp]
+  // Prevents snapping from L2 (2.80m) onto L3 cliffs (6.60m) when walking past a cliff wall!
+  const reachable = candidates.filter((c) => c.walkable && c.y <= currentY + maxStepUp && c.y >= currentY - maxStepDown);
+  if (!reachable.length) {
+    return { valid: false, y: currentY, walkable: false, tier: -1, surfaceId: "cliff_wall", surfaceType: "steep_cliff" };
+  }
+  // Prefer highest reachable surface (smoothly steps up stairs/trails!)
+  reachable.sort((a, b) => b.y - a.y);
+  return { valid: true, ...reachable[0] };
+}
+
+export function sampleSunlightTerrainHeight(localX, localZ, currentY = null) {
+  const res = sampleGround({ x: localX, z: localZ, currentY });
+  return { y: res.y, tier: res.tier, onRamp: res.surfaceType === "stairs" || res.surfaceType === "trail" || res.surfaceType === "ramp", valid: res.valid, surfaceId: res.surfaceId, surfaceType: res.surfaceType };
 }

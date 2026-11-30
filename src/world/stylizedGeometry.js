@@ -128,20 +128,19 @@ export function sampleShoreRadius(angle, baseR = 42.0, seed = 1.4) {
 export function createIslandShoreGeometry(baseR = 42.0, seed = 1.4, segs = 48) {
   return cached(`shore_${baseR}_${seed}_${segs}`, () => {
     const P = SUNLIGHT_PALETTE;
-    // Radial rings: [radiusScale, yHeight, hexColor]
+    // Non-degenerate outer radial rings (center is a single vertex index 0!)
     const rings = [
-      [0.00, 0.96, P.sand],          // 0: center inland sand base
-      [0.72, 0.96, P.sand],          // 1: inner beach terrace
-      [0.92, 0.94, P.sand],          // 2: outer dry beach crest
-      [1.00, 0.42, P.sandWet],       // 3: wet intertidal slope
-      [1.08, -0.18, P.shallowTeal],  // 4: submerged shallow turquoise shelf (below y=0!)
-      [1.22, -1.65, P.seabedDeep],   // 5: submerged coastal slope
-      [1.42, -9.50, 0x1b4252],       // 6: deep seabed anchor
+      [0.72, 0.96, P.sand],          // ring 0: inner beach terrace
+      [0.92, 0.94, P.sand],          // ring 1: outer dry beach crest
+      [1.00, 0.42, P.sandWet],       // ring 2: wet intertidal slope
+      [1.08, -0.18, P.shallowTeal],  // ring 3: submerged shallow turquoise shelf (below y=0!)
+      [1.22, -1.65, P.seabedDeep],   // ring 4: submerged coastal slope
+      [1.42, -9.50, 0x1b4252],       // ring 5: deep seabed anchor
     ];
-    const verts = [];
-    const cols = [];
+    const tmpC = new THREE.Color(P.sand);
+    const verts = [0, 0.96, 0];
+    const cols = [tmpC.r, tmpC.g, tmpC.b];
     const indices = [];
-    const tmpC = new THREE.Color();
 
     for (let r = 0; r < rings.length; r++) {
       const [rScale, y, hex] = rings[r];
@@ -150,19 +149,25 @@ export function createIslandShoreGeometry(baseR = 42.0, seed = 1.4, segs = 48) {
         const a = (s / segs) * Math.PI * 2;
         const sr = sampleShoreRadius(a, baseR, seed) * rScale;
         verts.push(Math.cos(a) * sr, y, Math.sin(a) * sr);
-        // Subtle deterministic warmth variation on sand
-        const v = r <= 2 ? (Math.sin(a * 6 + seed) * 0.025) : 0;
+        const v = r <= 1 ? (Math.sin(a * 6 + seed) * 0.025) : 0;
         cols.push(clamp(tmpC.r + v, 0, 1), clamp(tmpC.g + v * 0.8, 0, 1), clamp(tmpC.b, 0, 1));
       }
     }
     const stride = segs + 1;
+    // Center triangle fan to ring 0 (strictly +Y upward normal!)
+    for (let s = 0; s < segs; s++) {
+      indices.push(0, 1 + s + 1, 1 + s);
+    }
+    // Outer ring quads (strictly +Y upward normal!)
     for (let r = 0; r < rings.length - 1; r++) {
+      const rowA = 1 + r * stride;
+      const rowB = 1 + (r + 1) * stride;
       for (let s = 0; s < segs; s++) {
-        const i0 = r * stride + s;
+        const i0 = rowA + s;
         const i1 = i0 + 1;
-        const i2 = (r + 1) * stride + s;
+        const i2 = rowB + s;
         const i3 = i2 + 1;
-        indices.push(i0, i2, i1, i1, i2, i3);
+        indices.push(i0, i1, i2, i1, i3, i2);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -204,6 +209,17 @@ export function createShoreFoamGeometry(baseR = 42.0, seed = 1.4, segs = 56) {
  * 03. True Multi-Ring Faceted Polyhedron Cliff Geometry + Contour-Matched Grass Cap.
  * Uses irregular polygon vertices across base/mid/top rings with warm/light/dark sandstone vertex colors.
  */
+/** Shared irregular polygon contour used identically by BOTH 3D cliff mesh AND real polygon physics! */
+export function getFacetedCliffContour(rx, rz, seed = 1.0, sides = 10, scale = 1.03) {
+  const pts = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const wob = 1 + 0.14 * Math.sin(a * 3 + seed) + 0.09 * Math.cos(a * 5 - seed * 1.7);
+    pts.push({ x: Math.cos(a) * wob * rx * scale, z: Math.sin(a) * wob * rz * scale });
+  }
+  return pts;
+}
+
 export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
   return cached(`cliff_${rx}_${h}_${rz}_${seed}_${sides}`, () => {
     const P = SUNLIGHT_PALETTE;
@@ -213,20 +229,12 @@ export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
     const cGrass = new THREE.Color(P.grassMain);
     const cGrassHi = new THREE.Color(P.grassLight);
 
-    // Deterministic irregular polygon outline shared between cliff walls & grass cap!
-    const contour = [];
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const wob = 1 + 0.14 * Math.sin(a * 3 + seed) + 0.09 * Math.cos(a * 5 - seed * 1.7);
-      contour.push({ ca: Math.cos(a) * wob, sa: Math.sin(a) * wob, a });
-    }
-
-    // 4 elevation rings: base (wide), mid-terrace ledge, upper cliff rim, grass cap top
+    const baseContour = getFacetedCliffContour(rx, rz, seed, sides, 1.0);
     const ringSpecs = [
-      { y: -0.25, sc: 1.24, col: cDark },
-      { y: h * 0.44, sc: 1.12, col: cMain },
-      { y: h * 0.90, sc: 1.01, col: cLight },
-      { y: h, sc: 1.03, col: cGrass },
+      { y: -0.25, sc: 1.24 },
+      { y: h * 0.44, sc: 1.12 },
+      { y: h * 0.90, sc: 1.01 },
+      { y: h, sc: 1.03 },
     ];
 
     const pos = [];
@@ -237,13 +245,13 @@ export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
     };
 
     const ringPts = ringSpecs.map((rs, rIdx) =>
-      contour.map((pt, i) => {
+      baseContour.map((pt, i) => {
         const ledgeJitter = rIdx === 1 ? (1 + 0.06 * Math.sin(i * 2.3 + seed)) : 1;
-        return [pt.ca * rx * rs.sc * ledgeJitter, rs.y, pt.sa * rz * rs.sc * ledgeJitter];
+        return [pt.x * rs.sc * ledgeJitter, rs.y, pt.z * rs.sc * ledgeJitter];
       })
     );
 
-    // Faceted side quads (non-indexed for crisp low-poly flat normals!)
+    // 1. Outward-facing side quads
     for (let r = 0; r < ringSpecs.length - 1; r++) {
       for (let i = 0; i < sides; i++) {
         const ni = (i + 1) % sides;
@@ -251,19 +259,26 @@ export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
         const p10 = ringPts[r + 1][i], p11 = ringPts[r + 1][ni];
         const shade = (i % 3 === 0) ? cDark : (i % 3 === 1 ? cMain : cLight);
         const topC = r === ringSpecs.length - 2 ? cGrass : shade;
-        // Outward-facing CCW winding (eliminates backface-cull see-through!)
         pushTri(p00, p11, p01, shade, topC, shade);
         pushTri(p00, p10, p11, shade, topC, topC);
       }
     }
 
-    // Contour-matched top grass cap (strictly upward +Y normal, flush with cliff silhouette!)
-    const centerTop = [0, h + 0.04, 0];
+    // 2. Contour-matched top grass cap (strictly +Y upward normal!)
+    const centerTop = [0, h + 0.02, 0];
     const topRing = ringPts[ringSpecs.length - 1];
     for (let i = 0; i < sides; i++) {
       const ni = (i + 1) % sides;
       const cc = i % 2 === 0 ? cGrass : cGrassHi;
-      pushTri(centerTop, topRing[i], topRing[ni], cGrassHi, cc, cc);
+      pushTri(centerTop, topRing[ni], topRing[i], cGrassHi, cc, cc);
+    }
+
+    // 3. Closed bottom cap (strictly -Y downward normal -> 100% watertight solid!)
+    const centerBot = [0, -0.25, 0];
+    const botRing = ringPts[0];
+    for (let i = 0; i < sides; i++) {
+      const ni = (i + 1) % sides;
+      pushTri(centerBot, botRing[i], botRing[ni], cDark, cDark, cDark);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -275,30 +290,52 @@ export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
 }
 
 /** 17. Continuous Curved Path Ribbon Geometry hugging 3D spline points (zero floating/gapped boxes!). */
-export function createPathRibbonGeometry(points, width = 3.2, { segments = 24, thickness = 0.22, colorA = 0xebdcb9, colorB = 0xd8c39b } = {}) {
+/** 04. Cached CatmullRomCurve3 ribbon samples shared 1-to-1 by BOTH rendering AND sampleGround physics! */
+export function samplePathRibbonData(points, width = 3.2, segments = 24) {
   const vecs = points.map((p) => new THREE.Vector3(p.x, p.y, p.z));
   const curve = new THREE.CatmullRomCurve3(vecs);
-  const pos = [];
-  const col = [];
-  const cA = new THREE.Color(colorA);
-  const cB = new THREE.Color(colorB);
   const halfW = width * 0.5;
-
-  const samples = [];
+  const out = [];
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     const p = curve.getPoint(t);
     const tan = curve.getTangent(t);
     const lenXZ = Math.hypot(tan.x, tan.z) || 1;
+    // Right perpendicular vector in XZ
     const rx = tan.z / lenXZ;
     const rz = -tan.x / lenXZ;
-    samples.push({
-      lTop: [p.x - rx * halfW, p.y + 0.04, p.z - rz * halfW],
-      rTop: [p.x + rx * halfW, p.y + 0.04, p.z + rz * halfW],
-      lBot: [p.x - rx * (halfW + 0.22), p.y - thickness, p.z - rz * (halfW + 0.22)],
-      rBot: [p.x + rx * (halfW + 0.22), p.y - thickness, p.z + rz * (halfW + 0.22)],
+    out.push({
+      center: { x: p.x, y: p.y, z: p.z },
+      leftEdge: { x: p.x - rx * halfW, y: p.y, z: p.z - rz * halfW },
+      rightEdge: { x: p.x + rx * halfW, y: p.y, z: p.z + rz * halfW },
+      right: { x: rx, z: rz },
+      elevation: p.y,
+      tangent: { x: tan.x / lenXZ, z: tan.z / lenXZ },
+      halfW,
     });
   }
+  return out;
+}
+
+/** 02 & 17. Watertight Closed Curved Path Paving Ribbon (0.18m thin paving, closed bottom + start/end caps!). */
+export function createPathRibbonGeometry(points, width = 3.2, { segments = 24, thickness = 0.20, colorA = 0xebdcb9, colorB = 0xd8c39b, bottomY = null, skirtExpand = 0.14 } = {}) {
+  const curveSamples = samplePathRibbonData(points, width, segments);
+  const pos = [];
+  const col = [];
+  const cA = new THREE.Color(colorA);
+  const cB = new THREE.Color(colorB);
+
+  const samples = curveSamples.map((cs) => {
+    const by = bottomY != null ? Math.min(cs.elevation - 0.15, bottomY) : cs.elevation - thickness;
+    const bw = cs.halfW + skirtExpand;
+    return {
+      lTop: [cs.leftEdge.x, cs.elevation + 0.03, cs.leftEdge.z],
+      rTop: [cs.rightEdge.x, cs.elevation + 0.03, cs.rightEdge.z],
+      lBot: [cs.center.x - cs.right.x * bw, by, cs.center.z - cs.right.z * bw],
+      rBot: [cs.center.x + cs.right.x * bw, by, cs.center.z + cs.right.z * bw],
+    };
+  });
+
   const tri = (a, b, c, ca) => {
     pos.push(...a, ...b, ...c);
     col.push(ca.r, ca.g, ca.b, ca.r, ca.g, ca.b, ca.r, ca.g, ca.b);
@@ -306,20 +343,58 @@ export function createPathRibbonGeometry(points, width = 3.2, { segments = 24, t
   for (let i = 0; i < segments; i++) {
     const s0 = samples[i], s1 = samples[i + 1];
     const tc = i % 2 === 0 ? cA : cB;
-    // Top walkway surface (+Y upward normal)
+    // Top surface (+Y)
     tri(s0.lTop, s1.rTop, s0.rTop, tc);
     tri(s0.lTop, s1.lTop, s1.rTop, tc);
-    // Left & right sloped stone embankment skirts (outward normals)
+    // Left side (outward)
     tri(s0.lBot, s1.lTop, s0.lTop, cB);
     tri(s0.lBot, s1.lBot, s1.lTop, cB);
+    // Right side (outward)
     tri(s0.rTop, s1.rBot, s0.rBot, cB);
     tri(s0.rTop, s1.rTop, s1.rBot, cB);
+    // Bottom face (-Y, watertight!)
+    tri(s0.lBot, s0.rBot, s1.rBot, cB);
+    tri(s0.lBot, s1.rBot, s1.lBot, cB);
   }
+  // Start & end watertight endcaps
+  const sStart = samples[0], sEnd = samples[samples.length - 1];
+  tri(sStart.lBot, sStart.lTop, sStart.rTop, cB);
+  tri(sStart.lBot, sStart.rTop, sStart.rBot, cB);
+  tri(sEnd.lBot, sEnd.rTop, sEnd.lTop, cB);
+  tri(sEnd.lBot, sEnd.rBot, sEnd.rTop, cB);
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   return geo;
+}
+
+/** 06. Single Watertight Continuous Stepped Staircase Geometry (zero overlapping boxes, zero Z-fighting/shadow acne!). */
+export function createContinuousStairsGeometry(width, steps, z0, y0, z1, y1) {
+  return cached(`stairs_${width}_${steps}_${z0}_${y0}_${z1}_${y1}`, () => {
+    const dz = (z1 - z0) / steps; // negative when going toward -Z
+    const dy = (y1 - y0) / steps;
+    const baseY = y0 - 0.35;
+    const shape = new THREE.Shape();
+    // 2D side profile in (Z, Y) plane, then extruded along X (-width/2 .. +width/2)
+    shape.moveTo(z0, baseY);
+    for (let i = 0; i < steps; i++) {
+      const zA = z0 + dz * i;
+      const zB = z0 + dz * (i + 1);
+      const yTop = y0 + dy * (i + 1);
+      shape.lineTo(zA, yTop);
+      shape.lineTo(zB, yTop);
+    }
+    shape.lineTo(z1, baseY);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+    // ExtrudeGeometry extrudes along +Z from 2D (x=Z, y=Y) -> rotateY(-PI/2) maps 2D x->+Z, extrude +Z->-X!
+    geo.rotateY(-Math.PI / 2);
+    geo.translate(width * 0.5, 0, 0);
+    geo.computeVertexNormals();
+    return geo;
+  });
 }
 
 /**

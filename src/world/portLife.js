@@ -241,12 +241,12 @@ export function addPortBuildings(parent, island, radius) {
   parent.add(ws.group);
   const wsX = 14.6, wsZ = 12.8, wsHw = 5.1, wsHd = 4.1, wsRot = -0.19;
   ws.colliders = [
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: -wsHw + 0.38, minZ: -wsHd, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: wsHw - 0.38, maxX: wsHw, minZ: -wsHd, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: -1.62, minZ: wsHd - 0.38, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: 1.62, maxX: wsHw, minZ: wsHd - 0.38, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: -1.1 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: -wsHw + 0.38, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: wsHw - 0.38, maxX: wsHw, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: -1.62, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: 1.62, maxX: wsHw, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 5.5, minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: -1.1 },
   ];
 
   // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + rotated local-space OBB colliders!)
@@ -255,30 +255,35 @@ export function addPortBuildings(parent, island, radius) {
   parent.add(th.group);
   const thX = -14.6, thZ = 12.8, thHw = 5.3, thHd = 4.2, thRot = 0.19;
   th.colliders = [
-    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
-    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: -thHw + 0.38, minZ: -thHd, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minX: thHw - 0.38, maxX: thHw, minZ: -thHd, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: -1.62, minZ: thHd - 0.38, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minX: 1.62, maxX: thHw, minZ: thHd - 0.38, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minX: -4.1, maxX: 0.5, minZ: -2.35, maxZ: -1.25 },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: -thHw + 0.38, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: thHw - 0.38, maxX: thHw, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: -1.62, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: 1.62, maxX: thHw, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 5.5, minX: -4.1, maxX: 0.5, minZ: -2.35, maxZ: -1.25 },
   ];
 
   // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, 1.12x scaled collider leaves wide ring walkway!)
   const fountain = createLeapingFishFountain();
   fountain.position.set(0, 2.80, 13.5); fountain.scale.setScalar(1.12);
   parent.add(fountain);
-  const fountainCollider = { minX: -3.15, maxX: 3.15, minZ: 13.5 - 3.15, maxZ: 13.5 + 3.15 };
+  const fountainCollider = { minY: 2.2, maxY: 6.5, minX: -3.15, maxX: 3.15, minZ: 13.5 - 3.15, maxZ: 13.5 + 3.15 };
 
-  // A03 阳光灯塔 (High Layer Northwest Summit, y = 5.20m)
+  // A03 阳光灯塔 (High Layer Northwest Summit, y = 6.60m — Y-bounded so L2 below is never blocked!)
   const lighthouse = createSunlightLighthouse();
   lighthouse.position.set(-11.8, 6.60, -14.8);
   parent.add(lighthouse);
-  const lighthouseCollider = { minX: -11.8 - 2.8, maxX: -11.8 + 2.8, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.8 };
+  const lighthouseCollider = { minY: 6.0, maxY: 24.0, minX: -11.8 - 2.85, maxX: -11.8 + 2.85, minZ: -14.8 - 2.85, maxZ: -14.8 + 2.85 };
 
-  // A04 山顶观景亭 (High Layer Northeast Summit, y = 5.20m, open entrance facing trail)
+  // A04 山顶观景亭 (High Layer Northeast Summit, y = 8.40m — open front entrance + back/side railing colliders!)
   const pavilion = createSummitPavilion();
   pavilion.position.set(12.2, 8.40, -14.8);
   parent.add(pavilion);
+  const pavColliders = [
+    { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.0, maxX: 12.2 + 3.0, minZ: -14.8 - 3.1, maxZ: -14.8 - 2.5 },
+    { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.1, maxX: 12.2 - 2.5, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.2 },
+    { minY: 7.8, maxY: 13.5, minX: 12.2 + 2.5, maxX: 12.2 + 3.1, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.2 },
+  ];
 
   const landmarks = buildHarborLandmarks(parent, radius);
   return {
@@ -287,9 +292,9 @@ export function addPortBuildings(parent, island, radius) {
     yard: buildYard(parent, radius),
     tavern: th.group,
     interiors: [ws, th],
-    colliders: [...ws.colliders, ...th.colliders, fountainCollider, lighthouseCollider],
+    colliders: [...ws.colliders, ...th.colliders, fountainCollider, lighthouseCollider, ...pavColliders],
     landmarks,
-    v2Props: { fountain, lighthouse, pavilion },
+    v2Props: { fountain, lighthouse, pavilion, occluderRoots: [ws.group, th.group, lighthouse] },
   };
 }
 

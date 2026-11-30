@@ -111,7 +111,14 @@ if (typeof window !== "undefined") {
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
+      camOccluded: Boolean(rig.lastOccluded),
     }),
+    getPlayerGroundDebug: () => {
+      const lx = player.position.x;
+      const lz = player.position.z + 54;
+      const g = sampleSunlightTerrainHeight(lx, lz, player.position.y);
+      return { playerY: +player.position.y.toFixed(3), groundY: +g.y.toFixed(3), errY: +(player.position.y - g.y).toFixed(3), surfaceId: g.surfaceId, surfaceType: g.surfaceType, valid: g.valid };
+    },
     cams: {
       CAM01: { label: "码头默认出生视角", pos: [0, 4.8, -2.5], target: [0, 3.6, -42] },
       CAM02: { label: "海上远距离驶向阳光岛", pos: [18, 12, 34], target: [0, 4.5, -54] },
@@ -3635,7 +3642,11 @@ function tick() {
       reeling: phase === Phase.REELING && fight.reeling,
       sampleDeck: onIsland
         ? (activeIslandZone?.id === "harbor_0"
-            ? (wx, wz) => ({ valid: true, y: sampleSunlightTerrainHeight(wx - activeIslandZone.x, wz - (activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54))).y })
+            ? (wx, wz, cy) => sampleSunlightTerrainHeight(
+                wx - activeIslandZone.x,
+                wz - (activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54)),
+                cy
+              )
             : null)
         : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
       sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
@@ -3772,6 +3783,7 @@ function tick() {
   const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
   rig.setAimYaw(openingCampaign.ridingBoat ? openingCampaign.escortBoat.rotation.y + Math.PI + charLookYaw : surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.setOccluders(onIsland && activeIslandZone?.id === "harbor_0" ? (oceanLife.sunlightOccluders || []) : []);
   rig.update(dt);
   duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
     duelEnabled ? dt : 0, oceanLife.npcAnglers);

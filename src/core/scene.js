@@ -57,7 +57,8 @@ export function createCore(container) {
   sunLight.shadow.camera.right = 48;
   sunLight.shadow.camera.top = 48;
   sunLight.shadow.camera.bottom = -48;
-  sunLight.shadow.bias = -0.0008;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 0.045;
   scene.add(sunLight);
   scene.add(sunLight.target);
 

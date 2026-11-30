@@ -320,6 +320,27 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-28",
+          "title": "阳光岛 V3.1 紧急修复：法线封口、盘山路实心挡土墙、真实多边形物理防吸附、单网格连续阶梯与相机防穿模",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v3-1-geometry-physics-fix",
+          "files": [
+            "src/world/stylizedGeometry.js",
+            "src/world/sunlightTerrainV2.js",
+            "src/core/cameraRig.js",
+            "src/core/scene.js",
+            "src/player/playerController.js",
+            "src/world/portLife.js",
+            "src/world/oceanFish.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "落实阳光岛 V3.1 全部 TASK 01–12 根因修复：1) 修复海岸中心扇面与外环绕序、悬崖顶面+Y绕序与底面封口、路径底面与起终点封口（零 DoubleSide 掩盖，叉积数学全验证）；2) 盘山路分离为 0.20m 薄铺装 + 延伸至 L2 的封闭实心挡土结构，并建立 L3 共享连接平台无缝串联后台阶、灯塔与盘山路；3) 用真实渲染多边形与缓存 CatmullRomCurve3 曲线驱动 sampleGround（加入 currentY/maxStepUp 防低层吸附山顶，物理拦截不可通行 cliff_crag）；4) 阶梯改为单网格连续 ExtrudeGeometry + 调优 shadow normalBias 消除重复阴影条纹；5) 新增第三人称静态遮挡物射线防穿模拉近与建筑碰撞 Y 轴区间（+观景亭护栏碰撞）。",
+          "createdAt": "2026-11-30 20:23"
+        },
+        {
           "id": "ISSUE-27",
           "title": "紧急修复 V3 岩壁与山路法线反向透视 Bug + 进屋后保留真实木质屋顶天花板（不再透明漏天空）",
           "severity": "P0",
@@ -787,10 +808,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "cde920e",
+          "date": "2026-11-30 19:08",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v3-1-geometry-physics-fix",
+          "title": "Merge pull request #24 from yehe0401-dot/gemini/fix-v3-cliff-winding-and-roof",
+          "files": []
+        },
+        {
+          "sha": "9029878",
+          "date": "2026-11-30 11:07",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-v3-cliff-winding-and-roof",
+          "title": "fix(sunlight-v3): 修复岩壁/山路法线反向透视、山路实心支撑、室内真实木质屋顶与双面椰叶",
+          "files": [
+            "src/main.js",
+            "src/world/stylizedGeometry.js",
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/sunlightTerrainV2.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "0bb7143",
           "date": "2026-11-30 19:02",
-          "source": "codex_main",
-          "branch": "gemini/fix-v3-cliff-winding-and-roof",
+          "source": "gemini",
+          "branch": "tag: mobile-0bb7143",
           "title": "Merge pull request #23 from yehe0401-dot/gemini/sunlight-v3-geometry-upgrade",
           "files": []
         },
@@ -929,29 +973,6 @@
           "source": "gemini",
           "branch": "tag: mobile-f5efe7e",
           "title": "Merge pull request #17 from yehe0401-dot/gemini/sunlight-v2-step2-buildings",
-          "files": []
-        },
-        {
-          "sha": "e31dcf5",
-          "date": "2026-11-30 09:58",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v2-step2-buildings",
-          "title": "feat(sunlight-v2-step2): 完成 A01 阳光茶馆、A02 渔具商店、A03 阳光灯塔、A04 山顶观景亭与 A05 鱼跃喷泉",
-          "files": [
-            "src/main.js",
-            "src/world/oceanFish.js",
-            "src/world/portLife.js",
-            "src/world/sunlightBuildingsV2.js",
-            "sw.js",
-            "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "dd33f17",
-          "date": "2026-11-30 17:52",
-          "source": "gemini",
-          "branch": "tag: mobile-dd33f17",
-          "title": "Merge pull request #16 from yehe0401-dot/gemini/m2-1-island-builder-arch",
           "files": []
         }
       ];

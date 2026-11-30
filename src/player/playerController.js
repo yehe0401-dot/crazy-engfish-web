@@ -698,6 +698,9 @@ export class PlayerController {
       const rad = 0.42;
       for (let pass = 0; pass < 2; pass++) {
         for (const o of this.obstacles) {
+          // TASK 09: Respect Y-axis height intervals so L3 Lighthouse/Pavilion never block L2 ground underneath!
+          if (typeof o.minY === "number" && this.position.y < o.minY - 0.8) continue;
+          if (typeof o.maxY === "number" && this.position.y > o.maxY + 0.2) continue;
           // Support rotated local-space OBB colliders (e.g. angled Teahouse/Fishing Shop walls & counters!)
           let px = best.x, pz = best.z;
           let cosR = 1, sinR = 0;

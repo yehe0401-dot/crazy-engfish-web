@@ -16,6 +16,12 @@ export class CameraRig {
     this.anchor = new THREE.Vector3(0, 0.7, 0);
     this.aimYaw = 0;
     this.fovPulse = 0;
+    this.occluders = [];
+    this._raycaster = new THREE.Raycaster();
+    this._occOrigin = new THREE.Vector3();
+    this._occDir = new THREE.Vector3();
+    this._occRatio = 1.0;
+    this.lastOccluded = false;
     this.surfFovOffset = 0;
     this.interiorZoom = 0;
     this.shakeAmt = 0;
@@ -63,6 +69,10 @@ export class CameraRig {
   setSailOrbit(yawOffset = 0, pitchOffset = 0) {
     this.sailOrbitYaw = yawOffset;
     this.sailOrbitPitch = pitchOffset;
+  }
+
+  setOccluders(list = []) {
+    this.occluders = Array.isArray(list) ? list : [];
   }
 
   setFovPulse(p) {
@@ -188,6 +198,31 @@ export class CameraRig {
         this.anchor.y + 1.0,
         this.anchor.z + vDirZ * lookAhead
       );
+    }
+
+    // TASK 08: Lightweight 3rd-person camera occlusion prevention against static cliffs, embankment & buildings!
+    this.lastOccluded = false;
+    if (this.mode === "play" && this.occluders.length > 0) {
+      this._occOrigin.set(this.anchor.x, this.anchor.y + 1.38, this.anchor.z);
+      this._occDir.subVectors(this._desired, this._occOrigin);
+      const fullDist = this._occDir.length();
+      if (fullDist > 0.5) {
+        this._occDir.divideScalar(fullDist);
+        this._raycaster.set(this._occOrigin, this._occDir);
+        this._raycaster.near = 0.25;
+        this._raycaster.far = fullDist;
+        const hits = this._raycaster.intersectObjects(this.occluders, true);
+        const hit = hits.find((h) => h.object?.visible !== false);
+        const targetRatio = hit ? clamp((hit.distance - 0.45) / fullDist, 0.28, 1.0) : 1.0;
+        if (hit) this.lastOccluded = true;
+        const rate = targetRatio < this._occRatio ? 22 : 7;
+        this._occRatio = lerp(this._occRatio, targetRatio, this.snapNext ? 1 : 1 - Math.exp(-rate * dt));
+        if (this._occRatio < 0.995) {
+          this._desired.copy(this._occOrigin).addScaledVector(this._occDir, fullDist * this._occRatio);
+        }
+      }
+    } else {
+      this._occRatio = 1.0;
     }
 
     const followRate = this.mode === "firstperson" ? 12 : this.mode === "firstperson_sail" ? 10 : 9;
