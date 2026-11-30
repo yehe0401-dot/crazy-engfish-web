@@ -211,6 +211,14 @@ export function createSunlightTeahouse() {
     addBox(terrace, m.wood, cx + (cx > 0 ? 0.22 : -0.22), 0.82, 0, 0.09, 0.62, 0.52);
   }
   root.add(terrace);
+  // Entrance flower pots & wooden tea barrel flanking Teahouse porch
+  for (const px of [-2.2, 2.2]) {
+    addCyl(root, m.wood, px, 0.42, hd + 2.55, 0.52, 0.48, 0.52);
+    addOrb(root, m.leaf, px, 0.72, hd + 2.55, 0.62, 0.42, 0.62);
+    addOrb(root, m.flowerPink, px + 0.08, 0.92, hd + 2.55, 0.22, 0.22, 0.22);
+  }
+  addCyl(root, m.wood, -hw - 0.65, 0.55, hd + 0.5, 0.68, 0.85, 0.68);
+  addCyl(root, m.woodLight, -hw - 0.65, 0.45, hd + 1.35, 0.58, 0.72, 0.58);
 
   // Blue gable roof with front dormer + Carved Tea Cup Signboard (茶杯招牌)
   const roofGroup = buildGableRoof(W, D, H, m.blueRoof, m.blueDeep, true);
@@ -316,7 +324,7 @@ export function createFishingShop() {
   root.add(clerk);
 
   // Teal-blue pitched gable roof + stone chimney (lifts cleanly when walking inside!)
-  const roofGroup = buildGableRoof(W, D, H, m.tealRoof, m.tealDark, false);
+  const roofGroup = buildGableRoof(W, D, H, m.blueRoof, m.blueDeep, false);
   addBox(roofGroup, m.stoneLight, 2.6, H + 1.65, -1.4, 1.05, 2.7, 1.05);
   addBox(roofGroup, m.stoneDark, 2.6, H + 3.02, -1.4, 1.22, 0.22, 1.22);
   root.add(roofGroup);

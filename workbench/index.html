@@ -320,6 +320,22 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-25",
+          "title": "阳光岛 V2 第三阶段环境精修：出生构图、块状暖棕悬崖盘山路、村落围合升级、港口细节与三层绿化",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v2-step3-env-polish",
+          "files": [
+            "src/world/sunlightTerrainV2.js",
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/portLife.js",
+            "sw.js"
+          ],
+          "summary": "完成第三阶段全部 6 项构图与环境精修：1) 出生主视角构图对齐：灯塔移至茶馆左后上方(-11.8,6.6,-14.8)完全避开顶部任务栏，茶馆/渔具店统一海蓝屋顶并向喷泉内倾11°形成围合；2) 后山重塑为4组棱角分明的叠层暖棕块状悬崖+右侧可见弯曲盘山路与2面蓝旗路标；3) 升级暖木顶棚贴纸公告栏、4盏复古挑臂路灯、红邮箱与强化1.12倍鱼跃喷泉；4) 修复吊灯与灰石穿模，新增鱼竿桶、木箱组、吊灯下停泊蓝白小渔船、沙滩木桩绳索围栏、成组海岸礁石与海星贝壳；5) 补齐7棵低模蓬松圆冠树+成簇灌木+18组四色混合花丛三层绿化，全部复用共享几何材质，包体稳控在~2.11MB。",
+          "createdAt": "2026-11-30 19:38"
+        },
+        {
           "id": "ISSUE-24",
           "title": "全包体深度瘦身：从 4.0 MB 压回 ~2.0 MB（压缩 Three.js + 清理 17 个未用资产 + 轻量化大模型）",
           "severity": "P0",
@@ -730,10 +746,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "54de00c",
+          "date": "2026-11-30 18:32",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v2-step3-env-polish",
+          "title": "Merge pull request #21 from yehe0401-dot/gemini/bundle-slim-2mb",
+          "files": []
+        },
+        {
+          "sha": "7e39271",
+          "date": "2026-11-30 10:31",
+          "source": "gemini",
+          "branch": "origin/gemini/bundle-slim-2mb",
+          "title": "perf(bundle): 全包体深度瘦身 4088.7 KB -> 2105.6 KB（腾出近 2 MB 充裕空间）",
+          "files": [
+            "assets/fish/fish_blue_outline.png",
+            "assets/fish/fish_brown_outline.png",
+            "assets/fish/fish_green_outline.png",
+            "assets/fish/fish_grey_long_a_outline.png",
+            "assets/fish/fish_grey_long_b_outline.png",
+            "assets/fish/fish_grey_outline.png"
+          ]
+        },
+        {
           "sha": "2114dd3",
           "date": "2026-11-30 18:16",
-          "source": "codex_main",
-          "branch": "gemini/bundle-slim-2mb",
+          "source": "gemini",
+          "branch": "tag: mobile-2114dd3",
           "title": "Merge pull request #20 from yehe0401-dot/gemini/sunlight-v2-concept-proportions",
           "files": []
         },
@@ -847,7 +886,7 @@
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/bundle-slim-2mb",
+          "branch": "gemini/sunlight-v2-step3-env-polish",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -879,28 +918,6 @@
             "src/systems/openingCampaign.js",
             "src/ui/hud.js",
             "src/world/water.js"
-          ]
-        },
-        {
-          "sha": "5542df1",
-          "date": "2026-11-30 17:08",
-          "source": "gemini",
-          "branch": "tag: mobile-5542df1",
-          "title": "Merge pull request #14 from yehe0401-dot/gemini/fix-boat-standing-and-apple-island",
-          "files": []
-        },
-        {
-          "sha": "5692fb8",
-          "date": "2026-11-30 09:06",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-boat-standing-and-apple-island",
-          "title": "fix: 登船直立站甲板随船走（不粘滑板不甩人）+ 护航船直奔真实 Apple 岛建岛工地（2999/3000 石 + 缺最后 1 条 A 鱼）",
-          "files": [
-            "src/main.js",
-            "src/systems/openingCampaign.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
           ]
         }
       ];
