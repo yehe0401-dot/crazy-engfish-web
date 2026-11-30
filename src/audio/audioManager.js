@@ -22,6 +22,22 @@ class AudioManager {
     this._biboLoading = false;
     this._biboEl = typeof Audio === 'function' ? new Audio('./assets/audio/bibobibo.mp3') : null;
     if (this._biboEl) this._biboEl.preload = 'auto';
+    this._loops = null;
+    this._loopsStarted = false;
+    if (typeof Audio === "function") {
+      const mkLoop = (src) => {
+        const el = new Audio(src);
+        el.loop = true;
+        el.preload = "auto";
+        el.volume = 0;
+        return el;
+      };
+      this._loops = {
+        bgm: { el: mkLoop("./assets/audio/deep_sea_bgm_loop.mp3"), cur: 0, target: 0 },
+        shore: { el: mkLoop("./assets/audio/shore_seagulls_loop.mp3"), cur: 0, target: 0 },
+        waves: { el: mkLoop("./assets/audio/ocean_waves_loop.mp3"), cur: 0, target: 0 },
+      };
+    }
     this._zhVoice = null;
     this._enVoice = null;
     this._voicesBound = false;
@@ -52,7 +68,37 @@ class AudioManager {
   }
 
   /** Must be called from a user gesture. Safe to call repeatedly. */
+  _startLoops() {
+    if (!this._loops || this._loopsStarted) return;
+    this._loopsStarted = true;
+    for (const track of Object.values(this._loops)) {
+      try {
+        const p = track.el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { this._loopsStarted = false; });
+        }
+      } catch {
+        this._loopsStarted = false;
+      }
+    }
+  }
+
+  _syncLoopVolumes(dt = 0.05) {
+    if (!this._loops) return;
+    const k = 1 - Math.exp(-3.2 * Math.max(0.01, dt));
+    for (const track of Object.values(this._loops)) {
+      const goal = this.muted ? 0 : clamp(track.target * this.volume, 0, 1);
+      track.cur = track.cur + (goal - track.cur) * k;
+      if (Math.abs(track.cur - goal) < 0.002) track.cur = goal;
+      track.el.volume = clamp(track.cur, 0, 1);
+      if (!this.muted && goal > 0.005 && track.el.paused && this._loopsStarted) {
+        track.el.play().catch(() => {});
+      }
+    }
+  }
+
   init() {
+    this._startLoops();
     this._bindVoices();
     if (this.ctx) {
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
@@ -80,12 +126,14 @@ class AudioManager {
   setVolume(v) {
     this.volume = clamp(v, 0, 1);
     if (this.master && !this.muted) this.master.gain.value = this.volume;
+    this._syncLoopVolumes(1);
   }
 
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : this.volume;
     if (m && typeof window !== "undefined") window.speechSynthesis?.cancel?.();
+    this._syncLoopVolumes(1);
   }
 
   makeNoiseBuffer(seconds) {
@@ -399,33 +447,22 @@ class AudioManager {
   }
 
   updateSeaSound(dt, mode) {
-    if (!this.ready) return;
-    if (!this.seaMusic) {
-      this.seaMusic = this.ctx.createGain();
-      this.seaMusic.gain.value = 0;
-      this.seaMusic.connect(this.master);
+    this.seaMode = mode;
+    if (!this._loops) return;
+    if (!mode) {
+      this._loops.bgm.target = 0;
+      this._loops.shore.target = 0;
+      this._loops.waves.target = 0;
+    } else if (mode === "shore") {
+      this._loops.bgm.target = 0.24;
+      this._loops.shore.target = 0.44;
+      this._loops.waves.target = 0.06;
+    } else {
+      this._loops.bgm.target = 0.28;
+      this._loops.shore.target = 0.0;
+      this._loops.waves.target = 0.42;
     }
-    if (this.seaMode !== mode) {
-      this.seaMode = mode;
-      this.seaDelay = 0;
-      this.seaBeat = 0;
-      this.seaMusic.gain.setTargetAtTime(mode === "outer" ? 0.46 : 0, this.ctx.currentTime, 0.3);
-    }
-    if (this.muted || !mode) return;
-    this.seaDelay -= dt;
-    if (this.seaDelay > 0) return;
-    if (mode === "shore") {
-      this.noise({ dur: 1.1, peak: 0.08, freq: 1140, freqEnd: 290, attack: 0.3 });
-      if (this.seaBeat++ % 3 === 0) this.gullCry();
-      this.seaDelay = randRange(2.6, 4.1);
-      return;
-    }
-    const motif = [146.83, 220, 293.66, 261.63, 130.81, 196, 261.63, 220, 116.54, 174.61, 233.08, 196, 110, 164.81, 220, 261.63];
-    const i = this.seaBeat++ % motif.length;
-    this.tone({ type: "triangle", freq: motif[i], dur: 0.18, peak: 0.12, output: this.seaMusic });
-    if (i % 2 === 0) this.tone({ type: "sine", freq: 92, freqEnd: 43, dur: 0.15, peak: 0.24, output: this.seaMusic });
-    if (i % 4 === 2) this.tone({ type: "triangle", freq: motif[i] * 2, dur: 0.38, peak: 0.065, output: this.seaMusic });
-    this.seaDelay += 0.24;
+    this._syncLoopVolumes(dt);
   }
 
   birdChirp() {

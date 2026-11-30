@@ -320,6 +320,39 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-15",
+          "title": "嵌入 3 段循环音效（海浪、岸边海鸥、深海冒险 BGM）并压缩至 4 MB 预算内",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/embed-3-looping-audio",
+          "files": [
+            "assets/audio/ocean_waves_loop.mp3",
+            "assets/audio/shore_seagulls_loop.mp3",
+            "assets/audio/deep_sea_bgm_loop.mp3",
+            "src/audio/audioManager.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "将用户提供的 3 段音频经轻量压缩与淡入淡出无缝循环处理后嵌入游戏（合计 169 KB）：近岸/岛上循环播放岸边海鸥轻浪 + 轻柔 BGM，出海航行/冲浪平滑淡入切换为远海海浪循环 + 冒险 BGM，全面替换旧版电子合成海浪杂音并严格守住 4 MB 包体红线。",
+          "createdAt": "2026-11-30 17:39"
+        },
+        {
+          "id": "ISSUE-14",
+          "title": "修复卡在教学渔船船体内部与登船后未跟船移动的 Bug",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/fix-escort-boat-riding",
+          "files": [
+            "src/systems/openingCampaign.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 按 B 登船后立即将主角与镜头同步立在教学渔船露天前甲板上方（y+1.38m，船头前方 2.15m），真正跟船移动；2) 冲浪板改为并排跟在船侧 4.6m 外，绝不再叠进船舱内部；3) 抵达教学安全岛自动下船到船侧 4.8m 安全水面、返航自动送回阳光岛登船踏板；4) 新增教学渔船 4.2m 船体防穿模推离，彻底杜绝游泳/冲浪卡进船体。",
+          "createdAt": "2026-11-30 15:11"
+        },
+        {
           "id": "ISSUE-13",
           "title": "修复鼠标锁定沉入画布与自由 360° 俯仰旋转视角",
           "severity": "P0",
@@ -545,10 +578,60 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "442a5e1",
+          "date": "2026-11-30 08:40",
+          "source": "gemini",
+          "branch": "gemini/embed-3-looping-audio",
+          "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
+          "files": [
+            "assets/audio/deep_sea_bgm_loop.mp3",
+            "assets/audio/ocean_waves_loop.mp3",
+            "assets/audio/shore_seagulls_loop.mp3",
+            "src/audio/audioManager.js",
+            "src/main.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "23bf11d",
+          "date": "2026-11-30 06:10",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-escort-boat-riding",
+          "title": "Fix escort boat riding: carry player & camera on open front deck, keep surfboard clear beside hull, auto-disembark cleanly, and add hull push-out",
+          "files": [
+            "src/main.js",
+            "src/systems/openingCampaign.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "c61187c",
+          "date": "2026-11-30 13:43",
+          "source": "codex_main",
+          "branch": "tag: mobile-c61187c",
+          "title": "Merge pull request #11 from yehe0401-dot/gemini/pointer-lock-360-camera",
+          "files": []
+        },
+        {
+          "sha": "9270b4b",
+          "date": "2026-11-30 05:42",
+          "source": "gemini",
+          "branch": "origin/gemini/pointer-lock-360-camera",
+          "title": "Fix pointer lock on WebGL canvas for smooth unrestricted 360-deg horizontal & vertical mouse look",
+          "files": [
+            "src/main.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "bd559a2",
           "date": "2026-11-30 13:37",
-          "source": "codex_main",
-          "branch": "gemini/pointer-lock-360-camera",
+          "source": "gemini",
+          "branch": "tag: mobile-bd559a2",
           "title": "Merge pull request #10 from yehe0401-dot/gemini/opening-rod-first-order",
           "files": []
         },
@@ -571,7 +654,7 @@
           "sha": "6670878",
           "date": "2026-11-30 05:26",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "gemini/embed-3-looping-audio",
           "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
           "files": [
             "src/data/vesselData.js",
@@ -601,7 +684,7 @@
           "sha": "d5d956e",
           "date": "2026-11-30 13:20",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "tag: mobile-d5d956e",
           "title": "Merge pull request #9 from yehe0401-dot/gemini/opening-island-spawn-guided",
           "files": []
         },
@@ -609,7 +692,7 @@
           "sha": "91dcf4c",
           "date": "2026-11-30 05:12",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "gemini/embed-3-looping-audio",
           "title": "Overhaul opening: spawn directly on Sunlight Island, remove old frontier tutorial, add 3D golden guiding beacon, and fix S.gear.equipped workshop upgrade",
           "files": [
             "src/main.js",
@@ -624,7 +707,7 @@
           "sha": "c513b58",
           "date": "2026-11-30 03:04",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "tag: mobile-c513b58",
           "title": "Merge pull request #8 from yehe0401-dot/gemini/m3-m4-escort-boarding-island",
           "files": []
         },
@@ -647,7 +730,7 @@
           "sha": "de0115b",
           "date": "2026-11-30 02:49",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "tag: mobile-de0115b",
           "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
           "files": []
         },
@@ -670,54 +753,9 @@
           "sha": "e5c2d23",
           "date": "2026-11-30 02:38",
           "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
+          "branch": "tag: mobile-e5c2d23",
           "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
           "files": []
-        },
-        {
-          "sha": "0dccbdb",
-          "date": "2026-11-30 02:36",
-          "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
-          "title": "Merge pull request #6 from yehe0401-dot/gemini/m1-sunlight-island-layout",
-          "files": []
-        },
-        {
-          "sha": "cc803bf",
-          "date": "2026-11-30 02:36",
-          "source": "gemini",
-          "branch": "gemini/pointer-lock-360-camera",
-          "title": "Merge pull request #2 from yehe0401-dot/codex/pr-1-workflows",
-          "files": []
-        },
-        {
-          "sha": "d67da79",
-          "date": "2026-11-29 17:56",
-          "source": "gemini",
-          "branch": "origin/gemini/m1-sunlight-island-layout",
-          "title": "M1: expand Sunlight Island ring layout, enterable Workshop & Tavern interiors, back pier duel stage, ramp, reef, and buoys",
-          "files": [
-            "index.html",
-            "src/core/cameraRig.js",
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/world/oceanFish.js",
-            "src/world/portLife.js"
-          ]
-        },
-        {
-          "sha": "79164cb",
-          "date": "2026-11-29 17:30",
-          "source": "gemini",
-          "branch": "origin/gemini/visual-batch2-blob-shadow",
-          "title": "Implement Batch 2 player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding",
-          "files": [
-            "src/main.js",
-            "src/player/playerController.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
         }
       ];
 

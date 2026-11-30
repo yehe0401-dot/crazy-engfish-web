@@ -174,6 +174,30 @@ export class OpeningCampaign {
     return this.ridingBoat;
   }
 
+  /** World position on top of the escort boat's open front deck (never inside the hull or cabin). */
+  getPassengerDeckPos(out = new THREE.Vector3()) {
+    const yaw = this.escortBoat.rotation.y || 0;
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    return out.set(
+      this.escortBoat.position.x + fx * 2.15,
+      this.escortBoat.position.y + 1.38,
+      this.escortBoat.position.z + fz * 2.15
+    );
+  }
+
+  /** Safe open-water offset beside the escort boat so surfboard/player NEVER clips inside the hull. */
+  getSideDropPos(out = new THREE.Vector3(), sideDist = 4.6) {
+    const yaw = this.escortBoat.rotation.y || 0;
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    return out.set(
+      this.escortBoat.position.x + rx * sideDist,
+      this.escortBoat.position.y,
+      this.escortBoat.position.z + rz * sideDist
+    );
+  }
+
   onCapsizeDropGear(S, x, z, hud) {
     const eq = S.gear?.equipped;
     if (!eq || ((eq.rods || 0) <= 0 && (eq.lines || 0) <= 0)) return;
@@ -353,7 +377,9 @@ export class OpeningCampaign {
           this.escortBoat.rotation.y = Math.atan2(TEACH_DOCK_POS.x - HARBOR_DOCK_POS.x, TEACH_DOCK_POS.z - HARBOR_DOCK_POS.z);
           if (this.boatProgress >= 1) {
             this.boatState = "docked_island";
-            hud.toast("🏝️ 已抵达半成品教学安全岛！按 B 补交 1 条鱼 + 1 块石建成安全岛（或按 B 随船返航）！", "gold");
+            this.ridingBoat = false;
+            ctx.onArrivedIsland?.(this.getSideDropPos(new THREE.Vector3(), 4.8));
+            hud.toast("🏝️ 已抵达教学安全岛并下船！按 B 补交 1 条鱼 + 1 块石建成安全岛，或靠近船按 B 随船返航！", "gold");
           }
         } else if (this.boatState === "sailing_back") {
           this.boatProgress = clamp(this.boatProgress + dt / 6.0, 0, 1);
@@ -362,6 +388,7 @@ export class OpeningCampaign {
           if (this.boatProgress >= 1) {
             this.boatState = "docked_harbor";
             this.ridingBoat = false;
+            ctx.onArrivedHarbor?.();
             hud.toast("⚓ 已安全随船返回阳光岛登船踏板！", "success");
           }
         }
@@ -543,16 +570,18 @@ export class OpeningCampaign {
         this.ridingBoat = true;
         this.boatState = "sailing_out";
         this.boatProgress = 0;
+        ctx.onBoardEscort?.();
         audio.play("buy");
-        hud.toast("⛵ 已登船随行！触发船长 Buff（拉鱼加速 +25%、收益 +20%），正驶向教学安全岛！", "gold");
+        hud.toast("⛵ 已站上教学渔船前甲板出发！触发船长 Buff（拉鱼加速 +25%、收益 +20%）！", "gold");
         return true;
       }
       if (this.boatState === "docked_island") {
         this.ridingBoat = true;
         this.boatState = "sailing_back";
         this.boatProgress = 0;
+        ctx.onBoardEscort?.();
         audio.play("click");
-        hud.toast("⛵ 正在随船返回阳光岛登船踏板！", "success");
+        hud.toast("⛵ 已登船返航，正在返回阳光岛登船踏板！", "success");
         return true;
       }
     }

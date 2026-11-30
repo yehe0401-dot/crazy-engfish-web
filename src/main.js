@@ -2173,7 +2173,19 @@ window.addEventListener("keydown", (e) => {
     case "KeyB":
       if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
       if (!localDuel() && machine.is(Phase.IDLE) && !paused && openingCampaign.tryInteractB({
-        S, playerPos: player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
+        S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
+        onBoardEscort: () => {
+          onIsland = false;
+          swimming = false;
+          crossing = null;
+          surfAirborne = null;
+          runawayBoard = null;
+          isSailing = false;
+          shipSpeed = 0;
+          S.world.onIsland = false;
+          scene.add(player.root);
+          player.setObstacles([]);
+        },
       })) break;
       if (!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused) {
         const oq = S.openingQuest;
@@ -3115,7 +3127,7 @@ function tick() {
   const closeToHarbor = !inSeparateEncounter && (onIsland || getAllSafeZones().some(island =>
     Math.hypot(island.x - viewX, island.z - viewZ) < island.radius + 35));
   audio.updateSeaSound(dt, phase === Phase.MENU || paused ? "" :
-    closeToHarbor ? "shore" : activeSeaTier >= 3 && !inSeparateEncounter ? "outer" : "");
+    closeToHarbor ? "shore" : "outer");
   const cargoSize = harborRaid && distM < 250 ? 0 : S.inventory.length;
   vessel.root.updateMatrixWorld(true);
   player.getWorldPos(playerWorldPos);
@@ -3365,14 +3377,64 @@ function tick() {
   }
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
   if (gameplay && !inSeparateEncounter) {
+    const escortDeckPos = new THREE.Vector3();
+    const escortSidePos = new THREE.Vector3();
     openingCampaign.update(dt, {
       S, oceanLife, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
       waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
+      onArrivedIsland: (dropPos) => {
+        S.vessel.x = dropPos.x;
+        S.vessel.z = dropPos.z;
+        S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+        S.vessel.moored = false;
+        boardVessel(true);
+        isSailing = true;
+        shipSpeed = 0;
+      },
+      onArrivedHarbor: () => {
+        const harbor0 = getAllSafeZones().find((z) => z.id === "harbor_0");
+        if (harbor0) {
+          S.vessel.x = 3.2;
+          S.vessel.z = -6.2;
+          S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+          S.vessel.moored = true;
+          disembarkToIsland(harbor0, { x: 8.2, y: 1.85, z: -11.5, yaw: 0 }, true);
+        }
+      },
     });
     if (openingCampaign.ridingBoat) {
-      S.vessel.x = openingCampaign.escortBoat.position.x;
-      S.vessel.z = openingCampaign.escortBoat.position.z;
+      // Stand cleanly ON TOP of the escort boat's open front deck and carry camera & surfboard alongside (clear of hull!)
+      openingCampaign.getPassengerDeckPos(escortDeckPos);
+      openingCampaign.getSideDropPos(escortSidePos, 4.6);
+      player.position.copy(escortDeckPos);
+      player.root.position.copy(escortDeckPos);
+      player.root.rotation.y = openingCampaign.escortBoat.rotation.y + Math.PI;
+      S.vessel.x = escortSidePos.x;
+      S.vessel.z = escortSidePos.z;
+      S.vessel.heading = openingCampaign.escortBoat.rotation.y;
       S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      rig.setAnchor(escortDeckPos, false);
+    } else if (openingCampaign.escortBoat.visible && !onIsland) {
+      // Prevent player or surfboard from clipping inside the escort boat hull!
+      const bx = openingCampaign.escortBoat.position.x;
+      const bz = openingCampaign.escortBoat.position.z;
+      const minClear = 4.2;
+      if (swimming) {
+        const dx = waterAvatar.x - bx, dz = waterAvatar.z - bz;
+        const d = Math.hypot(dx, dz);
+        if (d < minClear && d > 1e-4) {
+          waterAvatar.x = bx + (dx / d) * minClear;
+          waterAvatar.z = bz + (dz / d) * minClear;
+        }
+      } else {
+        const dx = S.vessel.x - bx, dz = S.vessel.z - bz;
+        const d = Math.hypot(dx, dz);
+        if (d < minClear && d > 1e-4) {
+          S.vessel.x = bx + (dx / d) * minClear;
+          S.vessel.z = bz + (dz / d) * minClear;
+          S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+        }
+      }
     }
   }
   // Sync dynamic M2 pier repair visuals & drift logs
