@@ -3465,7 +3465,7 @@ function tick() {
       const lx = ry ? dx * Math.cos(ry) - dz * Math.sin(ry) : dx;
       const lz = ry ? dx * Math.sin(ry) + dz * Math.cos(ry) : dz;
       const inside = Math.abs(lx) <= room.halfW + 1.2 && Math.abs(lz) <= room.halfD + 1.5;
-      if (room.roofGroup) room.roofGroup.visible = !inside;
+      if (room.roofGroup) room.roofGroup.visible = true;
       if (inside) insideRoomLabel = room.label;
     }
   } else if (Array.isArray(oceanLife.harborInteriors)) {

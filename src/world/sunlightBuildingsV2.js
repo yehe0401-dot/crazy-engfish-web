@@ -169,6 +169,11 @@ function buildUnifiedGableRoof(W, D, H, withDormer = false) {
     }
     addBox(rg, m.roofBlueDark, 0, H + dH + 0.14, dZ + 0.04, 0.3, 0.22, 1.62);
   }
+  // Solid warm wooden interior ceiling & exposed rafters so looking up inside shows a real roof (NEVER transparent sky!)
+  addBox(rg, m.woodLight, 0, H + 0.04, 0, W - 0.16, 0.14, D - 0.16, 0, 0, 0, false);
+  for (let rz = -D * 0.34; rz <= D * 0.35; rz += D * 0.22) {
+    addBox(rg, m.woodDark, 0, H - 0.06, rz, W - 0.24, 0.16, 0.22, 0, 0, 0, false);
+  }
   return rg;
 }
 

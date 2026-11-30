@@ -87,8 +87,8 @@ export function getSunlightMaterials() {
     cliffDark: lamb(P.cliffDark, { flatShading: true }),
     grassCap: lamb(P.grassMain),
     leafDark: lamb(P.leafDark),
-    leafMain: lamb(P.leafMain),
-    leafLight: lamb(P.leafLight),
+    leafMain: lamb(P.leafMain, { side: THREE.DoubleSide }),
+    leafLight: lamb(P.leafLight, { side: THREE.DoubleSide }),
     leafInstanced: lamb(0xffffff, { side: THREE.DoubleSide }),
     coralRed: lamb(P.coralRed),
     flowerInstanced: lamb(0xffffff),
@@ -162,7 +162,7 @@ export function createIslandShoreGeometry(baseR = 42.0, seed = 1.4, segs = 48) {
         const i1 = i0 + 1;
         const i2 = (r + 1) * stride + s;
         const i3 = i2 + 1;
-        indices.push(i0, i1, i2, i1, i3, i2);
+        indices.push(i0, i2, i1, i1, i2, i3);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -251,18 +251,19 @@ export function createFacetedCliffGeometry(rx, h, rz, seed = 1.0, sides = 10) {
         const p10 = ringPts[r + 1][i], p11 = ringPts[r + 1][ni];
         const shade = (i % 3 === 0) ? cDark : (i % 3 === 1 ? cMain : cLight);
         const topC = r === ringSpecs.length - 2 ? cGrass : shade;
-        pushTri(p00, p01, p11, shade, shade, topC);
-        pushTri(p00, p11, p10, shade, topC, topC);
+        // Outward-facing CCW winding (eliminates backface-cull see-through!)
+        pushTri(p00, p11, p01, shade, topC, shade);
+        pushTri(p00, p10, p11, shade, topC, topC);
       }
     }
 
-    // Contour-matched top grass cap (flush with cliff silhouette, zero floating square!)
+    // Contour-matched top grass cap (strictly upward +Y normal, flush with cliff silhouette!)
     const centerTop = [0, h + 0.04, 0];
     const topRing = ringPts[ringSpecs.length - 1];
     for (let i = 0; i < sides; i++) {
       const ni = (i + 1) % sides;
       const cc = i % 2 === 0 ? cGrass : cGrassHi;
-      pushTri(centerTop, topRing[ni], topRing[i], cGrassHi, cc, cc);
+      pushTri(centerTop, topRing[i], topRing[ni], cGrassHi, cc, cc);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -305,14 +306,14 @@ export function createPathRibbonGeometry(points, width = 3.2, { segments = 24, t
   for (let i = 0; i < segments; i++) {
     const s0 = samples[i], s1 = samples[i + 1];
     const tc = i % 2 === 0 ? cA : cB;
-    // Top walkway surface
-    tri(s0.lTop, s0.rTop, s1.rTop, tc);
-    tri(s0.lTop, s1.rTop, s1.lTop, tc);
-    // Left & right sloped stone skirts anchoring path cleanly into terrain
-    tri(s0.lBot, s0.lTop, s1.lTop, cB);
-    tri(s0.lBot, s1.lTop, s1.lBot, cB);
-    tri(s0.rTop, s0.rBot, s1.rBot, cB);
-    tri(s0.rTop, s1.rBot, s1.rTop, cB);
+    // Top walkway surface (+Y upward normal)
+    tri(s0.lTop, s1.rTop, s0.rTop, tc);
+    tri(s0.lTop, s1.lTop, s1.rTop, tc);
+    // Left & right sloped stone embankment skirts (outward normals)
+    tri(s0.lBot, s1.lTop, s0.lTop, cB);
+    tri(s0.lBot, s1.lBot, s1.lTop, cB);
+    tri(s0.rTop, s1.rBot, s0.rBot, cB);
+    tri(s0.rTop, s1.rTop, s1.rBot, cB);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

@@ -274,9 +274,9 @@ function buildStylizedPalm(parent, x, y, z, h, rotY, mats) {
     cx += Math.sin(lean) * segH * 0.88;
     cy += Math.cos(lean) * segH * 0.94;
   }
-  const leafGeo = createLeafGeometry(2.55, 0.72);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
+  const leafGeo = createLeafGeometry(2.75, 1.08);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
     const frond = new THREE.Mesh(leafGeo, i % 2 === 0 ? mats.leafMain : mats.leafLight);
     frond.position.set(cx, cy + 0.12, 0);
     frond.rotation.y = a;
@@ -382,7 +382,7 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
 
   // ==================== 17. CONTINUOUS CURVED PATH RIBBONS & BEVELED STAIRS ====================
   const mountainRibbon = new THREE.Mesh(
-    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH, { segments: 22, thickness: 0.38 }),
+    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH, { segments: 22, thickness: 3.6, colorA: P.roadWarm, colorB: P.cliffMain }),
     mats.vertexSmooth
   );
   mountainRibbon.receiveShadow = true;
