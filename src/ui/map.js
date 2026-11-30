@@ -14,10 +14,13 @@ import { clamp } from "../utils/utils.js";
 const $ = (id) => document.getElementById(id);
 
 export class MapUI {
-  constructor(onClose, getSnapshot, onTrack) {
+  constructor(onClose, getSnapshot, onTrack, onTeleport = null) {
     this.getSnapshot = getSnapshot;
     this.onTrack = onTrack;
     this.onClose = onClose;
+    this.onTeleport = onTeleport;
+    this.tpBar = $("map-safe-teleport");
+    this._lastTpSig = "";
 
     this.screen = $("screen-map");
     this.canvas = $("sea-chart");
@@ -301,6 +304,16 @@ export class MapUI {
         const p2 = document.createElement("p");
         p2.textContent = `📖 词汇：${String(isl.word).toUpperCase()} · 靠岸可上岛收取单词鱼并建设灯塔`;
         this.detailBody.append(p2);
+      }
+      if (this.onTeleport) {
+        const tpBtn = document.createElement("button");
+        tpBtn.type = "button";
+        tpBtn.className = "btn btn-sm btn-primary chart-tp-btn";
+        tpBtn.style.marginTop = "6px";
+        tpBtn.style.width = "100%";
+        tpBtn.textContent = "⚡ 秒传到此安全岛";
+        tpBtn.addEventListener("click", () => this.onTeleport(isl));
+        this.detailBody.append(tpBtn);
       }
     } else if (hit.kind === "reef") {
       const reef = hit.data;

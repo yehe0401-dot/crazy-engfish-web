@@ -313,6 +313,47 @@ function reportNpcCatch(name, reef, island) {
   recordFishingReport(origin, fish, name);
 }
 
+function teleportToSafeIsland(sz) {
+  if (!sz) return false;
+  if (dragonBoss.arenaReturn || dragonBoss.finalMode !== "none" || localDuel() || wordBossUI.active) {
+    hud.toast("⚠️ 挑战或 PK 进行中，暂时无法秒传安全岛！", "warn");
+    return false;
+  }
+  bite.cancel();
+  bobber.hide();
+  if (fight.active) fight.end();
+  isSailing = false;
+  shipSpeed = 0;
+  surfBonusSpeed = 0;
+  swimming = false;
+  crossing = null;
+  surfAirborne = null;
+  runawayBoard = null;
+  vessel.capsized = false;
+  capsizeBanner?.classList.add("hidden");
+  if (S.vessel.hp <= 0) S.vessel.hp = economy.getVesselMaxHp(S.vessel.stage);
+  const dock = getDockPoint(sz, S.vessel.stage);
+  S.vessel.x = dock.x;
+  S.vessel.z = dock.z;
+  S.vessel.heading = dock.heading ?? 0;
+  S.vessel.moored = true;
+  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  disembarkToIsland(sz, null, true);
+  machine.set(Phase.IDLE);
+  audio.init();
+  audio.play("buy");
+  const label = sz.word ? `${String(sz.word).toUpperCase()} 岛` : sz.name;
+  hud.toast(`⚡ 已秒传至安全岛【${label}】！船只已安全停泊在码头。`, "gold");
+  saveGame();
+  return true;
+}
+if (typeof window !== "undefined") {
+  window.__TELEPORT_SAFE_ISLAND__ = (id) => {
+    const sz = getAllSafeZones().find((z) => z.id === id);
+    return sz ? teleportToSafeIsland(sz) : false;
+  };
+}
+
 const mapUI = new MapUI(() => machine.set(Phase.IDLE), () => {
   const avatar = onIsland || swimming ? S.world.avatar : null;
   const position = { x: avatar?.x ?? S.vessel.x, z: avatar?.z ?? S.vessel.z, heading: avatar?.yaw ?? S.vessel.heading };
@@ -320,7 +361,7 @@ const mapUI = new MapUI(() => machine.set(Phase.IDLE), () => {
     position, reefs: oceanLife.getMapReefs(position.x, position.z), landmarks: adventure.landmarks(),
     waypoint: adventure.waypoint, objective: adventureObjective(S), questText: questText(),
   };
-}, point => { adventure.waypoint = point; });
+}, point => { adventure.waypoint = point; }, isl => teleportToSafeIsland(isl));
 const screens = new Screens({
   onPlay: () => {
     audio.init();
@@ -2812,9 +2853,15 @@ function tick() {
       previousX, previousZ, S.vessel.x, S.vessel.z, vessel.getHullBounds(), S.vessel.heading, shipSpeed
     );
     if (boatHit) {
-      S.vessel.x = boatHit.x;
-      S.vessel.z = boatHit.z;
-      shipSpeed *= -0.2;
+      // Push clear of the NPC hull and preserve tangential slide so colliding never pins the boat in place!
+      S.vessel.x = boatHit.x + boatHit.nx * 0.45;
+      S.vessel.z = boatHit.z + boatHit.nz * 0.45;
+      const intoDot = fwdX * (-boatHit.nx) + fwdZ * (-boatHit.nz);
+      if (intoDot > 0.55) {
+        shipSpeed = Math.min(-3.6, -Math.abs(shipSpeed) * 0.35);
+      } else {
+        shipSpeed *= 0.68;
+      }
       if (boatHit.speed > 5 && boatHitCd === 0) {
         boatHitCd = 1.1;
         const damage = Math.min(55, 5 + boatHit.speed * 1.3) * attrs.ramWearMult;

@@ -132,16 +132,25 @@ function sweepBoatHull(mesh, fromX, fromZ, toX, toZ, halfBeam, halfLength, headi
     if (first > last) return null;
   }
   const point = [x + dx * first, z + dz * first];
+  let overlap = false;
   if (face === -1) {
-    // Two hulls already overlap, normally because the other boat moved first.
+    // Two hulls already overlap (e.g. NPC boat moved into player or player rotated in place).
+    overlap = true;
     face = extents[0] - Math.abs(x) < extents[1] - Math.abs(z) ? 0 : 1;
     sign = Math.sign(starts[face]) || -Math.sign(motion[face]) || 1;
+  } else {
+    // Preserve tangential sliding along the unblocked hull axis so grazing a boat glides smoothly instead of freezing!
+    const rem = Math.max(0, 1 - first);
+    const tangentAxis = 1 - face;
+    point[tangentAxis] += motion[tangentAxis] * rem * 0.88;
   }
-  point[face] = sign * (extents[face] + 0.25);
+  const clearance = overlap ? 1.25 : 0.95;
+  point[face] = sign * (extents[face] + clearance);
   const localNx = face === 0 ? sign : 0;
   const localNz = face === 1 ? sign : 0;
   return {
     t: first,
+    overlap,
     x: centerX + point[0] * cos + point[1] * sin,
     z: centerZ - point[0] * sin + point[1] * cos,
     nx: localNx * cos + localNz * sin,
@@ -536,6 +545,11 @@ export class NpcTrafficManager {
         speed: Math.max(0, -(relX * hit.nx + relZ * hit.nz)),
         boat,
       };
+    }
+    if (earliest?.overlap && earliest.boat?.mesh && earliest.boat.state !== "docked" && earliest.boat.state !== "fishing") {
+      // Gently separate a moving NPC boat away from the player hull so the two ships never lock together.
+      earliest.boat.mesh.position.x -= earliest.nx * 0.6;
+      earliest.boat.mesh.position.z -= earliest.nz * 0.6;
     }
     return earliest;
   }

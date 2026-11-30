@@ -834,6 +834,15 @@
           ],
           "summary": "阳光浅滩湾与翡翠珊瑚海限速 50%，狂风怒涛洋及更远海域恢复 100% 满速；船只与冲浪板下海满 15 秒后才吸引鱼群，需验证跨海域速度切换与吸鱼时机。",
           "createdAt": "2026-11-29 17:16"
+        },
+        {
+          "id": "ISSUE-32",
+          "title": "修复撞船卡死原地问题 + M 键海图一键秒传已有安全岛",
+          "owner": "gemini",
+          "branch": "gemini/boat-collision-fix-and-m-teleport",
+          "status": "ready_for_review",
+          "updatedAt": "2026-11-30T14:05:41Z",
+          "summary": "修复 sweepBoatHull 缺少切向滑动、分离间距过小及速度反乘 -0.2 导致的撞船卡原地问题，新增干净弹开+切向滑行与重叠加推分离；并在按 M 打开的开拓者海图顶部与安全岛详情卡新增一键秒传已有安全岛功能。"
         }
       ];
 
@@ -850,10 +859,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "1a99595",
+          "date": "2026-11-30 14:01",
+          "source": "gemini",
+          "branch": "origin/gemini/fish-knowledge-codex-v1",
+          "title": "feat: add all-species fish knowledge codex and English word puzzle V1",
+          "files": [
+            "index.html",
+            "src/data/fishKnowledgeVocab.js",
+            "src/economy/economy.js",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js"
+          ]
+        },
+        {
+          "sha": "2de962f",
+          "date": "2026-11-30 21:45",
+          "source": "codex_main",
+          "branch": "gemini/boat-collision-fix-and-m-teleport",
+          "title": "Merge pull request #27 from yehe0401-dot/gemini/sea-monster-word-boss-v1",
+          "files": []
+        },
+        {
+          "sha": "fe54fbc",
+          "date": "2026-11-30 13:44",
+          "source": "gemini",
+          "branch": "origin/gemini/sea-monster-word-boss-v1",
+          "title": "feat: add fixed sea monsters and English word boss challenge V1",
+          "files": [
+            "index.html",
+            "src/data/seaMonsters.js",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js",
+            "src/systems/wordBossChallenge.js"
+          ]
+        },
+        {
           "sha": "9c01854",
           "date": "2026-11-30 19:37",
-          "source": "codex_main",
-          "branch": "gemini/sea-monster-word-boss-v1",
+          "source": "gemini",
+          "branch": "tag: mobile-9c01854",
           "title": "Merge pull request #26 from yehe0401-dot/gemini/black-sea-fog-lighthouse-chart",
           "files": []
         },
@@ -986,36 +1033,6 @@
             "assets/fish/fish_grey_long_b_outline.png",
             "assets/fish/fish_grey_outline.png"
           ]
-        },
-        {
-          "sha": "2114dd3",
-          "date": "2026-11-30 18:16",
-          "source": "gemini",
-          "branch": "tag: mobile-2114dd3",
-          "title": "Merge pull request #20 from yehe0401-dot/gemini/sunlight-v2-concept-proportions",
-          "files": []
-        },
-        {
-          "sha": "4207e53",
-          "date": "2026-11-30 10:16",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v2-concept-proportions",
-          "title": "polish(sunlight-v2): 严格对齐概念图比例——露出前后双石阶、T 形木码头去遮挡、紧凑村落与拔高双峰山顶",
-          "files": [
-            "src/world/portLife.js",
-            "src/world/sunlightTerrainV2.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "bdfbb8a",
-          "date": "2026-11-30 18:10",
-          "source": "gemini",
-          "branch": "tag: mobile-bdfbb8a",
-          "title": "Merge pull request #19 from yehe0401-dot/gemini/sunlight-v2-true-3tier-elevation",
-          "files": []
         }
       ];
 
