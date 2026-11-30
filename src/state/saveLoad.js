@@ -5,6 +5,7 @@ import { S, createDefaultState, assignState, events } from "./gameState.js";
 import { deepMerge } from "../utils/utils.js";
 import { ensureChartState } from "../systems/chartFog.js";
 import { ensureSeaMonsterState } from "../data/seaMonsters.js";
+import { ensureFishKnowledgeState } from "../systems/fishKnowledge.js";
 
 export const SAVE_SLOT_COUNT = 3;
 const ACTIVE_SLOT_KEY = `${CONFIG.saveKey}_active_slot`;
@@ -127,6 +128,7 @@ export function loadGame(slotIdx = activeSlot) {
     if (!parsed.frontier) state.frontier.step = "complete";
     ensureChartState(state);
     ensureSeaMonsterState(state);
+    ensureFishKnowledgeState(state);
     assignState(state);
     return true;
   } catch {

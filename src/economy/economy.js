@@ -3,6 +3,7 @@
 import { CONFIG } from "../data/config.js";
 import { S, events } from "../state/gameState.js";
 import { FISH_BY_ID, getSizeCrown } from "../data/fishData.js";
+import { recordFishKnowledgeDiscovery } from "../systems/fishKnowledge.js";
 import {
   VESSEL_STAGES,
   PLAYER_ATTR_DEFS,
@@ -332,9 +333,11 @@ export function registerCatch(fish, { hold = false } = {}) {
   S.materials.stone += salvage.stone;
 
   events.emit("materials");
+  const knowledge = recordFishKnowledgeDiscovery(S, fish.speciesId, fish.letter);
+  if (knowledge.discovered) events.emit("knowledge:discovered", knowledge);
   events.emit("inventory");
   saveGame();
-  return { isNew, isRecord, xpGained, levels, salvage, doubleCatch: storedCount === 2 };
+  return { isNew, isRecord, xpGained, levels, salvage, doubleCatch: storedCount === 2, knowledge };
 }
 
 /**

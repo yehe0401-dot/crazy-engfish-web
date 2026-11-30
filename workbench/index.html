@@ -843,6 +843,15 @@
           "status": "ready_for_review",
           "updatedAt": "2026-11-30T14:05:41Z",
           "summary": "修复 sweepBoatHull 缺少切向滑动、分离间距过小及速度反乘 -0.2 导致的撞船卡原地问题，新增干净弹开+切向滑行与重叠加推分离；并在按 M 打开的开拓者海图顶部与安全岛详情卡新增一键秒传已有安全岛功能。"
+        },
+        {
+          "id": "ISSUE-31",
+          "title": "全鱼种知识图鉴系统 V1（100 鱼种词库、独立字母点亮、船长 F 鱼教学与防泄密追踪）",
+          "owner": "gemini",
+          "branch": "gemini/fish-knowledge-codex-v1",
+          "status": "ready_for_review",
+          "updatedAt": "2026-11-30T14:00:48Z",
+          "summary": "全部 100 种真实鱼类接入统一英语词库（650 词），实现独立鱼种 A-Z 字母发现与动态拼图计算、船长首捕 F 鱼自动开启知识图鉴教学、钓鱼结算知识反馈、防泄密/防迷雾坐标泄露追踪与三槽位存档迁移。"
         }
       ];
 
@@ -859,10 +868,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "9033f4e",
+          "date": "2026-11-30 22:10",
+          "source": "codex_main",
+          "branch": "origin/main",
+          "title": "Merge pull request #29 from yehe0401-dot/gemini/boat-collision-fix-and-m-teleport",
+          "files": []
+        },
+        {
+          "sha": "b955511",
+          "date": "2026-11-30 14:06",
+          "source": "gemini",
+          "branch": "origin/gemini/boat-collision-fix-and-m-teleport",
+          "title": "fix: prevent boat collision sticking and add M-key safe island teleport",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "src/ui/map.js",
+            "src/world/npcTraffic.js",
+            "styles.css",
+            "sw.js"
+          ]
+        },
+        {
           "sha": "1a99595",
           "date": "2026-11-30 14:01",
           "source": "gemini",
-          "branch": "origin/gemini/fish-knowledge-codex-v1",
+          "branch": "gemini/fish-knowledge-codex-v1",
           "title": "feat: add all-species fish knowledge codex and English word puzzle V1",
           "files": [
             "index.html",
@@ -876,8 +908,8 @@
         {
           "sha": "2de962f",
           "date": "2026-11-30 21:45",
-          "source": "codex_main",
-          "branch": "gemini/boat-collision-fix-and-m-teleport",
+          "source": "gemini",
+          "branch": "gemini/fish-knowledge-codex-v1",
           "title": "Merge pull request #27 from yehe0401-dot/gemini/sea-monster-word-boss-v1",
           "files": []
         },
@@ -1009,29 +1041,6 @@
             "sw.js",
             "workbench/handoffs.json",
             "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "54de00c",
-          "date": "2026-11-30 18:32",
-          "source": "gemini",
-          "branch": "tag: mobile-54de00c",
-          "title": "Merge pull request #21 from yehe0401-dot/gemini/bundle-slim-2mb",
-          "files": []
-        },
-        {
-          "sha": "7e39271",
-          "date": "2026-11-30 10:31",
-          "source": "gemini",
-          "branch": "origin/gemini/bundle-slim-2mb",
-          "title": "perf(bundle): 全包体深度瘦身 4088.7 KB -> 2105.6 KB（腾出近 2 MB 充裕空间）",
-          "files": [
-            "assets/fish/fish_blue_outline.png",
-            "assets/fish/fish_brown_outline.png",
-            "assets/fish/fish_green_outline.png",
-            "assets/fish/fish_grey_long_a_outline.png",
-            "assets/fish/fish_grey_long_b_outline.png",
-            "assets/fish/fish_grey_outline.png"
           ]
         }
       ];

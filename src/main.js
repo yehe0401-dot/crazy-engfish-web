@@ -13,6 +13,7 @@ import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { OpeningCampaign } from "./systems/openingCampaign.js";
 import { SeaMonsterWorld } from "./world/seaMonsterWorld.js";
 import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
+import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
@@ -225,6 +226,56 @@ const mobileControls = new MobileControls({
 });
 const shopUI = new ShopUI(() => machine.set(Phase.IDLE), () => nearPort("shop"));
 const journalUI = new JournalUI(() => machine.set(Phase.IDLE));
+
+// --- All-Species Fish Knowledge Codex V1 Tracker HUD & Debug API ---
+const knowledgeTrackerEl = document.getElementById("knowledge-tracker-hud");
+function renderKnowledgeTracker() {
+  if (!knowledgeTrackerEl) return;
+  const info = getTrackedKnowledgeInfo(S);
+  if (!info || !isGameplayPhase(machine.current)) {
+    knowledgeTrackerEl.classList.add("hidden");
+    return;
+  }
+  knowledgeTrackerEl.classList.remove("hidden");
+  knowledgeTrackerEl.innerHTML = `
+    <div class="kf-tr-body">
+      <div class="kf-tr-top">📌 ${info.speciesName}${info.isComplete ? " ✓" : ""}</div>
+      <div class="kf-tr-word">【${info.meaningZh}】${info.masked}</div>
+      <div class="kf-tr-loc">栖息：${info.habitatHint}</div>
+    </div>
+    <button type="button" class="kf-tr-close" title="取消追踪" aria-label="取消追踪">×</button>
+  `;
+  knowledgeTrackerEl.onclick = (e) => {
+    if (e.target.closest(".kf-tr-close")) {
+      setTrackedKnowledgeWord(S, null, null);
+      saveGame();
+      renderKnowledgeTracker();
+      return;
+    }
+    machine.set(Phase.JOURNAL);
+    journalUI.open({ speciesId: info.speciesId });
+  };
+}
+events.on("knowledge:discovered", () => renderKnowledgeTracker());
+events.on("knowledge:track", () => renderKnowledgeTracker());
+events.on("phase", () => renderKnowledgeTracker());
+if (typeof window !== "undefined") {
+  window.__FISH_KNOWLEDGE_V1__ = {
+    getSummary: () => getGlobalKnowledgeSummary(S),
+    getSpecies: (speciesId) => getSpeciesKnowledgeProgress(S, speciesId),
+    openSpecies: (speciesId, opts = {}) => {
+      machine.set(Phase.JOURNAL);
+      journalUI.open({ speciesId, ...opts });
+    },
+    trackWord: (speciesId, wordId) => {
+      setTrackedKnowledgeWord(S, speciesId, wordId);
+      saveGame();
+      renderKnowledgeTracker();
+    },
+    getTracked: () => getTrackedKnowledgeInfo(S),
+  };
+}
+
 const vesselUI = new VesselUI(
   () => machine.set(Phase.IDLE),
   (newStage) => {
@@ -985,7 +1036,7 @@ function talkToHarborOwner() {
     if (oq.step === "talk_owner") {
       oq.step = "get_rod";
       oq.fTalked = true;
-      hud.toast("🏝️ 阳光岛主：「欢迎来到阳光岛！先去东侧【钓鱼工坊】免费领一根新手鱼竿，再来码头钓 1 条 F 鱼换冲浪板！」", "gold");
+      hud.toast("🏝️ 船长：「每一种鱼都藏着英语知识。先去东侧【钓鱼工坊】领鱼竿，再试着钓起一条 F 属性鱼，看看你能发现什么！」", "gold");
       saveGame();
       return;
     }
@@ -1000,7 +1051,7 @@ function talkToHarborOwner() {
       saveGame();
       return;
     }
-    hud.toast("🎣 阳光岛主：「鱼竿领好啦！跟着金色箭头到前码头按 E 钓 1 条 F 鱼回来交给我！」", "success");
+    hud.toast("🎣 船长：「每一种鱼都藏着英语知识。试着钓起一条 F 属性鱼，看看你能发现什么！」", "gold");
     return;
   }
   const topic = S.islandQuest.stage === "complete" ? "raid" : "quest";
@@ -1893,6 +1944,10 @@ events.on("fight:landed", ({ fish }) => {
     fish.origin = { id, name, x, z, kind };
     recordFishingReport(fish.origin, fish, "你", true);
   }
+  const isFirstFTutorialCatch = Boolean(S.openingQuest?.step === "f_fish" && !S.openingQuest.fCaught);
+  if (isFirstFTutorialCatch) {
+    fish.letter = "F";
+  }
   tagContractCatch(fish);
   const duelResult = duel.record(fish, onIsland ? activeIslandZone : null);
   const result = economy.registerCatch(fish, { hold: duelResult.hold });
@@ -1932,9 +1987,26 @@ events.on("fight:landed", ({ fish }) => {
     saveGame();
   }
   machine.set(Phase.CATCH);
-  catchCard.show(fish, result, () => {
-    machine.set(Phase.IDLE);
-  });
+  const openKnowledgeForFish = (speciesId, hiLetter, captainTutorial = false) => {
+    machine.set(Phase.JOURNAL);
+    journalUI.open({ speciesId, highlightLetter: hiLetter, captainTutorial });
+  };
+  catchCard.show(
+    fish,
+    result,
+    () => {
+      ensureFishKnowledgeState(S);
+      if (isFirstFTutorialCatch && !S.knowledgeMeta.tutorialOpened) {
+        S.knowledgeMeta.tutorialOpened = true;
+        S.knowledgeMeta.introSeen = true;
+        saveGame();
+        openKnowledgeForFish(fish.speciesId, "F", true);
+        return;
+      }
+      machine.set(Phase.IDLE);
+    },
+    (speciesId, hiLetter) => openKnowledgeForFish(speciesId, hiLetter, false)
+  );
 });
 
 events.on("gear", () => {

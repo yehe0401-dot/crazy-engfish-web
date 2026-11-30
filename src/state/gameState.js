@@ -83,6 +83,9 @@ export function createDefaultState() {
       avatar: { mode: "island", islandId: "harbor_0", x: 0, y: 1.85, z: -14.5, yaw: 0 },
     },
     journal: {}, // speciesId -> { count, bestSize, bestWeight, first, crowns: { large, small } }
+    fishKnowledge: {}, // speciesId -> { discoveredLetters: ['A', ...] }
+    trackedKnowledgeWord: null, // { speciesId, wordId } | null
+    knowledgeMeta: { introSeen: false, tutorialOpened: false },
     milestonesClaimed: [],
     vessel: {
       stage: 0,
