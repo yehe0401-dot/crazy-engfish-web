@@ -320,6 +320,24 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-24",
+          "title": "全包体深度瘦身：从 4.0 MB 压回 ~2.0 MB（压缩 Three.js + 清理 17 个未用资产 + 轻量化大模型）",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/bundle-slim-2mb",
+          "files": [
+            "vendor/three/three.module.js",
+            "src/player/playerController.js",
+            "src/world/vesselBuilder.js",
+            "src/world/oceanFish.js",
+            "styles.css",
+            "sw.js"
+          ],
+          "summary": "一步到位完成包体大瘦身，为阳光岛后续美术精修腾出 ~2 MB 充裕空间：1) 用 terser 无损压缩 vendor/three 四个运行时库（立省 ~690 KB）；2) 删除 17 个未被引用的冗余 GLB 与 PNG（立省 350 KB）；3) 用零体积萌系程序化模型与定制灯塔替代 5 个超重 GLB（立省 ~925 KB，全部 5 个外观被动与 5 级船体完整保留）；4) 无损压缩 styles.css，同时保持 src/ 源码 100% 可读。",
+          "createdAt": "2026-11-30 19:30"
+        },
+        {
           "id": "ISSUE-23",
           "title": "严格对齐概念图比例：露出前后双石阶、T 形木码头去遮挡、拉近并拔高双峰山顶（灯塔 6.8m + 凉亭岩峰 8.4m）",
           "severity": "P0",
@@ -712,10 +730,32 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "2114dd3",
+          "date": "2026-11-30 18:16",
+          "source": "codex_main",
+          "branch": "gemini/bundle-slim-2mb",
+          "title": "Merge pull request #20 from yehe0401-dot/gemini/sunlight-v2-concept-proportions",
+          "files": []
+        },
+        {
+          "sha": "4207e53",
+          "date": "2026-11-30 10:16",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-v2-concept-proportions",
+          "title": "polish(sunlight-v2): 严格对齐概念图比例——露出前后双石阶、T 形木码头去遮挡、紧凑村落与拔高双峰山顶",
+          "files": [
+            "src/world/portLife.js",
+            "src/world/sunlightTerrainV2.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "bdfbb8a",
           "date": "2026-11-30 18:10",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-v2-concept-proportions",
+          "source": "gemini",
+          "branch": "tag: mobile-bdfbb8a",
           "title": "Merge pull request #19 from yehe0401-dot/gemini/sunlight-v2-true-3tier-elevation",
           "files": []
         },
@@ -807,7 +847,7 @@
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/sunlight-v2-concept-proportions",
+          "branch": "gemini/bundle-slim-2mb",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -862,22 +902,6 @@
             "workbench/handoffs.json",
             "workbench/index.html"
           ]
-        },
-        {
-          "sha": "8b028c9",
-          "date": "2026-11-30 16:48",
-          "source": "gemini",
-          "branch": "tag: mobile-8b028c9",
-          "title": "Merge pull request #13 from yehe0401-dot/gemini/embed-3-looping-audio",
-          "files": []
-        },
-        {
-          "sha": "e8773cf",
-          "date": "2026-11-30 08:46",
-          "source": "gemini",
-          "branch": "origin/gemini/embed-3-looping-audio",
-          "title": "merge: 合并护航船跟船修复（PR #12）与 3 轨循环音效，方便一键合并",
-          "files": []
         }
       ];
 

@@ -13,6 +13,7 @@ import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
 import { buildSunlightTerrainV2 } from "./sunlightTerrainV2.js";
+import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
 
 /** Creates a natural irregular craggy rock / organic island cylinder geometry (NO flat artificial tubes!). */
@@ -496,9 +497,10 @@ export class OceanLifeManager {
       loadGLB(`${KP}/rocks-sand-a.glb`, { targetHeight: ir * 0.36 }).then((m) => {
         if (m && islandGrp.parent) { m.position.set(ir * 0.36, 1.4, -ir * 0.52); islandGrp.add(m); }
       });
-      loadGLB(`${KP}/tower-complete-large.glb`, { targetHeight: Math.min(16, ir * 0.82) }).then((m) => {
-        if (m && islandGrp.parent) { m.position.set(-ir * 0.18, 5.0, -ir * 0.56); islandGrp.add(m); }
-      });
+      const outerLh = createSunlightLighthouse();
+      outerLh.scale.setScalar(Math.min(0.85, ir * 0.045));
+      outerLh.position.set(-ir * 0.18, 4.8, -ir * 0.56);
+      islandGrp.add(outerLh);
     }
     const palmSpots = sz.id === "harbor_0"
       ? [

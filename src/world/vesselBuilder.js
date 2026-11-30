@@ -214,7 +214,7 @@ export class VesselManager {
       this.bowMarker.position.set(0, 3.35, -6.2);
     } else if (stage === 3) {
       this.deckY = 5.4;
-      placeGLB(hullWrap, `${KP}/ship-medium.glb`, { targetLength: 22.0, scaleX: 1.25, rotY: Math.PI }, [0, -1.05, 1.8], 0, (b) => snapBowToHull(b, 6.6));
+      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 22.0, scaleX: 1.28, rotY: Math.PI }, [0, -1.2, 1.8], 0, (b) => snapBowToHull(b, 6.6));
       placeGLB(g, `${KP}/chest.glb`, { targetHeight: 1.05 }, [3.1, 6.2, 7.6], -0.4);
       placeGLB(g, `${KP}/barrel.glb`, { targetHeight: 1.2 }, [-3.1, 6.2, 7.4]);
 
@@ -223,7 +223,7 @@ export class VesselManager {
       this.bowMarker.position.set(0, 6.6, -9.8);
     } else {
       this.deckY = 5.95;
-      placeGLB(hullWrap, `${KW}/ship-ocean-liner.glb`, { targetLength: 34.0, scaleX: 1.65, rotY: Math.PI }, [0, -0.95, 3.5], 0, (b) => snapBowToHull(b, 7.4));
+      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 32.0, scaleX: 1.55, rotY: Math.PI }, [0, -1.1, 3.5], 0, (b) => snapBowToHull(b, 7.4));
       placeGLB(g, `${KP}/chest.glb`, { targetHeight: 1.15 }, [2.5, 5.9, -10.0], -0.4);
 
       for (const fz of [3.6, 7.6]) {
