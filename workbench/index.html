@@ -320,8 +320,26 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-12",
+          "title": "合入 42m 大阳光岛与真正中空工坊/小馆 + 重排开场工序（岛主发任务→先领鱼竿→再钓 F 鱼）+ 修复门口误弹旧商店",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/opening-rod-first-order",
+          "files": [
+            "src/data/vesselData.js",
+            "src/world/portLife.js",
+            "src/state/gameState.js",
+            "src/systems/openingCampaign.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 补合并了 42m 大阳光岛与真正中空 10m×8m 工坊/小馆（之前 PR #9 合并早于 b7a7a5c）；2) 工序改为：1/8 找岛主接任务 → 2/8 去钓鱼工坊按 B 免费领新手鱼竿（不再是升级，且门口 +2.4m 放宽判定，彻底修复误弹旧版远洋渔具商店）→ 3/8 回前码头钓 1 条 F 鱼交岛主换冲浪板 → 4/8 海边小馆 5 条鱼 PK；3) 门口提前掀屋顶并新增室内挂灯提亮。",
+          "createdAt": "2026-11-30 14:36"
+        },
+        {
           "id": "ISSUE-11",
-          "title": "开场精细化重构：直接出生在阳光岛、彻底移除旧教学、全程 3D 金色箭头引导 + 修复工坊装备字段",
+          "title": "开场精细化重构：阳光岛扩建至 42m 半径、重建真正中空工坊与小馆 + 岛上出生 + 3D 金色箭头引导",
           "severity": "P0",
           "status": "codex_review",
           "owner": "Codex",
@@ -332,7 +350,7 @@
             "src/main.js",
             "sw.js"
           ],
-          "summary": "1) 新开局直接出生在阳光岛广场正对【! 阳光岛主】，不再出生在海上；2) 彻底关闭旧版 frontier/islandQuest 教学与重复任务栏；3) 全程 1/8->8/8 新增 3D 场景内金色悬浮引导箭头 + 脉冲光圈实时指向唯一目标，第 1 步首杆必得 F 鱼；4) 顺带修复钓鱼工坊升级与装备包恢复写入 S.gear.equipped.rods/lines 的字段名并触发 gear 事件。",
+          "summary": "1) 阳光岛半径真正扩至 42m（面积约为原岛 3.6 倍），铺设广场大道连接东西工坊与小馆；2) 彻底重做钓鱼工坊（10.4×8.4m）与海边小馆（10.8×8.8m）为真正中空 4 面薄墙建筑（移除旧版实心方块），含 3.2m 宽大门、暖光玻璃窗、挂墙 5 阶鱼竿架、线轮工作台、茶吧、称鱼台、餐桌与大黑板及精准防穿模碰撞；3) 新开档直接出生在阳光岛广场、移除旧版无用教学、全程 3D 金色箭头引导并修复装备升级字段。",
           "createdAt": "2026-11-30 04:14"
         },
         {
@@ -513,10 +531,63 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "6670878",
+          "date": "2026-11-30 05:26",
+          "source": "gemini",
+          "branch": "gemini/opening-rod-first-order",
+          "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
+          "files": [
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/world/portLife.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "b7a7a5c",
+          "date": "2026-11-30 05:26",
+          "source": "gemini",
+          "branch": "origin/gemini/opening-island-spawn-guided",
+          "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
+          "files": [
+            "src/data/vesselData.js",
+            "src/main.js",
+            "src/world/portLife.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "d5d956e",
+          "date": "2026-11-30 13:20",
+          "source": "codex_main",
+          "branch": "origin/main",
+          "title": "Merge pull request #9 from yehe0401-dot/gemini/opening-island-spawn-guided",
+          "files": []
+        },
+        {
+          "sha": "91dcf4c",
+          "date": "2026-11-30 05:12",
+          "source": "gemini",
+          "branch": "gemini/opening-rod-first-order",
+          "title": "Overhaul opening: spawn directly on Sunlight Island, remove old frontier tutorial, add 3D golden guiding beacon, and fix S.gear.equipped workshop upgrade",
+          "files": [
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/systems/openingCampaign.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "c513b58",
           "date": "2026-11-30 03:04",
-          "source": "codex_main",
-          "branch": "gemini/opening-island-spawn-guided",
+          "source": "gemini",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Merge pull request #8 from yehe0401-dot/gemini/m3-m4-escort-boarding-island",
           "files": []
         },
@@ -539,7 +610,7 @@
           "sha": "de0115b",
           "date": "2026-11-30 02:49",
           "source": "gemini",
-          "branch": "gemini/opening-island-spawn-guided",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
           "files": []
         },
@@ -562,7 +633,7 @@
           "sha": "e5c2d23",
           "date": "2026-11-30 02:38",
           "source": "gemini",
-          "branch": "gemini/opening-island-spawn-guided",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
           "files": []
         },
@@ -570,7 +641,7 @@
           "sha": "0dccbdb",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/opening-island-spawn-guided",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Merge pull request #6 from yehe0401-dot/gemini/m1-sunlight-island-layout",
           "files": []
         },
@@ -578,7 +649,7 @@
           "sha": "cc803bf",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/opening-island-spawn-guided",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Merge pull request #2 from yehe0401-dot/codex/pr-1-workflows",
           "files": []
         },
@@ -615,7 +686,7 @@
           "sha": "56ac135",
           "date": "2026-11-29 17:29",
           "source": "gemini",
-          "branch": "gemini/opening-island-spawn-guided",
+          "branch": "gemini/opening-rod-first-order",
           "title": "Visual Batch 2: player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding without forced swim",
           "files": [
             "sw.js",
@@ -634,58 +705,6 @@
             "src/world/sky.js",
             "src/world/water.js",
             "sw.js"
-          ]
-        },
-        {
-          "sha": "de8dcb7",
-          "date": "2026-11-29 17:08",
-          "source": "gemini",
-          "branch": "origin/gemini/visual-batch1-atmosphere-fov",
-          "title": "Visual Batch 1: smooth per-zone atmosphere grading in SkySystem and dedicated surf FOV offset (+0-4 deg)",
-          "files": [
-            "src/core/cameraRig.js",
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/world/sky.js",
-            "sw.js",
-            "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "c1e871a",
-          "date": "2026-11-29 23:31",
-          "source": "codex_main",
-          "branch": "origin/codex/pr-1-workflows",
-          "title": "Activate and harden EngFish PR gates and Pages deployment",
-          "files": [
-            ".github/workflows/deploy-web.yml",
-            ".github/workflows/pr-gate.yml",
-            "workbench/stage-public-web.py",
-            "workbench/workflows/deploy-web.yml",
-            "workbench/workflows/pr-gate.yml"
-          ]
-        },
-        {
-          "sha": "fb56fca",
-          "date": "2026-11-29 15:10",
-          "source": "gemini",
-          "branch": "origin/gemini/surf-combo-360",
-          "title": "Add GitHub Actions workflow templates under workbench/workflows for PR gate & web deploy",
-          "files": [
-            "workbench/workflows/deploy-web.yml",
-            "workbench/workflows/pr-gate.yml"
-          ]
-        },
-        {
-          "sha": "573ea46",
-          "date": "2026-11-29 15:09",
-          "source": "gemini",
-          "branch": "gemini/actions-pr-deploy",
-          "title": "Add PR quality-gate and automated public web/workbench deploy GitHub Actions",
-          "files": [
-            ".github/workflows/deploy-web.yml",
-            ".github/workflows/pr-gate.yml",
-            "workbench/index.html"
           ]
         }
       ];

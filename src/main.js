@@ -882,23 +882,28 @@ function canTalkToHarborOwner() {
 function talkToHarborOwner() {
   if (!machine.is(Phase.IDLE) || paused || vessel.capsized || !canTalkToHarborOwner()) return;
   const oq = S.openingQuest;
-  if (oq && oq.step === "f_fish") {
+  if (oq && (oq.step === "talk_owner" || oq.step === "get_rod" || oq.step === "workshop" || oq.step === "f_fish")) {
     audio.init();
     audio.playNpcVoice("angler", 0);
-    if (!oq.fTalked) {
+    if (oq.step === "talk_owner") {
+      oq.step = "get_rod";
       oq.fTalked = true;
-      hud.toast("🏝️ 阳光岛主：「想要冲浪板？跟着金色箭头到前码头按 E 钓 1 条 F 鱼给我！」", "gold");
+      hud.toast("🏝️ 阳光岛主：「欢迎来到阳光岛！先去东侧【钓鱼工坊】免费领一根新手鱼竿，再来码头钓 1 条 F 鱼换冲浪板！」", "gold");
       saveGame();
       return;
     }
-    if (oq.fCaught) {
-      oq.step = "workshop";
+    if (oq.step === "get_rod" || oq.step === "workshop") {
+      hud.toast("🎣 阳光岛主：「你还没领鱼竿呢！跟着金色箭头去东侧【钓鱼工坊】按 B 领新手鱼竿吧！」", "success");
+      return;
+    }
+    if (oq.step === "f_fish" && oq.fCaught) {
+      oq.step = "tavern_pk";
       audio.play("catch");
-      hud.toast("🏄 阳光岛主：「冲浪板归你了！先跟着箭头进东侧【钓鱼工坊】免费升级一次鱼竿和鱼线！」", "gold");
+      hud.toast("🏄 阳光岛主：「好样的！冲浪板送你了！接着去西侧【海边小馆】按 B 打一场 5 条鱼教学 PK 吧！」", "gold");
       saveGame();
       return;
     }
-    hud.toast("🎣 阳光岛主：「跟着金色箭头走到前码头，按 E 钓 1 条 F 鱼再回来找我！」", "success");
+    hud.toast("🎣 阳光岛主：「鱼竿领好啦！跟着金色箭头到前码头按 E 钓 1 条 F 鱼回来交给我！」", "success");
     return;
   }
   const topic = S.islandQuest.stage === "complete" ? "raid" : "quest";
@@ -1018,12 +1023,12 @@ function disembarkToIsland(sz, landing, restoring = false) {
   const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
   const extraWalkZones = [meadow];
   if (sz.id === "harbor_0") {
-    const icZ = sz.z + (sz.islandOffsetZ ?? -40);
-    const ir = sz.islandR ?? 29.0;
-    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on Sunlight Island
+    const icZ = sz.z + (sz.islandOffsetZ ?? -54);
+    const ir = sz.islandR ?? 42.0;
+    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on enlarged Sunlight Island
     extraWalkZones.push(
-      { minX: sz.x - 14.8, maxX: sz.x - 6.2, minZ: icZ - ir - 5.2, maxZ: icZ - ir + 2.5, y: 1.85 },
-      { minX: sz.x + 4.8, maxX: sz.x + 9.6, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 4.8, y: 1.72 }
+      { minX: sz.x - 19.2, maxX: sz.x - 9.8, minZ: icZ - ir - 6.0, maxZ: icZ - ir + 2.8, y: 1.85 },
+      { minX: sz.x + 5.5, maxX: sz.x + 11.0, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 5.2, y: 1.72 }
     );
   }
   scene.add(player.root);
@@ -2148,20 +2153,18 @@ window.addEventListener("keydown", (e) => {
         const oq = S.openingQuest;
         const lm = oceanLife.harborLandmarks;
         const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
-        if (wsRoom && oq && !oq.workshopUpgraded) {
+        if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
           const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
-          if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW && Math.abs(player.position.z - wp.z) <= wsRoom.halfD) {
+          if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
+            oq.hasRod = true;
             oq.workshopUpgraded = true;
-            const nextRod = Math.min(economy.RODS.length - 1, (S.gear.equipped.rods || 0) + 1);
-            const nextLine = Math.min(economy.LINES.length - 1, (S.gear.equipped.lines || 0) + 1);
-            if (!S.gear.owned.rods.includes(nextRod)) S.gear.owned.rods.push(nextRod);
-            if (!S.gear.owned.lines.includes(nextLine)) S.gear.owned.lines.push(nextLine);
-            S.gear.equipped.rods = nextRod;
-            S.gear.equipped.lines = nextLine;
+            oq.fTalked = true;
+            oq.step = "f_fish";
+            S.gear.equipped.rods = Math.max(0, S.gear.equipped.rods || 0);
+            S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
             events.emit("gear");
-            if (oq.step === "workshop" || oq.step === "f_fish") oq.step = "tavern_pk";
             audio.play("buy");
-            hud.toast(`🔧 免费升级完成！鱼竿升至【${economy.RODS[nextRod].name}】，鱼线升至【${economy.LINES[nextLine].name}】！跟着金色箭头去西侧海边小馆 PK 吧！`, "gold");
+            hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
             saveGame();
             break;
           }
@@ -2169,7 +2172,7 @@ window.addEventListener("keydown", (e) => {
         const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
         if (tvRoom && oq?.step === "tavern_pk") {
           const tp = tvRoom.group.getWorldPosition(new THREE.Vector3());
-          if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW && Math.abs(player.position.z - tp.z) <= tvRoom.halfD) {
+          if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW + 2.2 && Math.abs(player.position.z - tp.z) <= tvRoom.halfD + 2.5) {
             const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
             if (oq.tavernWon && trophyIdx >= 0) {
               const prize = S.inventory.splice(trophyIdx, 1)[0];
@@ -3324,8 +3327,8 @@ function tick() {
     for (const room of oceanLife.harborInteriors) {
       room.group.getWorldPosition(tmpRoomPos);
       const inside =
-        Math.abs(player.position.x - tmpRoomPos.x) <= room.halfW &&
-        Math.abs(player.position.z - tmpRoomPos.z) <= room.halfD;
+        Math.abs(player.position.x - tmpRoomPos.x) <= room.halfW + 1.4 &&
+        Math.abs(player.position.z - tmpRoomPos.z) <= room.halfD + 1.8;
       if (room.roofGroup) room.roofGroup.visible = !inside;
       if (inside) insideRoomLabel = room.label;
     }
@@ -3372,8 +3375,8 @@ function tick() {
     }
   }
   if (insideRoomLabel && gameplay && machine.is(Phase.IDLE)) {
-    if (insideRoomLabel === "钓鱼工坊" && oq && !oq.workshopUpgraded) {
-      hud.setPrompt("🔧 【钓鱼工坊】按 <b>B</b> 免费升级鱼竿与鱼线（每存档 1 次）");
+    if (insideRoomLabel === "钓鱼工坊" && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
+      hud.setPrompt("🎣 【钓鱼工坊】按 <b>B</b> 免费领取新手鱼竿与鱼线！");
     } else if (insideRoomLabel === "海边小馆" && oq?.step === "tavern_pk") {
       hud.setPrompt(oq.tavernWon ? "🏆 【海边小馆】按 <b>B</b> 交付酒馆战利品鱼称重上榜！" : "🎣 【海边小馆】按 <b>B</b> 接 5 条鱼教学 PK 挑战！");
     } else {

@@ -106,7 +106,8 @@ export function createDefaultState() {
     adventure: createAdventureState(),
     islandQuest: { stage: "complete", introSeen: true },
     openingQuest: {
-      step: "f_fish", // f_fish -> workshop -> tavern_pk -> stone -> wood -> guard_pier -> escort_boat -> build_island -> complete
+      step: "talk_owner", // talk_owner -> get_rod -> f_fish -> tavern_pk -> stone -> wood -> guard_pier -> escort_boat -> build_island -> complete
+      hasRod: false,
       fTalked: false,
       fCaught: false,
       workshopUpgraded: false,

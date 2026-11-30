@@ -194,17 +194,17 @@ export class OpeningCampaign {
     }
     this.barEl.classList.remove("hidden");
     const steps = {
+      talk_owner: ["开场引导 1/8 · 拜访阳光岛主", "跟着金色引导箭头，走近【! 阳光岛主】按 B 接取开场任务"],
+      get_rod: ["开场引导 2/8 · 去钓鱼工坊领鱼竿", "跟着金色箭头去东侧【钓鱼工坊】，在门口或室内按 B 免费领新手鱼竿！"],
+      workshop: ["开场引导 2/8 · 去钓鱼工坊领鱼竿", "跟着金色箭头去东侧【钓鱼工坊】，在门口或室内按 B 免费领新手鱼竿！"],
       f_fish: [
-        "开场引导 1/8 · 第一条字母鱼",
-        !oq.fTalked
-          ? "跟着金色引导箭头，走近【! 阳光岛主】按 B 对话"
-          : !oq.fCaught
-            ? "走到前码头发光钓位，按 E 抛竿钓 1 条 F 鱼！"
-            : "已钓到 F 鱼！回到【! 阳光岛主】按 B 领取冲浪板！",
+        "开场引导 3/8 · 钓第一条 F 鱼换冲浪板",
+        !oq.fCaught
+          ? "已领到鱼竿！走到前码头发光钓位，按 E 抛竿钓 1 条 F 鱼！"
+          : "已钓到 F 鱼！回到【! 阳光岛主】按 B 交鱼领取冲浪板！",
       ],
-      workshop: ["开场主线 2/8 · 钓鱼工坊升级", "走进东侧【钓鱼工坊】，按 B 免费升级鱼竿与鱼线"],
       tavern_pk: [
-        "开场主线 3/8 · 海边小馆 5 条鱼 PK",
+        "开场引导 4/8 · 海边小馆 5 条鱼 PK",
         oq.tavernWon ? "已赢下战利品鱼！回西侧【海边小馆】按 B 称重上榜" : "走进西侧【海边小馆】按 B 接 5 条鱼教学 PK 并赢 1 场",
       ],
       stone: [`开场主线 4/8 · 给码头打石脚 (${oq.stoneCount || 0}/3)`, "走到东南沙滩教学礁，按 B 采 3 块石料修石墩"],
@@ -436,19 +436,26 @@ export class OpeningCampaign {
     const { oceanLife } = ctx;
     const lm = oceanLife?.harborLandmarks;
     const tmp = new THREE.Vector3();
+    if (oq.step === "talk_owner") {
+      if (oceanLife?.islandOwner) {
+        oceanLife.islandOwner.getWorldPosition(tmp);
+        return tmp;
+      }
+      return new THREE.Vector3(-1.85, 1.85, -7.0);
+    }
+    if (oq.step === "get_rod" || oq.step === "workshop") {
+      const ws = oceanLife?.harborInteriors?.find((r) => r.id === "workshop");
+      if (ws) { ws.group.getWorldPosition(tmp); tmp.z += 4.6; return tmp; }
+    }
     if (oq.step === "f_fish") {
-      if (!oq.fTalked || oq.fCaught) {
+      if (oq.fCaught) {
         if (oceanLife?.islandOwner) {
           oceanLife.islandOwner.getWorldPosition(tmp);
           return tmp;
         }
-        return new THREE.Vector3(-1.85, 1.85, -6.0);
+        return new THREE.Vector3(-1.85, 1.85, -7.0);
       }
       return new THREE.Vector3(0, 1.75, -8.5);
-    }
-    if (oq.step === "workshop") {
-      const ws = oceanLife?.harborInteriors?.find((r) => r.id === "workshop");
-      if (ws) { ws.group.getWorldPosition(tmp); tmp.z += 2.6; return tmp; }
     }
     if (oq.step === "tavern_pk") {
       if (S.fishingDuel?.active && lm?.backPier) {
