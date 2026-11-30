@@ -320,6 +320,26 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-29",
+          "title": "海域开拓地图 V1：黑海迷雾 + 灯塔照明系统 + 开拓者海图 UI 重设计",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/black-sea-fog-lighthouse-chart",
+          "files": [
+            "src/systems/chartFog.js",
+            "src/ui/map.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js",
+            "src/main.js",
+            "index.html",
+            "styles.css",
+            "sw.js"
+          ],
+          "summary": "实现黑海迷雾与灯塔照明海图 V1：1) 建立 chartFog.js 统一灯塔数据与 isChartRevealed 可见性查询（阳光岛默认点亮 260m 独立半径灯塔，移动/航行/捕鱼绝不自动驱散迷雾，黑暗海域零信息泄露）；2) 重写 Canvas 2D 开拓者海图（82%+ 主画布、可收起详情浮层、离线缓存 destination-out 多灯塔无缝并集迷雾遮罩、鼠拖/滚轮/双指缩放、远中近三档 LOD、黑暗海域持续显示玩家方向箭头）；3) 完整接入三槽位独立存档与旧存档无损迁移，并预留词汇岛灯塔注册、航线与海怪领地接口。",
+          "createdAt": "2026-11-30 20:38"
+        },
+        {
           "id": "ISSUE-28",
           "title": "阳光岛 V3.1 紧急修复：法线封口、盘山路实心挡土墙、真实多边形物理防吸附、单网格连续阶梯与相机防穿模",
           "severity": "P0",
@@ -808,10 +828,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "6b41df7",
+          "date": "2026-11-30 19:24",
+          "source": "codex_main",
+          "branch": "gemini/black-sea-fog-lighthouse-chart",
+          "title": "Merge pull request #25 from yehe0401-dot/gemini/sunlight-v3-1-geometry-physics-fix",
+          "files": []
+        },
+        {
+          "sha": "500248c",
+          "date": "2026-11-30 11:23",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-v3-1-geometry-physics-fix",
+          "title": "fix(sunlight-v3.1): 法线封口、实心盘山路挡土墙、真实多边形物理防吸附、单网格连续阶梯与相机防穿模",
+          "files": [
+            "src/core/cameraRig.js",
+            "src/core/scene.js",
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js"
+          ]
+        },
+        {
           "sha": "cde920e",
           "date": "2026-11-30 19:08",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-v3-1-geometry-physics-fix",
+          "source": "gemini",
+          "branch": "tag: mobile-cde920e",
           "title": "Merge pull request #24 from yehe0401-dot/gemini/fix-v3-cliff-winding-and-roof",
           "files": []
         },
@@ -950,29 +993,6 @@
           "source": "gemini",
           "branch": "tag: mobile-949fe50",
           "title": "Merge pull request #18 from yehe0401-dot/gemini/sunlight-v2-visual-polish",
-          "files": []
-        },
-        {
-          "sha": "822418b",
-          "date": "2026-11-30 10:03",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v2-visual-polish",
-          "title": "polish(sunlight-v2): 暖色砂岩双峰悬崖、无缝码头石阶、移除遮挡木杆与广场围栏花丛路灯长椅",
-          "files": [
-            "src/world/oceanFish.js",
-            "src/world/portLife.js",
-            "src/world/sunlightTerrainV2.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "f5efe7e",
-          "date": "2026-11-30 17:59",
-          "source": "gemini",
-          "branch": "tag: mobile-f5efe7e",
-          "title": "Merge pull request #17 from yehe0401-dot/gemini/sunlight-v2-step2-buildings",
           "files": []
         }
       ];

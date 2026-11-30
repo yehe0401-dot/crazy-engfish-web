@@ -11,6 +11,7 @@ import { PortFauna } from "./world/portLife.js";
 import { DuelStage, duelPosition } from "./world/duelStage.js";
 import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { OpeningCampaign } from "./systems/openingCampaign.js";
+import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
@@ -101,6 +102,12 @@ const dragonBoss = new DragonBossManager(scene, effects);
 const openingCampaign = new OpeningCampaign(scene);
 const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
 if (typeof window !== "undefined") {
+  window.__CHART_V1__ = {
+    getLighthouses: () => ensureChartState(S),
+    isChartRevealed: (x, z) => isChartRevealed(x, z, ensureChartState(S)),
+    registerLighthouse: (def) => { const r = registerLighthouse(S, def); mapUI.draw(); return r; },
+    setLighthouseActive: (id, active) => { const ok = setLighthouseActive(S, id, active); mapUI.draw(); return ok; },
+  };
   window.__ISLAND_V2_ARCH__ = {
     config: SUNLIGHT_ISLAND_V2_CONFIG,
     validation: sunlightV2Validation,

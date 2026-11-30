@@ -282,34 +282,40 @@
   </div>
 
   <div id="screen-map" class="screen hidden">
-    <div class="panel panel-wide chart-panel">
+    <div class="panel panel-wide chart-panel chart-v1">
       <div class="panel-head">
-        <h2 class="panel-title">海域大地图</h2>
-        <button id="map-close" class="btn btn-close">关闭</button>
+        <h2 class="panel-title">🧭 开拓者海图</h2>
+        <div class="chart-toolbar">
+          <button id="map-locate" class="btn btn-sm" type="button">定位玩家</button>
+          <button id="map-sunlight" class="btn btn-sm" type="button">回到阳光岛</button>
+          <button id="map-global" class="btn btn-sm" type="button">全局海图</button>
+          <button id="map-zoom-in" class="btn btn-sm" type="button" title="放大">＋</button>
+          <button id="map-zoom-out" class="btn btn-sm" type="button" title="缩小">－</button>
+        </div>
+        <button id="map-close" class="btn btn-close">关闭 (M)</button>
       </div>
-      <div class="chart-layout">
-        <section class="chart-view" aria-label="海域位置">
-          <div class="chart-actions">
-            <button id="map-local" class="btn btn-sm" type="button">附近</button>
-            <button id="map-overview" class="btn btn-sm" type="button">前两海域</button>
-            <span>蓝色 · 你　绿色 · 岛　黄点 · 任务　菱形 · 建岛礁</span>
+      <div class="chart-subbar">
+        <span id="map-objective" class="chart-obj-text"></span>
+        <span class="chart-legend">▲ 蓝白箭头·你　🗼 金色·灯塔　🏝️ 绿岛·已知岛　🪨 灰礁·已知礁　🌑 黑暗·未知海</span>
+      </div>
+      <div class="chart-stage">
+        <canvas id="sea-chart" aria-label="开拓者黑海迷雾海图"></canvas>
+        <div id="map-status-chip" class="chart-status-chip">拖动平移 · 滚轮/双指缩放 · 点击已知岛屿查看详情</div>
+        <aside id="map-detail-card" class="chart-detail-card hidden" aria-live="polite">
+          <div class="chart-detail-head">
+            <strong id="map-detail-title"></strong>
+            <button id="map-detail-close" class="btn btn-sm" type="button">×</button>
           </div>
-          <svg id="sea-chart" role="img" aria-label="海域、岛屿和礁石方位图"></svg>
-        </section>
-        <section class="chart-info" aria-label="任务、渔场与建岛配方">
-          <p id="map-objective"></p>
-          <label for="map-reef-picker">礁石渔场</label>
-          <select id="map-reef-picker"></select>
-          <div id="map-reef-detail" aria-live="polite"></div>
+          <div id="map-reef-detail"></div>
           <div class="chart-actions">
-            <button id="map-track" class="btn btn-sm" type="button">追踪所选</button>
+            <button id="map-track" class="btn btn-sm" type="button">追踪目标</button>
             <button id="map-auto" class="btn btn-sm" type="button">跟随任务</button>
           </div>
           <details id="map-blueprint" class="chart-blueprint hidden">
             <summary>建岛配方</summary>
             <div id="map-ingredients"></div>
           </details>
-        </section>
+        </aside>
       </div>
     </div>
   </div>

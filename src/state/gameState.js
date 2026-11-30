@@ -4,6 +4,7 @@ import { EventBus } from "../utils/utils.js";
 import { createAdventureState } from "../data/adventure.js";
 import { CONFIG } from "../data/config.js";
 import { INTRO_VESSEL_SPAWN, HARBOR_RAID_FISH } from "../data/vesselData.js";
+import { createDefaultLighthouses } from "../systems/chartFog.js";
 
 export const events = new EventBus();
 
@@ -101,6 +102,9 @@ export function createDefaultState() {
     materials: { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0 },
     crew: [],
     customIslands: [],
+    lighthouses: createDefaultLighthouses(),
+    seaRoutes: [],
+    monsterTerritories: [],
     islandBuilder: { schemaVersion: 2, activeLayoutId: "harbor_0", privateIslands: {}, coopMaxPlayers: 6 },
     reefLetterFish: {},
     reefStoneMined: {},
