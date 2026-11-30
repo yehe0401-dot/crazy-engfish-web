@@ -320,6 +320,41 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-19",
+          "title": "阳光岛 V2 第一步：三级立体地形、海岸岩壁、弯曲登山台阶坡道与环岛石板路",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/m2-1-island-builder-arch",
+          "files": [
+            "src/world/sunlightTerrainV2.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "落地阳光岛视觉重建第一步：1) 用三级立体地形替换原平面草坪（低层环岛沙滩港口 0.95m → 中层顶点着色多色草坪与喷泉广场石基 1.85m → 高层灯塔双层岩壁山顶观景台 5.20m）；2) 建成 4 条可真实步行的弯曲台阶与坡道（前码头宽石阶、东南沙滩斜坡、20 级弯曲登山石阶路直达灯塔山顶、北岸后码头坡道）；3) 替换旧直角方块路为自然弯曲环岛石板路，并接入连续地形高度采样确保人物全岛三层顺畅步行通行。",
+          "createdAt": "2026-11-30 18:52"
+        },
+        {
+          "id": "ISSUE-18",
+          "title": "M2.1 工程预审与海岛模块化建设架构（资产注册表 + 阳光岛 V2 配置化 + 装配校验器）",
+          "severity": "P1",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/m2-1-island-builder-arch",
+          "files": [
+            "src/data/islandAssetRegistry.js",
+            "src/data/sunlightIslandConfig.js",
+            "src/world/islandBuilder.js",
+            "src/state/gameState.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "完成阳光岛 V2 重建前置 M2.1 阶段：1) 预审全部 8 大现有子系统并输出架构差异；2) 建立 6 大类 22 项统一模块化资产注册表（完整覆盖 assetId/category/footprint/position/rotation/scale/collider/entranceAnchor/placementRules/unlockCondition/buildCost，全年龄友好）；3) 将阳光岛抽象为独立配置数据（三级地形、弯曲坡道、海岸轮廓、建筑实例、弯曲道路、装饰、NPC/出生/泊位/交互锚点，兼容未来私人岛屿与 6 人同岛共建）；4) 落地通用校验器、碰撞编译器与高度采样器，非破坏式接入三槽位存档并通过全套门禁。",
+          "createdAt": "2026-11-30 18:36"
+        },
+        {
           "id": "ISSUE-17",
           "title": "专项性能优化：消除音频每帧 IPC 卡顿、DOM 重复重绘与高分屏 GPU 过载",
           "severity": "P0",
@@ -612,10 +647,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "18116a9",
+          "date": "2026-11-30 09:48",
+          "source": "gemini",
+          "branch": "gemini/m2-1-island-builder-arch",
+          "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
+          "files": [
+            "src/data/islandAssetRegistry.js",
+            "src/data/sunlightIslandConfig.js",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/world/islandBuilder.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "e73ed81",
+          "date": "2026-11-30 17:20",
+          "source": "codex_main",
+          "branch": "tag: mobile-e73ed81",
+          "title": "Merge pull request #15 from yehe0401-dot/gemini/perf-smooth-60fps",
+          "files": []
+        },
+        {
+          "sha": "a64f849",
+          "date": "2026-11-30 09:19",
+          "source": "gemini",
+          "branch": "origin/gemini/perf-smooth-60fps",
+          "title": "perf: 消除 3 轨音频每帧 IPC 卡顿、DOM 重复重绘与高分屏 GPU 过载",
+          "files": [
+            "src/audio/audioManager.js",
+            "src/data/config.js",
+            "src/main.js",
+            "src/systems/openingCampaign.js",
+            "src/ui/hud.js",
+            "src/world/water.js"
+          ]
+        },
+        {
           "sha": "5542df1",
           "date": "2026-11-30 17:08",
-          "source": "codex_main",
-          "branch": "gemini/perf-smooth-60fps",
+          "source": "gemini",
+          "branch": "tag: mobile-5542df1",
           "title": "Merge pull request #14 from yehe0401-dot/gemini/fix-boat-standing-and-apple-island",
           "files": []
         },
@@ -653,7 +726,7 @@
           "sha": "442a5e1",
           "date": "2026-11-30 08:40",
           "source": "gemini",
-          "branch": "gemini/perf-smooth-60fps",
+          "branch": "gemini/m2-1-island-builder-arch",
           "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
           "files": [
             "assets/audio/deep_sea_bgm_loop.mp3",
@@ -726,7 +799,7 @@
           "sha": "6670878",
           "date": "2026-11-30 05:26",
           "source": "gemini",
-          "branch": "gemini/perf-smooth-60fps",
+          "branch": "gemini/m2-1-island-builder-arch",
           "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
           "files": [
             "src/data/vesselData.js",
@@ -751,37 +824,6 @@
             "workbench/handoffs.json",
             "workbench/index.html"
           ]
-        },
-        {
-          "sha": "d5d956e",
-          "date": "2026-11-30 13:20",
-          "source": "gemini",
-          "branch": "tag: mobile-d5d956e",
-          "title": "Merge pull request #9 from yehe0401-dot/gemini/opening-island-spawn-guided",
-          "files": []
-        },
-        {
-          "sha": "91dcf4c",
-          "date": "2026-11-30 05:12",
-          "source": "gemini",
-          "branch": "gemini/perf-smooth-60fps",
-          "title": "Overhaul opening: spawn directly on Sunlight Island, remove old frontier tutorial, add 3D golden guiding beacon, and fix S.gear.equipped workshop upgrade",
-          "files": [
-            "src/main.js",
-            "src/state/gameState.js",
-            "src/systems/openingCampaign.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "c513b58",
-          "date": "2026-11-30 03:04",
-          "source": "gemini",
-          "branch": "tag: mobile-c513b58",
-          "title": "Merge pull request #8 from yehe0401-dot/gemini/m3-m4-escort-boarding-island",
-          "files": []
         }
       ];
 

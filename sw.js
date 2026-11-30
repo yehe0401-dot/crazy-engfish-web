@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx323e1d";
+const CACHE_NAME = "crazy-fishing-world-mx338b5e";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -15,11 +15,13 @@ const CORE_ASSETS = [
   "./src/data/fishData.js",
   "./src/data/frontierFish.js",
   "./src/data/gearData.js",
+  "./src/data/islandAssetRegistry.js",
   "./src/data/islandRecipes.js",
   "./src/data/letters.js",
   "./src/data/locationData.js",
   "./src/data/reefFishing.js",
   "./src/data/seaWords.js",
+  "./src/data/sunlightIslandConfig.js",
   "./src/data/vesselData.js",
   "./src/economy/economy.js",
   "./src/fish/fishFactory.js",
@@ -55,11 +57,13 @@ const CORE_ASSETS = [
   "./src/world/duelStage.js",
   "./src/world/effects.js",
   "./src/world/environment.js",
+  "./src/world/islandBuilder.js",
   "./src/world/npcTraffic.js",
   "./src/world/oceanFish.js",
   "./src/world/portLife.js",
   "./src/world/reefShadows.js",
   "./src/world/sky.js",
+  "./src/world/sunlightTerrainV2.js",
   "./src/world/vesselBuilder.js",
   "./src/world/water.js",
   "./assets/audio/bibobibo.mp3",

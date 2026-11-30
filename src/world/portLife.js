@@ -214,10 +214,7 @@ function buildFishingWorkshop(parent, radius) {
 }
 
 function buildHarborLandmarks(parent, radius) {
-  // Village stone/timber walkways connecting central plaza to Workshop, Tavern, Back Pier & Sand Slope
-  block(parent, awningCream, 0, 1.86, 17.5, 5.2, 0.06, 26.0); // Main avenue from front pier to plaza
-  block(parent, awningCream, 9.5, 1.86, 16.5, 16.0, 0.06, 3.6); // Path to East Fishing Workshop
-  block(parent, awningCream, -9.5, 1.86, 16.5, 16.0, 0.06, 3.6); // Path to West Seaside Tavern
+  // Walkways now rendered as curved stone roads in sunlightTerrainV2.js
 
   // 1. Back Pier Duel Stage (north shore behind Tavern: 2 marked PK angling spots)
   const backPier = stand(parent, -14.5, -(radius - 0.5));

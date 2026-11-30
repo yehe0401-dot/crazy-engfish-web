@@ -11,6 +11,9 @@ import { PortFauna } from "./world/portLife.js";
 import { DuelStage, duelPosition } from "./world/duelStage.js";
 import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { OpeningCampaign } from "./systems/openingCampaign.js";
+import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
+import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
+import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
 import { LOCATION_BY_ID } from "./data/locationData.js";
@@ -95,6 +98,15 @@ const effects = new Effects(scene);
 const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
 const dragonBoss = new DragonBossManager(scene, effects);
 const openingCampaign = new OpeningCampaign(scene);
+const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
+if (typeof window !== "undefined") {
+  window.__ISLAND_V2_ARCH__ = {
+    config: SUNLIGHT_ISLAND_V2_CONFIG,
+    validation: sunlightV2Validation,
+    colliders: compileIslandColliders(SUNLIGHT_ISLAND_V2_CONFIG),
+    sampleHeight: (lx, lz) => sampleConfigTerrainHeight(SUNLIGHT_ISLAND_V2_CONFIG, lx, lz),
+  };
+}
 const player = new PlayerController(vessel.tiltPivot);
 const casting = new CastingSystem(scene);
 const bobber = new Bobber(scene, effects);
@@ -3600,7 +3612,11 @@ function tick() {
       // W ALWAYS walks straight forward along the current 360° character/camera facing direction!
       moveYaw: isSailing ? 0 : localAimYaw,
       reeling: phase === Phase.REELING && fight.reeling,
-      sampleDeck: onIsland ? null : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
+      sampleDeck: onIsland
+        ? (activeIslandZone?.id === "harbor_0"
+            ? (wx, wz) => ({ valid: true, y: sampleSunlightTerrainHeight(wx - activeIslandZone.x, wz - (activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54))).y })
+            : null)
+        : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
       sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
     });
     if (phase !== Phase.REELING) player.setStrain(0);

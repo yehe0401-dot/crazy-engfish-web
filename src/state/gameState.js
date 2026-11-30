@@ -101,6 +101,7 @@ export function createDefaultState() {
     materials: { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0 },
     crew: [],
     customIslands: [],
+    islandBuilder: { schemaVersion: 2, activeLayoutId: "harbor_0", privateIslands: {}, coopMaxPlayers: 6 },
     reefLetterFish: {},
     reefStoneMined: {},
     adventure: createAdventureState(),

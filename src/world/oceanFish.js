@@ -12,6 +12,7 @@ import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getCustomIsl
 import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
+import { buildSunlightTerrainV2 } from "./sunlightTerrainV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
 
 /** Creates a natural irregular craggy rock / organic island cylinder geometry (NO flat artificial tubes!). */
@@ -458,42 +459,50 @@ export class OceanLifeManager {
     const islandGrp = new THREE.Group();
     islandGrp.position.set(0, rise, iz);
 
-    // 1. Deep craggy seabed rock cliff base (-19.5m .. +0.9m)
-    const rootRock = new THREE.Mesh(makeOrganicIslandGeo(ir + 1.2, ir + 7.5, 20.4 + rise, 24, seed, 0.16), seabedMat);
-    rootRock.position.y = -9.3 - rise / 2;
-    islandGrp.add(rootRock);
+    if (sz.id === "harbor_0") {
+      // Sunlight Island V2 Step 1: 3-Tier Stereoscopic Terrain, Coastline Cliffs, Stepped Ramps & Curved Ring Roads!
+      buildSunlightTerrainV2(islandGrp, ir);
+      loadGLB(`${KP}/tower-complete-large.glb`, { targetHeight: 15.5 }).then((m) => {
+        if (m && islandGrp.parent) { m.position.set(-6.5, 5.20, -22.0); islandGrp.add(m); }
+      });
+    } else {
+      // 1. Deep craggy seabed rock cliff base (-19.5m .. +0.9m)
+      const rootRock = new THREE.Mesh(makeOrganicIslandGeo(ir + 1.2, ir + 7.5, 20.4 + rise, 24, seed, 0.16), seabedMat);
+      rootRock.position.y = -9.3 - rise / 2;
+      islandGrp.add(rootRock);
 
-    // 2. Natural sandy beach shelf
-    const sandBeach = new THREE.Mesh(makeOrganicIslandGeo(ir - 0.2, ir + 1.5, 1.15, 24, seed + 0.4, 0.14), sandMat);
-    sandBeach.position.y = 0.96;
-    islandGrp.add(sandBeach);
+      // 2. Natural sandy beach shelf
+      const sandBeach = new THREE.Mesh(makeOrganicIslandGeo(ir - 0.2, ir + 1.5, 1.15, 24, seed + 0.4, 0.14), sandMat);
+      sandBeach.position.y = 0.96;
+      islandGrp.add(sandBeach);
 
-    // 3. Flat walkable grass meadow (top flush at y = 1.85m!)
-    const grassMeadow = new THREE.Mesh(makeOrganicIslandGeo(ir - 2.0, ir - 0.4, 0.72, 22, seed + 0.8, 0.11), grassMat);
-    grassMeadow.position.y = 1.49;
-    islandGrp.add(grassMeadow);
+      // 3. Flat walkable grass meadow (top flush at y = 1.85m!)
+      const grassMeadow = new THREE.Mesh(makeOrganicIslandGeo(ir - 2.0, ir - 0.4, 0.72, 22, seed + 0.8, 0.11), grassMat);
+      grassMeadow.position.y = 1.49;
+      islandGrp.add(grassMeadow);
 
-    // 4. Scenic rocky hill mound tucked cleanly on the far northern windbreak crest
-    const northHill = new THREE.Mesh(makeOrganicIslandGeo(ir * 0.24, ir * 0.36, 3.6, 16, seed + 1.5, 0.22), hillMat);
-    northHill.position.set(-ir * 0.14, 3.4, -ir * 0.56);
-    islandGrp.add(northHill);
+      // 4. Scenic rocky hill mound tucked cleanly on the far northern windbreak crest
+      const northHill = new THREE.Mesh(makeOrganicIslandGeo(ir * 0.24, ir * 0.36, 3.6, 16, seed + 1.5, 0.22), hillMat);
+      northHill.position.set(-ir * 0.14, 3.4, -ir * 0.56);
+      islandGrp.add(northHill);
 
-    // 5. Natural coastal boulders ringing only the far northern cliff edge
-    for (let b = 0; b < 4; b++) {
-      const ba = -Math.PI * 0.5 + (b - 1.5) * 0.42;
-      const br = ir * 0.86;
-      const boulder = new THREE.Mesh(makeSeaRockGeo(randRange(1.6, 2.8), seed + b * 2.1), cliffMat);
-      boulder.position.set(Math.cos(ba) * br, 1.35, Math.sin(ba) * br);
-      islandGrp.add(boulder);
+      // 5. Natural coastal boulders ringing only the far northern cliff edge
+      for (let b = 0; b < 4; b++) {
+        const ba = -Math.PI * 0.5 + (b - 1.5) * 0.42;
+        const br = ir * 0.86;
+        const boulder = new THREE.Mesh(makeSeaRockGeo(randRange(1.6, 2.8), seed + b * 2.1), cliffMat);
+        boulder.position.set(Math.cos(ba) * br, 1.35, Math.sin(ba) * br);
+        islandGrp.add(boulder);
+      }
+
+      // 6. Real sculpted Kenney coastal rocks & tower on the scenic north ridge
+      loadGLB(`${KP}/rocks-sand-a.glb`, { targetHeight: ir * 0.36 }).then((m) => {
+        if (m && islandGrp.parent) { m.position.set(ir * 0.36, 1.4, -ir * 0.52); islandGrp.add(m); }
+      });
+      loadGLB(`${KP}/tower-complete-large.glb`, { targetHeight: Math.min(16, ir * 0.82) }).then((m) => {
+        if (m && islandGrp.parent) { m.position.set(-ir * 0.18, 5.0, -ir * 0.56); islandGrp.add(m); }
+      });
     }
-
-    // 6. Real sculpted Kenney coastal rocks, palms & lighthouse/tower on the scenic north ridge
-    loadGLB(`${KP}/rocks-sand-a.glb`, { targetHeight: ir * 0.36 }).then((m) => {
-      if (m && islandGrp.parent) { m.position.set(ir * 0.36, 1.4, -ir * 0.52); islandGrp.add(m); }
-    });
-    loadGLB(`${KP}/tower-complete-large.glb`, { targetHeight: Math.min(16, ir * 0.82) }).then((m) => {
-      if (m && islandGrp.parent) { m.position.set(-ir * 0.18, 5.0, -ir * 0.56); islandGrp.add(m); }
-    });
     const palmSpots = [
       [ir * 0.48, -ir * 0.26, 9.8],
       [-ir * 0.52, -ir * 0.18, 8.6],
