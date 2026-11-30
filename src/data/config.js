@@ -77,7 +77,7 @@ export const CONFIG = {
   },
 
   quality: {
-    high: { pixelRatio: 1.5, shadows: true, waterTex: 512 },
+    high: { pixelRatio: 1.25, shadows: true, waterTex: 512 },
     low: { pixelRatio: 1, shadows: false, waterTex: 256 },
   },
 

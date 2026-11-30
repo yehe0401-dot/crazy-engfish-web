@@ -425,6 +425,10 @@ const playerWorldPos = new THREE.Vector3();
 const fishingEyePos = new THREE.Vector3();
 const bowWorldPos = new THREE.Vector3();
 const shipCenterPos = new THREE.Vector3();
+const __escortSidePos = new THREE.Vector3();
+const _tmpRoomPos = new THREE.Vector3();
+let _slowFrameAccum = 0;
+let _autoPerfScaled = false;
 
 function ensureVesselState() {
   if (!S.vessel) S.vessel = { stage: 0, distance: 0, x: 0, z: 0, heading: 0, hp: 60, upgrades: { speed: 0, hp: 0, bag: 0 } };
@@ -2546,6 +2550,17 @@ const biteScreenPos = { x: 0, y: 0 };
 function tick() {
   requestAnimationFrame(tick);
   const elapsed = Math.min(clock3.getDelta(), 0.25);
+  if (!_autoPerfScaled && elapsed > 0.036 && elapsed < 0.24 && document.visibilityState === "visible") {
+    _slowFrameAccum += elapsed;
+    if (_slowFrameAccum > 2.2) {
+      _autoPerfScaled = true;
+      core.renderer.setPixelRatio(1);
+      core.renderer.shadowMap.enabled = false;
+      core.sunLight.castShadow = false;
+    }
+  } else if (elapsed <= 0.028) {
+    _slowFrameAccum = Math.max(0, _slowFrameAccum - elapsed * 0.5);
+  }
   const dt = Math.min(elapsed, 0.05);
   const phase = machine.current;
   const gameplay = isGameplayPhase(phase) && !paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open;
@@ -3413,12 +3428,11 @@ function tick() {
   // M1 Sunlight Island enterable interiors (roof fade-out + smooth close-up camera)
   let insideRoomLabel = "";
   if (onIsland && activeIslandZone?.id === "harbor_0" && Array.isArray(oceanLife.harborInteriors)) {
-    const tmpRoomPos = new THREE.Vector3();
     for (const room of oceanLife.harborInteriors) {
-      room.group.getWorldPosition(tmpRoomPos);
+      room.group.getWorldPosition(_tmpRoomPos);
       const inside =
-        Math.abs(player.position.x - tmpRoomPos.x) <= room.halfW + 1.4 &&
-        Math.abs(player.position.z - tmpRoomPos.z) <= room.halfD + 1.8;
+        Math.abs(player.position.x - _tmpRoomPos.x) <= room.halfW + 1.4 &&
+        Math.abs(player.position.z - _tmpRoomPos.z) <= room.halfD + 1.8;
       if (room.roofGroup) room.roofGroup.visible = !inside;
       if (inside) insideRoomLabel = room.label;
     }
@@ -3429,8 +3443,6 @@ function tick() {
   }
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
   if (gameplay && !inSeparateEncounter) {
-    const escortDeckPos = new THREE.Vector3();
-    const escortSidePos = new THREE.Vector3();
     openingCampaign.update(dt, {
       S, oceanLife, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
       waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
@@ -3473,9 +3485,9 @@ function tick() {
       }
       if (player.leftLeg) player.leftLeg.rotation.set(0, 0, 0);
       if (player.rightLeg) player.rightLeg.rotation.set(0, 0, 0);
-      openingCampaign.getSideDropPos(escortSidePos, 4.8);
-      S.vessel.x = escortSidePos.x;
-      S.vessel.z = escortSidePos.z;
+      openingCampaign.getSideDropPos(_escortSidePos, 4.8);
+      S.vessel.x = _escortSidePos.x;
+      S.vessel.z = _escortSidePos.z;
       S.vessel.heading = openingCampaign.escortBoat.rotation.y;
       S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
       player.root.getWorldPosition(playerWorldPos);

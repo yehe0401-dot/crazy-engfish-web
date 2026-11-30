@@ -204,7 +204,7 @@ export class WaterSurface {
     this.material = material;
 
     // Optimized grid density: smooth wave walls with ~60% fewer vertices
-    const segs = this.quality === "high" ? 112 : 72;
+    const segs = this.quality === "high" ? 84 : 60;
     const innerGeo = new THREE.PlaneGeometry(300, 300, segs, segs);
     const innerMesh = new THREE.Mesh(innerGeo, material);
     innerMesh.rotation.x = -Math.PI / 2;

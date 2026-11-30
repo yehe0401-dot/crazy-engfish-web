@@ -22,22 +22,14 @@ class AudioManager {
     this._biboLoading = false;
     this._biboEl = typeof Audio === 'function' ? new Audio('./assets/audio/bibobibo.mp3') : null;
     if (this._biboEl) this._biboEl.preload = 'auto';
-    this._loops = null;
-    this._loopsStarted = false;
-    if (typeof Audio === "function") {
-      const mkLoop = (src) => {
-        const el = new Audio(src);
-        el.loop = true;
-        el.preload = "auto";
-        el.volume = 0;
-        return el;
-      };
-      this._loops = {
-        bgm: { el: mkLoop("./assets/audio/deep_sea_bgm_loop.mp3"), cur: 0, target: 0 },
-        shore: { el: mkLoop("./assets/audio/shore_seagulls_loop.mp3"), cur: 0, target: 0 },
-        waves: { el: mkLoop("./assets/audio/ocean_waves_loop.mp3"), cur: 0, target: 0 },
-      };
-    }
+    // 3 seamless looping ambient/BGM tracks decoded once into Web Audio buffers
+    // (runs 100% on native audio thread — ZERO per-frame HTMLAudio IPC stutter!)
+    this._loopDefs = {
+      bgm: { src: "./assets/audio/deep_sea_bgm_loop.mp3", gain: null, node: null, loading: false, target: 0 },
+      shore: { src: "./assets/audio/shore_seagulls_loop.mp3", gain: null, node: null, loading: false, target: 0 },
+      waves: { src: "./assets/audio/ocean_waves_loop.mp3", gain: null, node: null, loading: false, target: 0 },
+    };
+    this._lastLoopMode = null;
     this._zhVoice = null;
     this._enVoice = null;
     this._voicesBound = false;
@@ -67,41 +59,51 @@ class AudioManager {
     window.speechSynthesis.addEventListener?.("voiceschanged", pick);
   }
 
-  /** Must be called from a user gesture. Safe to call repeatedly. */
+  /** Decode and start all 3 looping tracks on the native Web Audio thread (runs once). */
   _startLoops() {
-    if (!this._loops || this._loopsStarted) return;
-    this._loopsStarted = true;
-    for (const track of Object.values(this._loops)) {
-      try {
-        const p = track.el.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => { this._loopsStarted = false; });
-        }
-      } catch {
-        this._loopsStarted = false;
-      }
+    if (!this.ctx || !this.master || typeof fetch !== "function") return;
+    for (const track of Object.values(this._loopDefs)) {
+      if (track.node || track.loading) continue;
+      track.loading = true;
+      fetch(track.src)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf) : null))
+        .then((decoded) => {
+          if (!decoded || !this.ctx || !this.master) return;
+          const srcNode = this.ctx.createBufferSource();
+          srcNode.buffer = decoded;
+          srcNode.loop = true;
+          const g = this.ctx.createGain();
+          g.gain.value = track.target;
+          srcNode.connect(g).connect(this.master);
+          srcNode.start(0);
+          track.node = srcNode;
+          track.gain = g;
+        })
+        .catch(() => {})
+        .finally(() => { track.loading = false; });
     }
   }
 
-  _syncLoopVolumes(dt = 0.05) {
-    if (!this._loops) return;
-    const k = 1 - Math.exp(-3.2 * Math.max(0.01, dt));
-    for (const track of Object.values(this._loops)) {
-      const goal = this.muted ? 0 : clamp(track.target * this.volume, 0, 1);
-      track.cur = track.cur + (goal - track.cur) * k;
-      if (Math.abs(track.cur - goal) < 0.002) track.cur = goal;
-      track.el.volume = clamp(track.cur, 0, 1);
-      if (!this.muted && goal > 0.005 && track.el.paused && this._loopsStarted) {
-        track.el.play().catch(() => {});
+  _applyLoopTargets(tau = 0.45) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const track of Object.values(this._loopDefs)) {
+      if (track.gain) {
+        try {
+          track.gain.gain.setTargetAtTime(track.target, now, tau);
+        } catch {
+          track.gain.gain.value = track.target;
+        }
       }
     }
   }
 
   init() {
-    this._startLoops();
     this._bindVoices();
     if (this.ctx) {
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      this._startLoops();
       return;
     }
     try {
@@ -113,6 +115,7 @@ class AudioManager {
       this.master.connect(this.ctx.destination);
       this.noiseBuffer = this.makeNoiseBuffer(2);
       this._loadBiboBuffer();
+      this._startLoops();
       if (this.ambienceProfile) this.setAmbience(this.ambienceProfile, this.ambienceSegment);
     } catch {
       this.ctx = null;
@@ -126,14 +129,12 @@ class AudioManager {
   setVolume(v) {
     this.volume = clamp(v, 0, 1);
     if (this.master && !this.muted) this.master.gain.value = this.volume;
-    this._syncLoopVolumes(1);
   }
 
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : this.volume;
     if (m && typeof window !== "undefined") window.speechSynthesis?.cancel?.();
-    this._syncLoopVolumes(1);
   }
 
   makeNoiseBuffer(seconds) {
@@ -448,21 +449,22 @@ class AudioManager {
 
   updateSeaSound(dt, mode) {
     this.seaMode = mode;
-    if (!this._loops) return;
+    if (mode === this._lastLoopMode) return;
+    this._lastLoopMode = mode;
     if (!mode) {
-      this._loops.bgm.target = 0;
-      this._loops.shore.target = 0;
-      this._loops.waves.target = 0;
+      this._loopDefs.bgm.target = 0;
+      this._loopDefs.shore.target = 0;
+      this._loopDefs.waves.target = 0;
     } else if (mode === "shore") {
-      this._loops.bgm.target = 0.24;
-      this._loops.shore.target = 0.44;
-      this._loops.waves.target = 0.06;
+      this._loopDefs.bgm.target = 0.24;
+      this._loopDefs.shore.target = 0.44;
+      this._loopDefs.waves.target = 0.06;
     } else {
-      this._loops.bgm.target = 0.28;
-      this._loops.shore.target = 0.0;
-      this._loops.waves.target = 0.42;
+      this._loopDefs.bgm.target = 0.28;
+      this._loopDefs.shore.target = 0.0;
+      this._loopDefs.waves.target = 0.42;
     }
-    this._syncLoopVolumes(dt);
+    this._applyLoopTargets(0.5);
   }
 
   birdChirp() {

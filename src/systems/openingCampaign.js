@@ -191,6 +191,8 @@ export class OpeningCampaign {
     this.barEl = typeof document !== "undefined" ? document.getElementById("opening-quest-bar") : null;
     this.barTitleEl = typeof document !== "undefined" ? document.getElementById("oq-title") : null;
     this.barDescEl = typeof document !== "undefined" ? document.getElementById("oq-desc") : null;
+    this._lastTrackerKey = "";
+    this._tmpGuidePos = new THREE.Vector3();
   }
 
   getCrewBuffActive() {
@@ -271,6 +273,9 @@ export class OpeningCampaign {
       ],
     };
     const [title, desc] = steps[oq.step] || ["开场主线", "按提示探索阳光岛"];
+    const key = title + "|" + desc;
+    if (this._lastTrackerKey === key) return;
+    this._lastTrackerKey = key;
     if (this.barTitleEl) this.barTitleEl.textContent = title;
     if (this.barDescEl) this.barDescEl.textContent = desc;
   }
@@ -460,7 +465,7 @@ export class OpeningCampaign {
     if (!oq || oq.step === "complete") return null;
     const { oceanLife } = ctx;
     const lm = oceanLife?.harborLandmarks;
-    const tmp = new THREE.Vector3();
+    const tmp = this._tmpGuidePos;
     if (oq.step === "talk_owner") {
       if (oceanLife?.islandOwner) {
         oceanLife.islandOwner.getWorldPosition(tmp);

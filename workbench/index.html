@@ -320,6 +320,25 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-17",
+          "title": "专项性能优化：消除音频每帧 IPC 卡顿、DOM 重复重绘与高分屏 GPU 过载",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/perf-smooth-60fps",
+          "files": [
+            "src/audio/audioManager.js",
+            "src/ui/hud.js",
+            "src/systems/openingCampaign.js",
+            "src/data/config.js",
+            "src/world/water.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 将 3 段循环音效从 HTMLAudioElement 每帧写 volume（180次/秒主线程 IPC 卡顿）全面升级为纯 Web Audio AudioBufferSourceNode 硬件音频线程无缝循环，零每帧开销；2) 对 HUD setPrompt/updateVoyage 及开场任务栏加入字符串缓存去重，消除每帧 120 次 innerHTML/textContent 重排；3) 复用主循环临时 Vector3 消除 GC 抖动，海面网格优化至 84×84、高画质 DPR 限 1.25 并新增低帧自动降载保护。",
+          "createdAt": "2026-11-30 18:19"
+        },
+        {
           "id": "ISSUE-16",
           "title": "重构开场乘船为真实 Apple 岛建岛（缺最后 1 石 + 1 条 A 鱼）+ 修复登船站立与船体甩人 Bug",
           "severity": "P0",
@@ -593,10 +612,32 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "5542df1",
+          "date": "2026-11-30 17:08",
+          "source": "codex_main",
+          "branch": "gemini/perf-smooth-60fps",
+          "title": "Merge pull request #14 from yehe0401-dot/gemini/fix-boat-standing-and-apple-island",
+          "files": []
+        },
+        {
+          "sha": "5692fb8",
+          "date": "2026-11-30 09:06",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-boat-standing-and-apple-island",
+          "title": "fix: 登船直立站甲板随船走（不粘滑板不甩人）+ 护航船直奔真实 Apple 岛建岛工地（2999/3000 石 + 缺最后 1 条 A 鱼）",
+          "files": [
+            "src/main.js",
+            "src/systems/openingCampaign.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "8b028c9",
           "date": "2026-11-30 16:48",
-          "source": "codex_main",
-          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "source": "gemini",
+          "branch": "tag: mobile-8b028c9",
           "title": "Merge pull request #13 from yehe0401-dot/gemini/embed-3-looping-audio",
           "files": []
         },
@@ -612,7 +653,7 @@
           "sha": "442a5e1",
           "date": "2026-11-30 08:40",
           "source": "gemini",
-          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "branch": "gemini/perf-smooth-60fps",
           "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
           "files": [
             "assets/audio/deep_sea_bgm_loop.mp3",
@@ -685,7 +726,7 @@
           "sha": "6670878",
           "date": "2026-11-30 05:26",
           "source": "gemini",
-          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "branch": "gemini/perf-smooth-60fps",
           "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
           "files": [
             "src/data/vesselData.js",
@@ -723,7 +764,7 @@
           "sha": "91dcf4c",
           "date": "2026-11-30 05:12",
           "source": "gemini",
-          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "branch": "gemini/perf-smooth-60fps",
           "title": "Overhaul opening: spawn directly on Sunlight Island, remove old frontier tutorial, add 3D golden guiding beacon, and fix S.gear.equipped workshop upgrade",
           "files": [
             "src/main.js",
@@ -740,29 +781,6 @@
           "source": "gemini",
           "branch": "tag: mobile-c513b58",
           "title": "Merge pull request #8 from yehe0401-dot/gemini/m3-m4-escort-boarding-island",
-          "files": []
-        },
-        {
-          "sha": "0c8a8bc",
-          "date": "2026-11-29 19:01",
-          "source": "gemini",
-          "branch": "origin/gemini/m3-m4-escort-boarding-island",
-          "title": "Complete M3+M4: 8-step opening campaign tracker, pier defense, escort boat, B-key NPC boarding + crew buff, teaching island + outer reef + friendly fish fry, and capsize gear-bag recovery",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "src/state/gameState.js",
-            "src/systems/openingCampaign.js",
-            "styles.css",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "de0115b",
-          "date": "2026-11-30 02:49",
-          "source": "gemini",
-          "branch": "tag: mobile-de0115b",
-          "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
           "files": []
         }
       ];

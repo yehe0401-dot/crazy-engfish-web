@@ -201,7 +201,8 @@ export class HUD {
     this._lastRock = nearRock;
     const z = getVoyageZone(distance);
     const v = VESSEL_STAGES[stageIdx] || VESSEL_STAGES[0];
-    if (this.loc) this.loc.textContent = this.inDragonArena ? "深渊龙巢" : `${z.name} · ${Math.round(distance)}m`;
+    const locText = this.inDragonArena ? "深渊龙巢" : `${z.name} · ${Math.round(distance)}m`;
+    if (this.loc && this.loc.textContent !== locText) this.loc.textContent = locText;
     if (this.vesselSub) {
       if (onIsland) {
         this.vesselSub.textContent = "🏝️ 已上岛";
@@ -661,8 +662,11 @@ export class HUD {
 
   setPrompt(html) {
     if (!this.prompt) return;
-    this.prompt.innerHTML = html;
-    this.prompt.classList.toggle("hidden", !html);
+    const next = html || "";
+    if (this._lastPromptHtml === next) return;
+    this._lastPromptHtml = next;
+    this.prompt.innerHTML = next;
+    this.prompt.classList.toggle("hidden", !next);
   }
 
   setZone(text) {
