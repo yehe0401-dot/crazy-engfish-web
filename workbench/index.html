@@ -320,6 +320,21 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-23",
+          "title": "严格对齐概念图比例：露出前后双石阶、T 形木码头去遮挡、拉近并拔高双峰山顶（灯塔 6.8m + 凉亭岩峰 8.4m）",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v2-concept-proportions",
+          "files": [
+            "src/world/sunlightTerrainV2.js",
+            "src/world/portLife.js",
+            "sw.js"
+          ],
+          "summary": "逐项修复实机图与概念图比例偏差：1) 收紧中层台地半径让 9 级前石阶与 14 级后石阶完全露出崖壁外侧，不再被草坡埋住；2) 前码头扩展为概念图同款 T 形木栈道，把蓝白小棚与鱼仓箱移至左右翼彻底避开阳光岛主与岩壁穿模；3) 紧凑中层村落间距（茶馆/渔具店收拢至 ±14.2m 夹抱喷泉）；4) 高层双峰前移并拔高（左灯塔峰 6.8m + 中右高耸岩峰 9.0m + 右山顶凉亭峰 8.4m 配斜坡盘山路）。",
+          "createdAt": "2026-11-30 19:16"
+        },
+        {
           "id": "ISSUE-22",
           "title": "按设计剖面图重构真三级高差（L1 0.95m / L2 2.80m / L3 6.60m）+ 双中央大石阶 + 概念图码头摊位吊灯",
           "severity": "P0",
@@ -697,10 +712,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "bdfbb8a",
+          "date": "2026-11-30 18:10",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v2-concept-proportions",
+          "title": "Merge pull request #19 from yehe0401-dot/gemini/sunlight-v2-true-3tier-elevation",
+          "files": []
+        },
+        {
+          "sha": "eb7fd49",
+          "date": "2026-11-30 10:09",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-v2-true-3tier-elevation",
+          "title": "feat(sunlight-v2): 按图 2 剖面图与图 3 概念图重构真三级高差（L1 0.95m / L2 2.80m / L3 6.60m）+ 双中央石阶 + 概念图码头细节",
+          "files": [
+            "src/main.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js",
+            "src/world/sunlightTerrainV2.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "949fe50",
           "date": "2026-11-30 18:04",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-v2-true-3tier-elevation",
+          "source": "gemini",
+          "branch": "tag: mobile-949fe50",
           "title": "Merge pull request #18 from yehe0401-dot/gemini/sunlight-v2-visual-polish",
           "files": []
         },
@@ -769,7 +807,7 @@
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/sunlight-v2-true-3tier-elevation",
+          "branch": "gemini/sunlight-v2-concept-proportions",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -840,35 +878,6 @@
           "branch": "origin/gemini/embed-3-looping-audio",
           "title": "merge: 合并护航船跟船修复（PR #12）与 3 轨循环音效，方便一键合并",
           "files": []
-        },
-        {
-          "sha": "442a5e1",
-          "date": "2026-11-30 08:40",
-          "source": "gemini",
-          "branch": "gemini/sunlight-v2-true-3tier-elevation",
-          "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
-          "files": [
-            "assets/audio/deep_sea_bgm_loop.mp3",
-            "assets/audio/ocean_waves_loop.mp3",
-            "assets/audio/shore_seagulls_loop.mp3",
-            "src/audio/audioManager.js",
-            "src/main.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "23bf11d",
-          "date": "2026-11-30 06:10",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-escort-boat-riding",
-          "title": "Fix escort boat riding: carry player & camera on open front deck, keep surfboard clear beside hull, auto-disembark cleanly, and add hull push-out",
-          "files": [
-            "src/main.js",
-            "src/systems/openingCampaign.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
         }
       ];
 
