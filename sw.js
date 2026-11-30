@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx3clkms";
+const CACHE_NAME = "crazy-fishing-world-mx3dhw35";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   "./src/data/frontierFish.js",
   "./src/data/gearData.js",
   "./src/data/islandAssetRegistry.js",
+  "./src/data/islandManagementData.js",
   "./src/data/islandRecipes.js",
   "./src/data/letters.js",
   "./src/data/locationData.js",
@@ -41,6 +42,7 @@ const CORE_ASSETS = [
   "./src/systems/beachTreasure.js",
   "./src/systems/chartFog.js",
   "./src/systems/fishKnowledge.js",
+  "./src/systems/islandAutonomy.js",
   "./src/systems/openingCampaign.js",
   "./src/systems/wordBossChallenge.js",
   "./src/ui/adventure.js",
@@ -52,7 +54,9 @@ const CORE_ASSETS = [
   "./src/ui/jokeTheater.js",
   "./src/ui/journal.js",
   "./src/ui/map.js",
+  "./src/ui/miningModal.js",
   "./src/ui/mobileControls.js",
+  "./src/ui/residentBoard.js",
   "./src/ui/screens.js",
   "./src/ui/shop.js",
   "./src/ui/vesselUI.js",
@@ -67,6 +71,7 @@ const CORE_ASSETS = [
   "./src/world/oceanFish.js",
   "./src/world/portLife.js",
   "./src/world/reefShadows.js",
+  "./src/world/residentWorld.js",
   "./src/world/seaMonsterWorld.js",
   "./src/world/sky.js",
   "./src/world/stylizedGeometry.js",

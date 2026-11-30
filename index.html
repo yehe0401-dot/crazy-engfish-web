@@ -189,6 +189,21 @@
         <button id="menu-settings" class="btn">游戏设置</button>
         <button id="menu-reset" class="btn btn-danger-ghost">清空当前存档</button>
       </div>
+      <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
+        <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
+        <ul class="mcl-list">
+          <li><b>V1 海岛经营与岛民自治（PR #30）</b>：阳光岛上线 5 名完全自主生活的岛民（散步/喝茶/垂钓/出海探险），新增 B 键右侧公告栏（动态/档案/来信）、拟声语音与气泡、5 种英语拼写采矿及自动繁育试验渔场。</li>
+          <li><b>全鱼种知识图鉴 V1（PR #28）</b>：全部 100 种鱼接入 650 词英语词库，单鱼独立字母点亮拼图（如 a**le），船长首捕 F 鱼自动开启图鉴教学，支持完成发音与防泄密追踪。</li>
+          <li><b>撞船修复 &amp; M 键秒传（PR #29）</b>：修复撞船后卡在原地的问题，按 M 打开海图后可一键秒传至已有安全岛并安全停泊。</li>
+          <li><b>固定海怪与英语 BOSS V1（PR #27）</b>：新增苹果巨蟹/碧海巨蛇/深海章鱼固定领地，复用 A–Z 进度条连续命中字母并独立乱序拼写挑战。</li>
+          <li><b>开拓者海图与黑海迷雾（PR #26）</b>：全海图默认黑海迷雾，仅已点亮灯塔照明区域可见，支持缩放、拖拽与 3 级细节显示。</li>
+          <li><b>阳光岛 V3.1 几何物理修复（PR #25）</b>：修复自定义网格绕序与缺面，实装真实多边形地形碰撞、连续阶梯与相机防穿模。</li>
+          <li><b>V3 悬崖与实心屋顶修复（PR #24）</b>：修复悬崖法线朝向及茶馆/工坊室内抬头透视天空问题。</li>
+          <li><b>阳光岛 V3 低模几何重构（PR #23）</b>：13 种程序化风格化几何体、InstancedMesh 批处理及椰树/小船贴图恢复。</li>
+          <li><b>阳光岛 V2 出生构图精修（PR #22）</b>：重构码头主视线、±11° 内倾海蓝屋顶建筑群、后山块状悬崖与弯曲盘山路。</li>
+          <li><b>主包深度瘦身至 2.1 MB（PR #21）</b>：优化 vendor 与冗余资产，为后续功能留出充足 4MB 小游戏包体空间。</li>
+        </ul>
+      </section>
       <p class="menu-credits">4 大远洋海域 · 100 种特色鱼类 · 自由造船与海岛垂钓</p>
     </div>
   </div>
@@ -530,6 +545,34 @@
     </header>
     <div id="duel-body"></div>
   </dialog>
+
+  <div id="resident-bubble-layer" class="rb-bubble-layer" aria-hidden="true"></div>
+
+  <aside id="resident-board" class="resident-board hidden" aria-label="岛民公告栏">
+    <div class="rb-head">
+      <div class="rb-title-wrap">
+        <h2 class="rb-title">📋 岛民公告栏</h2>
+        <span class="rb-sub">B 键开关 · 背包请按 I 或右上角「背包」</span>
+      </div>
+      <button id="rb-close" class="btn btn-sm btn-close" type="button">关闭</button>
+    </div>
+    <nav class="rb-tabs">
+      <button class="btn btn-sm rb-tab-btn active" data-tab="feed" type="button">岛民动态</button>
+      <button class="btn btn-sm rb-tab-btn" data-tab="profiles" type="button">岛民档案</button>
+      <button class="btn btn-sm rb-tab-btn" data-tab="letters" type="button">岛民来信<span id="rb-unread-badge" class="rb-badge hidden"></span></button>
+    </nav>
+    <div id="rb-body" class="rb-body"></div>
+  </aside>
+
+  <div id="mine-farm-modal" class="screen hidden">
+    <div class="panel panel-mid mfm-panel">
+      <div class="panel-head">
+        <h2 id="mfm-title" class="panel-title">英语采矿</h2>
+        <button id="mfm-close" class="btn btn-close" type="button">关闭</button>
+      </div>
+      <div id="mfm-body" class="mfm-body"></div>
+    </div>
+  </div>
 
   <div id="catch-root"></div>
 

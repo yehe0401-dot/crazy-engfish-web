@@ -270,6 +270,31 @@ class AudioManager {
     }
   }
 
+  /**
+   * Lightweight shared Animalese-style syllable synthesizer using Web Audio oscillators.
+   * Zero external audio files; pitch & speed adapt per resident voiceProfile.
+   */
+  speakAnimalese(voiceProfile = {}, syllableCount = 5) {
+    this.init();
+    if (this.muted || !this.ctx) return false;
+    const basePitch = clamp(Number(voiceProfile?.pitch) || 1.0, 0.72, 1.48);
+    const speed = clamp(Number(voiceProfile?.speed) || 1.0, 0.75, 1.4);
+    const step = 0.075 / speed;
+    const vowels = [440, 520, 587, 659, 494, 554];
+    for (let i = 0; i < Math.min(8, Math.max(2, syllableCount | 0)); i++) {
+      const f = vowels[(i * 7 + Math.round(basePitch * 10)) % vowels.length] * basePitch;
+      this.tone({
+        type: i % 2 === 0 ? "triangle" : "sine",
+        freq: f,
+        freqEnd: f * (i % 3 === 0 ? 1.12 : 0.94),
+        dur: step * 0.85,
+        delay: i * step,
+        peak: 0.09,
+      });
+    }
+    return true;
+  }
+
   stopSpeech() {
     if (typeof window !== "undefined") window.speechSynthesis?.cancel?.();
   }

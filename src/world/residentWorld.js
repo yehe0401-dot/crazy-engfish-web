@@ -1,0 +1,349 @@
+// 3D World Representation for Island Management & Resident Autonomy V1:
+// - Reuses shared buildCuteAnimalRig for 5 autonomous Sunlight Island residents
+// - Walks along SUNLIGHT_WALK_NODES + sampleGround (follows stairs/ramps, never clips walls/cliffs)
+// - Shared departure boat visual when a resident is on an active sea trip (hides beyond visible sea range)
+// - 5 real world Ore Veins (rock, bedrock, crystal, iron, nature) reusing DodecahedronGeometry
+// - Sunlight Test Fish Farm pen visual
+// - Max 2 simultaneous projected overhead speech bubbles
+
+import * as THREE from "three";
+import { getToonGradient } from "../core/scene.js";
+import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
+import {
+  ORE_TYPES,
+  WORLD_MINES,
+  SUNLIGHT_ACTIVITY_SLOTS,
+  SUNLIGHT_WALK_NODES,
+  RESIDENT_DEFINITIONS,
+} from "../data/islandManagementData.js";
+import { sampleGround } from "./sunlightTerrainV2.js";
+
+const SLOT_BY_ID = Object.fromEntries(SUNLIGHT_ACTIVITY_SLOTS.map((s) => [s.id, s]));
+
+function findNodePath(fromKey, toKey) {
+  if (!fromKey || !toKey || fromKey === toKey) return [toKey || "plaza_south"];
+  const queue = [[fromKey]];
+  const visited = new Set([fromKey]);
+  while (queue.length) {
+    const path = queue.shift();
+    const last = path[path.length - 1];
+    const node = SUNLIGHT_WALK_NODES[last];
+    if (!node) continue;
+    for (const next of node.neighbors) {
+      if (next === toKey) return [...path, next];
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push([...path, next]);
+      }
+    }
+  }
+  return [toKey];
+}
+
+function nearestWalkNode(x, z) {
+  let bestKey = "plaza_south";
+  let bestD = Infinity;
+  for (const [k, n] of Object.entries(SUNLIGHT_WALK_NODES)) {
+    const d = Math.hypot(n.x - x, n.z - z);
+    if (d < bestD) {
+      bestD = d;
+      bestKey = k;
+    }
+  }
+  return bestKey;
+}
+
+export class ResidentWorldManager {
+  constructor(scene) {
+    this.scene = scene;
+    this.root = new THREE.Group();
+    scene.add(this.root);
+
+    this.residents = new Map();
+    this.mines = [];
+    this.fishFarmMesh = null;
+    this.bubbles = []; // { residentId, text, expiresAt, el }
+    this.bubbleLayer = typeof document !== "undefined" ? document.getElementById("resident-bubble-layer") : null;
+    this._tmpVec = new THREE.Vector3();
+
+    this._buildMines();
+    this._buildTestFishFarm();
+    this._buildResidents();
+  }
+
+  _buildMines() {
+    const grad = getToonGradient();
+    const rockGeo = new THREE.DodecahedronGeometry(1.55, 0);
+    const crystalGeo = new THREE.OctahedronGeometry(0.55, 0);
+
+    for (const def of WORLD_MINES) {
+      const ore = ORE_TYPES[def.type] || ORE_TYPES.rock;
+      const grp = new THREE.Group();
+      const base = new THREE.Mesh(rockGeo, new THREE.MeshToonMaterial({ color: ore.color, gradientMap: grad }));
+      base.scale.set(1.2, 0.85, 1.1);
+      grp.add(base);
+
+      const cMat = new THREE.MeshToonMaterial({ color: ore.crystalColor, gradientMap: grad, emissive: ore.crystalColor, emissiveIntensity: 0.18 });
+      for (let i = 0; i < 3; i++) {
+        const c = new THREE.Mesh(crystalGeo, cMat);
+        const a = (i / 3) * Math.PI * 2;
+        c.position.set(Math.cos(a) * 0.72, 0.95, Math.sin(a) * 0.72);
+        c.rotation.set(0.25 * i, a, 0.2);
+        grp.add(c);
+      }
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.85, 2.25, 20),
+        new THREE.MeshBasicMaterial({ color: ore.crystalColor, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -0.35;
+      grp.add(ring);
+
+      grp.position.set(def.position.x, def.position.y, def.position.z);
+      this.root.add(grp);
+      this.mines.push({ def, group: grp, ring });
+    }
+  }
+
+  _buildTestFishFarm() {
+    const grad = getToonGradient();
+    const grp = new THREE.Group();
+    const frameMat = new THREE.MeshToonMaterial({ color: 0x7c5333, gradientMap: grad });
+    const netMat = new THREE.MeshBasicMaterial({ color: 0x5be8c8, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 3.8), frameMat);
+    frame.position.y = 0.05;
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), netMat);
+    net.rotation.x = -Math.PI / 2;
+    net.position.y = 0.16;
+    const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0x7df5a8 }));
+    beacon.position.set(0, 1.35, 0);
+    grp.add(frame, net, beacon);
+    grp.position.set(-10.5, 0.32, 38.5);
+    this.root.add(grp);
+    this.fishFarmMesh = grp;
+  }
+
+  _buildResidents() {
+    const grad = getToonGradient();
+    const boatHullGeo = new THREE.BoxGeometry(1.5, 0.6, 3.4);
+
+    for (let i = 0; i < RESIDENT_DEFINITIONS.length; i++) {
+      const def = RESIDENT_DEFINITIONS[i];
+      const baseSkin = ANIMAL_SKINS[def.skinIndex % ANIMAL_SKINS.length];
+      const rig = buildCuteAnimalRig({
+        ...baseSkin,
+        tunic: def.tunic,
+        cap: def.cap,
+        scarf: def.scarf,
+      });
+      rig.scale.setScalar(1.08);
+      const slot = SUNLIGHT_ACTIVITY_SLOTS[i % SUNLIGHT_ACTIVITY_SLOTS.length];
+      rig.position.set(slot.position.x, slot.position.y, slot.position.z);
+      this.root.add(rig);
+
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(boatHullGeo, new THREE.MeshToonMaterial({ color: def.tunic, gradientMap: grad }));
+      hull.position.y = 0.2;
+      boat.add(hull);
+      boat.visible = false;
+      this.root.add(boat);
+
+      this.residents.set(def.id, {
+        def,
+        rig,
+        boat,
+        currentNode: slot.node || "plaza_south",
+        targetSlotId: slot.id,
+        waypoints: [],
+        walkPhase: i * 1.3,
+        facingYaw: slot.yaw || 0,
+      });
+    }
+  }
+
+  showBubble(residentId, text, durationMs = 4800) {
+    if (!this.bubbleLayer || !text) return;
+    const now = Date.now();
+    // Replace existing bubble for same resident or enforce max 2 simultaneous bubbles
+    const existingIdx = this.bubbles.findIndex((b) => b.residentId === residentId);
+    if (existingIdx >= 0) {
+      this.bubbles[existingIdx].el.remove();
+      this.bubbles.splice(existingIdx, 1);
+    }
+    while (this.bubbles.length >= 2) {
+      const oldest = this.bubbles.shift();
+      oldest.el.remove();
+    }
+    const def = RESIDENT_DEFINITIONS.find((r) => r.id === residentId);
+    const el = document.createElement("div");
+    el.className = "kf-res-bubble";
+    el.innerHTML = `<span class="kf-rb-name">${def?.name?.split(" ")[0] || "岛民"}</span><span class="kf-rb-text"></span>`;
+    el.querySelector(".kf-rb-text").textContent = text;
+    this.bubbleLayer.appendChild(el);
+    this.bubbles.push({ residentId, text, expiresAt: now + durationMs, el });
+  }
+
+  getNearbyInteractable(S, actorPos, onIsland) {
+    if (!actorPos) return null;
+    // 1. Check nearby Ore Veins
+    for (const m of this.mines) {
+      if (m.def.onIsland && !onIsland) continue;
+      if (!m.def.onIsland && onIsland) continue;
+      const dist = Math.hypot(actorPos.x - m.def.position.x, actorPos.z - m.def.position.z);
+      if (dist <= (onIsland ? 4.4 : 11.5)) {
+        return { kind: "mine", mine: m.def, dist };
+      }
+    }
+    // 2. Check Sunlight Test Fish Farm
+    if (onIsland && this.fishFarmMesh) {
+      const dist = Math.hypot(actorPos.x - this.fishFarmMesh.position.x, actorPos.z - this.fishFarmMesh.position.z);
+      if (dist <= 5.2) {
+        return { kind: "fish_farm", islandId: "harbor_0", dist };
+      }
+    }
+    // 3. Check nearby autonomous resident on Sunlight Island
+    if (onIsland) {
+      let best = null;
+      let bestD = 3.8;
+      for (const [id, r] of this.residents.entries()) {
+        if (!r.rig.visible) continue;
+        const d = Math.hypot(actorPos.x - r.rig.position.x, actorPos.z - r.rig.position.z);
+        if (d < bestD) {
+          bestD = d;
+          best = { kind: "resident", residentId: id, def: r.def, dist: d, activity: S.autonomy?.residents?.[id]?.activity };
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  update(dt, S, camera, waterHeightAt, playerPos) {
+    const au = S.autonomy;
+    if (!au) return;
+    const now = Date.now();
+    const nearSunlight = playerPos ? Math.hypot(playerPos.x, playerPos.z + 10) < 170 : true;
+
+    // Animate mines gently
+    for (const m of this.mines) {
+      const rem = S.mines?.[m.def.id]?.remaining ?? m.def.capacity;
+      m.ring.visible = rem > 0;
+      if (!m.def.onIsland) {
+        m.group.position.y = 0.25 + Math.sin(now * 0.002 + m.def.position.x) * 0.12;
+      }
+    }
+    if (this.fishFarmMesh) {
+      this.fishFarmMesh.position.y = 0.25 + Math.sin(now * 0.0024) * 0.08;
+    }
+
+    // Update each resident
+    for (const [id, rv] of this.residents.entries()) {
+      const st = au.residents?.[id];
+      if (!st) continue;
+
+      if (!nearSunlight) {
+        rv.rig.visible = false;
+        rv.boat.visible = false;
+        continue;
+      }
+
+      // Active sea trip visual (departing / cruising out of view / returning)
+      if (st.activeTripId) {
+        const trip = au.trips?.find((t) => t.tripId === st.activeTripId);
+        if (trip) {
+          const total = Math.max(1000, trip.returnsAt - trip.departedAt);
+          const prog = Math.max(0, Math.min(1, (now - trip.departedAt) / total));
+          // Show departure for first 25% and return for last 25%; hide beyond visible sea range in between!
+          if (prog > 0.25 && prog < 0.75) {
+            rv.rig.visible = false;
+            rv.boat.visible = false;
+          } else {
+            const outRatio = prog <= 0.25 ? prog / 0.25 : (1 - prog) / 0.25;
+            const bx = 4.5 + outRatio * 55;
+            const bz = 52 + outRatio * 48;
+            const by = waterHeightAt ? waterHeightAt(bx, bz) : 0;
+            rv.boat.visible = true;
+            rv.boat.position.set(bx, by, bz);
+            rv.boat.rotation.y = prog <= 0.25 ? -0.7 : Math.PI - 0.7;
+            rv.rig.visible = true;
+            rv.rig.position.set(bx, by + 0.55, bz);
+            rv.rig.rotation.y = rv.boat.rotation.y;
+          }
+          continue;
+        }
+      }
+
+      rv.boat.visible = false;
+      rv.rig.visible = true;
+
+      // Recompute lightweight walk path when target slot changes
+      const desiredSlotId = st.activity?.targetId;
+      if (desiredSlotId && desiredSlotId !== rv.targetSlotId && SLOT_BY_ID[desiredSlotId]) {
+        rv.targetSlotId = desiredSlotId;
+        const targetSlot = SLOT_BY_ID[desiredSlotId];
+        const fromNode = nearestWalkNode(rv.rig.position.x, rv.rig.position.z);
+        const nodeKeys = findNodePath(fromNode, targetSlot.node || "plaza_south");
+        rv.waypoints = nodeKeys.map((k) => ({ ...SUNLIGHT_WALK_NODES[k] }));
+        rv.waypoints.push({ ...targetSlot.position, yaw: targetSlot.yaw });
+      }
+
+      if (rv.waypoints.length > 0) {
+        const wp = rv.waypoints[0];
+        const dx = wp.x - rv.rig.position.x;
+        const dz = wp.z - rv.rig.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.35) {
+          rv.waypoints.shift();
+          if (wp.yaw !== undefined) rv.facingYaw = wp.yaw;
+        } else {
+          const speed = 2.9;
+          const step = Math.min(dist, speed * dt);
+          const nx = rv.rig.position.x + (dx / dist) * step;
+          const nz = rv.rig.position.z + (dz / dist) * step;
+          const g = sampleGround({ x: nx, z: nz, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
+          const ny = g.valid ? g.y : rv.rig.position.y;
+          rv.rig.position.set(nx, ny, nz);
+          rv.facingYaw = Math.atan2(dx, dz);
+          rv.walkPhase += dt * 9.0;
+          rv.rig.position.y += Math.abs(Math.sin(rv.walkPhase)) * 0.06;
+        }
+        rv.rig.rotation.y = rv.facingYaw;
+      } else {
+        // Gentle idle/activity animation at destination slot
+        rv.walkPhase += dt * 2.4;
+        const slot = SLOT_BY_ID[rv.targetSlotId];
+        if (slot) {
+          rv.rig.position.y = slot.position.y + Math.sin(rv.walkPhase) * 0.02;
+          rv.rig.rotation.y = slot.yaw || rv.facingYaw;
+        }
+      }
+    }
+
+    // Update projected overhead chat bubbles (max 2, hidden when out of camera view or > 38m)
+    if (camera && this.bubbles.length) {
+      const w = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const h = typeof window !== "undefined" ? window.innerHeight : 720;
+      for (let i = this.bubbles.length - 1; i >= 0; i--) {
+        const b = this.bubbles[i];
+        const rv = this.residents.get(b.residentId);
+        if (now >= b.expiresAt || !rv || !rv.rig.visible) {
+          b.el.remove();
+          this.bubbles.splice(i, 1);
+          continue;
+        }
+        this._tmpVec.copy(rv.rig.position);
+        this._tmpVec.y += 2.25;
+        const distCam = camera.position.distanceTo(this._tmpVec);
+        this._tmpVec.project(camera);
+        if (this._tmpVec.z > 1 || distCam > 38) {
+          b.el.style.display = "none";
+          continue;
+        }
+        b.el.style.display = "flex";
+        b.el.style.left = `${(this._tmpVec.x * 0.5 + 0.5) * w}px`;
+        b.el.style.top = `${(-this._tmpVec.y * 0.5 + 0.5) * h}px`;
+      }
+    }
+  }
+}

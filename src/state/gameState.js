@@ -102,7 +102,7 @@ export function createDefaultState() {
       ramDefeated: false,
       finalCleared: false,
     },
-    materials: { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0, bedrock: 0 },
+    materials: { wood: 2, rope: 1, part: 0, barrel: 0, stone: 0, rock: 0, bedrock: 0, crystal: 0, iron: 0, nature: 0 },
     crew: [],
     customIslands: [],
     lighthouses: createDefaultLighthouses(),

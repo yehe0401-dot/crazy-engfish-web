@@ -12,6 +12,16 @@ import { DuelStage, duelPosition } from "./world/duelStage.js";
 import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { OpeningCampaign } from "./systems/openingCampaign.js";
 import { SeaMonsterWorld } from "./world/seaMonsterWorld.js";
+import { ResidentWorldManager } from "./world/residentWorld.js";
+import { ResidentBoardUI } from "./ui/residentBoard.js";
+import { MiningAndFarmModal } from "./ui/miningModal.js";
+import {
+  ensureManagementState,
+  tickAutonomySimulation,
+  catchUpWorldSimulation,
+  pickResidentDialogue,
+  recordPlayerResidentActivity,
+} from "./systems/islandAutonomy.js";
 import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
 import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
@@ -104,6 +114,32 @@ const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
 const dragonBoss = new DragonBossManager(scene, effects);
 const openingCampaign = new OpeningCampaign(scene);
 const seaMonsterWorld = new SeaMonsterWorld(scene);
+const residentWorld = new ResidentWorldManager(scene);
+const residentBoard = new ResidentBoardUI();
+const miningModal = new MiningAndFarmModal();
+let nearAutonomyTarget = null;
+let autonomySimAccum = 0;
+ensureManagementState(S);
+catchUpWorldSimulation(S);
+residentBoard.updateUnreadBadge();
+document.getElementById("btn-resident-board")?.addEventListener("click", () => {
+  audio.play("click");
+  residentBoard.toggle();
+});
+document.getElementById("mob-btn-board")?.addEventListener("click", () => {
+  audio.play("click");
+  residentBoard.toggle();
+});
+if (typeof window !== "undefined") {
+  window.__AUTONOMY_V1__ = {
+    getState: () => S.autonomy,
+    getMines: () => S.mines,
+    getFishFarms: () => S.fishFarms,
+    openBoard: (tab) => residentBoard.open(tab),
+    openMine: (id) => miningModal.openMine(id),
+    openFishFarm: () => miningModal.openFishFarm("harbor_0"),
+  };
+}
 let nearSeaMonster = null;
 const wordBossUI = new WordBossChallengeUI({ S, audio, hud, events, saveGame, seaMonsters: seaMonsterWorld });
 const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
@@ -2514,7 +2550,28 @@ window.addEventListener("keydown", (e) => {
       else if (onIsland && canTalkToHarborOwner()) talkToHarborOwner();
       else if (onIsland && openNearbyRecruit()) break;
       else if (onIsland && localDuel() && duel.show()) break;
-      else toggleScreen(Phase.BAG);
+      else if (nearAutonomyTarget && machine.is(Phase.IDLE) && !paused && !miningModal.active) {
+        if (nearAutonomyTarget.kind === "mine") {
+          miningModal.openMine(nearAutonomyTarget.mine.id);
+        } else if (nearAutonomyTarget.kind === "fish_farm") {
+          miningModal.openFishFarm(nearAutonomyTarget.islandId);
+        } else if (nearAutonomyTarget.kind === "resident") {
+          const dlg = pickResidentDialogue(S, nearAutonomyTarget.residentId);
+          audio.speakAnimalese(nearAutonomyTarget.def.voiceProfile, 5);
+          residentWorld.showBubble(nearAutonomyTarget.residentId, dlg.text);
+          const actType = nearAutonomyTarget.activity?.type === "drink_tea" ? "drink_tea"
+            : nearAutonomyTarget.activity?.type === "eat" ? "eat"
+            : nearAutonomyTarget.activity?.type === "shore_fishing" ? "shore_fishing" : "chat";
+          recordPlayerResidentActivity(S, nearAutonomyTarget.residentId, actType);
+          saveGame();
+          if (residentBoard.isOpen) residentBoard.render();
+        }
+      } else if (!miningModal.active) {
+        residentBoard.toggle();
+      }
+      break;
+    case "KeyI":
+      toggleScreen(Phase.BAG);
       break;
     case "KeyJ":
       toggleScreen(Phase.JOURNAL);
@@ -3743,6 +3800,26 @@ function tick() {
     });
     nearSeaMonster = smRes.nearEntry;
     if (smRes.promptText && machine.is(Phase.IDLE) && !wordBossUI.active) hud.setPrompt(smRes.promptText);
+    autonomySimAccum += dt;
+    if (autonomySimAccum >= 1.5) {
+      autonomySimAccum = 0;
+      if (tickAutonomySimulation(S)) {
+        residentBoard.updateUnreadBadge();
+        if (residentBoard.isOpen) residentBoard.render();
+      }
+    }
+    const actorPos = onIsland ? player.position : (swimming ? waterAvatar : vessel.root.position);
+    residentWorld.update(dt, S, camera, waterHeightAt, actorPos);
+    nearAutonomyTarget = residentWorld.getNearbyInteractable(S, actorPos, onIsland);
+    if (nearAutonomyTarget && machine.is(Phase.IDLE) && !wordBossUI.active && !miningModal.active && !smRes.promptText) {
+      if (nearAutonomyTarget.kind === "mine") {
+        hud.setPrompt(`⛏️ 靠近【${nearAutonomyTarget.mine.name}】· 按 <b>B</b> 进行英语拼写采矿`);
+      } else if (nearAutonomyTarget.kind === "fish_farm") {
+        hud.setPrompt(`🐟 靠近【阳光试验培育渔场】· 按 <b>B</b> 查看繁育与收获`);
+      } else if (nearAutonomyTarget.kind === "resident") {
+        hud.setPrompt(`💬 靠近岛民【${nearAutonomyTarget.def.name}】· 按 <b>B</b> 打招呼 / 一起活动`);
+      }
+    }
   }
   if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
   sky.setCenter(viewX, viewZ);

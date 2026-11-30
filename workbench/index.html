@@ -852,6 +852,15 @@
           "status": "ready_for_review",
           "updatedAt": "2026-11-30T14:00:48Z",
           "summary": "全部 100 种真实鱼类接入统一英语词库（650 词），实现独立鱼种 A-Z 字母发现与动态拼图计算、船长首捕 F 鱼自动开启知识图鉴教学、钓鱼结算知识反馈、防泄密/防迷雾坐标泄露追踪与三槽位存档迁移。"
+        },
+        {
+          "id": "ISSUE-33",
+          "title": "海岛经营与岛民自治系统 V1（5 种英语采矿、自动繁育渔场、阳光岛 5 居民自治与 B 键公告栏）",
+          "owner": "gemini",
+          "branch": "gemini/island-autonomy-management-v1",
+          "status": "ready_for_review",
+          "updatedAt": "2026-11-30T14:33:57Z",
+          "summary": "在阳光岛上线事件驱动的 5 名自治岛民（共享低模、地形寻路、自由活动、出海/返航、双向唯一关系、结构化日志、限频来信、共享拟声语音与头顶气泡），右侧非阻塞 B 键公告栏（动态/档案/来信三页，保留 I/背包按钮），5 种英语拼写采矿与试验渔场自动繁育，支持确定性离线补算与三槽位独立存档。"
         }
       ];
 
@@ -868,10 +877,41 @@
 
       const HISTORY_ITEMS = [
         {
-          "sha": "9033f4e",
-          "date": "2026-11-30 22:10",
+          "sha": "20e51dc",
+          "date": "2026-11-30 14:35",
+          "source": "gemini",
+          "branch": "gemini/island-autonomy-management-v1",
+          "title": "feat: add island management, 5-ore English mining, auto fish farm, and autonomous residents V1",
+          "files": [
+            "index.html",
+            "src/audio/audioManager.js",
+            "src/data/islandManagementData.js",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js"
+          ]
+        },
+        {
+          "sha": "50f068c",
+          "date": "2026-11-30 22:15",
           "source": "codex_main",
           "branch": "origin/main",
+          "title": "Merge pull request #28 from yehe0401-dot/gemini/fish-knowledge-codex-v1",
+          "files": []
+        },
+        {
+          "sha": "fd74484",
+          "date": "2026-11-30 14:13",
+          "source": "gemini",
+          "branch": "origin/gemini/fish-knowledge-codex-v1",
+          "title": "Merge remote-tracking branch 'origin/main' into gemini/fish-knowledge-codex-v1",
+          "files": []
+        },
+        {
+          "sha": "9033f4e",
+          "date": "2026-11-30 22:10",
+          "source": "gemini",
+          "branch": "gemini/island-autonomy-management-v1",
           "title": "Merge pull request #29 from yehe0401-dot/gemini/boat-collision-fix-and-m-teleport",
           "files": []
         },
@@ -894,7 +934,7 @@
           "sha": "1a99595",
           "date": "2026-11-30 14:01",
           "source": "gemini",
-          "branch": "gemini/fish-knowledge-codex-v1",
+          "branch": "gemini/island-autonomy-management-v1",
           "title": "feat: add all-species fish knowledge codex and English word puzzle V1",
           "files": [
             "index.html",
@@ -909,7 +949,7 @@
           "sha": "2de962f",
           "date": "2026-11-30 21:45",
           "source": "gemini",
-          "branch": "gemini/fish-knowledge-codex-v1",
+          "branch": "gemini/island-autonomy-management-v1",
           "title": "Merge pull request #27 from yehe0401-dot/gemini/sea-monster-word-boss-v1",
           "files": []
         },
@@ -1004,44 +1044,6 @@
           "branch": "tag: mobile-0bb7143",
           "title": "Merge pull request #23 from yehe0401-dot/gemini/sunlight-v3-geometry-upgrade",
           "files": []
-        },
-        {
-          "sha": "4061b61",
-          "date": "2026-11-30 11:02",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v3-geometry-upgrade",
-          "title": "feat(sunlight-v3): 源码级几何重构——连续海岸、多面体岩壁、真三角屋顶、局部旋转碰撞、InstancedMesh 批处理与棕榈贴图修复",
-          "files": [
-            "assets/models/kenney/pirate/Textures/colormap.png",
-            "assets/models/kenney/watercraft/Textures/colormap.png",
-            "src/core/scene.js",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/world/oceanFish.js"
-          ]
-        },
-        {
-          "sha": "4509d2b",
-          "date": "2026-11-30 18:38",
-          "source": "gemini",
-          "branch": "tag: mobile-4509d2b",
-          "title": "Merge pull request #22 from yehe0401-dot/gemini/sunlight-v2-step3-env-polish",
-          "files": []
-        },
-        {
-          "sha": "e25e9c1",
-          "date": "2026-11-30 10:37",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v2-step3-env-polish",
-          "title": "feat(sunlight-v2-step3): 出生视角构图、块状暖棕悬崖盘山路、村落围合升级、港口细节与三层绿化（+9.6 KB）",
-          "files": [
-            "src/world/portLife.js",
-            "src/world/sunlightBuildingsV2.js",
-            "src/world/sunlightTerrainV2.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
         }
       ];
 

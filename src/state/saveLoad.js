@@ -6,6 +6,7 @@ import { deepMerge } from "../utils/utils.js";
 import { ensureChartState } from "../systems/chartFog.js";
 import { ensureSeaMonsterState } from "../data/seaMonsters.js";
 import { ensureFishKnowledgeState } from "../systems/fishKnowledge.js";
+import { ensureManagementState, catchUpWorldSimulation } from "../systems/islandAutonomy.js";
 
 export const SAVE_SLOT_COUNT = 3;
 const ACTIVE_SLOT_KEY = `${CONFIG.saveKey}_active_slot`;
@@ -129,6 +130,8 @@ export function loadGame(slotIdx = activeSlot) {
     ensureChartState(state);
     ensureSeaMonsterState(state);
     ensureFishKnowledgeState(state);
+    ensureManagementState(state);
+    catchUpWorldSimulation(state);
     assignState(state);
     return true;
   } catch {
