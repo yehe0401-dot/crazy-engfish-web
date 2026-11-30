@@ -3832,7 +3832,7 @@ function tick() {
       const landmark = oceanLife.getPortNode(activeIslandZone.id, type);
       if (landmark) {
         landmark.getWorldPosition(adventureMarkerWorld);
-        nearbyLandmark = { shop: "渔货商店", yard: "阳光岛造船厂", board: "公告板", tavern: "阳光岛酒馆" }[type];
+        nearbyLandmark = { shop: "渔货商店", yard: "阳光岛造船厂", board: "公告板", tavern: "阳光茶馆" }[type];
       }
     } else if (!onIsland && !swimmerView) {
       const site = npcTraffic.constructionSites.find(site => Math.hypot(site.x - viewX, site.z - viewZ) < 120);

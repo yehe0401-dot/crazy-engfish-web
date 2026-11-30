@@ -500,14 +500,20 @@ export class OceanLifeManager {
         if (m && islandGrp.parent) { m.position.set(-ir * 0.18, 5.0, -ir * 0.56); islandGrp.add(m); }
       });
     }
-    const palmSpots = [
-      [ir * 0.48, -ir * 0.26, 9.8],
-      [-ir * 0.52, -ir * 0.18, 8.6],
-      [ir * 0.42, ir * 0.26, 8.2],
-    ];
-    for (const [px, pz, ph] of palmSpots) {
+    const palmSpots = sz.id === "harbor_0"
+      ? [
+          [24.5, -6.0, 9.5, 2.75], [-25.5, -4.5, 9.2, 2.75],
+          [26.0, 17.5, 8.6, 2.75], [-26.5, 18.0, 8.8, 2.75],
+          [-34.0, 24.5, 8.2, 0.92], [34.5, 23.5, 8.4, 0.92],
+        ]
+      : [
+          [ir * 0.48, -ir * 0.26, 9.8, 1.82],
+          [-ir * 0.52, -ir * 0.18, 8.6, 1.82],
+          [ir * 0.42, ir * 0.26, 8.2, 1.82],
+        ];
+    for (const [px, pz, ph, py] of palmSpots) {
       loadGLB(`${KP}/palm-detailed-bend.glb`, { targetHeight: ph }).then((m) => {
-        if (m && islandGrp.parent) { m.position.set(px, 1.82, pz); m.rotation.y = randRange(0, 6.28); islandGrp.add(m); }
+        if (m && islandGrp.parent) { m.position.set(px, py, pz); m.rotation.y = randRange(0, 6.28); islandGrp.add(m); }
       });
     }
 

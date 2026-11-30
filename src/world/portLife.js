@@ -189,7 +189,7 @@ function buildHarborLandmarks(parent, radius) {
   pierWoodRail.visible = false;
   parent.add(pierWoodRail);
 
-  const fishVaultBox = stand(parent, -5.2, radius - 1.2);
+  const fishVaultBox = new THREE.Group(); fishVaultBox.position.set(-5.8, 0.95, 39.2); parent.add(fishVaultBox);
   block(fishVaultBox, warmWood, 0, 0.52, 0, 2.1, 1.0, 1.35);
   block(fishVaultBox, goldMat, 0, 1.05, 0, 2.18, 0.14, 1.42);
   block(fishVaultBox, iron, 0, 0.6, 0.7, 0.36, 0.28, 0.08);
@@ -233,13 +233,13 @@ export function addPortBuildings(parent, island, radius) {
   for (const x of [-0.62, 0, 0.62]) block(board, light, x, 1.68, 0.214, 0.29, 0.46, 0.025);
   if (island.id !== "harbor_0") return { shop, board };
   shop.visible = false;
-  board.position.set(-7.5, 1.85, 19.2);
+  board.position.set(-7.2, 2.80, 20.5);
 
   // A02 渔具商店 (East of Central Plaza, 100% hollow interior + colliders)
   const ws = createFishingShop();
-  ws.group.position.set(17.5, 1.85, 10.5);
+  ws.group.position.set(16.5, 2.80, 11.0);
   parent.add(ws.group);
-  const wsX = 17.5, wsZ = 10.5, wsHw = 5.1, wsHd = 4.1;
+  const wsX = 16.5, wsZ = 11.0, wsHw = 5.1, wsHd = 4.1;
   ws.colliders = [
     { minX: wsX - wsHw, maxX: wsX + wsHw, minZ: wsZ - wsHd, maxZ: wsZ - wsHd + 0.38 },
     { minX: wsX - wsHw, maxX: wsX - wsHw + 0.38, minZ: wsZ - wsHd, maxZ: wsZ + wsHd },
@@ -251,9 +251,9 @@ export function addPortBuildings(parent, island, radius) {
 
   // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + colliders)
   const th = createSunlightTeahouse();
-  th.group.position.set(-17.5, 1.85, 10.5);
+  th.group.position.set(-16.5, 2.80, 11.0);
   parent.add(th.group);
-  const thX = -17.5, thZ = 10.5, thHw = 5.3, thHd = 4.2;
+  const thX = -16.5, thZ = 11.0, thHw = 5.3, thHd = 4.2;
   th.colliders = [
     { minX: thX - thHw, maxX: thX + thHw, minZ: thZ - thHd, maxZ: thZ - thHd + 0.38 },
     { minX: thX - thHw, maxX: thX - thHw + 0.38, minZ: thZ - thHd, maxZ: thZ + thHd },
@@ -265,19 +265,19 @@ export function addPortBuildings(parent, island, radius) {
 
   // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, leaves wide ring walkway!)
   const fountain = createLeapingFishFountain();
-  fountain.position.set(0, 1.85, 11.5);
+  fountain.position.set(0, 2.80, 12.0);
   parent.add(fountain);
-  const fountainCollider = { minX: -2.6, maxX: 2.6, minZ: 11.5 - 2.6, maxZ: 11.5 + 2.6 };
+  const fountainCollider = { minX: -2.6, maxX: 2.6, minZ: 12.0 - 2.6, maxZ: 12.0 + 2.6 };
 
   // A03 阳光灯塔 (High Layer Northwest Summit, y = 5.20m)
   const lighthouse = createSunlightLighthouse();
-  lighthouse.position.set(-6.5, 5.20, -22.0);
+  lighthouse.position.set(-6.5, 6.60, -19.0);
   parent.add(lighthouse);
-  const lighthouseCollider = { minX: -6.5 - 2.8, maxX: -6.5 + 2.8, minZ: -22.0 - 2.8, maxZ: -22.0 + 2.8 };
+  const lighthouseCollider = { minX: -6.5 - 2.8, maxX: -6.5 + 2.8, minZ: -19.0 - 2.8, maxZ: -19.0 + 2.8 };
 
   // A04 山顶观景亭 (High Layer Northeast Summit, y = 5.20m, open entrance facing trail)
   const pavilion = createSummitPavilion();
-  pavilion.position.set(8.5, 5.45, -22.5);
+  pavilion.position.set(8.5, 6.90, -21.0);
   parent.add(pavilion);
 
   const landmarks = buildHarborLandmarks(parent, radius);

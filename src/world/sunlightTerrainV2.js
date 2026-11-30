@@ -1,51 +1,51 @@
-// Sunlight Island V2 — Step 1: 3-Tier Stereoscopic Terrain, Natural Coastline,
-// Walkable Curved Stone Stairs/Ramps, and Organic Ring Road Network.
-// Low-Poly Zelda + Animal Crossing aesthetic using shared geometries, vertex colors,
-// and lightweight toon shading (strictly within the 4 MB WeChat Mini Game budget).
+// Sunlight Island V2 — True 3-Tier Stereoscopic Terrain matching 3-View Concept Art & Elevation Diagram:
+// L1 (0.95m beach / 1.30m pier): Harbor, Beach, Fishing & Boarding + striped dock stall, rod rack, life buoy & lantern crane
+// L2 (2.80m village plateau, bold 1.85m warm-brown cliff): Fish Fountain Plaza, Teahouse, Fishing Shop, fences, flowers & lamps
+// L3 (6.60m summit / 6.90m east peak, bold 3.80m warm-brown cliff): Sunlight Lighthouse & Summit Pavilion via central stone stairs
 
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
-import { SUNLIGHT_ISLAND_V2_CONFIG } from "../data/sunlightIslandConfig.js";
 import { clamp, lerp } from "../utils/utils.js";
 
-function makeOrganicPlateauGeo(topR, botR, height, radialSegs, seed, wobble = 0.12, topColorHex = null, sideColorHex = null) {
-  const geo = new THREE.CylinderGeometry(topR, botR, height, radialSegs, 3, false);
+export const L1_Y = 0.95;
+export const PIER_Y = 1.30;
+export const L2_Y = 2.80;
+export const L3_Y = 6.60;
+export const PEAK_Y = 6.90;
+
+const FRONT_STAIRS = { x: 0, w: 5.8, z0: 38.2, y0: PIER_Y, z1: 31.2, y1: L2_Y };
+const REAR_STAIRS = { x: 0, w: 5.4, z0: 2.2, y0: L2_Y, z1: -9.8, y1: L3_Y };
+const EAST_SLOPE = { x0: 27.0, z0: 27.5, y0: 0.55, x1: 20.5, z1: 18.0, y1: L2_Y, w: 6.2 };
+const BACK_RAMP = { x0: -15.5, z0: -25.0, y0: L2_Y, x1: -14.5, z1: -39.5, y1: 1.60, w: 4.8 };
+
+function makeTierGeo(topR, botR, height, segs, seed, wobble, topHex, sideHex) {
+  const geo = new THREE.CylinderGeometry(topR, botR, height, segs, 3, false);
   const pos = geo.attributes.position;
-  const colors = topColorHex != null ? new Float32Array(pos.count * 3) : null;
-  const cTop = topColorHex != null ? new THREE.Color(topColorHex) : null;
-  const cWarm = topColorHex != null ? new THREE.Color(topColorHex).offsetHSL(0.025, 0.06, 0.05) : null;
-  const cShade = topColorHex != null ? new THREE.Color(topColorHex).offsetHSL(-0.02, 0.04, -0.07) : null;
-  const cSide = sideColorHex != null ? new THREE.Color(sideColorHex) : null;
-  const tmpC = new THREE.Color();
+  const colors = topHex != null ? new Float32Array(pos.count * 3) : null;
+  const cTop = topHex != null ? new THREE.Color(topHex) : null;
+  const cWarm = topHex != null ? new THREE.Color(topHex).offsetHSL(0.02, 0.05, 0.04) : null;
+  const cSide = sideHex != null ? new THREE.Color(sideHex) : null;
+  const cTmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    const angle = Math.atan2(z, x);
+    const a = Math.atan2(z, x);
     if (r > 0.01) {
-      const n =
-        1 +
-        wobble * Math.sin(angle * 3 + seed) +
-        wobble * 0.55 * Math.cos(angle * 5 - seed * 1.4) +
-        wobble * 0.3 * Math.sin(angle * 7 + seed * 0.7);
+      const n = 1 + wobble * Math.sin(a * 3 + seed) + wobble * 0.5 * Math.cos(a * 5 - seed * 1.3);
       pos.setX(i, x * n);
       pos.setZ(i, z * n);
     }
     if (colors) {
-      const isTop = y > height * 0.42;
-      if (isTop) {
-        const patch = Math.sin(x * 0.14 + seed) * Math.cos(z * 0.13 - seed * 0.6);
-        const edgeFade = clamp(r / Math.max(1, topR), 0, 1);
-        tmpC.copy(patch > 0.15 ? cWarm : cTop);
-        if (edgeFade > 0.78) tmpC.lerp(cShade, (edgeFade - 0.78) * 2.2);
+      if (y > height * 0.42) {
+        const p = Math.sin(x * 0.14 + seed) * Math.cos(z * 0.13 - seed);
+        cTmp.copy(p > 0.15 ? cWarm : cTop);
       } else {
-        tmpC.copy(cSide || cShade);
+        cTmp.copy(cSide || cTop);
       }
-      colors[i * 3] = tmpC.r;
-      colors[i * 3 + 1] = tmpC.g;
-      colors[i * 3 + 2] = tmpC.b;
+      colors[i * 3] = cTmp.r;
+      colors[i * 3 + 1] = cTmp.g;
+      colors[i * 3 + 2] = cTmp.b;
     }
   }
   if (colors) geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -53,348 +53,323 @@ function makeOrganicPlateauGeo(topR, botR, height, radialSegs, seed, wobble = 0.
   return geo;
 }
 
-function makeFacetedRockGeo(radius, seed) {
-  const geo = new THREE.DodecahedronGeometry(radius, 1);
+function makeRockGeo(r, seed) {
+  const geo = new THREE.DodecahedronGeometry(r, 1);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const n = 1 + 0.18 * Math.sin(x * 1.7 + seed) * Math.cos(z * 1.6 - seed);
+    const n = 1 + 0.16 * Math.sin(x * 1.7 + seed) * Math.cos(z * 1.6 - seed);
     pos.setXYZ(i, x * n * 1.15, y * 0.78 * n, z * n * 1.1);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
-/**
- * Builds a smooth Catmull-Rom curved road or stepped ramp ribbon between control points.
- */
-function buildCurvedPathMesh(points, width, thickness, mat, { stepped = false, stepCount = 16, curbMat = null } = {}) {
-  const grp = new THREE.Group();
-  const vecs = points.map((p) => new THREE.Vector3(p.x, p.y, p.z));
-  const curve = new THREE.CatmullRomCurve3(vecs);
-  const segs = stepped ? stepCount : Math.max(14, points.length * 7);
-  const stepGeo = new THREE.BoxGeometry(1, 1, 1);
-
-  for (let i = 0; i < segs; i++) {
-    const t0 = i / segs;
-    const t1 = (i + 1) / segs;
-    const tm = (t0 + t1) * 0.5;
-    const p0 = curve.getPoint(t0);
-    const p1 = curve.getPoint(t1);
-    const pm = curve.getPoint(tm);
-    const dx = p1.x - p0.x;
-    const dy = p1.y - p0.y;
-    const dz = p1.z - p0.z;
-    const horizLen = Math.hypot(dx, dz) || 0.1;
-    const fullLen = Math.hypot(horizLen, dy) || 0.1;
-    const yaw = Math.atan2(dx, dz);
-
-    const slab = new THREE.Mesh(stepGeo, mat);
-    slab.position.set(pm.x, stepped ? pm.y - thickness * 0.42 : pm.y, pm.z);
-    slab.rotation.y = yaw;
-    if (!stepped) {
-      slab.rotation.x = -Math.atan2(dy, horizLen);
-      slab.scale.set(width, thickness, fullLen + 0.35);
-    } else {
-      slab.scale.set(width, thickness, horizLen + 0.42);
-    }
-    grp.add(slab);
-
-    // Optional low stone side curbs along mountain stairs / main avenues
-    if (curbMat && i % 2 === 0) {
-      const rx = Math.cos(yaw);
-      const rz = -Math.sin(yaw);
-      for (const s of [-1, 1]) {
-        const curb = new THREE.Mesh(stepGeo, curbMat);
-        curb.position.set(
-          pm.x + rx * s * (width * 0.5 + 0.16),
-          pm.y + (stepped ? 0.14 : 0.06),
-          pm.z + rz * s * (width * 0.5 + 0.16)
-        );
-        curb.rotation.y = yaw;
-        curb.scale.set(0.32, stepped ? 0.38 : 0.14, horizLen * 1.45);
-        grp.add(curb);
-      }
-    }
+function buildStraightStairs(parent, st, steps, treadMat, wallMat) {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const dz = (st.z1 - st.z0) / steps;
+  const dy = (st.y1 - st.y0) / steps;
+  for (let i = 0; i < steps; i++) {
+    const yTop = st.y0 + dy * (i + 1);
+    const zMid = st.z0 + dz * (i + 0.5);
+    const stepH = yTop - st.y0 + 0.35;
+    const tread = new THREE.Mesh(box, treadMat);
+    tread.position.set(st.x, st.y0 + stepH * 0.5 - 0.35, zMid);
+    tread.scale.set(st.w, stepH, Math.abs(dz) + 0.18);
+    parent.add(tread);
   }
-  return grp;
+  // Solid stepped stone side balustrades
+  const totalLen = Math.hypot(st.z1 - st.z0, st.y1 - st.y0);
+  const pitch = Math.atan2(st.y1 - st.y0, Math.abs(st.z1 - st.z0));
+  for (const s of [-1, 1]) {
+    const wall = new THREE.Mesh(box, wallMat);
+    wall.position.set(st.x + s * (st.w * 0.5 + 0.32), (st.y0 + st.y1) * 0.5 + 0.18, (st.z0 + st.z1) * 0.5);
+    wall.rotation.x = pitch;
+    wall.scale.set(0.58, 0.85, totalLen + 0.4);
+    parent.add(wall);
+  }
 }
 
-/**
- * Builds Sunlight Island V2 Step 1 visual geometry (3-tier terrain, coastline cliffs,
- * walkable curved stairs/ramps, and organic ring roads) inside `islandGrp`.
- */
 export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   const grad = getToonGradient();
   const root = new THREE.Group();
   root.name = "sunlight_terrain_v2";
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+  const orb = new THREE.SphereGeometry(0.5, 8, 6);
 
   const seabedMat = new THREE.MeshToonMaterial({ color: 0x526470, gradientMap: grad });
-  const wetSandMat = new THREE.MeshToonMaterial({ color: 0xd9be86, gradientMap: grad });
-  const sandMat = new THREE.MeshToonMaterial({ color: 0xf3dfa9, gradientMap: grad });
+  const sandMat = new THREE.MeshToonMaterial({ color: 0xf1da9e, gradientMap: grad });
   const grassVtxMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
-  const cliffMat = new THREE.MeshToonMaterial({ color: 0xb6885c, gradientMap: grad });
-  const cliffLightMat = new THREE.MeshToonMaterial({ color: 0xc99f73, gradientMap: grad });
-  const stoneRoadMat = new THREE.MeshToonMaterial({ color: 0xeadcc0, gradientMap: grad });
-  const stoneStepMat = new THREE.MeshToonMaterial({ color: 0xd8cdb8, gradientMap: grad });
-  const plazaRingMat = new THREE.MeshToonMaterial({ color: 0xcabaa0, gradientMap: grad });
-  const curbMat = new THREE.MeshToonMaterial({ color: 0xbda98c, gradientMap: grad });
-  const woodPostMat = new THREE.MeshToonMaterial({ color: 0x7d5333, gradientMap: grad });
-
-  // ==================== TIER 0: Deep Seabed + Natural Cove Beach (y = 0.95m) ====================
-  const seabed = new THREE.Mesh(makeOrganicPlateauGeo(ir + 1.5, ir + 8.5, 20.5, 28, 1.2, 0.13), seabedMat);
-  seabed.name = "terrain_seabed_base";
-  seabed.position.y = -9.4;
-  root.add(seabed);
-
-  const wetRim = new THREE.Mesh(makeOrganicPlateauGeo(ir + 0.8, ir + 2.4, 0.75, 28, 1.4, 0.12), wetSandMat);
-  wetRim.name = "terrain_wet_shore";
-  wetRim.position.y = 0.42;
-  root.add(wetRim);
-
-  const beachShelf = new THREE.Mesh(makeOrganicPlateauGeo(ir - 0.5, ir + 1.1, 0.72, 28, 1.5, 0.11), sandMat);
-  beachShelf.name = "terrain_tier0_beach";
-  beachShelf.position.y = 0.76;
-  root.add(beachShelf);
-
-  // ==================== TIER 1: Mid-Level Living Plaza Plateau (y = 1.85m) ====================
-  // Vertex-colored multi-tone grass plateau + stone/earth retaining terrace wall (eliminates flat green lawn!)
-  const midPlateau = new THREE.Mesh(
-    makeOrganicPlateauGeo(35.8, 37.6, 0.96, 30, 2.0, 0.085, 0x6ac56a, 0x8a7d68),
-    grassVtxMat
-  );
-  midPlateau.name = "terrain_tier1_plaza";
-  midPlateau.position.set(0, 1.37, 1.5);
-  root.add(midPlateau);
-
-  // Central Flagstone Plaza Pad at (0, 1.85, 11.5) ready for Step 2 Fish Fountain!
-  const plazaBase = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.0, 0.14, 24), plazaRingMat);
-  plazaBase.name = "plaza_stone_ring";
-  plazaBase.position.set(0, 1.84, 11.5);
-  const plazaInner = new THREE.Mesh(new THREE.CylinderGeometry(7.9, 8.0, 0.16, 24), stoneRoadMat);
-  plazaInner.name = "plaza_stone_floor";
-  plazaInner.position.set(0, 1.845, 11.5);
-  root.add(plazaBase, plazaInner);
-
-  // ==================== TIER 2: High-Level Lighthouse & Summit Terrace (y = 5.20m) ====================
-  // Lower cliff skirt (1.85m -> 3.55m) + Upper lush summit mesa (3.55m -> 5.20m)
-  const summitLowerCliff = new THREE.Mesh(
-    makeOrganicPlateauGeo(17.5, 21.0, 2.3, 22, 3.3, 0.14, 0xb88c60, 0x996f48),
-    grassVtxMat
-  );
-  summitLowerCliff.name = "terrain_tier2_cliff_skirt";
-  summitLowerCliff.position.set(-3.0, 2.78, -20.5);
-  root.add(summitLowerCliff);
-
-  const summitUpper = new THREE.Mesh(
-    makeOrganicPlateauGeo(14.0, 16.4, 1.9, 22, 3.9, 0.11, 0x6cc95e, 0xa87d52),
-    grassVtxMat
-  );
-  summitUpper.name = "terrain_tier2_summit";
-  summitUpper.position.set(-3.0, 4.25, -20.5);
-  root.add(summitUpper);
-
-  // Right-side scenic rocky mesa outcrop under the Summit Lookout Pavilion (matches 3-view concept art!)
-  const eastPeakCliff = new THREE.Mesh(
-    makeOrganicPlateauGeo(8.2, 11.2, 4.4, 16, 5.1, 0.15, 0x70cf62, 0xa97e54),
-    grassVtxMat
-  );
-  eastPeakCliff.name = "terrain_tier2_east_peak";
-  eastPeakCliff.position.set(8.5, 3.25, -22.5);
-  root.add(eastPeakCliff);
-
-  // Scenic stone overlook rim on south-facing summit edge looking over the harbor!
-  const overlookPad = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.28, 12), stoneRoadMat);
-  overlookPad.name = "summit_overlook_pad";
-  overlookPad.position.set(-1.5, 5.14, -12.6);
-  root.add(overlookPad);
-
-  // Low-poly coastal & cliff boulders ringing northern/western headlands for rich silhouette
-  const cliffClusters = [
-    [-22.5, 1.8, -28.0, 3.8], [-11.0, 2.2, -35.5, 3.4], [10.5, 2.1, -33.5, 3.9],
-    [22.5, 1.8, -26.5, 3.6], [-33.0, 1.4, -12.0, 3.2], [-34.5, 1.3, 4.5, 2.9],
-    [34.0, 1.4, -8.5, 3.1], [-16.5, 3.4, -15.5, 2.6], [13.5, 2.9, -22.5, 2.8],
-    [-14.5, 3.6, -26.0, 2.7], [6.5, 3.3, -30.5, 2.9],
-  ];
-  cliffClusters.forEach(([cx, cy, cz, cr], idx) => {
-    const rock = new THREE.Mesh(makeFacetedRockGeo(cr, idx * 2.3 + 0.7), idx % 2 === 0 ? cliffMat : cliffLightMat);
-    rock.name = `cliff_rock_${idx}`;
-    rock.position.set(cx, cy, cz);
-    rock.rotation.y = idx * 0.9;
-    root.add(rock);
-  });
-
-  // ==================== WALKABLE 3D STEPPED RAMPS & CURVED ROADS ====================
-  const rampGroup = new THREE.Group();
-  rampGroup.name = "sunlight_ramps_v2";
-  for (const ramp of SUNLIGHT_ISLAND_V2_CONFIG.terrain.ramps) {
-    const isSummit = ramp.id === "ramp_plaza_to_summit";
-    const isSand = ramp.id === "ramp_east_sand_slope";
-    const mesh = buildCurvedPathMesh(
-      ramp.points,
-      ramp.width,
-      isSummit ? 0.55 : isSand ? 0.45 : 0.32,
-      isSand ? sandMat : isSummit ? stoneStepMat : stoneRoadMat,
-      {
-        stepped: isSummit || ramp.id === "ramp_pier_to_plaza",
-        stepCount: isSummit ? 20 : 8,
-        curbMat: isSummit ? curbMat : null,
-      }
-    );
-    mesh.name = ramp.id;
-    rampGroup.add(mesh);
-  }
-  root.add(rampGroup);
-
-  const roadGroup = new THREE.Group();
-  roadGroup.name = "sunlight_roads_v2";
-  for (const road of SUNLIGHT_ISLAND_V2_CONFIG.roads) {
-    if (road.id === "road_summit_climb") continue; // Rendered as stepped ramp above
-    const mesh = buildCurvedPathMesh(road.points, road.width, 0.09, stoneRoadMat, { stepped: false });
-    mesh.name = road.instanceId;
-    roadGroup.add(mesh);
-  }
-  // Seamless wide cobblestone bridge connecting Front Pier steps right into the Fountain Plaza (zero green gap!)
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const orbGeo = new THREE.SphereGeometry(0.5, 8, 6);
+  const cliffRockMat = new THREE.MeshToonMaterial({ color: 0x8b949c, gradientMap: grad });
+  const warmCliffMat = new THREE.MeshToonMaterial({ color: 0xa47c54, gradientMap: grad });
+  const roadMat = new THREE.MeshToonMaterial({ color: 0xeadcc0, gradientMap: grad });
+  const stepMat = new THREE.MeshToonMaterial({ color: 0xc9c2b4, gradientMap: grad });
+  const wallMat = new THREE.MeshToonMaterial({ color: 0x9fa3a6, gradientMap: grad });
+  const woodMat = new THREE.MeshToonMaterial({ color: 0x7d5333, gradientMap: grad });
+  const woodLight = new THREE.MeshToonMaterial({ color: 0xc28f58, gradientMap: grad });
+  const blueMat = new THREE.MeshToonMaterial({ color: 0x2b6fb8, gradientMap: grad });
+  const whiteMat = new THREE.MeshToonMaterial({ color: 0xfaf6eb, gradientMap: grad });
+  const redMat = new THREE.MeshToonMaterial({ color: 0xe04f43, gradientMap: grad });
   const bushMat = new THREE.MeshToonMaterial({ color: 0x4ca84f, gradientMap: grad });
   const flwMats = [
     new THREE.MeshToonMaterial({ color: 0xff7fa1, gradientMap: grad }),
     new THREE.MeshToonMaterial({ color: 0xffd54f, gradientMap: grad }),
     new THREE.MeshToonMaterial({ color: 0x64b5f6, gradientMap: grad }),
   ];
-  const lampGlow = new THREE.MeshBasicMaterial({ color: 0xffe68a });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe68a });
 
-  const pierConnector = new THREE.Mesh(boxGeo, stoneRoadMat);
-  pierConnector.position.set(0, 1.855, 25.5);
-  pierConnector.scale.set(5.4, 0.1, 16.5);
-  roadGroup.add(pierConnector);
+  // ==================== L1: Low Layer Beach & Harbor (0 - 0.95m) ====================
+  const seabed = new THREE.Mesh(makeTierGeo(ir + 1.5, ir + 8.5, 20.5, 28, 1.2, 0.11), seabedMat);
+  seabed.position.y = -9.4;
+  root.add(seabed);
 
-  // Continuous low stone balustrade walls flanking the front staircase (replaces floating grey chunks!)
-  for (const sx of [-3.0, 3.0]) {
-    const wall = new THREE.Mesh(boxGeo, curbMat);
-    wall.position.set(sx, 1.75, 36.2);
-    wall.scale.set(0.55, 0.72, 8.2);
-    wall.rotation.x = 0.07;
-    roadGroup.add(wall);
+  const beach = new THREE.Mesh(makeTierGeo(ir - 0.3, ir + 1.8, 1.3, 28, 1.4, 0.10), sandMat);
+  beach.position.y = 0.30; // top flush at y = 0.95m
+  root.add(beach);
+
+  // ==================== L2: Mid Layer Village Plateau (2.80m — bold 1.85m warm-brown cliff!) ====================
+  const midCliff = new THREE.Mesh(
+    makeTierGeo(34.0, 36.6, 1.95, 30, 2.0, 0.08, 0x6bc85e, 0xa27b53),
+    grassVtxMat
+  );
+  midCliff.position.set(0, 1.825, 2.0); // top flush at y = 2.80m!
+  root.add(midCliff);
+
+  // Central Flagstone Plaza Pad at (0, 2.80, 12.0)
+  const plazaRing = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.2, 0.14, 24), wallMat);
+  plazaRing.position.set(0, L2_Y - 0.02, 12.0);
+  const plazaFloor = new THREE.Mesh(new THREE.CylinderGeometry(8.1, 8.2, 0.16, 24), roadMat);
+  plazaFloor.position.set(0, L2_Y - 0.015, 12.0);
+  root.add(plazaRing, plazaFloor);
+
+  // ==================== L3: High Layer Summit Terrace (6.60m — bold 3.80m warm-brown cliff!) ====================
+  const highCliff = new THREE.Mesh(
+    makeTierGeo(14.8, 19.2, 3.85, 24, 3.4, 0.11, 0x6ec95f, 0x9b724b),
+    grassVtxMat
+  );
+  highCliff.position.set(-3.0, 4.675, -19.5); // top flush at y = 6.60m!
+  root.add(highCliff);
+
+  // Right-side Rocky Peak under Summit Pavilion (y = 6.90m!)
+  const eastPeak = new THREE.Mesh(
+    makeTierGeo(7.6, 11.4, 4.15, 18, 5.1, 0.13, 0x72cf62, 0xa67c52),
+    grassVtxMat
+  );
+  eastPeak.position.set(8.5, 4.825, -21.0); // top flush at y = 6.90m!
+  root.add(eastPeak);
+
+  // Connecting high-ridge saddle between Lighthouse Summit & East Pavilion Peak
+  const ridgeBridge = new THREE.Mesh(box, roadMat);
+  ridgeBridge.position.set(2.8, L3_Y + 0.04, -20.2);
+  ridgeBridge.scale.set(9.5, 0.24, 3.8);
+  root.add(ridgeBridge);
+
+  // Coastal & Cliff Boulders around L1 shoreline & L2/L3 cliff edges
+  const boulders = [
+    [-25, 1.3, 30, 3.0], [-33, 1.4, 18, 3.3], [26, 1.3, 31, 2.8], [33, 1.3, 15, 3.1],
+    [-24, 1.6, -26, 3.6], [22, 1.6, -25, 3.4], [-14, 4.2, -13, 2.5], [14, 4.4, -15, 2.7],
+  ];
+  boulders.forEach(([bx, by, bz, br], i) => {
+    const r = new THREE.Mesh(makeRockGeo(br, i * 2.1 + 0.5), i < 6 ? cliffRockMat : warmCliffMat);
+    r.position.set(bx, by, bz);
+    root.add(r);
+  });
+
+  // ==================== BOLD WALKABLE STAIRCASES & CURVED ROADS ====================
+  // 1. L1 Pier -> L2 Village Plaza Front Stone Stairs (9 crisp steps!)
+  buildStraightStairs(root, FRONT_STAIRS, 9, stepMat, wallMat);
+  // 2. L2 Plaza -> L3 Summit Central Rear Stone Stairs (14 crisp steps right behind the Fish Fountain!)
+  buildStraightStairs(root, REAR_STAIRS, 14, stepMat, wallMat);
+
+  // Seamless L2 cobblestone walkways connecting Front Stairs -> Fountain Plaza -> Teahouse / Shop -> Rear Stairs
+  const mainAve = new THREE.Mesh(box, roadMat);
+  mainAve.position.set(0, L2_Y + 0.02, 25.4);
+  mainAve.scale.set(5.4, 0.1, 13.5);
+  root.add(mainAve);
+
+  const rearAve = new THREE.Mesh(box, roadMat);
+  rearAve.position.set(0, L2_Y + 0.02, 5.2);
+  rearAve.scale.set(4.8, 0.1, 7.2);
+  root.add(rearAve);
+
+  for (const s of [-1, 1]) {
+    const sidePath = new THREE.Mesh(box, roadMat);
+    sidePath.position.set(s * 11.8, L2_Y + 0.02, 14.5);
+    sidePath.scale.set(11.5, 0.1, 3.6);
+    sidePath.rotation.y = s * 0.12;
+    root.add(sidePath);
   }
 
-  // Warm wooden village fences & lush colorful flower bushes lining the mid-layer plaza edges (eliminates bare green lawn!)
+  // Southeast sandy slope (L2 -> L1) & North back-pier ramp
+  const sRamp = new THREE.Mesh(box, sandMat);
+  sRamp.position.set(23.8, 1.68, 22.8);
+  sRamp.rotation.set(0.18, -0.58, 0);
+  sRamp.scale.set(6.2, 0.55, 11.8);
+  root.add(sRamp);
+
+  const bRamp = new THREE.Mesh(box, stepMat);
+  bRamp.position.set(-15.0, 2.2, -32.2);
+  bRamp.rotation.x = -0.09;
+  bRamp.scale.set(4.8, 0.45, 15.2);
+  root.add(bRamp);
+
+  // ==================== CONCEPT-ART FRONT PIER PROPS (Stall + Rod Rack + Life Buoy + Lantern Crane!) ====================
+  const dockGrp = new THREE.Group();
+  // Blue-and-white striped dock stall on right side of pier entrance
+  const stall = new THREE.Group();
+  stall.position.set(2.3, PIER_Y, 40.6);
+  for (const [px, pz] of [[-1.1, -0.7], [1.1, -0.7], [-1.1, 0.7], [1.1, 0.7]]) {
+    const p = new THREE.Mesh(box, woodMat);
+    p.position.set(px, 0.95, pz);
+    p.scale.set(0.16, 1.9, 0.16);
+    stall.add(p);
+  }
+  const counter = new THREE.Mesh(box, woodLight);
+  counter.position.set(0, 0.45, 0);
+  counter.scale.set(2.2, 0.85, 1.35);
+  stall.add(counter);
+  for (let i = 0; i < 6; i++) {
+    const aw = new THREE.Mesh(box, i % 2 === 0 ? blueMat : whiteMat);
+    aw.position.set(-1.1 + i * 0.44, 1.95, 0);
+    aw.scale.set(0.43, 0.14, 1.85);
+    aw.rotation.x = 0.14;
+    stall.add(aw);
+  }
+  dockGrp.add(stall);
+
+  // Timber lantern crane on right dockside overlooking boat berth
+  const crane = new THREE.Group();
+  crane.position.set(4.8, PIER_Y, 43.2);
+  const cPost = new THREE.Mesh(box, woodMat);
+  cPost.position.set(0, 1.8, 0);
+  cPost.scale.set(0.28, 3.6, 0.28);
+  const cArm = new THREE.Mesh(box, woodMat);
+  cArm.position.set(1.0, 3.4, 0);
+  cArm.scale.set(2.2, 0.24, 0.24);
+  const cLamp = new THREE.Mesh(box, glowMat);
+  cLamp.position.set(1.85, 2.75, 0);
+  cLamp.scale.set(0.38, 0.52, 0.38);
+  crane.add(cPost, cArm, cLamp);
+  dockGrp.add(crane);
+
+  // Red-and-white life buoy hanging on pier side
+  const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16), redMat);
+  buoy.position.set(2.85, PIER_Y - 0.15, 45.2);
+  buoy.rotation.y = Math.PI / 2;
+  dockGrp.add(buoy);
+  root.add(dockGrp);
+
+  // ==================== L2 PLAZA FENCES, FLOWERS, STREET LAMPS & BENCHES (all at L2_Y = 2.80m!) ====================
   const fenceRuns = [
-    [-12.0, 26.5, -4.5, 26.5],
-    [4.5, 26.5, 12.0, 26.5],
-    [-24.0, 21.5, -17.5, 25.2],
-    [17.5, 25.2, 24.0, 21.5],
+    [-13.5, 29.8, -3.6, 29.8], [3.6, 29.8, 13.5, 29.8],
+    [-25.0, 24.0, -16.5, 28.5], [16.5, 28.5, 25.0, 24.0],
   ];
   for (const [x1, z1, x2, z2] of fenceRuns) {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const yaw = Math.atan2(x2 - x1, z2 - z1);
-    const rail = new THREE.Mesh(boxGeo, woodPostMat);
-    rail.position.set((x1 + x2) * 0.5, 2.42, (z1 + z2) * 0.5);
+    const rail = new THREE.Mesh(box, woodMat);
+    rail.position.set((x1 + x2) * 0.5, L2_Y + 0.58, (z1 + z2) * 0.5);
     rail.rotation.y = yaw;
     rail.scale.set(0.14, 0.14, len);
-    roadGroup.add(rail);
+    root.add(rail);
     for (let k = 0; k <= 3; k++) {
       const f = k / 3;
-      const post = new THREE.Mesh(boxGeo, woodPostMat);
-      post.position.set(lerp(x1, x2, f), 2.25, lerp(z1, z2, f));
+      const post = new THREE.Mesh(box, woodMat);
+      post.position.set(lerp(x1, x2, f), L2_Y + 0.42, lerp(z1, z2, f));
       post.scale.set(0.22, 0.85, 0.22);
-      roadGroup.add(post);
+      root.add(post);
     }
   }
 
-  // Colorful flower bushes & warm harbor street lamps framing the plaza & stairs!
   const bushSpots = [
-    [-5.8, 25.2], [-9.2, 24.6], [5.8, 25.2], [9.2, 24.6],
-    [-8.8, 15.2], [8.8, 15.2], [-10.5, 6.2], [10.5, 6.2],
-    [-5.2, 1.8], [5.2, 1.8], [-12.5, -8.0], [15.5, -4.5],
+    [-5.4, 28.5], [-9.2, 27.8], [5.4, 28.5], [9.2, 27.8],
+    [-9.0, 16.0], [9.0, 16.0], [-10.0, 6.2], [10.0, 6.2],
+    [-4.8, 1.8], [4.8, 1.8], [-11.5, -14.0], [11.5, -14.0],
   ];
   bushSpots.forEach(([bx, bz], i) => {
     const h = sampleSunlightTerrainHeight(bx, bz);
-    const b = new THREE.Mesh(orbGeo, bushMat);
-    b.position.set(bx, h.y + 0.35, bz);
-    b.scale.set(1.55, 0.95, 1.45);
-    const fl = new THREE.Mesh(orbGeo, flwMats[i % 3]);
-    fl.position.set(bx + 0.18, h.y + 0.72, bz + 0.12);
-    fl.scale.set(0.36, 0.36, 0.36);
-    roadGroup.add(b, fl);
+    const b = new THREE.Mesh(orb, bushMat);
+    b.position.set(bx, h.y + 0.36, bz);
+    b.scale.set(1.6, 0.95, 1.5);
+    const fl = new THREE.Mesh(orb, flwMats[i % 3]);
+    fl.position.set(bx + 0.18, h.y + 0.74, bz + 0.12);
+    fl.scale.set(0.38, 0.38, 0.38);
+    root.add(b, fl);
   });
 
-  // 4 warm vintage street lamps + 2 plaza wooden benches!
-  for (const [lx, lz] of [[-4.2, 23.5], [4.2, 23.5], [-6.8, 6.8], [6.8, 6.8]]) {
-    const pole = new THREE.Mesh(boxGeo, woodPostMat);
-    pole.position.set(lx, 3.25, lz);
+  for (const [lx, lz] of [[-4.2, 25.5], [4.2, 25.5], [-6.8, 7.2], [6.8, 7.2]]) {
+    const pole = new THREE.Mesh(box, woodMat);
+    pole.position.set(lx, L2_Y + 1.4, lz);
     pole.scale.set(0.18, 2.8, 0.18);
-    const lantern = new THREE.Mesh(boxGeo, lampGlow);
-    lantern.position.set(lx, 4.7, lz);
-    lantern.scale.set(0.42, 0.52, 0.42);
-    roadGroup.add(pole, lantern);
+    const lmp = new THREE.Mesh(box, glowMat);
+    lmp.position.set(lx, L2_Y + 2.85, lz);
+    lmp.scale.set(0.42, 0.52, 0.42);
+    root.add(pole, lmp);
   }
-  for (const [bx, bz, ry] of [[6.6, 11.5, -Math.PI / 2], [-6.6, 11.5, Math.PI / 2]]) {
-    const seat = new THREE.Mesh(boxGeo, woodPostMat);
-    seat.position.set(bx, 2.32, bz);
+  for (const [bx, bz, ry] of [[6.8, 12.0, -Math.PI / 2], [-6.8, 12.0, Math.PI / 2]]) {
+    const seat = new THREE.Mesh(box, woodLight);
+    seat.position.set(bx, L2_Y + 0.48, bz);
     seat.rotation.y = ry;
     seat.scale.set(2.2, 0.14, 0.62);
-    const back = new THREE.Mesh(boxGeo, woodPostMat);
-    back.position.set(bx + (bx > 0 ? 0.25 : -0.25), 2.72, bz);
+    const back = new THREE.Mesh(box, woodMat);
+    back.position.set(bx + (bx > 0 ? 0.25 : -0.25), L2_Y + 0.86, bz);
     back.rotation.y = ry;
     back.scale.set(2.2, 0.55, 0.12);
-    roadGroup.add(seat, back);
+    root.add(seat, back);
   }
-
-  root.add(roadGroup);
 
   islandGrp.add(root);
   return root;
 }
 
 /**
- * Exact continuous height sampler for Sunlight Island V2 (local island XZ -> { y, tier, onRamp }).
- * Used directly by PlayerController so walking across Tier 0/1/2 & all curved stairs is 100% smooth!
+ * Exact continuous height sampler for True 3-Tier Sunlight Island V2:
+ * L1 (0.95m / pier 1.30m) -> Front Stairs -> L2 (2.80m) -> Rear Stairs -> L3 (6.60m / east peak 6.90m).
  */
 export function sampleSunlightTerrainHeight(localX, localZ) {
-  // 1. Check Front Pier, Boarding Ramp, and Back Pier exact deck heights first
-  if (Math.abs(localX) <= 3.2 && localZ >= 38.5 && localZ <= 51.0) {
-    return { y: 1.45, tier: 0, onRamp: false };
-  }
-  if (localX >= 5.2 && localX <= 11.2 && localZ >= 38.5 && localZ <= 48.0) {
-    return { y: 1.53, tier: 0, onRamp: false };
-  }
-  if (localX >= -19.6 && localX <= -9.4 && localZ <= -37.5 && localZ >= -49.5) {
-    return { y: 1.60, tier: 0, onRamp: false };
+  // 1. Front Pier, Boarding Ramp, and Back Pier
+  if (Math.abs(localX) <= 3.6 && localZ >= 38.2 && localZ <= 51.0) return { y: PIER_Y + 0.15, tier: 0, onRamp: false };
+  if (localX >= 5.0 && localX <= 11.4 && localZ >= 38.2 && localZ <= 48.0) return { y: 1.53, tier: 0, onRamp: false };
+  if (localX >= -19.6 && localX <= -9.4 && localZ <= -37.5 && localZ >= -49.5) return { y: 1.60, tier: 0, onRamp: false };
+
+  // 2. Front Stone Stairs (L1 Pier -> L2 Village Plaza)
+  if (Math.abs(localX - FRONT_STAIRS.x) <= FRONT_STAIRS.w * 0.62 && localZ >= FRONT_STAIRS.z1 && localZ <= FRONT_STAIRS.z0) {
+    const t = clamp((FRONT_STAIRS.z0 - localZ) / (FRONT_STAIRS.z0 - FRONT_STAIRS.z1), 0, 1);
+    return { y: lerp(FRONT_STAIRS.y0, FRONT_STAIRS.y1, t), tier: 1, onRamp: true };
   }
 
-  // 2. Check all 4 walkable curved ramps (smooth linear height interpolation along spline segments)
-  let bestRamp = null;
-  let bestRampDist = Infinity;
-  for (const ramp of SUNLIGHT_ISLAND_V2_CONFIG.terrain.ramps) {
-    const pts = ramp.points;
-    const halfW = ramp.width * 0.62;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const len2 = dx * dx + dz * dz || 1;
-      const t = clamp(((localX - a.x) * dx + (localZ - a.z) * dz) / len2, 0, 1);
-      const cx = a.x + dx * t;
-      const cz = a.z + dz * t;
-      const dist = Math.hypot(localX - cx, localZ - cz);
-      if (dist <= halfW && dist < bestRampDist) {
-        bestRampDist = dist;
-        bestRamp = { y: lerp(a.y, b.y, t), tier: ramp.toTier, onRamp: true };
-      }
+  // 3. Central Rear Stone Stairs (L2 Plaza -> L3 Summit)
+  if (Math.abs(localX - REAR_STAIRS.x) <= REAR_STAIRS.w * 0.65 && localZ >= REAR_STAIRS.z1 && localZ <= REAR_STAIRS.z0) {
+    const t = clamp((REAR_STAIRS.z0 - localZ) / (REAR_STAIRS.z0 - REAR_STAIRS.z1), 0, 1);
+    return { y: lerp(REAR_STAIRS.y0, REAR_STAIRS.y1, t), tier: 2, onRamp: true };
+  }
+
+  // 4. Back Pier Ramp (L2 -> Back Pier)
+  if (localX >= -18.5 && localX <= -12.0 && localZ <= BACK_RAMP.z0 && localZ >= BACK_RAMP.z1) {
+    const t = clamp((BACK_RAMP.z0 - localZ) / (BACK_RAMP.z0 - BACK_RAMP.z1), 0, 1);
+    return { y: lerp(BACK_RAMP.y0, BACK_RAMP.y1, t), tier: 0, onRamp: true };
+  }
+
+  // 5. East Sand Slope (L2 -> L1)
+  {
+    const dx = EAST_SLOPE.x1 - EAST_SLOPE.x0, dz = EAST_SLOPE.z1 - EAST_SLOPE.z0;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = clamp(((localX - EAST_SLOPE.x0) * dx + (localZ - EAST_SLOPE.z0) * dz) / len2, 0, 1);
+    const cx = EAST_SLOPE.x0 + dx * t, cz = EAST_SLOPE.z0 + dz * t;
+    if (Math.hypot(localX - cx, localZ - cz) <= EAST_SLOPE.w * 0.55) {
+      return { y: lerp(EAST_SLOPE.y0, EAST_SLOPE.y1, t), tier: 1, onRamp: true };
     }
   }
-  if (bestRamp) return bestRamp;
 
-  // 3. Summit Tier 2 plateau (y = 5.20m) + smooth cliff rim transition
-  const dSummit = Math.hypot(localX - (-3.0), localZ - (-20.5));
-  if (dSummit <= 13.8) return { y: 5.20, tier: 2, onRamp: false };
-  if (Math.hypot(localX - (-1.5), localZ - (-12.6)) <= 4.4) return { y: 5.20, tier: 2, onRamp: false };
+  // 6. L3 East Pavilion Peak & Lighthouse Summit & Ridge Bridge
+  if (Math.hypot(localX - 8.5, localZ - (-21.0)) <= 7.8) return { y: PEAK_Y, tier: 2, onRamp: false };
+  if (Math.hypot(localX - (-3.0), localZ - (-19.5)) <= 15.2) return { y: L3_Y, tier: 2, onRamp: false };
+  if (localX >= -2.5 && localX <= 8.5 && localZ >= -22.5 && localZ <= -17.5) return { y: L3_Y, tier: 2, onRamp: false };
 
-  // 4. Mid Tier 1 plaza plateau (y = 1.85m)
-  const dMid = Math.hypot(localX, localZ - 1.5);
-  if (dMid <= 35.6) return { y: 1.85, tier: 1, onRamp: false };
+  // 7. L2 Village Plateau (y = 2.80m)
+  if (Math.hypot(localX, localZ - 2.0) <= 34.4) return { y: L2_Y, tier: 1, onRamp: false };
 
-  // 5. Low Tier 0 coastal sand beach (y = 1.12m)
-  return { y: 1.12, tier: 0, onRamp: false };
+  // 8. L1 Sandy Beach (y = 0.95m)
+  return { y: L1_Y, tier: 0, onRamp: false };
 }
