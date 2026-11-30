@@ -255,18 +255,26 @@ export function buyVesselUpgrade(key) {
   return { ok: true, level: up[key], cost };
 }
 
-export const getBagCapacity = () => {
+export const getSafeCargoCapacity = () => {
   const up = ensureVesselUpgrades();
-  const base = (VESSEL_STAGES[S.vessel?.stage ?? 0] || VESSEL_STAGES[0]).bagCapacity ?? 10;
-  // Player Level ALSO increases max fish capacity (+5 per level above Lv.1), stacking with vessel upgrades & attributes!
-  const levelBonus = Math.max(0, ((S.profile?.level ?? 1) - 1) * 5);
-  return base + levelBonus + (up.bag || 0) * 10 + (getCaptainAttributeEffects().bagBonus || 0);
+  const st = VESSEL_STAGES[S.vessel?.stage ?? 0] || VESSEL_STAGES[0];
+  const base = st.safeCargoCapacity ?? st.bagCapacity ?? 15;
+  return base + (up.bag || 0) * 10 + (getCaptainAttributeEffects().bagBonus || 0);
+};
+
+export const getCargoOverload = () => Math.max(0, (S.inventory?.length || 0) - getSafeCargoCapacity());
+
+export const getBagCapacity = () => {
+  const safe = getSafeCargoCapacity();
+  return safe + Math.max(25, Math.round(safe * 0.5));
 };
 
 export function registerCatch(fish, { hold = false } = {}) {
   const cap = getBagCapacity();
   const { doubleCatchChance } = getCrewTeamBonuses(S.crew);
   const desiredCount = doubleCatchChance > 0 && Math.random() < doubleCatchChance ? 2 : 1;
+  const sp = FISH_BY_ID[fish.speciesId];
+  const crown = sp ? getSizeCrown(sp, fish.sizeCm) : null;
   const storedCount = hold ? 0 : Math.min(desiredCount, Math.max(0, cap - S.inventory.length));
   const count = Math.max(1, storedCount);
   for (let i = 0; i < storedCount; i++) {
@@ -275,14 +283,12 @@ export function registerCatch(fish, { hold = false } = {}) {
       sizeCm: fish.sizeCm,
       weightKg: fish.weightKg,
       value: fish.value,
+      ...(crown ? { crown } : {}),
       ...(fish.letter ? { letter: fish.letter } : {}),
       ...(fish.reefCatch ? { reefId: fish.reefCatch.reefId } : {}),
       ...(fish.contractSite ? { contractSite: fish.contractSite } : {}),
     });
   }
-
-  const sp = FISH_BY_ID[fish.speciesId];
-  const crown = sp ? getSizeCrown(sp, fish.sizeCm) : null;
 
   const entry = S.journal[fish.speciesId];
   const isNew = !entry;
@@ -657,4 +663,71 @@ export function unlockLocation(loc) {
   events.emit("toast", { msg: `已解锁新水域：${loc.name}！`, kind: "gold" });
   saveGame();
   return { ok: true };
+}
+
+export function registerFleetFish(fish, { hold = false, crewName = null, sharePct = 100, skipSave = false } = {}) {
+  const cap = getBagCapacity();
+  const sp = FISH_BY_ID[fish.speciesId];
+  const crown = sp ? getSizeCrown(sp, fish.sizeCm) : null;
+  const canStore = !hold && S.inventory.length < cap;
+  const finalValue = crewName ? Math.max(1, Math.round(fish.value * Math.max(0.1, Math.min(1.0, sharePct / 100)))) : fish.value;
+  if (canStore) {
+    S.inventory.push({
+      speciesId: fish.speciesId,
+      sizeCm: fish.sizeCm,
+      weightKg: fish.weightKg,
+      value: finalValue,
+      ...(crown ? { crown } : {}),
+      ...(fish.letter ? { letter: fish.letter } : {}),
+      ...(fish.reefCatch ? { reefId: fish.reefCatch.reefId } : {}),
+      ...(fish.contractSite ? { contractSite: fish.contractSite } : {}),
+      ...(crewName ? { crewName, sharePct } : {}),
+    });
+  }
+
+  const entry = S.journal[fish.speciesId];
+  const isNew = !entry;
+  let isRecord = false;
+  if (isNew) {
+    S.journal[fish.speciesId] = {
+      count: 1,
+      bestSize: fish.sizeCm,
+      bestWeight: fish.weightKg,
+      first: Date.now(),
+      crowns: { large: crown === "large", small: crown === "small" },
+    };
+    events.emit("journal:new", { speciesId: fish.speciesId });
+  } else {
+    entry.count += 1;
+    if (!entry.crowns) entry.crowns = { large: false, small: false };
+    if (crown === "large") entry.crowns.large = true;
+    if (crown === "small") entry.crowns.small = true;
+    if (fish.sizeCm > entry.bestSize) {
+      entry.bestSize = fish.sizeCm;
+      entry.bestWeight = Math.max(entry.bestWeight, fish.weightKg);
+      isRecord = true;
+    }
+  }
+
+  S.stats.catches += 1;
+  if (fish.sizeCm > S.stats.bestSize) {
+    S.stats.bestSize = fish.sizeCm;
+    S.stats.bestSpecies = fish.speciesId;
+  }
+
+  const knowledge = recordFishKnowledgeDiscovery(S, fish.speciesId, fish.letter);
+  if (knowledge.discovered) events.emit("knowledge:discovered", knowledge);
+
+  if (!skipSave) {
+    events.emit("inventory");
+    saveGame();
+  }
+  return {
+    stored: canStore,
+    isNew,
+    isRecord,
+    crown,
+    knowledge,
+    fish: { ...fish, value: finalValue, crown },
+  };
 }

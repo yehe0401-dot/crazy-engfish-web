@@ -87,5 +87,7 @@ export function rollBiteWait(ctx) {
   wait /= ctx.location.biteMult;
   if (ctx.weather === "cloudy") wait /= CONFIG.weather.cloudyBiteMult;
   if (ctx.zone === "deep") wait *= CONFIG.bite.deepWaitMult;
-  return clamp(wait, 2, 25);
+  if ((ctx.comboStreak || 0) >= 3) wait *= 0.88;
+  if ((ctx.schoolBonus || 0) > 0) wait *= 0.80;
+  return clamp(wait, 1.5, 25);
 }

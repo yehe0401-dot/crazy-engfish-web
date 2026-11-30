@@ -108,11 +108,30 @@ export class ResidentBoardUI {
   }
 
   _renderFeed(au) {
+    const currentIslandId = this.currentIslandId || "harbor_0";
+    const localResidents = RESIDENT_DEFINITIONS.filter((d) => (d.homeIslandId || "harbor_0") === currentIslandId);
+    const localIntel = (S.oceanIntel || []).filter((it) => (it.islandId || "harbor_0") === currentIslandId);
+    if (localIntel.length > 0) {
+      const intelBox = document.createElement("div");
+      intelBox.className = "rb-card is-important";
+      intelBox.style.marginBottom = "10px";
+      const rows = localIntel.slice(0, 4).map((it) => {
+        const st = isOceanIntelValid(S, it);
+        const dirZh = { north: "正北", northeast: "东北", east: "正东", southeast: "东南", south: "正南", southwest: "西南", west: "正西", northwest: "西北" }[it.direction] || "外海";
+        const stockNote = st.valid && st.school ? ` · 预估余量 ${st.school.remainingStock} 条` : "";
+        return `<div style="font-size:12px;margin-top:4px;opacity:${st.valid ? "1" : "0.68"}">
+          <b>[${st.statusLabel}]</b> ${dirZh}方向约 ${it.distanceM || 150} 米海域鱼群${stockNote}
+        </div>`;
+      }).join("");
+      intelBox.innerHTML = `<div class="rb-card-top"><span class="rb-who">📡 今日海洋情报（仅限本岛）</span></div>${rows}`;
+      this.body.append(intelBox);
+    }
+
     const filterRow = document.createElement("div");
     filterRow.className = "rb-filter-row";
     filterRow.innerHTML = `
-      <button class="btn btn-sm rb-fbtn${this.feedFilterId === "all" ? " active" : ""}" data-rid="all">全部岛民</button>
-      ${RESIDENT_DEFINITIONS.map(
+      <button class="btn btn-sm rb-fbtn${this.feedFilterId === "all" ? " active" : ""}" data-rid="all">本岛全部</button>
+      ${localResidents.map(
         (d) => `<button class="btn btn-sm rb-fbtn${this.feedFilterId === d.id ? " active" : ""}" data-rid="${d.id}">${d.name.split(" ")[0]}</button>`
       ).join("")}
     `;
@@ -126,7 +145,7 @@ export class ResidentBoardUI {
     this.body.append(filterRow);
 
     const allEvents = [];
-    for (const def of RESIDENT_DEFINITIONS) {
+    for (const def of localResidents) {
       if (this.feedFilterId !== "all" && this.feedFilterId !== def.id) continue;
       for (const ev of au.logs[def.id] || []) {
         allEvents.push(ev);

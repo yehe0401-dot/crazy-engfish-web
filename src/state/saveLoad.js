@@ -7,6 +7,7 @@ import { ensureChartState } from "../systems/chartFog.js";
 import { ensureSeaMonsterState } from "../data/seaMonsters.js";
 import { ensureFishKnowledgeState } from "../systems/fishKnowledge.js";
 import { ensureManagementState, catchUpWorldSimulation } from "../systems/islandAutonomy.js";
+import { ensureFishSchoolsState } from "../systems/fishSchools.js";
 
 export const SAVE_SLOT_COUNT = 3;
 const ACTIVE_SLOT_KEY = `${CONFIG.saveKey}_active_slot`;
@@ -131,6 +132,7 @@ export function loadGame(slotIdx = activeSlot) {
     ensureSeaMonsterState(state);
     ensureFishKnowledgeState(state);
     ensureManagementState(state);
+    ensureFishSchoolsState(state);
     catchUpWorldSimulation(state);
     assignState(state);
     return true;

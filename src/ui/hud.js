@@ -9,6 +9,8 @@ import {
   getEquipped,
   inventoryValue,
   getBagCapacity,
+  getSafeCargoCapacity,
+  getCargoOverload,
   getActiveSkin,
   canBoardCrew,
   ensureProfileProgress,
@@ -429,14 +431,25 @@ export class HUD {
       const maxCrew = getMaxCrewSlots();
       const bagN = (S.inventory || []).length;
       const titleBadge = S.boss?.finalCleared ? "👑 弑龙海皇 · " : S.boss?.ramDefeated ? "🐉 屠龙勇士 · " : "";
-      this.bagVesselInfo.textContent = `${titleBadge}座驾：${st.name} · 耐久 ${hp}/${maxHp} · 鱼篓 ${bagN}/${cap}条 · 船员 ${crewN}/${maxCrew}人`;
+      const safeCap = getSafeCargoCapacity();
+      const overload = getCargoOverload();
+      const overloadText = overload > 0 ? `（⚠️ 超载 +${overload}）` : "";
+      this.bagVesselInfo.textContent = `${titleBadge}座驾：${st.name} · 耐久 ${hp}/${maxHp} · 安全载货 ${bagN}/${safeCap}条${overloadText} · 船员 ${crewN}/${maxCrew}人`;
     }
     if (this.bagAppearance) {
       this.bagAppearance.textContent = `🐾 外观：${getActiveSkin().name}`;
     }
     if (this.bagCrewTalents) {
       const talents = formatSharedCrewTalents(S.crew || []);
-      this.bagCrewTalents.textContent = talents ? `全船共享天赋 · ${talents}` : "暂无在船船员天赋";
+      const crewSlotsAvail = Math.max(0, (st.fishingSlots ?? 1));
+      const canCrewRound = (S.crew || []).length > 0 && (crewSlotsAvail >= 2 || st.openSeaFishing);
+      this.bagCrewTalents.innerHTML = `${talents ? `全船共享天赋 · ${talents}` : "暂无在船船员天赋"}${canCrewRound ? ' <button id="bag-crew-round-btn" class="btn btn-sm" type="button" style="margin-left:6px">🎣 仅船员下竿</button>' : ""}`;
+      document.getElementById("bag-crew-round-btn")?.addEventListener("click", () => {
+        if (islandHooks?.onStartCrewRound?.()) {
+          document.getElementById("screen-bag")?.classList.add("hidden");
+          islandHooks?.onCloseBag?.();
+        }
+      });
     }
     if (this.bagAttrsBox) {
       ensureProfileProgress();

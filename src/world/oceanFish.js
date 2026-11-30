@@ -411,6 +411,16 @@ export class OceanLifeManager {
     this.syncNaturalReefs(0, 0);
     this.nextRaider = 0;
     this.fixedReefs = new Map();
+    this.schoolJumpPool = [];
+    const sjGeo = new THREE.ConeGeometry(0.24, 0.95, 5);
+    sjGeo.rotateX(Math.PI / 2);
+    const sjMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, roughness: 0.35, metalness: 0.15 });
+    for (let i = 0; i < 18; i++) {
+      const m = new THREE.Mesh(sjGeo, sjMat);
+      m.visible = false;
+      this.scene.add(m);
+      this.schoolJumpPool.push({ mesh: m, phase: (i * 0.43) % (Math.PI * 2) });
+    }
   }
 
   /**
@@ -1066,7 +1076,8 @@ export class OceanLifeManager {
     }
     const raid = context?.harborRaid;
     const rawPatrolTarget = seaTier >= 3 && !context?.inSafeZone ? Math.min(5, seaTier - 1) : 0;
-    const rawCargoTotal = getAttractedFishCount(context?.cargoSize ?? 0);
+    const overload = Math.max(0, context?.overload ?? context?.cargoSize ?? 0);
+    const rawCargoTotal = overload > 0 ? Math.min(8, Math.max(1, Math.ceil(overload / 5))) : 0;
     const vesselOutInSea = !context?.inSafeZone && !context?.onIsland;
     if (vesselOutInSea && (rawCargoTotal > 0 || rawPatrolTarget > 0)) {
       this.vesselAttractTimer += dt;
@@ -1470,6 +1481,33 @@ export class OceanLifeManager {
       list.push(npc.recruit);
     }
     return list;
+  }
+
+  updateSchoolVisuals(schools, viewX, viewZ, waveTime, waveScale = 1) {
+    if (!this.schoolJumpPool?.length) return;
+    let used = 0;
+    const active = Array.isArray(schools) ? schools : [];
+    for (const sc of active) {
+      if (!sc || (sc.remainingStock || 0) <= 0) continue;
+      if (Math.hypot(sc.x - viewX, sc.z - viewZ) > 190) continue;
+      const perSchool = Math.min(3, Math.max(1, Math.ceil((sc.remainingStock || 0) / 8)));
+      for (let k = 0; k < perSchool && used < this.schoolJumpPool.length; k++) {
+        const slot = this.schoolJumpPool[used++];
+        const ang = waveTime * 0.9 + slot.phase + k * 2.1;
+        const r = (sc.radius || 26) * 0.48;
+        const px = sc.x + Math.cos(ang) * r;
+        const pz = sc.z + Math.sin(ang * 1.1) * r;
+        const jumpArc = Math.sin(waveTime * 3.4 + slot.phase * 2.0);
+        const wy = sampleWaveHeight(px, pz, waveTime, waveScale);
+        slot.mesh.visible = jumpArc > -0.15;
+        slot.mesh.position.set(px, wy + Math.max(-0.2, jumpArc * 1.35), pz);
+        slot.mesh.rotation.y = -ang + Math.PI * 0.5;
+        slot.mesh.rotation.x = Math.cos(waveTime * 3.4 + slot.phase * 2.0) * 0.55;
+      }
+    }
+    for (let i = used; i < this.schoolJumpPool.length; i++) {
+      this.schoolJumpPool[i].mesh.visible = false;
+    }
   }
 
   getMapReefs(x, z) {

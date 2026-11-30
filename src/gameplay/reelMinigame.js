@@ -162,13 +162,15 @@ export class ReelFight {
     const surging = this.surgeState === "active";
 
     const isBoss = Boolean(this.fish.isDragonBoss);
-    const bossProgScale = isBoss ? 0.22 : 1.0;
+    const isQuickCommon = !isBoss && this.fish.rarity === "common" && !this.fish.isCrown;
+    const bossProgScale = isBoss ? 0.22 : (isQuickCommon ? 1.42 : 1.0);
     const bossEscapeScale = isBoss ? 0.42 : 1.0;
 
     if (this.reeling) {
       // rod control tames how vicious a surge is allowed to get
       const surgeMult = surging ? 1 + (R.surgeReelMult - 1) / control : 1;
-      this.tension += dt * R.tensionGain * strength * surgeMult / lineStrength * (isBoss ? 0.85 : 1);
+      const tensionScale = isBoss ? 0.85 : (isQuickCommon ? 0.82 : 1);
+      this.tension += dt * R.tensionGain * strength * surgeMult / lineStrength * tensionScale;
       this.progress += dt * (R.reelRate * reelSpeed / f.heft) * bossProgScale * (surging ? 0.55 : 1);
     } else {
       this.tension -= dt * R.tensionRecover * (surging ? 0.45 : 1);

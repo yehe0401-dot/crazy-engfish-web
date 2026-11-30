@@ -3,7 +3,14 @@
 import * as THREE from "three";
 import { ISLAND_QUEST_GOAL, STARTER_REEF, starterFishCount } from "./data/reefFishing.js";
 import { CONSTRUCTION_SITES, adventureObjective, contractProgress } from "./data/adventure.js";
-import { letterAtDistance } from "./data/letters.js";
+import { letterAtDistance, LETTERS } from "./data/letters.js";
+import {
+  FleetFishingManager,
+  ZoneComboTracker,
+  rollMultiFishCount,
+  rollIndependentRodCatches,
+  summarizeFleetDiscoveries,
+} from "./systems/fleetFishing.js";
 import { FishingDuel } from "./gameplay/fishingDuel.js";
 import { islandRecipe, checkIslandRecipe, needsCatIngredient } from "./data/islandRecipes.js";
 import { HarborBoard, recordFishingReport } from "./ui/harborBoard.js";
@@ -25,6 +32,7 @@ import {
 import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
 import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
+import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock } from "./systems/fishSchools.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
@@ -188,12 +196,45 @@ const casting = new CastingSystem(scene);
 const bobber = new Bobber(scene, effects);
 let castReef = null;
 let castLetterIndex = 0;
+const fleetFishing = new FleetFishingManager();
+const zoneCombo = new ZoneComboTracker();
+
+function currentFishingSiteId() {
+  if (castReef?.id) return castReef.id;
+  if (activeIslandZone?.id) return activeIslandZone.id;
+  const rock = oceanLife?.getNearFishingRock?.(S.vessel.x, S.vessel.z, S.vessel.stage);
+  if (rock?.id) return rock.id;
+  return "open_sea";
+}
+
+function startCrewOnlyFishingRound() {
+  if (paused || vessel.capsized || !gameplay) return false;
+  if (!onIsland && !S.vessel.moored) {
+    hud.showMoorTip("先停船靠岸/下锚，再安排船员下竿捕鱼！");
+    return false;
+  }
+  const res = fleetFishing.startRound({
+    vesselStage: S.vessel.stage,
+    fishingSiteId: currentFishingSiteId(),
+    seaId: currentLoc().id,
+    crew: S.crew || [],
+    playerParticipating: false,
+  });
+  if (!res.ok) {
+    hud.showMoorTip(res.reason === "round_active" ? "当前已有捕鱼轮次正在进行中！" : "暂无可参与捕鱼的船员！");
+    return false;
+  }
+  hud.toast(`🎣 船员团队已下竿（${res.round.crewParticipants.length} 竿协同 · ${Math.round((res.round.endsAt - res.round.startedAt) / 1000)}秒结算）`, "gold");
+  return true;
+}
 const bite = new BiteSystem(
   () => ({
     location: castReef?.location ?? (onIsland ? LOCATION_BY_ID[activeIslandZone?.locId] : null) ?? currentLoc(),
     seaTier: castReef?.tier ?? getVoyageZone(S.vessel.distance).maxFishSizeTier,
     reef: castReef,
     letterIndex: castLetterIndex,
+    comboStreak: zoneCombo.streak,
+    schoolBonus: findNearestActiveSchool(S, S.vessel.x, S.vessel.z) ? 1 : 0,
     wantedSpecies: CONSTRUCTION_SITES.map(site => site.jobs[S.adventure.jobs[site.id]?.active])
       .find(job => job?.reefId === castReef?.id)?.speciesId ??
       (adventure.waypoint?.id === castReef?.id ? adventure.waypoint?.planFish : null),
@@ -1081,7 +1122,7 @@ function talkToHarborOwner() {
       return;
     }
     if (oq.step === "f_fish" && oq.fCaught) {
-      oq.step = "tavern_pk";
+      oq.step = "stone";
       audio.play("catch");
       hud.toast("🏄 阳光岛主：「好样的！冲浪板送你了！接着去西侧【海边小馆】按 B 打一场 5 条鱼教学 PK 吧！」", "gold");
       saveGame();
@@ -1513,9 +1554,11 @@ function toggleSail() {
   if (S.vessel.moored) {
     S.vessel.moored = false;
     isSailing = true;
+    fleetFishing.cancelRound();
     hud.showMoorTip("已解缆出航。");
   } else {
-    if (!dock && (!nearRock || nearRock.occupiedBy)) {
+    const canOpenSea = fleetFishing.canStartInOpenSea(S.vessel.stage);
+    if (!dock && (!nearRock || nearRock.occupiedBy) && !canOpenSea) {
       hud.showMoorTip("靠近可用的礁石或金色码头才能拴船。");
       return;
     }
@@ -1523,7 +1566,13 @@ function toggleSail() {
     isSailing = false;
     shipSpeed = 0;
     surfBonusSpeed = 0;
-    hud.showMoorTip(dock ? "已拴船。按空格或「跳跃」跳上码头。" : "礁石旁已拴船，可以钓鱼。");
+    const nearSchool = canOpenSea ? findNearestActiveSchool(S, S.vessel.x, S.vessel.z) : null;
+    hud.showMoorTip(
+      dock ? "已拴船。按空格或「跳跃」跳上码头。"
+        : nearRock ? "礁石旁已拴船，可以钓鱼。"
+        : nearSchool ? `⚓ 远洋渔轮已停泊在活跃鱼群旁（余量 ${nearSchool.remainingStock} 条），可直接下竿！`
+        : "⚓ 远洋渔轮已在开放海域停稳，可直接抛竿或安排船员协同捕鱼！"
+    );
   }
   audio.play("click");
   saveGame();
@@ -1805,6 +1854,7 @@ const bagIslandHooks = {
   onMineStone: () => mineSeaRockStone(),
   onBuildIsland: (rockLm) => buildCustomIslandAtRock(rockLm),
   onImproveIsland: improveFrontierIsland,
+  onStartCrewRound: () => startCrewOnlyFishingRound(),
 };
 
 let bagOpenCount = 0;
@@ -1944,6 +1994,8 @@ events.on("fight:snap", ({ fish } = {}) => {
     failFinalStage("恶龙挣断了鱼线！");
     return;
   }
+  zoneCombo.reset();
+  fleetFishing.markPlayerFinished();
   hud.toast("啪！鱼线张力过高断开了，大鱼逃走了！", "warn");
   machine.set(Phase.IDLE);
 });
@@ -1954,6 +2006,8 @@ events.on("fight:escape", ({ fish, reason }) => {
     failFinalStage(reason || "恶龙挣脱逃走了！");
     return;
   }
+  zoneCombo.reset();
+  fleetFishing.markPlayerFinished();
   hud.toast(reason, "warn");
   machine.set(Phase.IDLE);
 });
@@ -1986,8 +2040,31 @@ events.on("fight:landed", ({ fish }) => {
   }
   tagContractCatch(fish);
   const duelResult = duel.record(fish, onIsland ? activeIslandZone : null);
+  fleetFishing.markPlayerFinished();
+  const streak = zoneCombo.recordSuccess(castLetterIndex, currentFishingSiteId());
+  const landedSchool = findNearestActiveSchool(S, S.vessel.x, S.vessel.z);
+  if (landedSchool && !duelResult.hold) {
+    consumeFishSchoolStock(landedSchool, 1);
+  }
   const result = economy.registerCatch(fish, { hold: duelResult.hold });
   result.hold = duelResult.hold;
+  if (!duelResult.hold) {
+    const multiN = rollMultiFishCount(streak, 0);
+    if (multiN > 1) {
+      const extraFish = rollIndependentRodCatches(bite.getEnv(), multiN - 1);
+      const extraRes = [result];
+      if (landedSchool) consumeFishSchoolStock(landedSchool, extraFish.length);
+      for (const ef of extraFish) {
+        const er = economy.registerFleetFish(ef, { skipSave: true });
+        extraRes.push(er);
+      }
+      events.emit("inventory");
+      saveGame();
+      const sum = summarizeFleetDiscoveries(extraRes);
+      const zoneCh = (LETTERS[castLetterIndex] || "").toUpperCase();
+      hud.toast(`🎯 ${zoneCh}区 ${streak} 连击 · 一竿收获 ${multiN} 条独立海鱼！${sum?.hasMilestones ? " " + sum.summaryText : ""}`, "gold");
+    }
+  }
   if (duelResult.result) {
     const verdict = duelResult.result.verdict;
     hud.toast(verdict > 0 ? "钓鱼 PK 获胜！对手最重的鱼归你。" : verdict < 0
@@ -2193,16 +2270,26 @@ function pressDown(source = "mouse") {
       }
 
       const nearRock = oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
-      if (onIsland || zone || !nearRock) {
+      const canOpenSea = !onIsland && !zone && fleetFishing.canStartInOpenSea(S.vessel.stage);
+      if (onIsland || zone || (!nearRock && !canOpenSea)) {
         audio.play("error");
-        hud.showMoorTip("🎣 可在岛屿岸边抛竿，也可以在青环礁石拴船垂钓。", 3200);
+        hud.showMoorTip("🎣 可在岛屿岸边抛竿，也可以在青环礁石拴船垂钓（4阶远洋渔轮支持开放海域任意位置下竿）。", 3200);
         return;
       }
-      if (nearRock.occupiedBy) {
+      if (nearRock?.occupiedBy) {
         const occ = nearRock.occupiedBy;
         audio.play("error");
         hud.showMoorTip(`🚫 该礁石已被【${occ.name}】占领钓鱼中（${occ.catches}/${occ.capacity}条），等其钓满离开后再来！`, 3400);
         return;
+      }
+      if (!fleetFishing.activeRound && Array.isArray(S.crew) && S.crew.length > 0 && !onIsland) {
+        fleetFishing.startRound({
+          vesselStage: S.vessel.stage,
+          fishingSiteId: currentFishingSiteId(),
+          seaId: currentLoc().id,
+          crew: S.crew || [],
+          playerParticipating: true,
+        });
       }
       machine.set(Phase.CHARGING);
       break;
@@ -3442,7 +3529,7 @@ function tick() {
     Math.hypot(island.x - viewX, island.z - viewZ) < island.radius + 35));
   audio.updateSeaSound(dt, phase === Phase.MENU || paused ? "" :
     closeToHarbor ? "shore" : "outer");
-  const cargoSize = harborRaid && distM < 250 ? 0 : S.inventory.length;
+  const cargoOverload = harborRaid && distM < 250 ? 0 : economy.getCargoOverload();
   vessel.root.updateMatrixWorld(true);
   player.getWorldPos(playerWorldPos);
   const oceanState = inDragonArena ? {} : oceanLife.update(dt, S.vessel.x, S.vessel.z, waveScale, isNightNow, water.time, nightElapsedSec, activeSeaTier, {
@@ -3456,10 +3543,13 @@ function tick() {
     onIsland,
     customIslands: inSeparateEncounter ? [] : S.customIslands,
     advanceRaids: gameplay && !inSeparateEncounter,
-    cargoSize,
+    cargoSize: cargoOverload,
+    overload: cargoOverload,
     surfboard: S.vessel.stage === 0 && isSailing && Math.abs(shipSpeed) > 4,
     harborRaid,
   });
+  const activeSchools = inDragonArena ? [] : tickFishSchools(S, dt);
+  if (!inDragonArena) oceanLife.updateSchoolVisuals(activeSchools, viewX, viewZ, water.time, waveScale);
   npcTraffic.updateHarborRaidBoat(harborRaid, water.time, waveScale);
   npcTraffic.updateConstructionSites(viewX, viewZ, water.time, waveScale, !inSeparateEncounter);
   if (!inDragonArena) npcTraffic.update(
@@ -3490,7 +3580,7 @@ function tick() {
   const predatorHits = oceanState?.hits || [];
   const predatorSlain = oceanState?.slain || [];
   hud.updateNightRaid(!protectedWaters && !vessel.capsized, oceanState.count, oceanState.charging,
-    oceanState.threat, oceanState.attractReady ? getAttractedFishCount(cargoSize) : 0);
+    oceanState.threat, oceanState.attractReady && cargoOverload > 0 ? Math.max(1, Math.ceil(cargoOverload / 5)) : 0);
   hud.updateDragonBeacon(viewX, viewZ, inDragonArena ? dragonBoss.arenaDragonPos : DRAGON_WORLD_POS, inDragonArena);
   const questStatus = S.openingQuest && S.openingQuest.step !== "complete" ? "" : questText();
   questHud.classList.toggle("hidden", !questStatus || !gameplay || inSeparateEncounter || Boolean(localDuel()));
@@ -3516,29 +3606,62 @@ function tick() {
     }
   }
 
-  // Automated Crew Fishing Loop (works on ALL vessels including Surfboard when carrying crew via 带人天赋! Paused during Solo Final Boss!)
-  if (gameplay && !inSeparateEncounter && !vessel.capsized && Array.isArray(S.crew) && S.crew.length > 0) {
-    const curLoc = currentLoc();
-    for (const m of S.crew) {
-      const spdFactor = Math.max(0.6, (m.speedPct ?? 100) / 100);
-      const interval = Math.max(4.8, (16.5 - m.level * 0.75) / spdFactor);
-      m._fishT = (m._fishT ?? Math.random() * interval * 0.6) + dt;
-      if (m._fishT >= interval) {
-        m._fishT = 0;
-        const res = economy.registerCrewCatch(m, curLoc);
-        effects.splash(new THREE.Vector3(S.vessel.x + randRange(-4, 4), 0.25, S.vessel.z + randRange(-4, 4)), 0.55);
-        if (res.newSkillId) {
-          const sk = CREW_SKILL_BY_ID[res.newSkillId];
-          hud.toast(`✨ 船员【${m.name}】升至 Lv.${m.level}，领悟随机新技能【${sk?.icon || ""}${sk?.name || ""}】！`, "gold");
-        } else if (res.upgradedGear) {
-          const newRod = GEAR.rods[m.rodIdx]?.name || "";
-          const newLine = GEAR.lines[m.lineIdx]?.name || "";
-          hud.showMoorTip(`🎉 船员【${m.name}】升至 Lv.${m.level}，自动换装 ${newRod} + ${newLine}！`, 3400);
-        } else if (res.leveledUp) {
-          hud.showMoorTip(`⬆️ 船员【${m.name}】钓鱼升至 Lv.${m.level}！`, 2600);
+  // Unified Fleet Fishing Round Settlement (replaces old per-crew auto-timer loop!)
+  if (gameplay && !inSeparateEncounter && !vessel.capsized && fleetFishing.activeRound) {
+    const ffState = fleetFishing.update(Date.now());
+    if (ffState.readyToSettle) {
+      const curLoc = currentLoc();
+      const seaTier = getVoyageZone(S.vessel.distance).maxFishSizeTier;
+      const crewById = new Map((S.crew || []).map((m, idx) => [m.id || `crew_${idx}`, m]));
+      const roundResults = [];
+      const settled = fleetFishing.settleRound((cp) => {
+        const member = crewById.get(cp.crewId);
+        const rod = GEAR.rods[member?.rodIdx ?? 0] || GEAR.rods[0];
+        const line = GEAR.lines[member?.lineIdx ?? 0] || GEAR.lines[0];
+        const luckBonus = (member?.luckPct ?? 0) / 100;
+        const crewCount = rollMultiFishCount(Math.max(1, zoneCombo.streak), 0);
+        const fishList = rollIndependentRodCatches({
+          location: curLoc,
+          seaTier,
+          zone: line.maxDepthM >= 45 ? "deep" : line.maxDepthM >= 25 ? "mid" : "shallow",
+          hours: gclock.hours,
+          weather: S.world.weather || "clear",
+          letterIndex: castLetterIndex,
+          bait: {
+            biteSpeed: 1,
+            bias: {
+              common: 1,
+              uncommon: 1 + rod.tier * 0.12 + luckBonus * 0.5,
+              rare: 1 + rod.tier * 0.22 + luckBonus * 0.9,
+              epic: 1 + rod.tier * 0.28 + luckBonus * 1.15,
+              legendary: 1 + rod.tier * 0.35 + luckBonus * 1.4,
+            },
+          },
+        }, crewCount);
+        const sharePct = member?.sharePct ?? 50;
+        const activeSchoolNow = findNearestActiveSchool(S, S.vessel.x, S.vessel.z);
+        if (activeSchoolNow) consumeFishSchoolStock(activeSchoolNow, fishList.length);
+        for (const f of fishList) {
+          roundResults.push(economy.registerFleetFish(f, { crewName: cp.name, sharePct, skipSave: true }));
         }
+        if (member) {
+          member.catches = (member.catches || 0) + fishList.length;
+        }
+        return fishList;
+      });
+      if (settled.settled && roundResults.length > 0) {
+        effects.splash(new THREE.Vector3(S.vessel.x + randRange(-4, 4), 0.25, S.vessel.z + randRange(-4, 4)), 0.8);
+        events.emit("inventory");
+        saveGame();
+        const sum = summarizeFleetDiscoveries(roundResults);
+        hud.toast(
+          `⛵ 全船捕鱼轮次结算：船员捕获 ${roundResults.length} 条${sum?.hasMilestones ? " · " + sum.summaryText : ""}`,
+          sum?.hasMilestones ? "gold" : "success"
+        );
       }
     }
+  } else if (vessel.capsized && fleetFishing.activeRound) {
+    fleetFishing.cancelRound();
   }
 
   // Mouse cursor is hidden during live gameplay and ONLY visible when B (Bag) or menus/modals are open!
@@ -3632,10 +3755,19 @@ function tick() {
       const th = hit.threat;
       // A flank or stern hit steals cargo from any vessel, including the surfboard.
       if (S.vessel.stage === 0 && surfboardHitCd > 0) continue;
+      const currentOverload = economy.getCargoOverload();
       const rawLose = Math.max(1, Math.round((2 + th.tier * 2) * (1 - crewB.sharkGuard)));
-      const loseCount = Math.min(S.inventory.length, rawLose);
+      const maxSteal = Math.min(currentOverload, rawLose);
+      let loseCount = 0;
+      if (maxSteal > 0) {
+        for (let idx = S.inventory.length - 1; idx >= 0 && loseCount < maxSteal; idx--) {
+          const item = S.inventory[idx];
+          if (item?.crown === "large" || item?.crown === "small") continue;
+          S.inventory.splice(idx, 1);
+          loseCount += 1;
+        }
+      }
       if (loseCount > 0) {
-        S.inventory.splice(S.inventory.length - loseCount, loseCount);
         events.emit("inventory");
         hud.showMoorTip(`🦈 ${th.name} 撞船抢走 ${loseCount} 条鱼，鱼篓还剩 ${S.inventory.length} 条。`);
       } else {

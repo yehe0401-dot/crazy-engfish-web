@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-34",
+          "title": "V2.0 全船协同捕鱼、海洋生态与自由发展系统",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/v2-fleet-fishing-ecology",
+          "summary": "实装全船统一捕鱼轮次与同字母区域连击（1-3条独立生成）、安全载货超载与保护冠军鱼整改、阳光岛普通养鱼池、自主动态鱼群与4阶远洋渔轮开放海域捕鱼、居民300m/800m活动半径与今日海洋情报，并补齐PR#31-34首页更新日志。"
+        },
+        {
           "id": "ISSUE-30",
           "title": "固定海怪与英语 BOSS 挑战系统 V1（A–Z 连续进度条 + 最终乱序拼写 + 低模海怪 + 黑海迷雾联动）",
           "severity": "P0",
@@ -877,10 +885,30 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "0b6e704",
+          "date": "2026-11-30 23:50",
+          "source": "codex_main",
+          "branch": "gemini/v2-fleet-fishing-ecology",
+          "title": "Merge pull request #33 from yehe0401-dot/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "files": []
+        },
+        {
+          "sha": "e0d7313",
+          "date": "2026-11-30 15:49",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "title": "feat: add deep-sea monster quest tracking to AdventureUI",
+          "files": [
+            "src/ui/adventure.js",
+            "sw.js",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "8c73e93",
           "date": "2026-11-30 15:48",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
           "files": [
             "src/main.js",
@@ -892,7 +920,7 @@
           "sha": "ebb4515",
           "date": "2026-11-30 15:03",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "fix: ground flying NPCs on Sunlight Island, add rock colliders, move monsters to deep-sea quests, and let B close any open panel",
           "files": [
             "src/data/seaMonsters.js",
@@ -906,8 +934,8 @@
         {
           "sha": "6f77a99",
           "date": "2026-11-30 22:48",
-          "source": "codex_main",
-          "branch": "origin/main",
+          "source": "gemini",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "Merge pull request #32 from yehe0401-dot/gemini/fix-letters-join-boot",
           "files": []
         },
@@ -927,7 +955,7 @@
           "sha": "5718a64",
           "date": "2026-11-30 22:45",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "Merge pull request #31 from yehe0401-dot/gemini/fix-boot-tdz-and-loader",
           "files": []
         },
@@ -948,7 +976,7 @@
           "sha": "3d9471d",
           "date": "2026-11-30 22:38",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "Merge pull request #30 from yehe0401-dot/gemini/island-autonomy-management-v1",
           "files": []
         },
@@ -969,7 +997,7 @@
           "sha": "20e51dc",
           "date": "2026-11-30 14:35",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "feat: add island management, 5-ore English mining, auto fish farm, and autonomous residents V1",
           "files": [
             "index.html",
@@ -984,7 +1012,7 @@
           "sha": "50f068c",
           "date": "2026-11-30 22:15",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "Merge pull request #28 from yehe0401-dot/gemini/fish-knowledge-codex-v1",
           "files": []
         },
@@ -1000,7 +1028,7 @@
           "sha": "9033f4e",
           "date": "2026-11-30 22:10",
           "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
+          "branch": "gemini/v2-fleet-fishing-ecology",
           "title": "Merge pull request #29 from yehe0401-dot/gemini/boat-collision-fix-and-m-teleport",
           "files": []
         },
@@ -1018,29 +1046,6 @@
             "styles.css",
             "sw.js"
           ]
-        },
-        {
-          "sha": "1a99595",
-          "date": "2026-11-30 14:01",
-          "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
-          "title": "feat: add all-species fish knowledge codex and English word puzzle V1",
-          "files": [
-            "index.html",
-            "src/data/fishKnowledgeVocab.js",
-            "src/economy/economy.js",
-            "src/main.js",
-            "src/state/gameState.js",
-            "src/state/saveLoad.js"
-          ]
-        },
-        {
-          "sha": "2de962f",
-          "date": "2026-11-30 21:45",
-          "source": "gemini",
-          "branch": "gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
-          "title": "Merge pull request #27 from yehe0401-dot/gemini/sea-monster-word-boss-v1",
-          "files": []
         }
       ];
 

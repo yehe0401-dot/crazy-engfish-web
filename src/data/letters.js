@@ -15,3 +15,7 @@ export function rollCastLetter(index, random = Math.random) {
   if (roll < 0.7) return center;
   return neighbors[Math.min(neighbors.length - 1, Math.floor((roll - 0.7) / 0.3 * neighbors.length))];
 }
+
+export function rollFreeCastLetter(index, random = Math.random) {
+  return rollCastLetter(index, random);
+}

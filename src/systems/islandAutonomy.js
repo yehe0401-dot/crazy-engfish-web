@@ -15,8 +15,9 @@ import {
   RESIDENT_DEFINITIONS,
   ACTIVITY_LABELS,
   DIRECTION_ZH,
+  RESIDENT_ACTIVITY_LIMITS,
 } from "../data/islandManagementData.js";
-import { FISH_BY_ID } from "../data/fishData.js";
+import { FISH_BY_ID, getSizeCrown } from "../data/fishData.js";
 import { SEA_MONSTERS } from "../data/seaMonsters.js";
 import { getAllSafeZones } from "../data/vesselData.js";
 import { isChartRevealed, ensureChartState } from "./chartFog.js";
@@ -99,6 +100,26 @@ export function ensureManagementState(S, now = Date.now()) {
     if (!S.buildings[b.id]) {
       S.buildings[b.id] = { id: b.id, type: b.type, islandId: b.islandId, builtAt: now };
     }
+  }
+
+  // Today's Ocean Intel state
+  if (!Array.isArray(S.oceanIntel)) S.oceanIntel = [];
+
+  // Common Fish Ponds state (strictly distinct from word-specialty fishFarms!)
+  if (!S.fishPonds || typeof S.fishPonds !== "object") S.fishPonds = {};
+  if (!S.fishPonds.harbor_0) {
+    S.fishPonds.harbor_0 = {
+      islandId: "harbor_0",
+      name: "阳光岛普通养鱼池",
+      capacity: 200,
+      buckets: {},
+      lastSettledAt: now,
+    };
+  } else {
+    const p = S.fishPonds.harbor_0;
+    p.capacity = 200;
+    if (!p.buckets || typeof p.buckets !== "object") p.buckets = {};
+    if (!p.lastSettledAt) p.lastSettledAt = now;
   }
 
   // Fish farms state
@@ -342,6 +363,122 @@ export function depositFishToFarm(S, islandId = "harbor_0", count = 1) {
   return { deposited: moved, farm };
 }
 
+export function getFishPondSummary(S, islandId = "harbor_0") {
+  const pond = S.fishPonds?.[islandId];
+  if (!pond) return { totalStock: 0, totalPending: 0, capacity: 200, bucketCount: 0, buckets: [] };
+  const buckets = Object.entries(pond.buckets || {}).map(([key, b]) => ({ key, ...b }));
+  const totalStock = buckets.reduce((s, b) => s + (b.stock || 0), 0);
+  const totalPending = buckets.reduce((s, b) => s + (b.pendingHarvest || 0), 0);
+  return { totalStock, totalPending, capacity: pond.capacity || 200, bucketCount: buckets.length, buckets };
+}
+
+export function settleFishPond(S, islandId = "harbor_0", now = Date.now()) {
+  ensureManagementState(S, now);
+  const pond = S.fishPonds?.[islandId];
+  if (!pond) return null;
+  if (now <= (pond.lastSettledAt || 0)) return pond;
+
+  const cycleMs = 3600 * 1000;
+  const elapsed = Math.min(MAX_CATCHUP_MS, Math.max(0, now - pond.lastSettledAt));
+  const cycles = Math.floor(elapsed / cycleMs);
+  if (cycles <= 0) return pond;
+
+  const cap = pond.capacity || 200;
+  let totalUsed = Object.values(pond.buckets).reduce((s, b) => s + (b.stock || 0) + (b.pendingHarvest || 0), 0);
+
+  for (const b of Object.values(pond.buckets)) {
+    if ((b.stock || 0) < 2) continue;
+    const ratePerCycle = Math.min(1.0, 0.25 * Math.floor(b.stock / 2));
+    b.reproductionRemainder = (b.reproductionRemainder || 0) + cycles * ratePerCycle;
+    const whole = Math.floor(b.reproductionRemainder);
+    if (whole > 0) {
+      b.reproductionRemainder -= whole;
+      const avail = Math.max(0, cap - totalUsed);
+      const add = Math.min(whole, avail);
+      if (add > 0) {
+        b.pendingHarvest = (b.pendingHarvest || 0) + add;
+        totalUsed += add;
+      }
+    }
+  }
+  pond.lastSettledAt += cycles * cycleMs;
+  return pond;
+}
+
+export function depositToFishPond(S, islandId = "harbor_0", { speciesId = null, letter = null, maxCount = 999 } = {}) {
+  ensureManagementState(S);
+  const pond = S.fishPonds?.[islandId];
+  if (!pond || !Array.isArray(S.inventory)) return { deposited: 0, skippedCrown: 0, pond };
+
+  const cap = pond.capacity || 200;
+  let totalUsed = Object.values(pond.buckets).reduce((s, b) => s + (b.stock || 0) + (b.pendingHarvest || 0), 0);
+  let deposited = 0;
+  let skippedCrown = 0;
+
+  for (let i = S.inventory.length - 1; i >= 0 && deposited < maxCount && totalUsed < cap; i--) {
+    const item = S.inventory[i];
+    if (!item || item.fromFarm) continue;
+    const sp = FISH_BY_ID[item.speciesId];
+    const crown = item.crown || (sp ? getSizeCrown(sp, item.sizeCm) : null);
+    if (crown === "large" || crown === "small") {
+      skippedCrown += 1;
+      continue;
+    }
+    const ch = String(item.letter || "").trim().toUpperCase();
+    if (!ch || ch.length !== 1) continue;
+    if (speciesId && item.speciesId !== speciesId) continue;
+    if (letter && ch !== String(letter).trim().toUpperCase()) continue;
+
+    const key = `${item.speciesId}:${ch}`;
+    if (!pond.buckets[key]) {
+      pond.buckets[key] = {
+        speciesId: item.speciesId,
+        letter: ch,
+        stock: 0,
+        pendingHarvest: 0,
+        reproductionRemainder: 0,
+      };
+    }
+    pond.buckets[key].stock += 1;
+    totalUsed += 1;
+    S.inventory.splice(i, 1);
+    deposited += 1;
+  }
+  return { deposited, skippedCrown, pond };
+}
+
+export function harvestFromFishPond(S, islandId = "harbor_0", bucketKey = null, now = Date.now(), maxCap = 999) {
+  settleFishPond(S, islandId, now);
+  const pond = S.fishPonds?.[islandId];
+  if (!pond) return { harvested: 0, pond };
+
+  let space = Math.max(0, maxCap - (S.inventory?.length || 0));
+  if (space <= 0) return { harvested: 0, reason: "bag_full", pond };
+
+  let harvested = 0;
+  const targetKeys = bucketKey ? [bucketKey] : Object.keys(pond.buckets);
+  for (const k of targetKeys) {
+    const b = pond.buckets[k];
+    if (!b || (b.pendingHarvest || 0) <= 0 || space <= 0) continue;
+    const take = Math.min(b.pendingHarvest, space);
+    const sp = FISH_BY_ID[b.speciesId];
+    for (let i = 0; i < take; i++) {
+      S.inventory.push({
+        speciesId: b.speciesId,
+        sizeCm: sp?.sizeCm ? Math.round((sp.sizeCm[0] + sp.sizeCm[1]) * 0.45) : 28,
+        weightKg: sp?.weightMidKg ?? 0.7,
+        value: sp?.baseValue ?? 20,
+        letter: b.letter,
+        fromPond: islandId,
+      });
+    }
+    b.pendingHarvest -= take;
+    space -= take;
+    harvested += take;
+  }
+  return { harvested, pond };
+}
+
 // =========================================================================
 // 3. RELATIONSHIPS, LOGS, LETTERS, & AUTONOMOUS SIMULATION
 // =========================================================================
@@ -441,26 +578,66 @@ function findAvailableSlot(au, islandId, activityType, rngVal) {
   return pickFrom(candidates, rngVal);
 }
 
+export function getDayId(ts = Date.now()) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function getIslandCenterPos(islandId = "harbor_0") {
+  if (islandId === "harbor_0") return { x: 0, z: -54 };
+  const sz = getAllSafeZones().find((z) => z.id === islandId);
+  return sz ? { x: sz.x, z: sz.z } : { x: 0, z: -54 };
+}
+
+export function isOceanIntelValid(S, intel, now = Date.now()) {
+  if (!intel) return { valid: false, statusLabel: "历史见闻" };
+  const today = getDayId(now);
+  if (intel.observedDayId !== today) {
+    return { valid: false, statusLabel: "历史见闻" };
+  }
+  const school = (S.fishSchools || []).find((sc) => sc && sc.id === intel.schoolId);
+  if (!school || (school.remainingStock || 0) <= 0 || now >= (intel.expiresAt || 0) || now >= (school.expiresAt || 0)) {
+    return { valid: false, statusLabel: "鱼群已离开" };
+  }
+  return { valid: true, statusLabel: "今日活跃情报", school };
+}
+
 function startSeaTrip(S, res, purpose, now) {
   const au = S.autonomy;
   const rng = nextRand(au);
   const tripId = `trip_${String(au.nextEventSeq++).padStart(5, "0")}`;
+  const originPos = getIslandCenterPos(res.homeIslandId);
+  const prefR = RESIDENT_ACTIVITY_LIMITS.preferredActivityRadius;
+  const maxR = RESIDENT_ACTIVITY_LIMITS.maxActivityRadius;
+  const boatSpeed = RESIDENT_ACTIVITY_LIMITS.boatSpeed;
 
-  // Choose real world target from WORLD_MINES or SEA_MONSTERS or nearby safe islands
+  const withinMax = (pos) => Math.hypot((pos?.x ?? 0) - originPos.x, (pos?.z ?? 0) - originPos.z) <= maxR;
+  const withinPref = (pos) => Math.hypot((pos?.x ?? 0) - originPos.x, (pos?.z ?? 0) - originPos.z) <= prefR;
+
   let targetId = "open_sea";
-  let targetPos = { x: 40, z: -90 };
+  let targetPos = { x: originPos.x + 60, z: originPos.z - 140 };
   if (purpose === "sea_exploration") {
-    if (rng < 0.5 && WORLD_MINES.length) {
-      const m = pickFrom(WORLD_MINES.filter((x) => !x.onIsland), nextRand(au)) || WORLD_MINES[0];
+    const activeSchools = (S.fishSchools || []).filter((sc) => sc && sc.remainingStock > 0 && now < sc.expiresAt && withinMax(sc));
+    const prefSchools = activeSchools.filter((sc) => withinPref(sc));
+    const mines = WORLD_MINES.filter((x) => !x.onIsland && withinMax(x.position));
+    const bosses = SEA_MONSTERS.filter((b) => withinMax(b.position));
+
+    if ((prefSchools.length || activeSchools.length) && rng < 0.55) {
+      const sc = pickFrom(prefSchools.length ? prefSchools : activeSchools, nextRand(au));
+      targetId = sc.id;
+      targetPos = { x: sc.x, z: sc.z };
+    } else if (mines.length && rng < 0.85) {
+      const prefMines = mines.filter((m) => withinPref(m.position));
+      const m = pickFrom(prefMines.length ? prefMines : mines, nextRand(au));
       targetId = m.id;
       targetPos = m.position;
-    } else if (SEA_MONSTERS.length) {
-      const boss = pickFrom(SEA_MONSTERS, nextRand(au));
+    } else if (bosses.length) {
+      const boss = pickFrom(bosses, nextRand(au));
       targetId = boss.id;
       targetPos = boss.position;
     }
   } else if (purpose === "visit_island") {
-    const others = getAllSafeZones().filter((z) => z.id !== res.homeIslandId);
+    const others = getAllSafeZones().filter((z) => z.id !== res.homeIslandId && withinMax(z));
     if (others.length) {
       const isl = pickFrom(others, nextRand(au));
       targetId = isl.id;
@@ -468,7 +645,9 @@ function startSeaTrip(S, res, purpose, now) {
     }
   }
 
-  const durationMs = (28 + Math.floor(nextRand(au) * 26)) * 1000;
+  const dist = Math.hypot(targetPos.x - originPos.x, targetPos.z - originPos.z);
+  const staySec = 6 + Math.floor(nextRand(au) * 8);
+  const durationMs = Math.max(12000, Math.round(((2 * dist) / boatSpeed + staySec) * 1000));
   const trip = {
     tripId,
     residentId: res.id,
@@ -530,6 +709,46 @@ function settleReturnedTrip(S, res, trip, now) {
     }, {}, now);
     if (nextRand(au) < 0.35) maybeSendResidentLetter(S, res.id, ev, "share_fish_catch", now);
     return;
+  }
+
+  // Observe any real active fish school near route or target (observationRadius = 40m)
+  const obsR = RESIDENT_ACTIVITY_LIMITS.observationRadius;
+  const matchedSchool = (S.fishSchools || []).find((sc) => {
+    if (!sc || (sc.remainingStock || 0) <= 0 || now >= (sc.expiresAt || 0)) return false;
+    if (sc.id === trip.targetId) return true;
+    return Math.hypot(sc.x - trip.targetPos.x, sc.z - trip.targetPos.z) <= obsR + (sc.radius || 26);
+  });
+  if (matchedSchool) {
+    const distM = Math.round(Math.hypot(matchedSchool.x - originPos.x, matchedSchool.z - originPos.z));
+    const scDir = computeDirection(originPos, matchedSchool);
+    if (!Array.isArray(S.oceanIntel)) S.oceanIntel = [];
+    const existingIdx = S.oceanIntel.findIndex((it) => it.schoolId === matchedSchool.id && it.islandId === res.homeIslandId);
+    const intelEntry = {
+      id: `intel_${matchedSchool.id}_${now}`,
+      islandId: res.homeIslandId,
+      residentId: res.id,
+      schoolId: matchedSchool.id,
+      seaId: matchedSchool.seaId,
+      direction: scDir,
+      distanceM: distM,
+      initialStock: matchedSchool.initialStock,
+      observedAt: now,
+      observedDayId: getDayId(now),
+      expiresAt: matchedSchool.expiresAt,
+      schoolPos: { x: matchedSchool.x, z: matchedSchool.z },
+    };
+    if (existingIdx >= 0) S.oceanIntel[existingIdx] = intelEntry;
+    else S.oceanIntel.unshift(intelEntry);
+    if (S.oceanIntel.length > 20) S.oceanIntel.length = 20;
+
+    appendResidentLog(S, res.id, "discover_fish_school", {
+      schoolId: matchedSchool.id,
+      seaId: matchedSchool.seaId,
+      distanceM: distM,
+      direction: scDir,
+      originIslandId: res.homeIslandId,
+    }, { important: true }, now);
+    if (trip.targetId === matchedSchool.id) return;
   }
 
   // Sea exploration / visit_island events grounded in real world entities (never clears Black Sea fog!)
@@ -752,6 +971,9 @@ export function formatLogText(S, entry) {
       return `乘小船从码头出发，朝${dir}方向出海了。`;
     case "fish_catch":
       return `出海捕鱼满载而归，带回 ${p.count || 1} 条海鱼存入岛屿仓库。`;
+    case "discover_fish_school": {
+      return `在${dir}方向约 ${p.distanceM || 150} 米海域目击了活跃鱼群（已收录至今日海洋情报）！`;
+    }
     case "discover_mine": {
       const m = WORLD_MINES.find((x) => x.id === p.targetId);
       const revealed = m && isChartRevealed(m.position.x, m.position.z, lighthouses);

@@ -375,3 +375,10 @@ export const DIRECTION_ZH = Object.freeze({
   west: "正西",
   northwest: "西北",
 });
+
+export const RESIDENT_ACTIVITY_LIMITS = Object.freeze({
+  preferredActivityRadius: 300,
+  maxActivityRadius: 800,
+  observationRadius: 40,
+  boatSpeed: 14,
+});
