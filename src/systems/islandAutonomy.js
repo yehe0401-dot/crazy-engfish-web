@@ -219,7 +219,7 @@ export function settleMineRegen(S, now = Date.now()) {
 
 export function getMinePrompt(S, mineId, now = Date.now()) {
   settleMineRegen(S, now);
-  const def = WORLD_MINES.find((m) => m.id === mineId);
+  const def = WORLD_MINES.find((m) => m.id === mineId) || getActiveDynamicMines(S, now).find((m) => m.id === mineId);
   const st = S.mines?.[mineId];
   if (!def || !st) return null;
   const prompt = def.vocabularyPool[st.promptIndex % def.vocabularyPool.length];
@@ -238,7 +238,7 @@ export function submitMineWord(S, mineId, rawInput, now = Date.now()) {
   _activeMineLocks.add(mineId);
   try {
     settleMineRegen(S, now);
-    const def = WORLD_MINES.find((m) => m.id === mineId);
+    const def = WORLD_MINES.find((m) => m.id === mineId) || getActiveDynamicMines(S, now).find((m) => m.id === mineId);
     const st = S.mines?.[mineId];
     if (!def || !st) return { ok: false, reason: "missing" };
     if (st.remaining <= 0) return { ok: false, reason: "empty", remaining: 0 };
@@ -653,11 +653,14 @@ function startSeaTrip(S, res, purpose, now) {
     residentId: res.id,
     purpose,
     originIslandId: res.homeIslandId,
+    originPos: { ...originPos },
     targetId,
     targetPos,
     departedAt: now,
     arrivesAt: now + Math.round(durationMs * 0.45),
+    leaveTargetAt: now + Math.round(durationMs * 0.58),
     returnsAt: now + durationMs,
+    observationIds: [],
     status: "traveling",
     settled: false,
   };
@@ -881,7 +884,19 @@ export function tickAutonomySimulation(S, now = Date.now()) {
 
     if (res.activeTripId) {
       const trip = au.trips.find((t) => t.tripId === res.activeTripId);
-      if (trip && now >= trip.returnsAt) {
+      if (trip && trip.status === "traveling") {
+      const routeObs = detectResidentRouteObservations(S, trip, now);
+      for (const ro of routeObs) {
+        appendResidentLog(S, res.id, "discover_creature", {
+          observationId: ro.id,
+          ecologyEventId: ro.ecologyEventId,
+          targetId: ro.targetId,
+          originIslandId: res.homeIslandId,
+          direction: computeDirection(trip.originPos || { x: 0, z: -54 }, ro.position),
+        }, { important: true, discoveryKey: `${res.id}:${ro.ecologyEventId}` }, ro.observedAt);
+      }
+    }
+    if (trip && now >= trip.returnsAt) {
         settleReturnedTrip(S, res, trip, now);
         chooseNextActivity(S, res, def, now);
         changed = true;
@@ -971,6 +986,10 @@ export function formatLogText(S, entry) {
       return `乘小船从码头出发，朝${dir}方向出海了。`;
     case "fish_catch":
       return `出海捕鱼满载而归，带回 ${p.count || 1} 条海鱼存入岛屿仓库。`;
+    case "discover_creature": {
+      const cDef = CREATURE_ECOLOGY_BY_ID[p.targetId];
+      return `出海沿途在${dir}方向亲眼目击了【${cDef?.name || "海洋生物"}】（真实见闻已记录）！`;
+    }
     case "discover_fish_school": {
       return `在${dir}方向约 ${p.distanceM || 150} 米海域目击了活跃鱼群（已收录至今日海洋情报）！`;
     }

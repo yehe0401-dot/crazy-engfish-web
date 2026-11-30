@@ -29,7 +29,12 @@ export function rollSpecies(ctx) {
     return w;
   };
 
-  const table = ctx.reef?.fishTable ?? ctx.location.fishTable;
+  const validSchoolTable = Array.isArray(ctx.schoolSpeciesPool) && ctx.schoolSpeciesPool.length
+    ? ctx.schoolSpeciesPool.filter((id) => Boolean(FISH_BY_ID[id])).map((id) => [id, 10])
+    : null;
+  const table = (validSchoolTable && validSchoolTable.length)
+    ? validSchoolTable
+    : (ctx.reef?.fishTable ?? ctx.location.fishTable);
   let entry = weightedPick(table, (e) => weightFor(e, false));
   if (!entry) entry = weightedPick(table, (e) => weightFor(e, true));
   if (!entry) entry = table[0];

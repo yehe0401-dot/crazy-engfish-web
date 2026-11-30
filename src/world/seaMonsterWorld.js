@@ -329,6 +329,34 @@ export class SeaMonsterWorld {
           : `🦀 【${spec.name} · 固定海怪领地】按 <b>B</b> 发起英语单词挑战（${spec.word.length} 字母）`;
       }
     }
+    // Distance-culled procedural visuals for autonomous ocean ecology creatures (zero distant animation!)
+    const ecoCreatures = ctx?.S?.oceanEcology?.creatures;
+    if (ecoCreatures) {
+      const px = ctx.playerX ?? 0;
+      const pz = ctx.playerZ ?? 0;
+      for (const def of CREATURE_ECOLOGY) {
+        if (def.existingModel) continue;
+        const cr = ecoCreatures[def.id];
+        if (!cr) continue;
+        const d = Math.hypot(cr.position.x - px, cr.position.z - pz);
+        let mesh = this.ecoMeshes.get(def.id);
+        if (d > 220) {
+          if (mesh) mesh.visible = false;
+          continue;
+        }
+        if (!mesh) {
+          const mat = new THREE.MeshToonMaterial({ color: def.color || 0x4ea8de });
+          mesh = new THREE.Mesh(this._ecoSharedGeo, mat);
+          mesh.scale.set(def.scale || 2.0, (def.scale || 2.0) * 0.55, (def.scale || 2.0) * 1.45);
+          this.root.add(mesh);
+          this.ecoMeshes.set(def.id, mesh);
+        }
+        mesh.visible = true;
+        const wy = ctx.waterHeightAt ? ctx.waterHeightAt(cr.position.x, cr.position.z) : 0;
+        mesh.position.set(cr.position.x, wy + Math.sin(t * 1.4 + (def.scale || 1)) * 0.45 - 0.3, cr.position.z);
+        mesh.rotation.y = -(cr.heading || 0);
+      }
+    }
     return { nearEntry, promptText };
   }
 }

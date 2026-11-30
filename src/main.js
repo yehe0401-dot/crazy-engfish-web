@@ -22,6 +22,8 @@ import { SeaMonsterWorld } from "./world/seaMonsterWorld.js";
 import { ResidentWorldManager } from "./world/residentWorld.js";
 import { ResidentBoardUI } from "./ui/residentBoard.js";
 import { MiningAndFarmModal } from "./ui/miningModal.js";
+import { TeahouseModal } from "./ui/teahouseModal.js";
+import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
   tickAutonomySimulation,
@@ -32,7 +34,7 @@ import {
 import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
 import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
-import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock } from "./systems/fishSchools.js";
+import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reserveAvailableSchoolFish } from "./systems/fishSchools.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
@@ -151,6 +153,7 @@ const seaMonsterWorld = new SeaMonsterWorld(scene);
 const residentWorld = new ResidentWorldManager(scene);
 const residentBoard = new ResidentBoardUI();
 const miningModal = new MiningAndFarmModal();
+const teahouseModal = new TeahouseModal();
 let nearAutonomyTarget = null;
 let autonomySimAccum = 0;
 ensureManagementState(S);
@@ -261,6 +264,7 @@ const bite = new BiteSystem(
     letterIndex: castLetterIndex,
     comboStreak: zoneCombo.streak,
     schoolBonus: findNearestActiveSchool(S, S.vessel.x, S.vessel.z) ? 1 : 0,
+    schoolSpeciesPool: findNearestActiveSchool(S, S.vessel.x, S.vessel.z)?.speciesPool ?? null,
     wantedSpecies: CONSTRUCTION_SITES.map(site => site.jobs[S.adventure.jobs[site.id]?.active])
       .find(job => job?.reefId === castReef?.id)?.speciesId ??
       (adventure.waypoint?.id === castReef?.id ? adventure.waypoint?.planFish : null),
@@ -2680,6 +2684,10 @@ window.addEventListener("keydown", (e) => {
         const oq = S.openingQuest;
         const lm = oceanLife.harborLandmarks;
         const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+        if (window.__lastInsideBuildingId === "tavern" && onIsland) {
+          teahouseModal.open("harbor_0");
+          break;
+        }
         if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
           const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
           if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
@@ -3743,6 +3751,11 @@ function tick() {
     surfboard: S.vessel.stage === 0 && isSailing && Math.abs(shipSpeed) > 4,
     harborRaid,
   });
+  if (!inDragonArena) {
+    const ecoNow = Date.now();
+    tickOceanEcology(S, ecoNow);
+    detectPlayerObservations(S, { x: viewX, z: viewZ }, ecoNow);
+  }
   const activeSchools = inDragonArena ? [] : tickFishSchools(S, dt);
   if (!inDragonArena) oceanLife.updateSchoolVisuals(activeSchools, viewX, viewZ, water.time, waveScale);
   npcTraffic.updateHarborRaidBoat(harborRaid, water.time, waveScale);
@@ -3862,7 +3875,7 @@ function tick() {
   // Mouse cursor is hidden during live gameplay and ONLY visible when B (Bag) or menus/modals are open!
   const showCursor =
     paused || harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
-    residentBoard.isOpen || miningModal.active || wordBossUI.active ||
+    residentBoard.isOpen || miningModal.active || teahouseModal.active || wordBossUI.active ||
     phase === Phase.MENU ||
     phase === Phase.BAG ||
     phase === Phase.SHOP ||
@@ -4124,7 +4137,12 @@ function tick() {
     } else if (insideRoomLabel === "海边小馆" && oq?.step === "tavern_pk") {
       hud.setPrompt(oq.tavernWon ? "🏆 【海边小馆】按 <b>B</b> 交付酒馆战利品鱼称重上榜！" : "🎣 【海边小馆】按 <b>B</b> 接 5 条鱼教学 PK 挑战！");
     } else {
-      hud.setPrompt(`🏠 已进入【${insideRoomLabel}】室内视角 · 走出门口返回阳光岛广场`);
+      const hasTeaIntel = insideRoomLabel === "阳光茶馆" && hasNewValidTeahouseIntel(S, "harbor_0");
+      hud.setPrompt(
+        insideRoomLabel === "阳光茶馆"
+          ? `${hasTeaIntel ? "❗ " : "🍵 "}【阳光茶馆 · 海洋情报网】按 <b>B</b> 交易今日海洋见闻与情报`
+          : `🏠 已进入【${insideRoomLabel}】室内视角 · 走出门口返回阳光岛广场`
+      );
     }
   }
 

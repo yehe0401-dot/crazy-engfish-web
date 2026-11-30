@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-41",
+          "title": "OCEAN_ECOLOGY_V1 海怪自治、伴生资源、真实见闻与茶馆情报交易",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/ocean-ecology-v1",
+          "summary": "构建权威海洋生态模拟（11 种自治生物、有限伴生鱼群与动态矿脉）、分离自然/伴生鱼群并校验 FISH_BY_ID、实装玩家与岛民真实航线目击注册表、上线阳光茶馆 4 页签海洋情报网（3 普通鱼原子购买、1 赠鱼/珍贵情报二选一、防重复发奖、不驱散黑海迷雾）。"
+        },
+        {
           "id": "ISSUE-40",
           "title": "OCEAN_RENDERER_V5 风格化卡通海洋渲染（风之杖 HD + 旷野之息）",
           "status": "done",
@@ -933,10 +941,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "d5250cf",
+          "date": "2026-12-01 01:37",
+          "source": "codex_main",
+          "branch": "gemini/ocean-ecology-v1",
+          "title": "Merge pull request #40 from yehe0401-dot/gemini/stylized-ocean-v5",
+          "files": []
+        },
+        {
+          "sha": "53a2411",
+          "date": "2026-11-30 17:36",
+          "source": "gemini",
+          "branch": "origin/gemini/stylized-ocean-v5",
+          "title": "feat: OCEAN_RENDERER_V5 风格化卡通海洋渲染（风之杖 HD + 旷野之息）(ISSUE-40)",
+          "files": [
+            "index.html",
+            "src/world/sky.js",
+            "src/world/water.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "dbf1753",
           "date": "2026-12-01 01:20",
-          "source": "codex_main",
-          "branch": "gemini/stylized-ocean-v5",
+          "source": "gemini",
+          "branch": "tag: mobile-dbf1753",
           "title": "Merge pull request #39 from yehe0401-dot/gemini/ocean-liquid-water-hotfix",
           "files": []
         },
@@ -1000,7 +1031,7 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/stylized-ocean-v5",
+          "branch": "gemini/ocean-ecology-v1",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
@@ -1010,7 +1041,7 @@
           "sha": "b190900",
           "date": "2026-11-30 16:47",
           "source": "gemini",
-          "branch": "gemini/stylized-ocean-v5",
+          "branch": "gemini/ocean-ecology-v1",
           "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
           "files": [
             "assets/ocean/ocean_caustics.png",
@@ -1073,29 +1104,6 @@
           "source": "gemini",
           "branch": "tag: mobile-c39f40e",
           "title": "Merge pull request #34 from yehe0401-dot/gemini/v2-fleet-fishing-ecology",
-          "files": []
-        },
-        {
-          "sha": "bb8496d",
-          "date": "2026-11-30 16:12",
-          "source": "gemini",
-          "branch": "origin/gemini/v2-fleet-fishing-ecology",
-          "title": "feat: V2.0 全船协同捕鱼、海洋生态与自由发展系统 (ISSUE-34)",
-          "files": [
-            "index.html",
-            "src/data/islandManagementData.js",
-            "src/data/letters.js",
-            "src/data/vesselData.js",
-            "src/economy/economy.js",
-            "src/fish/spawning.js"
-          ]
-        },
-        {
-          "sha": "0b6e704",
-          "date": "2026-11-30 23:50",
-          "source": "gemini",
-          "branch": "tag: mobile-0b6e704",
-          "title": "Merge pull request #33 from yehe0401-dot/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
           "files": []
         }
       ];

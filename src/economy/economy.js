@@ -731,3 +731,26 @@ export function registerFleetFish(fish, { hold = false, crewName = null, sharePc
     fish: { ...fish, value: finalValue, crown },
   };
 }
+
+/** Dedicated teahouse gift acquisition: adds 1 owned fish WITHOUT fake wild-catch stats, XP, crowns, or salvage! */
+export function grantTeahouseGiftFish(gift, { skipSave = false } = {}) {
+  if (!gift || !FISH_BY_ID[gift.speciesId]) return { ok: false, reason: "invalid_species" };
+  const cap = getBagCapacity();
+  if (S.inventory.length >= cap) return { ok: false, reason: "bag_full" };
+  const uid = `fish_${(S._invSeq = (S._invSeq || 1) + 1)}`;
+  const item = {
+    uid,
+    speciesId: gift.speciesId,
+    sizeCm: gift.sizeCm,
+    weightKg: gift.weightKg,
+    value: gift.value,
+    source: "teahouse_gift",
+    ...(gift.letter ? { letter: gift.letter } : {}),
+  };
+  S.inventory.push(item);
+  if (!skipSave) {
+    events.emit("inventory");
+    saveGame();
+  }
+  return { ok: true, item };
+}

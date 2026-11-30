@@ -8,6 +8,7 @@ import { ensureSeaMonsterState } from "../data/seaMonsters.js";
 import { ensureFishKnowledgeState } from "../systems/fishKnowledge.js";
 import { ensureManagementState, catchUpWorldSimulation } from "../systems/islandAutonomy.js";
 import { ensureFishSchoolsState } from "../systems/fishSchools.js";
+import { ensureOceanEcologyState, catchUpOceanEcology } from "../systems/oceanEcology.js";
 
 export const SAVE_SLOT_COUNT = 3;
 const ACTIVE_SLOT_KEY = `${CONFIG.saveKey}_active_slot`;
@@ -137,8 +138,10 @@ export function loadGame(slotIdx = activeSlot) {
     if (state.vessel?.stage === 0 && (state.vessel?.hp ?? 1) <= 0) {
       state.surfRescue.pending = true;
     }
+    ensureOceanEcologyState(state);
     ensureManagementState(state);
     ensureFishSchoolsState(state);
+    catchUpOceanEcology(state);
     catchUpWorldSimulation(state);
     assignState(state);
     return true;
