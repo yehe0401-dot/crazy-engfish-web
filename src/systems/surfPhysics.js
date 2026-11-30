@@ -47,9 +47,9 @@ export const SURF_CONFIG = Object.freeze({
     allowKeyboardRepeat: false,
   },
   rotation: {
-    initialAngularSpeed: 13.0,
-    angularAcceleration: 3.2,
-    maxAngularSpeed: 18.5,
+    initialAngularSpeed: 4.55,
+    angularAcceleration: 0.55,
+    maxAngularSpeed: 5.4,
     maxCompletedSpins: Infinity,
     fullRotation: TAU,
   },
@@ -686,6 +686,8 @@ export function createSurferAgent(def) {
     z: def.startPos.z,
     y: 0,
     heading: def.style === "CARVER" ? 1.15 : def.style === "AIR_RIDER" ? -0.95 : 0.72,
+    targetHeading: def.style === "CARVER" ? 1.15 : def.style === "AIR_RIDER" ? -0.95 : 0.72,
+    turnRate: 0,
     speed: 9.5,
     nextDecisionAt: 0,
     activeJump: null,
@@ -811,9 +813,7 @@ export function stepBeachSurfers(agents, { dt, time, waveField, playerX, playerZ
         random: () => nextAgentRand(ag),
       });
       if (act === "TURN_TO_SAFE_WATER") {
-        const targetYaw = Math.atan2(cx - ag.x, -(cz - ag.z));
-        const diff = Math.atan2(Math.sin(targetYaw - ag.heading), Math.cos(targetYaw - ag.heading));
-        ag.heading += clamp(diff, -0.85, 0.85);
+        ag.targetHeading = Math.atan2(cx - ag.x, -(cz - ag.z));
       } else if (act === "CREST_JUMP") {
         const lp = getLaunchParameters({ speed: ag.speed, crestScore: Math.max(0.75, crest.crestScore) });
         ag.activeJump = createSurfJump({
@@ -821,19 +821,23 @@ export function stepBeachSurfers(agents, { dt, time, waveField, playerX, playerZ
           speed: Math.min(18, lp.launchSpeed),
           heading: ag.heading,
           boardBottomY: wave.height + 0.05,
-          launchVelocity: lp.jumpVelocity * 0.85,
+          launchVelocity: lp.jumpVelocity * 0.82,
           fromCrest: lp.fromCrest,
         });
         continue;
       } else {
-        // Diagonal carve along wave face
         const waveYaw = Math.atan2(wave.directionX, -wave.directionZ);
         const side = i % 2 === 0 ? 1 : -1;
-        const desired = waveYaw + side * 0.85 + Math.sin(time * 0.6 + ag.seed) * 0.35;
-        const diff = Math.atan2(Math.sin(desired - ag.heading), Math.cos(desired - ag.heading));
-        ag.heading += clamp(diff, -0.45, 0.45);
+        ag.targetHeading = waveYaw + side * 0.85 + Math.sin(time * 0.45 + ag.seed) * 0.35;
       }
     }
+
+    // Smooth continuous steering toward targetHeading (no jerky snaps!)
+    const hDiff = Math.atan2(Math.sin((ag.targetHeading ?? ag.heading) - ag.heading), Math.cos((ag.targetHeading ?? ag.heading) - ag.heading));
+    const maxTurn = 2.0 * safeDt;
+    const turnStep = clamp(hDiff, -maxTurn, maxTurn);
+    ag.heading += turnStep;
+    ag.turnRate = safeDt > 1e-4 ? turnStep / safeDt : 0;
 
     const fwd = { x: Math.sin(ag.heading), z: -Math.cos(ag.heading) };
     const waveAcc = calculateWaveAcceleration({
@@ -850,7 +854,7 @@ export function stepBeachSurfers(agents, { dt, time, waveField, playerX, playerZ
       ag.x = clamp(nx, b.minX + 1, b.maxX - 1);
       ag.z = clamp(nz, b.minZ + 1, b.maxZ - 1);
     } else {
-      ag.heading += 1.4;
+      ag.targetHeading = Math.atan2(cx - ag.x, -(cz - ag.z));
     }
     ag.y = waveField.sample(ag.x, ag.z, time).height;
   }

@@ -315,7 +315,7 @@ export class ResidentWorldManager {
           const g = sampleGround({ x: nx, z: nz, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
           const ny = g.valid ? g.y : rv.rig.position.y;
           rv.rig.position.set(nx, ny, nz);
-          rv.facingYaw = Math.atan2(dx, dz);
+          rv.facingYaw = Math.atan2(-dx, -dz);
           rv.walkPhase += dt * 9.0;
           rv.rig.position.y += Math.abs(Math.sin(rv.walkPhase)) * 0.06;
         }
@@ -378,6 +378,7 @@ export class ResidentWorldManager {
       rider.position.set(0, 0.16, 0);
       group.add(rider);
 
+      group.rotation.order = "YXZ";
       group.visible = false;
       this.root.add(group);
       this.beachSurfers.push(agent);
@@ -401,8 +402,13 @@ export class ResidentWorldManager {
       if (!ag.visible) continue;
       vis.group.position.set(ag.x, ag.y, ag.z);
       const spin = ag.activeJump ? ag.activeJump.boardSpin : 0;
-      vis.group.rotation.y = ag.heading + spin;
-      vis.group.rotation.x = ag.activeJump ? Math.max(-0.25, Math.min(0.32, ag.activeJump.vy * 0.04)) : 0.04;
+      vis.group.rotation.y = -(ag.heading + spin);
+      vis.group.rotation.x = ag.activeJump
+        ? Math.max(-0.18, Math.min(0.24, ag.activeJump.vy * 0.032))
+        : 0.03;
+      vis.group.rotation.z = ag.activeJump
+        ? 0
+        : Math.max(-0.18, Math.min(0.18, -(ag.turnRate || 0) * 0.14));
     }
   }
 }

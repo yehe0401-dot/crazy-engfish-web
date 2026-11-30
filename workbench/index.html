@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-36",
+          "title": "修复岛民倒退走路、海滩冲浪手动作扭曲与回调冲浪慢转手感",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/fix-resident-facing-and-surf-spin",
+          "summary": "修复 residentWorld.js 岛民行走朝向（Math.atan2(-dx, -dz)）、修复 3 名海滩冲浪手航向取反与 YXZ 欧拉序平滑转向，并将冲浪空中旋转转速回调至原版 4.55 rad/s 子弹时间节奏。"
+        },
+        {
           "id": "ISSUE-35",
           "title": "SURF_GAMEPLAY_V3 真实波浪冲浪、白转红落水环与海滩冲浪手",
           "status": "done",
@@ -893,10 +901,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "a801583",
+          "date": "2026-12-01 00:25",
+          "source": "codex_main",
+          "branch": "gemini/fix-resident-facing-and-surf-spin",
+          "title": "Merge pull request #35 from yehe0401-dot/gemini/surf-gameplay-v3",
+          "files": []
+        },
+        {
+          "sha": "09865e9",
+          "date": "2026-11-30 16:23",
+          "source": "gemini",
+          "branch": "origin/gemini/surf-gameplay-v3",
+          "title": "feat: SURF_GAMEPLAY_V3 共享波浪场、白转红落水环、无限旋转与海滩冲浪手 (ISSUE-35)",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js",
+            "src/systems/surfPhysics.js",
+            "src/world/oceanFish.js"
+          ]
+        },
+        {
           "sha": "c39f40e",
           "date": "2026-12-01 00:12",
-          "source": "codex_main",
-          "branch": "gemini/surf-gameplay-v3",
+          "source": "gemini",
+          "branch": "tag: mobile-c39f40e",
           "title": "Merge pull request #34 from yehe0401-dot/gemini/v2-fleet-fishing-ecology",
           "files": []
         },
@@ -939,7 +970,7 @@
           "sha": "8c73e93",
           "date": "2026-11-30 15:48",
           "source": "gemini",
-          "branch": "gemini/surf-gameplay-v3",
+          "branch": "gemini/fix-resident-facing-and-surf-spin",
           "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
           "files": [
             "src/main.js",
@@ -951,7 +982,7 @@
           "sha": "ebb4515",
           "date": "2026-11-30 15:03",
           "source": "gemini",
-          "branch": "gemini/surf-gameplay-v3",
+          "branch": "gemini/fix-resident-facing-and-surf-spin",
           "title": "fix: ground flying NPCs on Sunlight Island, add rock colliders, move monsters to deep-sea quests, and let B close any open panel",
           "files": [
             "src/data/seaMonsters.js",
@@ -1028,7 +1059,7 @@
           "sha": "20e51dc",
           "date": "2026-11-30 14:35",
           "source": "gemini",
-          "branch": "gemini/surf-gameplay-v3",
+          "branch": "gemini/fix-resident-facing-and-surf-spin",
           "title": "feat: add island management, 5-ore English mining, auto fish farm, and autonomous residents V1",
           "files": [
             "index.html",
@@ -1038,22 +1069,6 @@
             "src/state/gameState.js",
             "src/state/saveLoad.js"
           ]
-        },
-        {
-          "sha": "50f068c",
-          "date": "2026-11-30 22:15",
-          "source": "gemini",
-          "branch": "tag: mobile-50f068c",
-          "title": "Merge pull request #28 from yehe0401-dot/gemini/fish-knowledge-codex-v1",
-          "files": []
-        },
-        {
-          "sha": "fd74484",
-          "date": "2026-11-30 14:13",
-          "source": "gemini",
-          "branch": "origin/gemini/fish-knowledge-codex-v1",
-          "title": "Merge remote-tracking branch 'origin/main' into gemini/fish-knowledge-codex-v1",
-          "files": []
         }
       ];
 
