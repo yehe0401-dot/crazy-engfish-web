@@ -137,6 +137,7 @@ const gclock = new GameClock(S.world.hour);
 const rig = new CameraRig(camera);
 const water = new WaterSurface(scene, S.settings.quality);
 const shorelineMask = new ShorelineMaskManager(128, 440);
+if (typeof window !== 'undefined') window.__OCEAN_DEBUG_MODE__ = (m) => water.setDebugMode(m);
 const sky = new SkySystem(scene, renderer, core.sunLight, core.hemiLight, core.ambient, water);
 const vessel = new VesselManager(scene);
 const oceanMap = new THREE.Group();

@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-39",
+          "title": "OCEAN_RENDERER_V4_1 液态海水质感热修（消除深海石头感）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/ocean-liquid-water-hotfix",
+          "summary": "接入真实 A002 碎浪泡沫贴图（122.9 KiB）、37°旋转双尺度采样与真实浪尖曲率门控，移除夜间暖黄泥石染色，恢复夜间青蓝浪尖透光与银蓝月光 GGX 反射，补齐 tonemapping/colorspace 输出并内置 0-8 诊断渲染模式。"
+        },
+        {
           "id": "ISSUE-38",
           "title": "BUILDING_SPATIAL_INTEGRITY_V4 建筑、角色与相机防穿模碰撞统一",
           "status": "done",
@@ -917,10 +925,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "9152a4a",
+          "date": "2026-12-01 01:05",
+          "source": "codex_main",
+          "branch": "gemini/ocean-liquid-water-hotfix",
+          "title": "Merge pull request #38 from yehe0401-dot/gemini/building-spatial-integrity-v4",
+          "files": []
+        },
+        {
+          "sha": "2c2596a",
+          "date": "2026-11-30 17:04",
+          "source": "gemini",
+          "branch": "origin/gemini/building-spatial-integrity-v4",
+          "title": "feat: BUILDING_SPATIAL_INTEGRITY_V4 权威建筑 OBB 碰撞、角色胶囊体与相机球体防穿模 (ISSUE-38)",
+          "files": [
+            "index.html",
+            "src/core/cameraRig.js",
+            "src/main.js",
+            "src/player/playerController.js",
+            "src/systems/buildingColliderRegistry.js",
+            "src/world/portLife.js"
+          ]
+        },
+        {
           "sha": "a45e99d",
           "date": "2026-12-01 00:52",
-          "source": "codex_main",
-          "branch": "gemini/building-spatial-integrity-v4",
+          "source": "gemini",
+          "branch": "tag: mobile-a45e99d",
           "title": "Merge pull request #37 from yehe0401-dot/gemini/ocean-renderer-v4",
           "files": []
         },
@@ -938,7 +969,7 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/building-spatial-integrity-v4",
+          "branch": "gemini/ocean-liquid-water-hotfix",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
@@ -948,7 +979,7 @@
           "sha": "b190900",
           "date": "2026-11-30 16:47",
           "source": "gemini",
-          "branch": "gemini/building-spatial-integrity-v4",
+          "branch": "gemini/ocean-liquid-water-hotfix",
           "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
           "files": [
             "assets/ocean/ocean_caustics.png",
@@ -1052,36 +1083,13 @@
           "sha": "8c73e93",
           "date": "2026-11-30 15:48",
           "source": "gemini",
-          "branch": "gemini/building-spatial-integrity-v4",
+          "branch": "gemini/ocean-liquid-water-hotfix",
           "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
           "files": [
             "src/main.js",
             "sw.js",
             "workbench/index.html"
           ]
-        },
-        {
-          "sha": "ebb4515",
-          "date": "2026-11-30 15:03",
-          "source": "gemini",
-          "branch": "gemini/building-spatial-integrity-v4",
-          "title": "fix: ground flying NPCs on Sunlight Island, add rock colliders, move monsters to deep-sea quests, and let B close any open panel",
-          "files": [
-            "src/data/seaMonsters.js",
-            "src/player/playerController.js",
-            "src/world/oceanFish.js",
-            "src/world/residentWorld.js",
-            "src/world/sunlightTerrainV2.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "6f77a99",
-          "date": "2026-11-30 22:48",
-          "source": "gemini",
-          "branch": "tag: mobile-6f77a99",
-          "title": "Merge pull request #32 from yehe0401-dot/gemini/fix-letters-join-boot",
-          "files": []
         }
       ];
 

@@ -10,62 +10,62 @@ export const OCEAN_PALETTES = Object.freeze([
   {
     id: "emerald_shallows",
     name: "Emerald Shallows",
-    shallowColor: 0x9ce2cc,
-    middleColor: 0x3ebbc2,
-    deepColor: 0x1d8aa6,
-    foamColor: 0xf3fff9,
+    shallowColor: 0x92e5d4,
+    middleColor: 0x27b8cc,
+    deepColor: 0x087bab,
+    foamColor: 0xf4ffff,
     sandColor: 0xeed49c,
     horizonColor: 0xcce8e8,
     zenithColor: 0x79b9e3,
-    roughness: 0.19,
-    absorption: [0.18, 0.075, 0.035],
+    roughness: 0.14,
+    absorption: [0.20, 0.075, 0.035],
     causticsIntensity: 0.24,
-    crestFoamIntensity: 0.30,
+    crestFoamIntensity: 0.18,
   },
   {
     id: "azure_ocean",
     name: "Azure Ocean",
-    shallowColor: 0x82cbd7,
-    middleColor: 0x358eae,
-    deepColor: 0x236c9a,
-    foamColor: 0xdcecf0,
+    shallowColor: 0x66c5dc,
+    middleColor: 0x178ebc,
+    deepColor: 0x09578c,
+    foamColor: 0xe8f7ff,
     sandColor: 0xdec89a,
     horizonColor: 0xc0dce8,
     zenithColor: 0x6199cf,
-    roughness: 0.23,
-    absorption: [0.22, 0.095, 0.045],
+    roughness: 0.13,
+    absorption: [0.24, 0.10, 0.045],
     causticsIntensity: 0.14,
-    crestFoamIntensity: 0.48,
+    crestFoamIntensity: 0.25,
   },
   {
     id: "far_ocean",
     name: "Far Ocean",
-    shallowColor: 0x4a94ab,
-    middleColor: 0x285d80,
-    deepColor: 0x153d60,
-    foamColor: 0xcbdde5,
-    sandColor: 0x9aa4a0,
-    horizonColor: 0xa1bdc9,
-    zenithColor: 0x527a9f,
-    roughness: 0.28,
-    absorption: [0.27, 0.12, 0.06],
+    shallowColor: 0x378fb8,
+    middleColor: 0x17578d,
+    deepColor: 0x082d61,
+    foamColor: 0xe2f4ff,
+    sandColor: 0x8ea0a8,
+    horizonColor: 0x9ab8cc,
+    zenithColor: 0x4b749f,
+    roughness: 0.14,
+    absorption: [0.28, 0.13, 0.06],
     causticsIntensity: 0.06,
-    crestFoamIntensity: 0.68,
+    crestFoamIntensity: 0.32,
   },
   {
     id: "abyss",
     name: "Abyss",
-    shallowColor: 0x536c7f,
-    middleColor: 0x294758,
-    deepColor: 0x152936,
-    foamColor: 0xb6ccd3,
-    sandColor: 0x5a6870,
-    horizonColor: 0x768a9a,
-    zenithColor: 0x344b65,
-    roughness: 0.32,
-    absorption: [0.34, 0.18, 0.11],
+    shallowColor: 0x317ba8,
+    middleColor: 0x123d79,
+    deepColor: 0x071b46,
+    foamColor: 0xe0f4ff,
+    sandColor: 0x4b627a,
+    horizonColor: 0x4c6b8c,
+    zenithColor: 0x1d3557,
+    roughness: 0.15,
+    absorption: [0.34, 0.16, 0.07],
     causticsIntensity: 0.02,
-    crestFoamIntensity: 0.85,
+    crestFoamIntensity: 0.40,
   },
 ]);
 
@@ -200,13 +200,13 @@ function buildVertexShader() {
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
+  varying float vVisualCrestQuality;
   varying float vFogDepth;
 
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     float t = uTime;
 
-    // Preserve exact physical wave height in interactive range (no vessel-distance distortion inside 280m!)
     float d = length(wp.xz - uVesselPos);
     float farFade = 1.0 - smoothstep(280.0, 520.0, d);
 
@@ -235,7 +235,7 @@ function buildVertexShader() {
     float chop = sin(p3) * 0.09;
     float dChop = cos(p3) * 0.09;
 
-    // FIX_002: Pure vertical displacement matching CPU sampleWaveField identically (zero horizontal curlZ mismatch!)
+    // Exact physical wave height matching CPU sampleWaveField (zero Surf V3 physics change!)
     float rawY = (wall1 * 1.18 + wall2 * 0.5 + chop) * uWaveScale;
     wp.y += rawY * farFade;
 
@@ -243,7 +243,13 @@ function buildVertexShader() {
     float slopeZ = (dWall1dP * domDir.y * 1.18 + dWall2dP * 0.996 * 0.5 + dChop * 0.28) * uWaveScale * farFade;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
-    vCrest = clamp((rawY / max(0.35, uWaveScale * 1.65)) * 0.5 + 0.45, 0.0, 1.0);
+    // Visual crest height (0..1) & real crest-shape quality (flat top + convex peak, suppresses wave-face foam!)
+    vCrest = clamp((rawY / max(0.35, uWaveScale * 1.75)) * 0.5 + 0.44, 0.0, 1.0);
+    float slopeAlongDir = abs(slopeX * domDir.x + slopeZ * domDir.y);
+    float nearFlatTop = 1.0 - smoothstep(0.04, 0.24, slopeAlongDir);
+    float convexPeak = smoothstep(0.72, 0.98, s1) * smoothstep(0.45, 0.95, s2 * 0.4 + s1 * 0.6);
+    vVisualCrestQuality = clamp(nearFlatTop * convexPeak, 0.0, 1.0);
+
     vWorldPos = wp.xyz;
 
     vec4 mvPos = viewMatrix * wp;
@@ -267,6 +273,7 @@ function buildFragmentShader(profile = "standard") {
 
   uniform float uTime;
   uniform float uWaveScale;
+  uniform float uDebugMode;
   uniform vec3 uShallowColor;
   uniform vec3 uMiddleColor;
   uniform vec3 uDeepColor;
@@ -296,7 +303,14 @@ function buildFragmentShader(profile = "standard") {
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
+  varying float vVisualCrestQuality;
   varying float vFogDepth;
+
+  mat2 oceanRotation(float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return mat2(c, -s, s, c);
+  }
 
   vec3 decodeOceanNormal(vec2 uv) {
     return normalize(texture2D(uOceanNormal, uv).xyz * 2.0 - 1.0);
@@ -305,18 +319,18 @@ function buildFragmentShader(profile = "standard") {
   vec3 oceanDetailNormal(vec2 worldXZ, float time, vec3 geometricNormal, float distFade) {
     vec2 uv1 = worldXZ * 0.08 + vec2(0.018, -0.011) * time;
     vec3 n1 = decodeOceanNormal(uv1);
-    vec2 perturb = n1.xy * 0.30;
+    vec2 perturb = n1.xy * 0.28;
 
     #if OCEAN_NORMAL_LAYERS >= 2
       vec2 uv2 = worldXZ * 0.24 + vec2(-0.021, 0.016) * time;
       vec3 n2 = decodeOceanNormal(uv2);
-      perturb += n2.xy * 0.22;
+      perturb += n2.xy * 0.20;
     #endif
 
     #if OCEAN_NORMAL_LAYERS >= 3
       vec2 uv3 = worldXZ * 0.72 + vec2(0.037, 0.029) * time;
       vec3 n3 = decodeOceanNormal(uv3);
-      perturb += n3.xy * 0.12;
+      perturb += n3.xy * 0.10;
     #endif
 
     perturb *= distFade;
@@ -345,7 +359,7 @@ function buildFragmentShader(profile = "standard") {
     return NdotV / max(NdotV * (1.0 - k) + k, 0.00001);
   }
 
-  vec3 oceanSunSpecular(vec3 N, vec3 V, vec3 L, vec3 sunColor, float roughness) {
+  vec3 oceanSunSpecular(vec3 N, vec3 V, vec3 L, vec3 lightColor, float roughness) {
     vec3 H = normalize(V + L);
     float NV = max(dot(N, V), 0.001);
     float NL = max(dot(N, L), 0.0);
@@ -356,18 +370,26 @@ function buildFragmentShader(profile = "standard") {
       float D = distributionGGXOcean(NH, roughness);
       float G = geometrySchlickOcean(NV, roughness) * geometrySchlickOcean(NL, roughness);
       vec3 spec = (D * G * F) / max(4.0 * NV * NL, 0.001);
-      return spec * sunColor * NL;
+      return spec * lightColor * NL;
     #else
-      float s = pow(NH, 42.0) * 0.55;
-      return sunColor * s * NL;
+      float s = pow(NH, 54.0) * 0.65;
+      return lightColor * s * NL;
     #endif
   }
 
   vec3 sampleOceanSky(vec3 reflDir) {
     float up = clamp(reflDir.y, 0.0, 1.0);
     vec3 daySky = mix(uHorizonColor, uZenithColor, pow(up, 0.65));
-    vec3 nightSky = mix(vec3(0.06, 0.11, 0.19), vec3(0.02, 0.04, 0.09), pow(up, 0.7));
+    vec3 nightSky = mix(vec3(0.055, 0.135, 0.255), vec3(0.015, 0.045, 0.115), pow(up, 0.65));
     return mix(nightSky, daySky, uDayFactor);
+  }
+
+  float oceanFoamDetail(vec2 wp, float time) {
+    vec2 uvA = wp * 0.18 + vec2(0.021, -0.014) * time;
+    vec2 uvB = oceanRotation(0.64577) * wp * 0.47 + vec2(-0.017, 0.019) * time;
+    float a = texture2D(uOceanFoam, uvA).r;
+    float b = texture2D(uOceanFoam, uvB).r;
+    return smoothstep(0.42, 0.86, a * 0.75 + b * 0.25);
   }
 
   void main() {
@@ -375,85 +397,110 @@ function buildFragmentShader(profile = "standard") {
     float camDist = length(cameraPosition - vWorldPos);
     float vesselDist = length(wp - uVesselPos);
 
-    // 1. World-space coastline & seabed depth lookup (FIX_001: never follows vessel!)
+    // 1. World-space coastline & seabed depth lookup
     vec2 maskUV = (wp - (uShoreOrigin - vec2(uShoreSize * 0.5))) / max(uShoreSize, 1.0);
     float inMask = step(0.01, maskUV.x) * step(maskUV.x, 0.99) * step(0.01, maskUV.y) * step(maskUV.y, 0.99);
     vec4 shoreData = texture2D(uShoreMask, clamp(maskUV, 0.0, 1.0));
     float shoreDist = mix(28.0, shoreData.r * 28.0, inMask * shoreData.a);
     float depthM = mix(24.0, shoreData.g * 24.0, inMask * shoreData.a);
 
-    // 2. Layered micro-normal with distance fade to prevent horizon shimmer
-    float normalFade = 1.0 - smoothstep(60.0, 320.0, camDist);
+    // 2. Layered micro-normal with distance fade
+    float normalFade = 1.0 - smoothstep(65.0, 320.0, camDist);
     vec3 N = oceanDetailNormal(wp, uTime, vNormal, normalFade);
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    // 3. Depth-based water absorption (Beer-Lambert) + turquoise shallow shelf
+    // 3. Depth-based water absorption + clear turquoise shallow shelf
     float shallowFactor = 1.0 - smoothstep(0.4, 12.0, depthM);
     vec3 bodyCol = mix(uDeepColor, uMiddleColor, smoothstep(0.0, 1.0, 1.0 - smoothstep(5.0, 22.0, depthM)));
-    bodyCol = mix(bodyCol, uShallowColor, shallowFactor * 0.78);
+    bodyCol = mix(bodyCol, uShallowColor, shallowFactor * 0.80);
     vec3 transmittance = exp(-uAbsorption * max(depthM, 0.0));
     vec3 seabedCol = uSandColor;
 
-    // 4. Shallow underwater caustics (A003: shallow seabed ONLY, faded at night)
+    // 4. Shallow underwater caustics (shallow seabed only, faded at night)
     #if OCEAN_USE_CAUSTICS
       float caustDepthMask = smoothstep(0.15, 0.9, depthM) * (1.0 - smoothstep(3.5, 11.0, depthM));
       float cA = texture2D(uOceanCaustics, wp * 0.22 + vec2(0.026, 0.017) * uTime).r;
       float cB = texture2D(uOceanCaustics, wp * 0.31 + vec2(-0.018, 0.022) * uTime).r;
-      float caust = min(cA, cB) * caustDepthMask * uDayFactor * uCausticsIntensity * 2.2;
+      float caust = min(cA, cB) * caustDepthMask * uDayFactor * uCausticsIntensity * 2.1;
       seabedCol += uSunColor * caust;
     #endif
 
     vec3 waterCol = seabedCol * transmittance + bodyCol * (1.0 - transmittance);
 
-    // 5. Crest subsurface translucency
-    float sss = smoothstep(0.54, 0.94, vCrest) * clamp(uWaveScale * 0.38, 0.0, 0.85) * uDayFactor;
-    waterCol += vec3(0.06, 0.42, 0.48) * sss;
+    // 5. Day + Night translucent cyan crest transmission (never opaque rock wall!)
+    float crestTransmission = smoothstep(0.58, 0.96, vCrest);
+    float transmissionLight = mix(0.30, 1.0, uDayFactor);
+    float waveEnergy = clamp(uWaveScale * 0.25, 0.0, 0.75);
+    vec3 transmissionColor = mix(
+      vec3(0.012, 0.085, 0.14),
+      vec3(0.035, 0.32, 0.37),
+      uDayFactor
+    );
+    waterCol += transmissionColor * crestTransmission * waveEnergy * transmissionLight;
 
-    float ndotl = clamp(dot(N, L) * 0.55 + 0.52, 0.34, 1.15);
+    float ndotl = clamp(dot(N, L) * 0.52 + 0.55, 0.38, 1.12);
     waterCol *= ndotl;
 
-    // 6. Fresnel procedural sky reflection + continuous GGX sun highlight (FIX_004)
+    // 6. Fresnel sky reflection + continuous GGX sun/moon specular (silver-blue moonlight at night!)
     vec3 R = reflect(-V, N);
     vec3 skyRefl = sampleOceanSky(R);
     vec3 F = fresnelSchlickOcean(max(dot(N, V), 0.0), vec3(0.02));
-    vec3 col = mix(waterCol, skyRefl, clamp(F.r * 0.92, 0.04, 0.88));
+    vec3 col = mix(waterCol, skyRefl, clamp(F.r * 0.90, 0.06, 0.86));
 
+    // Cold-blue nighttime visibility & subtle local illumination (zero brown/yellow open-ocean wash!)
     float nightFactor = 1.0 - uDayFactor;
-    float lanternPool = 1.0 - smoothstep(18.0, 82.0, vesselDist);
-    float nightVis = mix(0.36, 1.0, lanternPool);
-    col *= mix(nightVis, 1.05, uDayFactor);
-    col += vec3(0.20, 0.16, 0.08) * lanternPool * nightFactor * (0.55 + vCrest * 0.55);
+    float nightVisibility = mix(0.48, 1.0, uDayFactor);
+    col *= nightVisibility;
+    float localLight = 1.0 - smoothstep(3.0, 16.0, vesselDist);
+    vec3 nightLocal = vec3(0.006, 0.014, 0.028) * localLight * nightFactor;
+    col += nightLocal;
 
-    vec3 spec = oceanSunSpecular(N, V, L, uSunColor, uRoughness);
-    col += spec * mix(0.45 + lanternPool * 0.35, 1.15, uDayFactor);
+    vec3 moonTint = vec3(0.50, 0.74, 1.0); // linear equivalent of 0xbadfff silver-blue
+    vec3 activeLightCol = mix(moonTint, uSunColor, uDayFactor);
+    vec3 spec = oceanSunSpecular(N, V, L, activeLightCol, uRoughness);
+    col += spec * mix(0.95, 1.15, uDayFactor);
 
-    // 7. Separate Shoreline Foam & High-Wave Crest Foam (FIX_005: zero global foam grid!)
-    float foamA = texture2D(uOceanFoam, wp * 0.24 + vec2(0.024, -0.018) * uTime).r;
-    float foamB = texture2D(uOceanFoam, wp * 0.52 - vec2(0.015, 0.021) * uTime).r;
-    float foamTex = smoothstep(0.18, 0.82, foamA * 0.72 + foamB * 0.28);
-
+    // 7. Independent Shoreline Foam + Sparse Physically-Gated Crest Foam (rotated multi-scale A002!)
+    float foamTex = oceanFoamDetail(wp, uTime);
     float animWidth = 1.15 + 0.35 * sin(uTime * 1.35 + wp.x * 0.08);
     float shoreBand = (1.0 - smoothstep(0.1, animWidth + 1.8, shoreDist)) * inMask * shoreData.a;
-    float shoreFoam = shoreBand * (0.38 + 0.62 * foamTex);
+    float shoreFoam = shoreBand * (0.35 + 0.65 * foamTex);
 
-    float crestMask = smoothstep(0.66, 0.90, vCrest) * clamp((uWaveScale - 0.32) * 0.72, 0.0, 1.0);
-    float crestFoam = crestMask * foamTex * uCrestFoamIntensity * (1.0 - smoothstep(120.0, 360.0, camDist));
+    float crestHeightGate = smoothstep(0.88, 0.98, vCrest);
+    float waveEnergyGate = smoothstep(0.35, 1.5, uWaveScale);
+    float crestFoam = crestHeightGate * vVisualCrestQuality * waveEnergyGate * foamTex * uCrestFoamIntensity;
+    crestFoam = clamp(crestFoam, 0.0, 0.55) * (1.0 - smoothstep(120.0, 360.0, camDist));
 
-    float totalFoam = clamp(shoreFoam + crestFoam, 0.0, 0.94);
-    vec3 litFoam = uFoamColor * mix(mix(0.42, 0.92, lanternPool), 1.0, uDayFactor);
+    float totalFoam = clamp(shoreFoam + crestFoam, 0.0, 0.92);
+    vec3 litFoam = uFoamColor * mix(0.55, 1.0, uDayFactor);
     col = mix(col, litFoam, totalFoam);
 
-    // Preserve harbor lantern glow
+    // Harbor warm lantern light stays strictly local to actual harbor radius
     float harborLight = uHarborLight.z > 0.01
       ? 1.0 - smoothstep(8.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
-    col += vec3(0.16, 0.26, 0.23) * harborLight * mix(1.0, 0.28, uDayFactor);
+    col += vec3(0.08, 0.14, 0.13) * harborLight * mix(1.0, 0.25, uDayFactor);
 
-    // 8. Atmospheric fog & horizon blend
+    // 8. Atmospheric fog
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
     col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
-    gl_FragColor = vec4(col, 1.0);
+    // Diagnostic render modes (0=FINAL, 1=BASE, 2=GEO_N, 3=DETAIL_N, 4=CREST, 5=FOAM, 6=REFL, 7=NIGHT, 8=DEPTH)
+    if (uDebugMode > 0.5) {
+      int dm = int(uDebugMode + 0.5);
+      if (dm == 1) col = waterCol;
+      else if (dm == 2) col = normalize(vNormal) * 0.5 + 0.5;
+      else if (dm == 3) col = N * 0.5 + 0.5;
+      else if (dm == 4) col = vec3(crestHeightGate * vVisualCrestQuality);
+      else if (dm == 5) col = vec3(totalFoam);
+      else if (dm == 6) col = skyRefl * F.r + spec;
+      else if (dm == 7) col = nightLocal * 15.0 + spec * nightFactor;
+      else if (dm == 8) col = vec3(depthM / 24.0, shoreDist / 28.0, shallowFactor);
+    }
+
+    gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 }
@@ -465,6 +512,7 @@ export class WaterSurface {
     this.time = 0;
     this.waveScale = 0.25;
     this.regionIndex = 0;
+    this.debugMode = 0;
     this.params = {
       color: OCEAN_PALETTES[0].shallowColor,
       deepColor: OCEAN_PALETTES[0].deepColor,
@@ -538,6 +586,7 @@ export class WaterSurface {
       uniforms: {
         uTime: { value: this.time },
         uWaveScale: { value: this.waveScale },
+        uDebugMode: { value: this.debugMode || 0 },
         uShallowColor: { value: cp.shallow.clone() },
         uMiddleColor: { value: cp.middle.clone() },
         uDeepColor: { value: cp.deep.clone() },
@@ -670,6 +719,11 @@ export class WaterSurface {
 
   setDayFactor(f) {
     if (this.material) this.material.uniforms.uDayFactor.value = f;
+  }
+
+  setDebugMode(mode = 0) {
+    this.debugMode = Number(mode) || 0;
+    if (this.material?.uniforms?.uDebugMode) this.material.uniforms.uDebugMode.value = this.debugMode;
   }
 
   setWaveHeight(scale) {
