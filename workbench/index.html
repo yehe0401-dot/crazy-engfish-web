@@ -320,6 +320,21 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-16",
+          "title": "重构开场乘船为真实 Apple 岛建岛（缺最后 1 石 + 1 条 A 鱼）+ 修复登船站立与船体甩人 Bug",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "files": [
+            "src/systems/openingCampaign.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 登船后将主角直接父子绑定在护航渔船前甲板 NPC 船长身旁（直立站姿、收起冲浪板、跳过冲浪板甲板更新与船体推离碰撞），彻底解决像滑板一样粘船以及船体把人甩在后面的 Bug；2) 移除旧版虚假 4 步教学岛，护航船直接载玩家前往真实【Apple 岛 · 苹果岛】工地（已砌好 2999/3000 石块，只差玩家补采最后 1 块石 + 现场钓 1 条 A 属性鱼，按 B 正式建成并永久录入 S.customIslands 世界海图）。",
+          "createdAt": "2026-11-30 18:05"
+        },
+        {
           "id": "ISSUE-15",
           "title": "嵌入 3 段循环音效（海浪、岸边海鸥、深海冒险 BGM）并压缩至 4 MB 预算内",
           "severity": "P1",
@@ -578,10 +593,26 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "8b028c9",
+          "date": "2026-11-30 16:48",
+          "source": "codex_main",
+          "branch": "gemini/fix-boat-standing-and-apple-island",
+          "title": "Merge pull request #13 from yehe0401-dot/gemini/embed-3-looping-audio",
+          "files": []
+        },
+        {
+          "sha": "e8773cf",
+          "date": "2026-11-30 08:46",
+          "source": "gemini",
+          "branch": "origin/gemini/embed-3-looping-audio",
+          "title": "merge: 合并护航船跟船修复（PR #12）与 3 轨循环音效，方便一键合并",
+          "files": []
+        },
+        {
           "sha": "442a5e1",
           "date": "2026-11-30 08:40",
           "source": "gemini",
-          "branch": "gemini/embed-3-looping-audio",
+          "branch": "gemini/fix-boat-standing-and-apple-island",
           "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
           "files": [
             "assets/audio/deep_sea_bgm_loop.mp3",
@@ -654,7 +685,7 @@
           "sha": "6670878",
           "date": "2026-11-30 05:26",
           "source": "gemini",
-          "branch": "gemini/embed-3-looping-audio",
+          "branch": "gemini/fix-boat-standing-and-apple-island",
           "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
           "files": [
             "src/data/vesselData.js",
@@ -692,7 +723,7 @@
           "sha": "91dcf4c",
           "date": "2026-11-30 05:12",
           "source": "gemini",
-          "branch": "gemini/embed-3-looping-audio",
+          "branch": "gemini/fix-boat-standing-and-apple-island",
           "title": "Overhaul opening: spawn directly on Sunlight Island, remove old frontier tutorial, add 3D golden guiding beacon, and fix S.gear.equipped workshop upgrade",
           "files": [
             "src/main.js",
@@ -732,29 +763,6 @@
           "source": "gemini",
           "branch": "tag: mobile-de0115b",
           "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
-          "files": []
-        },
-        {
-          "sha": "1e7f591",
-          "date": "2026-11-29 18:48",
-          "source": "gemini",
-          "branch": "origin/gemini/m2-collision-opening-quests",
-          "title": "M2: solid house wall/counter collision (no clipping), workshop free upgrade, 5-fish tutorial PK + trophy lock, dynamic pier repair, and dockside fish vault",
-          "files": [
-            "src/economy/economy.js",
-            "src/gameplay/fishingDuel.js",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/state/gameState.js",
-            "src/world/oceanFish.js"
-          ]
-        },
-        {
-          "sha": "e5c2d23",
-          "date": "2026-11-30 02:38",
-          "source": "gemini",
-          "branch": "tag: mobile-e5c2d23",
-          "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
           "files": []
         }
       ];

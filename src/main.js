@@ -1824,6 +1824,16 @@ events.on("fight:landed", ({ fish }) => {
     hud.toast("✨ 钓到 F 属性字母鱼！跟着金色箭头回【! 阳光岛主】按 B 领取冲浪板！", "gold");
     saveGame();
   }
+  if (S.openingQuest?.step === "build_island" && !S.openingQuest.appleFishCaught &&
+      Math.hypot(S.vessel.x, S.vessel.z + 148) <= 58) {
+    fish.letter = "A";
+    S.openingQuest.appleFishCaught = true;
+    const hasStone = (S.materials?.stone || 0) >= 1 || Boolean(S.openingQuest.appleStoneReady);
+    hud.toast(hasStone
+      ? "🍎 钓到最后 1 条 A 属性鱼！石料也已凑齐 3000/3000，靠近 Apple 岛工地按 B 正式建成 Apple 岛！"
+      : "🍎 钓到最后 1 条 A 属性鱼！再去工地旁发光石礁按 B 补采最后 1 块石头（2999→3000）即可建成 Apple 岛！", "gold");
+    saveGame();
+  }
   machine.set(Phase.CATCH);
   catchCard.show(fish, result, () => {
     machine.set(Phase.IDLE);
@@ -2183,8 +2193,50 @@ window.addEventListener("keydown", (e) => {
           isSailing = false;
           shipSpeed = 0;
           S.world.onIsland = false;
-          scene.add(player.root);
+          vessel.root.visible = false;
+          // Parent player directly onto the escort boat deck so they stand like an NPC in 100% lockstep!
+          openingCampaign.escortBoat.add(player.root);
+          player.root.position.set(0.62, 1.30, 1.85);
+          player.root.rotation.set(0, 0, 0);
+          player.position.set(0.62, 1.30, 1.85);
+          if (player.bodyPivot) {
+            player.bodyPivot.rotation.set(0, 0, 0);
+            player.bodyPivot.position.y = 0;
+          }
+          if (player.leftLeg) player.leftLeg.rotation.set(0, 0, 0);
+          if (player.rightLeg) player.rightLeg.rotation.set(0, 0, 0);
           player.setObstacles([]);
+          charLookYaw = 0;
+        },
+        onCompleteAppleIsland: (sitePos) => {
+          if (!Array.isArray(S.customIslands)) S.customIslands = [];
+          if (!S.customIslands.some((ci) => ci.id === "custom_apple_island")) {
+            const appleIsland = {
+              id: "custom_apple_island",
+              locId: "lake",
+              name: "Apple 岛 · 苹果岛",
+              word: "apple",
+              sourceReef: "apple_site",
+              zoneName: "阳光浅滩湾",
+              x: sitePos.x,
+              z: sitePos.z + 25,
+              radius: 46,
+              islandOffsetZ: -25,
+              islandR: 13.5,
+              isCustom: true,
+              breakwater: false,
+              guardFryReadyAt: 0,
+              shipStage: S.vessel.stage,
+              crewLv: [2, 4],
+              hireBase: 900,
+              stationedCrew: [],
+              vaultMoney: 0,
+            };
+            S.customIslands.push(appleIsland);
+            setCustomSafeZones(S.customIslands);
+            oceanLife.addCustomSafeIsland(appleIsland);
+            oceanLife.syncFixedFishingReefs(S.customIslands);
+          }
         },
       })) break;
       if (!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused) {
@@ -3383,15 +3435,19 @@ function tick() {
       S, oceanLife, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
       waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
       onArrivedIsland: (dropPos) => {
+        scene.add(player.root);
+        vessel.root.visible = true;
         S.vessel.x = dropPos.x;
         S.vessel.z = dropPos.z;
         S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
         S.vessel.moored = false;
         boardVessel(true);
-        isSailing = true;
+        isSailing = false;
         shipSpeed = 0;
       },
       onArrivedHarbor: () => {
+        scene.add(player.root);
+        vessel.root.visible = true;
         const harbor0 = getAllSafeZones().find((z) => z.id === "harbor_0");
         if (harbor0) {
           S.vessel.x = 3.2;
@@ -3403,36 +3459,51 @@ function tick() {
       },
     });
     if (openingCampaign.ridingBoat) {
-      // Stand cleanly ON TOP of the escort boat's open front deck and carry camera & surfboard alongside (clear of hull!)
-      openingCampaign.getPassengerDeckPos(escortDeckPos);
-      openingCampaign.getSideDropPos(escortSidePos, 4.6);
-      player.position.copy(escortDeckPos);
-      player.root.position.copy(escortDeckPos);
-      player.root.rotation.y = openingCampaign.escortBoat.rotation.y + Math.PI;
+      // Stand upright ON TOP of the escort boat's front deck (parented to boat like an NPC; surfboard stowed, zero hull push-out!)
+      if (player.root.parent !== openingCampaign.escortBoat) {
+        openingCampaign.escortBoat.add(player.root);
+      }
+      vessel.root.visible = false;
+      player.root.position.set(0.62, 1.30, 1.85);
+      player.root.rotation.set(0, 0, 0);
+      player.position.set(0.62, 1.30, 1.85);
+      if (player.bodyPivot) {
+        player.bodyPivot.rotation.set(0, 0, 0);
+        player.bodyPivot.position.y = Math.sin(performance.now() * 0.004) * 0.03;
+      }
+      if (player.leftLeg) player.leftLeg.rotation.set(0, 0, 0);
+      if (player.rightLeg) player.rightLeg.rotation.set(0, 0, 0);
+      openingCampaign.getSideDropPos(escortSidePos, 4.8);
       S.vessel.x = escortSidePos.x;
       S.vessel.z = escortSidePos.z;
       S.vessel.heading = openingCampaign.escortBoat.rotation.y;
       S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
-      rig.setAnchor(escortDeckPos, false);
-    } else if (openingCampaign.escortBoat.visible && !onIsland) {
-      // Prevent player or surfboard from clipping inside the escort boat hull!
-      const bx = openingCampaign.escortBoat.position.x;
-      const bz = openingCampaign.escortBoat.position.z;
-      const minClear = 4.2;
-      if (swimming) {
-        const dx = waterAvatar.x - bx, dz = waterAvatar.z - bz;
-        const d = Math.hypot(dx, dz);
-        if (d < minClear && d > 1e-4) {
-          waterAvatar.x = bx + (dx / d) * minClear;
-          waterAvatar.z = bz + (dz / d) * minClear;
-        }
-      } else {
-        const dx = S.vessel.x - bx, dz = S.vessel.z - bz;
-        const d = Math.hypot(dx, dz);
-        if (d < minClear && d > 1e-4) {
-          S.vessel.x = bx + (dx / d) * minClear;
-          S.vessel.z = bz + (dz / d) * minClear;
-          S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      player.root.getWorldPosition(playerWorldPos);
+    } else {
+      if (player.root.parent === openingCampaign.escortBoat) {
+        scene.add(player.root);
+        vessel.root.visible = true;
+      }
+      if (openingCampaign.escortBoat.visible && !onIsland && (swimming || isSailing)) {
+        // Gentle tight hull clearance only if actually clipping into the center of the boat when NOT riding
+        const bx = openingCampaign.escortBoat.position.x;
+        const bz = openingCampaign.escortBoat.position.z;
+        const minClear = 2.4;
+        if (swimming) {
+          const dx = waterAvatar.x - bx, dz = waterAvatar.z - bz;
+          const d = Math.hypot(dx, dz);
+          if (d < minClear && d > 1e-4) {
+            waterAvatar.x = bx + (dx / d) * minClear;
+            waterAvatar.z = bz + (dz / d) * minClear;
+          }
+        } else {
+          const dx = S.vessel.x - bx, dz = S.vessel.z - bz;
+          const d = Math.hypot(dx, dz);
+          if (d < minClear && d > 1e-4) {
+            S.vessel.x = bx + (dx / d) * minClear;
+            S.vessel.z = bz + (dz / d) * minClear;
+            S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+          }
         }
       }
     }
@@ -3505,7 +3576,7 @@ function tick() {
     phase === Phase.RETRIEVING);
   const isFishingCam = Boolean(stagedDuel) || isFishingActive;
 
-  if (!paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open && !swimmerView) {
+  if (!paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open && !swimmerView && !openingCampaign.ridingBoat) {
     const canWalkOnDeck = phase === Phase.IDLE && !isSailing && !vessel.capsized && !stagedDuel;
     const aiming = phase === Phase.IDLE || phase === Phase.CHARGING;
     const rodBaseYaw = onIsland ? Math.PI : S.vessel.heading;
@@ -3626,8 +3697,12 @@ function tick() {
   casting.rig.visible = isFishingActive && !vessel.capsized;
   casting.setFirstPerson(isFishingCam);
 
-  rig.setVesselContext(onIsland || swimmerView ? 0 : S.vessel.stage, isSailing, vessel.pitch, vessel.roll);
-  if (isSailing && !vessel.capsized) {
+  rig.setVesselContext(onIsland || swimmerView || openingCampaign.ridingBoat ? 0 : S.vessel.stage, isSailing && !openingCampaign.ridingBoat, vessel.pitch, vessel.roll);
+  if (openingCampaign.ridingBoat) {
+    player.root.getWorldPosition(playerWorldPos);
+    rig.setMode("play");
+    rig.setAnchor(playerWorldPos, false);
+  } else if (isSailing && !vessel.capsized) {
     // FIXED sailing camera anchored cleanly to the ship hull center (zero player-offset drift!)
     vessel.getCenterWorldPos(shipCenterPos);
     rig.setAnchor(shipCenterPos, false);
@@ -3647,7 +3722,7 @@ function tick() {
   // Keep the reef in the opening frame while the rod still aims down the clear channel.
   const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
-  rig.setAimYaw(surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.setAimYaw(openingCampaign.ridingBoat ? openingCampaign.escortBoat.rotation.y + Math.PI + charLookYaw : surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
   rig.update(dt);
   duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
     duelEnabled ? dt : 0, oceanLife.npcAnglers);

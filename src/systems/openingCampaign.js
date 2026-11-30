@@ -50,8 +50,19 @@ function makeEscortBoatMesh() {
   beacon.position.set(0, 3.8, -1.2);
   const flag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.4, 0.9), goldMat);
   flag.position.set(0, 3.2, 2.5);
-  g.add(hull, deck, cabin, beacon, flag);
+  // NPC Captain standing visibly on the open front deck beside the passenger spot!
+  const captain = new THREE.Group();
+  const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.85, 8), new THREE.MeshToonMaterial({ color: 0x26547c, gradientMap: grad }));
+  capBody.position.y = 0.55;
+  const capHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshToonMaterial({ color: 0xffd1a4, gradientMap: grad }));
+  capHead.position.y = 1.18;
+  const capHat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.16, 8), new THREE.MeshToonMaterial({ color: 0x1b3a57, gradientMap: grad }));
+  capHat.position.y = 1.42;
+  captain.add(capBody, capHead, capHat);
+  captain.position.set(-0.68, 1.29, 1.45);
+  g.add(hull, deck, cabin, beacon, flag, captain);
   g.userData.beacon = beacon;
+  g.userData.captain = captain;
   return g;
 }
 
@@ -67,52 +78,64 @@ function makeGearBagMesh() {
 }
 
 function makeTeachingIslandMesh() {
+  // Real Apple Island (苹果岛) Construction Site: already 2999/3000 stones built, only missing the final 1 stone + 1 A-fish!
   const g = new THREE.Group();
   const grad = getToonGradient();
   const sandMat = new THREE.MeshToonMaterial({ color: 0xedd39b, gradientMap: grad });
-  const grassMat = new THREE.MeshToonMaterial({ color: 0x56b868, gradientMap: grad });
   const stoneMat = new THREE.MeshToonMaterial({ color: 0x7a8a98, gradientMap: grad });
-  const fryMat = new THREE.MeshBasicMaterial({ color: 0x6ef7ff });
+  const appleMat = new THREE.MeshToonMaterial({ color: 0xe63946, gradientMap: grad });
+  const leafMat = new THREE.MeshToonMaterial({ color: 0x4caf50, gradientMap: grad });
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 10.5, 1.4, 16), sandMat);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 13.8, 1.6, 18), sandMat);
   base.position.y = 0.25;
   g.add(base);
 
+  // Almost-finished stone foundation ring (2999/3000 stones already laid!)
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), stoneMat);
+    rock.position.set(Math.cos(a) * 12.2, 0.65, Math.sin(a) * 12.2);
+    g.add(rock);
+  }
+
+  // Glowing final 3000th stone node beside the site so player can mine the last 1 stone right on location
+  const lastStoneNode = new THREE.Group();
+  const stoneMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), new THREE.MeshToonMaterial({ color: 0x9fb8cc, gradientMap: grad }));
+  const stoneRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.6, 2.05, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  stoneRing.rotation.x = -Math.PI / 2;
+  stoneRing.position.y = -0.35;
+  lastStoneNode.add(stoneMesh, stoneRing);
+  lastStoneNode.position.set(13.2, 0.75, 4.5);
+  g.add(lastStoneNode);
+
+  // Giant Apple Island Landmark (appears once completed, alongside real S.customIslands Apple Island!)
   const completedGrp = new THREE.Group();
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.2, 0.9, 16), grassMat);
-  cap.position.y = 1.25;
-  const hut = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.1, 2.8), new THREE.MeshToonMaterial({ color: 0xf6ebd6, gradientMap: grad }));
-  hut.position.set(0, 2.55, 0);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.5, 4), new THREE.MeshToonMaterial({ color: 0xd96b43, gradientMap: grad }));
-  roof.position.set(0, 4.3, 0);
-  roof.rotation.y = Math.PI / 4;
-  completedGrp.add(cap, hut, roof);
+  const appleBody = new THREE.Mesh(new THREE.SphereGeometry(2.4, 14, 12), appleMat);
+  appleBody.position.set(0, 4.8, 0);
+  appleBody.scale.set(1.08, 0.95, 1.08);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.2, 6), new THREE.MeshToonMaterial({ color: 0x6d4c41, gradientMap: grad }));
+  stem.position.set(0, 7.2, 0);
+  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.4, 6), leafMat);
+  leaf.position.set(0.75, 7.15, 0);
+  leaf.rotation.z = -0.85;
+  completedGrp.add(appleBody, stem, leaf);
   completedGrp.visible = false;
   g.add(completedGrp);
 
   const reefRing = new THREE.Group();
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 0), stoneMat);
-    rock.position.set(Math.cos(a) * 14.5, 0.35, Math.sin(a) * 14.5);
-    reefRing.add(rock);
-  }
   reefRing.visible = false;
   g.add(reefRing);
 
   const fryGroup = new THREE.Group();
   const fryList = [];
-  for (let i = 0; i < 8; i++) {
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 6), fryMat);
-    f.rotation.x = Math.PI / 2;
-    fryGroup.add(f);
-    fryList.push({ mesh: f, angle: (i / 8) * Math.PI * 2, radius: 10.6 + (i % 2) * 1.4 });
-  }
   fryGroup.visible = false;
   g.add(fryGroup);
 
   g.position.copy(TEACH_ISLAND_POS);
-  return { root: g, completedGrp, reefRing, fryGroup, fryList };
+  return { root: g, completedGrp, reefRing, fryGroup, fryList, lastStoneNode };
 }
 
 export class OpeningCampaign {
@@ -174,15 +197,17 @@ export class OpeningCampaign {
     return this.ridingBoat;
   }
 
-  /** World position on top of the escort boat's open front deck (never inside the hull or cabin). */
+  /** World position on top of the escort boat's open front deck beside the NPC captain. */
   getPassengerDeckPos(out = new THREE.Vector3()) {
     const yaw = this.escortBoat.rotation.y || 0;
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
     return out.set(
-      this.escortBoat.position.x + fx * 2.15,
-      this.escortBoat.position.y + 1.38,
-      this.escortBoat.position.z + fz * 2.15
+      this.escortBoat.position.x + fx * 1.85 + rx * 0.62,
+      this.escortBoat.position.y + 1.30,
+      this.escortBoat.position.z + fz * 1.85 + rz * 0.62
     );
   }
 
@@ -239,14 +264,10 @@ export class OpeningCampaign {
         oq.escortSaved ? "渔船已靠岸！到前码头鱼仓箱按 B 存 1 条鱼防丢" : "踩冲浪板滑出港，撞击/跳踩追击满载渔船的恶鱼！",
       ],
       build_island: [
-        `开场主线 8/8 · 搭船建首座安全岛 (${(oq.islandSubStep || 0) + 1}/4)`,
-        oq.islandSubStep === 0
-          ? "站到固定登船踏板按 B 登船（享船长 Buff），出海到教学岛按 B 补料建岛"
-          : oq.islandSubStep === 1
-            ? "恶鱼来袭新岛！靠近或按 B 赶走来袭恶鱼"
-            : oq.islandSubStep === 2
-              ? "在教学岛旁按 B 补建最后一段外围安全礁石"
-              : "在教学岛旁按 B 放养船长带来的善鱼苗护岛！",
+        `开场主线 8/8 · 乘船建成 Apple 岛（苹果岛）`,
+        this.boatState === "docked_harbor"
+          ? "走到渔船旁按 B 站上甲板随船出发，直奔 Apple 岛工地（已备 2999/3000 石块，只差最后 1 块石 + 1 条 A 鱼）！"
+          : `Apple 岛工地：石料 ${((S.materials?.stone || 0) >= 1 || oq.appleStoneReady) ? "3000/3000 ✅" : "2999/3000（按 B 采旁侧发光石）"} · A 属性鱼 ${oq.appleFishCaught ? "1/1 ✅" : "0/1（附近按 E 钓 1 条 A 鱼）"} —— 齐了按 B 建成 Apple 岛！`,
       ],
     };
     const [title, desc] = steps[oq.step] || ["开场主线", "按提示探索阳光岛"];
@@ -379,7 +400,7 @@ export class OpeningCampaign {
             this.boatState = "docked_island";
             this.ridingBoat = false;
             ctx.onArrivedIsland?.(this.getSideDropPos(new THREE.Vector3(), 4.8));
-            hud.toast("🏝️ 已抵达教学安全岛并下船！按 B 补交 1 条鱼 + 1 块石建成安全岛，或靠近船按 B 随船返航！", "gold");
+            hud.toast("🍎 已抵达【Apple 岛】真实建岛工地！工地已砌好 2999/3000 块石料，补上最后 1 块石 + 钓 1 条 A 属性鱼，按 B 即可建成 Apple 岛！", "gold");
           }
         } else if (this.boatState === "sailing_back") {
           this.boatProgress = clamp(this.boatProgress + dt / 6.0, 0, 1);
@@ -398,60 +419,37 @@ export class OpeningCampaign {
       this.escortShark.visible = false;
     }
 
-    const showIsland = oq.step === "build_island" || oq.step === "complete";
+    const appleBuilt = oq.step === "complete" || Boolean(S.customIslands?.some((ci) => ci.id === "custom_apple_island"));
+    const showIsland = oq.step === "build_island" && !appleBuilt;
     this.island.root.visible = showIsland;
+    this.islandShark.visible = false;
     if (showIsland) {
-      const sub = oq.step === "complete" ? 4 : (oq.islandSubStep || 0);
-      this.island.completedGrp.visible = sub >= 1;
-      this.island.reefRing.visible = sub >= 3;
-      this.island.fryGroup.visible = sub >= 4;
-      if (this.island.fryGroup.visible) {
-        for (const f of this.island.fryList) {
-          f.angle += dt * 0.9;
-          f.mesh.position.set(Math.cos(f.angle) * f.radius, 0.28 + Math.sin(this.t * 4 + f.angle) * 0.12, Math.sin(f.angle) * f.radius);
-          f.mesh.rotation.y = -f.angle;
-        }
+      const hasStone = (S.materials?.stone || 0) >= 1 || Boolean(oq.appleStoneReady);
+      if (this.island.lastStoneNode) {
+        this.island.lastStoneNode.visible = !hasStone;
+        this.island.lastStoneNode.rotation.y += dt * 1.2;
       }
-      if (oq.step === "build_island" && sub === 1) {
-        this.islandShark.visible = true;
-        const a = this.t * 1.1;
-        const sx = TEACH_ISLAND_POS.x + Math.cos(a) * 16;
-        const sz = TEACH_ISLAND_POS.z + Math.sin(a) * 16;
-        const sy = waterHeightAt(sx, sz) - 0.1;
-        this.islandShark.position.set(sx, sy, sz);
-        this.islandShark.rotation.y = -a;
-        const actor = this.ridingBoat ? this.escortBoat.position : (onIsland || swimming ? playerPos : vesselPos);
-        if (Math.hypot(actor.x - sx, actor.z - sz) < 11.5) {
-          this.islandShark.visible = false;
-          oq.islandSubStep = 2;
-          audio.play("catch");
-          effects.splash(new THREE.Vector3(sx, sy + 0.3, sz), 1.6);
-          hud.toast("💥 来袭恶鱼已被赶跑！按 B 补建最后一段外围安全礁石！", "gold");
-          saveGame();
-        }
-      } else {
-        this.islandShark.visible = false;
-      }
-    } else {
-      this.islandShark.visible = false;
     }
 
-    if (showBoat && (this.boatState === "docked_harbor" || this.boatState === "docked_island")) {
+    if (showBoat && !this.ridingBoat && (this.boatState === "docked_harbor" || this.boatState === "docked_island")) {
       const actor = onIsland || swimming ? playerPos : vesselPos;
-      if (Math.hypot(actor.x - this.escortBoat.position.x, actor.z - this.escortBoat.position.z) <= 8.5) {
-        if (this.boatState === "docked_harbor") {
-          hud.setPrompt("⛵ 【固定登船踏板】按 <b>B</b> 登船随行出海（船长 Buff：拉鱼加速 +25%、收益 +20%）");
-        } else if (oq.step === "build_island") {
-          const sub = oq.islandSubStep || 0;
-          const labels = [
-            "🏝️ 船队已备齐主体石料！按 <b>B</b> 补交 1 条鱼 + 1 块石建成第一座安全岛",
-            "🦈 恶鱼来袭！靠近或按 <b>B</b> 协助赶走恶鱼",
-            "🪨 按 <b>B</b> 补建最后一段外围安全礁石",
-            "🐟 按 <b>B</b> 放养船长带来的善鱼苗护岛！",
-          ];
-          hud.setPrompt(labels[sub] || "⛵ 按 <b>B</b> 随船返回阳光岛");
+      const distToSite = Math.hypot(actor.x - TEACH_ISLAND_POS.x, actor.z - TEACH_ISLAND_POS.z);
+      const distToBoat = Math.hypot(actor.x - this.escortBoat.position.x, actor.z - this.escortBoat.position.z);
+      if (oq.step === "build_island" && this.boatState === "docked_island" && distToSite <= 32) {
+        const hasStone = (S.materials?.stone || 0) >= 1 || Boolean(oq.appleStoneReady);
+        const hasAFish = Boolean(oq.appleFishCaught);
+        if (hasStone && hasAFish) {
+          hud.setPrompt("🍎 【Apple 岛工地】材料已齐（3000/3000 石 + A 鱼）！按 <b>B</b> 正式建成 Apple 岛！");
+        } else if (!hasStone) {
+          hud.setPrompt("🪨 【Apple 岛工地 2999/3000 石】按 <b>B</b> 补采最后 1 块石料（还差 1 条 A 鱼请按 E 抛竿）");
         } else {
-          hud.setPrompt("⛵ 按 <b>B</b> 随船返回阳光岛（已享船长 Buff）");
+          hud.setPrompt("🎣 【Apple 岛工地】石料已满 3000/3000！在周边海面按 <b>E</b> 钓 1 条 A 属性鱼即可建成 Apple 岛！");
+        }
+      } else if (distToBoat <= 10.5) {
+        if (this.boatState === "docked_harbor") {
+          hud.setPrompt("⛵ 【护航渔船】按 <b>B</b> 站上甲板随船直奔 Apple 岛工地（船长 Buff：拉鱼 +25%、收益 +20%）");
+        } else {
+          hud.setPrompt("⛵ 按 <b>B</b> 站上甲板随船返回阳光岛");
         }
       }
     }
@@ -524,55 +522,52 @@ export class OpeningCampaign {
 
     const actor = this.ridingBoat ? this.escortBoat.position : (onIsland || swimming ? playerPos : vesselPos);
 
-    if (oq.step === "build_island" && Math.hypot(actor.x - TEACH_ISLAND_POS.x, actor.z - TEACH_ISLAND_POS.z) <= 28) {
-      const sub = oq.islandSubStep || 0;
-      if (sub === 0) {
-        if (S.inventory.length > 0) S.inventory.pop();
-        S.materials.stone = Math.max(0, (S.materials.stone || 1) - 1);
-        oq.islandSubStep = 1;
-        audio.play("catch");
-        effects.splash(TEACH_ISLAND_POS, 1.8);
-        hud.toast("🏝️ 你的第一座安全岛建成了！小心——有 1 条恶鱼来袭，快赶走它！", "gold");
-        saveGame();
-        return true;
-      }
-      if (sub === 1) {
-        oq.islandSubStep = 2;
-        this.islandShark.visible = false;
-        audio.play("catch");
-        hud.toast("💥 恶鱼已被击退！再按 B 补建最后一段外围安全礁石！", "gold");
-        saveGame();
-        return true;
-      }
-      if (sub === 2) {
-        oq.islandSubStep = 3;
+    if (oq.step === "build_island" && !this.ridingBoat && this.boatState === "docked_island" &&
+        Math.hypot(actor.x - TEACH_ISLAND_POS.x, actor.z - TEACH_ISLAND_POS.z) <= 32) {
+      const hasStone = (S.materials?.stone || 0) >= 1 || Boolean(oq.appleStoneReady);
+      if (!hasStone) {
+        oq.appleStoneReady = true;
+        S.materials.stone = (S.materials.stone || 0) + 1;
+        events.emit("materials");
         audio.play("buy");
-        hud.toast("🪨 外围安全礁石合龙！按 B 放入善鱼苗激活永久护岛！", "gold");
+        hud.toast(oq.appleFishCaught
+          ? "🪨 已采到第 3000 块石料（3000/3000）！A 属性鱼也已就位，再按 B 正式建成 Apple 岛！"
+          : "🪨 已采到第 3000 块石料（3000/3000）！现在在周边海面按 E 钓最后 1 条 A 属性鱼吧！", "gold");
         saveGame();
         return true;
       }
-      if (sub === 3) {
-        oq.islandSubStep = 4;
-        oq.step = "complete";
-        oq.boardingUnlocked = true;
-        S.profile.money += 300;
-        S.stats.earned += 300;
-        events.emit("money", { money: S.profile.money, delta: 300 });
-        audio.play("catch");
-        hud.toast("🎉 善鱼苗已放养护岛！恭喜获得【阳光岛出航证 + 日常搭船打工资格】+🪙300！按 B 可随船返航！", "gold");
-        saveGame();
+      if (!oq.appleFishCaught) {
+        hud.toast("🎣 石料已满 3000/3000！还差最后 1 条 A 属性鱼，面向海面长按 E 抛竿即可钓到！", "warn");
         return true;
       }
+      // Both 3000/3000 stone + 1 A-fish ready -> officially build REAL Apple Island!
+      S.materials.stone = Math.max(0, (S.materials.stone || 1) - 1);
+      const aIdx = S.inventory.findIndex((f) => String(f.letter || "").toUpperCase() === "A");
+      if (aIdx >= 0) S.inventory.splice(aIdx, 1);
+      events.emit("inventory");
+      events.emit("materials");
+      oq.islandSubStep = 4;
+      oq.step = "complete";
+      oq.boardingUnlocked = true;
+      S.profile.money += 300;
+      S.stats.earned += 300;
+      events.emit("money", { money: S.profile.money, delta: 300 });
+      ctx.onCompleteAppleIsland?.(TEACH_ISLAND_POS);
+      audio.play("legendary");
+      effects.splash(TEACH_ISLAND_POS, 2.0);
+      hud.toast("🍎 恭喜正式建成真实【Apple 岛 · 苹果岛】（3000 石 + A 鱼合龙）！获得 +🪙300，已永久录入世界海图！", "gold");
+      saveGame();
+      return true;
     }
 
-    if (Math.hypot(actor.x - this.escortBoat.position.x, actor.z - this.escortBoat.position.z) <= 10.0) {
+    if (!this.ridingBoat && Math.hypot(actor.x - this.escortBoat.position.x, actor.z - this.escortBoat.position.z) <= 10.5) {
       if (this.boatState === "docked_harbor") {
         this.ridingBoat = true;
         this.boatState = "sailing_out";
         this.boatProgress = 0;
         ctx.onBoardEscort?.();
         audio.play("buy");
-        hud.toast("⛵ 已站上教学渔船前甲板出发！触发船长 Buff（拉鱼加速 +25%、收益 +20%）！", "gold");
+        hud.toast("⛵ 已站上护航渔船前甲板出发，直奔 Apple 岛工地！触发船长 Buff（拉鱼 +25%、收益 +20%）！", "gold");
         return true;
       }
       if (this.boatState === "docked_island") {
