@@ -698,28 +698,48 @@ export class PlayerController {
       const rad = 0.42;
       for (let pass = 0; pass < 2; pass++) {
         for (const o of this.obstacles) {
-          const cx = clamp(best.x, o.minX, o.maxX);
-          const cz = clamp(best.z, o.minZ, o.maxZ);
-          const dx = best.x - cx;
-          const dz = best.z - cz;
+          // Support rotated local-space OBB colliders (e.g. angled Teahouse/Fishing Shop walls & counters!)
+          let px = best.x, pz = best.z;
+          let cosR = 1, sinR = 0;
+          if (o.rotY) {
+            cosR = Math.cos(o.rotY);
+            sinR = Math.sin(o.rotY);
+            const relX = best.x - o.ox;
+            const relZ = best.z - o.oz;
+            // Inverse rotate world -> building local space (Three.js +Y rotation)
+            px = relX * cosR - relZ * sinR;
+            pz = relX * sinR + relZ * cosR;
+          }
+          const cx = clamp(px, o.minX, o.maxX);
+          const cz = clamp(pz, o.minZ, o.maxZ);
+          const dx = px - cx;
+          const dz = pz - cz;
           const d2 = dx * dx + dz * dz;
           if (d2 < rad * rad) {
+            let nx = px, nz = pz;
             if (d2 > 1e-6) {
               const d = Math.sqrt(d2);
               const push = rad - d;
-              best.x += (dx / d) * push;
-              best.z += (dz / d) * push;
+              nx += (dx / d) * push;
+              nz += (dz / d) * push;
             } else {
-              // Inside box center: push out along nearest edge
-              const dl = Math.abs(best.x - o.minX);
-              const dr = Math.abs(o.maxX - best.x);
-              const dt = Math.abs(best.z - o.minZ);
-              const db = Math.abs(o.maxZ - best.z);
+              const dl = Math.abs(px - o.minX);
+              const dr = Math.abs(o.maxX - px);
+              const dt = Math.abs(pz - o.minZ);
+              const db = Math.abs(o.maxZ - pz);
               const m = Math.min(dl, dr, dt, db);
-              if (m === dl) best.x = o.minX - rad;
-              else if (m === dr) best.x = o.maxX + rad;
-              else if (m === dt) best.z = o.minZ - rad;
-              else best.z = o.maxZ + rad;
+              if (m === dl) nx = o.minX - rad;
+              else if (m === dr) nx = o.maxX + rad;
+              else if (m === dt) nz = o.minZ - rad;
+              else nz = o.maxZ + rad;
+            }
+            if (o.rotY) {
+              // Forward rotate local -> world space
+              best.x = o.ox + nx * cosR + nz * sinR;
+              best.z = o.oz - nx * sinR + nz * cosR;
+            } else {
+              best.x = nx;
+              best.z = nz;
             }
           }
         }

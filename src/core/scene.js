@@ -48,20 +48,20 @@ export function createCore(container) {
   );
   camera.position.set(0, 3, 8);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5dc, 2.2);
-  sunLight.position.set(45, 70, 25);
-  sunLight.shadow.mapSize.set(512, 512);
+  const sunLight = new THREE.DirectionalLight(0xfff1d4, 2.15);
+  sunLight.position.set(-35, 55, 30);
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 220;
-  sunLight.shadow.camera.left = -35;
-  sunLight.shadow.camera.right = 35;
-  sunLight.shadow.camera.top = 35;
-  sunLight.shadow.camera.bottom = -35;
+  sunLight.shadow.camera.left = -48;
+  sunLight.shadow.camera.right = 48;
+  sunLight.shadow.camera.top = 48;
+  sunLight.shadow.camera.bottom = -48;
   sunLight.shadow.bias = -0.0008;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0xaee6ff, 0x5c8b4e, 0.95);
+  const hemiLight = new THREE.HemisphereLight(0xbbe8ff, 0x7b8f56, 0.85);
   scene.add(hemiLight);
 
   const ambient = new THREE.AmbientLight(0xfff8ea, 0.28);

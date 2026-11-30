@@ -239,35 +239,35 @@ export function addPortBuildings(parent, island, radius) {
   const ws = createFishingShop();
   ws.group.position.set(14.6, 2.80, 12.8); ws.group.rotation.y = -0.19;
   parent.add(ws.group);
-  const wsX = 14.6, wsZ = 12.8, wsHw = 5.0, wsHd = 4.0;
+  const wsX = 14.6, wsZ = 12.8, wsHw = 5.1, wsHd = 4.1, wsRot = -0.19;
   ws.colliders = [
-    { minX: wsX - wsHw, maxX: wsX + wsHw, minZ: wsZ - wsHd, maxZ: wsZ - wsHd + 0.38 },
-    { minX: wsX - wsHw, maxX: wsX - wsHw + 0.38, minZ: wsZ - wsHd, maxZ: wsZ + wsHd },
-    { minX: wsX + wsHw - 0.38, maxX: wsX + wsHw, minZ: wsZ - wsHd, maxZ: wsZ + wsHd },
-    { minX: wsX - wsHw, maxX: wsX - 1.62, minZ: wsZ + wsHd - 0.38, maxZ: wsZ + wsHd },
-    { minX: wsX + 1.62, maxX: wsX + wsHw, minZ: wsZ + wsHd - 0.38, maxZ: wsZ + wsHd },
-    { minX: wsX - 2.6, maxX: wsX + 2.6, minZ: wsZ - 2.2, maxZ: wsZ - 1.1 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: -wsHw + 0.38, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: wsHw - 0.38, maxX: wsHw, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -wsHw, maxX: -1.62, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: 1.62, maxX: wsHw, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: -1.1 },
   ];
 
-  // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + colliders)
+  // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + rotated local-space OBB colliders!)
   const th = createSunlightTeahouse();
   th.group.position.set(-14.6, 2.80, 12.8); th.group.rotation.y = 0.19;
   parent.add(th.group);
-  const thX = -14.6, thZ = 12.8, thHw = 5.2, thHd = 4.1;
+  const thX = -14.6, thZ = 12.8, thHw = 5.3, thHd = 4.2, thRot = 0.19;
   th.colliders = [
-    { minX: thX - thHw, maxX: thX + thHw, minZ: thZ - thHd, maxZ: thZ - thHd + 0.38 },
-    { minX: thX - thHw, maxX: thX - thHw + 0.38, minZ: thZ - thHd, maxZ: thZ + thHd },
-    { minX: thX + thHw - 0.38, maxX: thX + thHw, minZ: thZ - thHd, maxZ: thZ + thHd },
-    { minX: thX - thHw, maxX: thX - 1.62, minZ: thZ + thHd - 0.38, maxZ: thZ + thHd },
-    { minX: thX + 1.62, maxX: thX + thHw, minZ: thZ + thHd - 0.38, maxZ: thZ + thHd },
-    { minX: thX - 4.1, maxX: thX + 0.5, minZ: thZ - 2.35, maxZ: thZ - 1.25 },
+    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
+    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: -thHw + 0.38, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minX: thHw - 0.38, maxX: thHw, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minX: -thHw, maxX: -1.62, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minX: 1.62, maxX: thHw, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minX: -4.1, maxX: 0.5, minZ: -2.35, maxZ: -1.25 },
   ];
 
-  // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, leaves wide ring walkway!)
+  // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, 1.12x scaled collider leaves wide ring walkway!)
   const fountain = createLeapingFishFountain();
   fountain.position.set(0, 2.80, 13.5); fountain.scale.setScalar(1.12);
   parent.add(fountain);
-  const fountainCollider = { minX: -2.85, maxX: 2.85, minZ: 13.5 - 2.85, maxZ: 13.5 + 2.85 };
+  const fountainCollider = { minX: -3.15, maxX: 3.15, minZ: 13.5 - 3.15, maxZ: 13.5 + 3.15 };
 
   // A03 阳光灯塔 (High Layer Northwest Summit, y = 5.20m)
   const lighthouse = createSunlightLighthouse();

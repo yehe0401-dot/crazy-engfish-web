@@ -320,6 +320,30 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-26",
+          "title": "阳光岛 V3 源码级几何重构：连续海岸+多面体岩壁+真三角屋顶+局部旋转碰撞+InstancedMesh 批处理+棕榈贴图修复",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v3-geometry-upgrade",
+          "files": [
+            "src/world/stylizedGeometry.js",
+            "src/world/sunlightTerrainV2.js",
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/portLife.js",
+            "src/world/oceanFish.js",
+            "src/player/playerController.js",
+            "src/core/scene.js",
+            "src/main.js",
+            "styles.css",
+            "assets/models/kenney/pirate/Textures/colormap.png",
+            "assets/models/kenney/watercraft/Textures/colormap.png",
+            "sw.js"
+          ],
+          "summary": "执行阳光岛 V3 Batch A–E 全面几何与渲染重构：1) 恢复 Kenney 外链 colormap.png 彻底修复棕榈树灰白根因并新增弧形低模椰树；2) 新建 stylizedGeometry.js 统一缓存 13 类原生 BufferGeometry 与 SUNLIGHT_PALETTE 色板；3) 用连续海岸坡面+贴岸浪花彻底消除灰色圆柱底座；4) 多环多面体暖棕岩壁与共享 CLIFF_DESCRIPTORS 统一渲染与物理高度采样；5) 茶馆/渔具店改为局部空间 OBB 旋转碰撞与真三角坡屋顶，保留全部中空室内与 NPC；6) 港口木板、放射状石板广场、围栏、礁石、五瓣花丛全部接入 THREE.InstancedMesh 批处理，真船体小船、箍桶、边框木箱、垂坠绳索与真轮廓跃鱼喷泉全部落地；7) 升级暖阳方向光(-35,55,30)与 1024 阴影，瘦身顶部任务栏并预置 CAM01–CAM08 验收机位。",
+          "createdAt": "2026-11-30 20:06"
+        },
+        {
           "id": "ISSUE-25",
           "title": "阳光岛 V2 第三阶段环境精修：出生构图、块状暖棕悬崖盘山路、村落围合升级、港口细节与三层绿化",
           "severity": "P0",
@@ -746,10 +770,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "4509d2b",
+          "date": "2026-11-30 18:38",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v3-geometry-upgrade",
+          "title": "Merge pull request #22 from yehe0401-dot/gemini/sunlight-v2-step3-env-polish",
+          "files": []
+        },
+        {
+          "sha": "e25e9c1",
+          "date": "2026-11-30 10:37",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-v2-step3-env-polish",
+          "title": "feat(sunlight-v2-step3): 出生视角构图、块状暖棕悬崖盘山路、村落围合升级、港口细节与三层绿化（+9.6 KB）",
+          "files": [
+            "src/world/portLife.js",
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/sunlightTerrainV2.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "54de00c",
           "date": "2026-11-30 18:32",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-v2-step3-env-polish",
+          "source": "gemini",
+          "branch": "tag: mobile-54de00c",
           "title": "Merge pull request #21 from yehe0401-dot/gemini/bundle-slim-2mb",
           "files": []
         },
@@ -886,7 +933,7 @@
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/sunlight-v2-step3-env-polish",
+          "branch": "gemini/sunlight-v3-geometry-upgrade",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -895,29 +942,6 @@
             "src/state/gameState.js",
             "src/world/islandBuilder.js",
             "sw.js"
-          ]
-        },
-        {
-          "sha": "e73ed81",
-          "date": "2026-11-30 17:20",
-          "source": "gemini",
-          "branch": "tag: mobile-e73ed81",
-          "title": "Merge pull request #15 from yehe0401-dot/gemini/perf-smooth-60fps",
-          "files": []
-        },
-        {
-          "sha": "a64f849",
-          "date": "2026-11-30 09:19",
-          "source": "gemini",
-          "branch": "origin/gemini/perf-smooth-60fps",
-          "title": "perf: 消除 3 轨音频每帧 IPC 卡顿、DOM 重复重绘与高分屏 GPU 过载",
-          "files": [
-            "src/audio/audioManager.js",
-            "src/data/config.js",
-            "src/main.js",
-            "src/systems/openingCampaign.js",
-            "src/ui/hud.js",
-            "src/world/water.js"
           ]
         }
       ];

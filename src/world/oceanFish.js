@@ -462,7 +462,8 @@ export class OceanLifeManager {
 
     if (sz.id === "harbor_0") {
       // Sunlight Island V2 Step 1: 3-Tier Stereoscopic Terrain, Coastline Cliffs, Stepped Ramps & Curved Ring Roads!
-      buildSunlightTerrainV2(islandGrp, ir);
+      const v3Terrain = buildSunlightTerrainV2(islandGrp, ir);
+      islandGrp.userData.shoreFoam = v3Terrain.userData.shoreFoam;
     } else {
       // 1. Deep craggy seabed rock cliff base (-19.5m .. +0.9m)
       const rootRock = new THREE.Mesh(makeOrganicIslandGeo(ir + 1.2, ir + 7.5, 20.4 + rise, 24, seed, 0.16), seabedMat);
@@ -503,11 +504,7 @@ export class OceanLifeManager {
       islandGrp.add(outerLh);
     }
     const palmSpots = sz.id === "harbor_0"
-      ? [
-          [24.5, -6.0, 9.5, 2.75], [-25.5, -4.5, 9.2, 2.75],
-          [26.0, 17.5, 8.6, 2.75], [-26.5, 18.0, 8.8, 2.75],
-          [-34.0, 24.5, 8.2, 0.92], [34.5, 23.5, 8.4, 0.92],
-        ]
+      ? [] // Stylized curved-frond Low-Poly palms built directly inside buildSunlightTerrainV2!
       : [
           [ir * 0.48, -ir * 0.26, 9.8, 1.82],
           [-ir * 0.52, -ir * 0.18, 8.6, 1.82],
@@ -524,8 +521,12 @@ export class OceanLifeManager {
     if (sz.id === "harbor_0") {
       this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
-      this.sunlightV2Props = port.v2Props || null;
-      this.harborColliders = (port.colliders || []).map((c) => ({
+      this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
+      this.harborColliders = (port.colliders || []).map((c) => c.rotY ? ({
+        ...c,
+        ox: c.ox + sz.x,
+        oz: c.oz + sz.z + iz,
+      }) : ({
         minX: c.minX + sz.x,
         maxX: c.maxX + sz.x,
         minZ: c.minZ + sz.z + iz,

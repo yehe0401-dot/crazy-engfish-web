@@ -106,6 +106,22 @@ if (typeof window !== "undefined") {
     validation: sunlightV2Validation,
     colliders: compileIslandColliders(SUNLIGHT_ISLAND_V2_CONFIG),
     sampleHeight: (lx, lz) => sampleConfigTerrainHeight(SUNLIGHT_ISLAND_V2_CONFIG, lx, lz),
+    getRenderStats: () => ({
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+    }),
+    cams: {
+      CAM01: { label: "码头默认出生视角", pos: [0, 4.8, -2.5], target: [0, 3.6, -42] },
+      CAM02: { label: "海上远距离驶向阳光岛", pos: [18, 12, 34], target: [0, 4.5, -54] },
+      CAM03: { label: "全岛45度俯瞰透视", pos: [38, 36, 12], target: [0, 3.5, -52] },
+      CAM04: { label: "全岛垂直俯视布局", pos: [0, 88, -52], target: [0, 2.8, -54] },
+      CAM05: { label: "中央喷泉广场正视角", pos: [0, 5.2, -24], target: [0, 3.8, -46] },
+      CAM06: { label: "茶馆与渔具店近景", pos: [-6, 6.0, -25], target: [-14.6, 4.8, -41.2] },
+      CAM07: { label: "盘山路灯塔与观景亭", pos: [18, 13.5, -42], target: [-2, 8.2, -68] },
+      CAM08: { label: "港口木板吊灯小船细节", pos: [16, 4.8, -4], target: [6.5, 2.2, -13] },
+    },
   };
 }
 const player = new PlayerController(vessel.tiltPivot);
@@ -3443,9 +3459,12 @@ function tick() {
   if (onIsland && activeIslandZone?.id === "harbor_0" && Array.isArray(oceanLife.harborInteriors)) {
     for (const room of oceanLife.harborInteriors) {
       room.group.getWorldPosition(_tmpRoomPos);
-      const inside =
-        Math.abs(player.position.x - _tmpRoomPos.x) <= room.halfW + 1.4 &&
-        Math.abs(player.position.z - _tmpRoomPos.z) <= room.halfD + 1.8;
+      const ry = room.group.rotation.y || 0;
+      const dx = player.position.x - _tmpRoomPos.x;
+      const dz = player.position.z - _tmpRoomPos.z;
+      const lx = ry ? dx * Math.cos(ry) - dz * Math.sin(ry) : dx;
+      const lz = ry ? dx * Math.sin(ry) + dz * Math.cos(ry) : dz;
+      const inside = Math.abs(lx) <= room.halfW + 1.2 && Math.abs(lz) <= room.halfD + 1.5;
       if (room.roofGroup) room.roofGroup.visible = !inside;
       if (inside) insideRoomLabel = room.label;
     }
