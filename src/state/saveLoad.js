@@ -4,6 +4,7 @@ import { CONFIG } from "../data/config.js";
 import { S, createDefaultState, assignState, events } from "./gameState.js";
 import { deepMerge } from "../utils/utils.js";
 import { ensureChartState } from "../systems/chartFog.js";
+import { ensureSeaMonsterState } from "../data/seaMonsters.js";
 
 export const SAVE_SLOT_COUNT = 3;
 const ACTIVE_SLOT_KEY = `${CONFIG.saveKey}_active_slot`;
@@ -125,6 +126,7 @@ export function loadGame(slotIdx = activeSlot) {
     delete state.profile.talentLocked;
     if (!parsed.frontier) state.frontier.step = "complete";
     ensureChartState(state);
+    ensureSeaMonsterState(state);
     assignState(state);
     return true;
   } catch {

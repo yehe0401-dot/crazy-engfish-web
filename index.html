@@ -281,6 +281,54 @@
     </div>
   </div>
 
+  <div id="screen-word-boss" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="wb-title">
+    <div class="panel panel-mid wb-panel">
+      <div class="panel-head">
+        <h2 id="wb-title" class="panel-title">🍎 苹果巨蟹挑战</h2>
+        <span id="wb-mistakes" class="wb-mistakes">失误：0 / 3</span>
+        <button id="wb-close" class="btn btn-close" type="button">撤离</button>
+      </div>
+      <p id="wb-sub" class="wb-sub"></p>
+      <div id="wb-rows" class="wb-rows"></div>
+
+      <div id="wb-timing-box" class="wb-box">
+        <div id="wb-target-hint" class="wb-target-hint"></div>
+        <div id="wb-bar-track" class="wb-bar-track">
+          <div id="wb-bar-target" class="wb-bar-target"></div>
+          <div id="wb-bar-cursor" class="wb-bar-cursor"></div>
+        </div>
+        <div id="wb-bar-letters" class="wb-bar-letters"></div>
+        <div class="wb-actions">
+          <button id="wb-hit-btn" class="btn btn-primary" type="button">⚡ 锁定当前字母 (空格 / E)</button>
+          <button id="wb-cancel-btn" class="btn" type="button">放弃离开</button>
+        </div>
+      </div>
+
+      <div id="wb-spell-box" class="wb-box hidden">
+        <div class="wb-spell-head">
+          <span id="wb-spell-hint"></span>
+          <button id="wb-speak-btn" class="btn btn-sm" type="button">🔊 听发音</button>
+        </div>
+        <div id="wb-spell-slots" class="wb-spell-slots"></div>
+        <div id="wb-spell-pool" class="wb-spell-pool"></div>
+        <p id="wb-spell-msg" class="wb-spell-msg"></p>
+        <div class="wb-actions">
+          <button id="wb-undo-btn" class="btn btn-sm" type="button">↩ 撤销</button>
+          <button id="wb-reset-btn" class="btn btn-sm" type="button">🔄 重排</button>
+        </div>
+      </div>
+
+      <div id="wb-result-box" class="wb-box hidden">
+        <h3 id="wb-result-title" class="wb-result-title"></h3>
+        <p id="wb-result-desc" class="wb-result-desc"></p>
+        <div class="wb-actions">
+          <button id="wb-retry-btn" class="btn btn-primary" type="button">🔁 再次挑战</button>
+          <button id="wb-done-btn" class="btn" type="button">返回海域</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="screen-map" class="screen hidden">
     <div class="panel panel-wide chart-panel chart-v1">
       <div class="panel-head">

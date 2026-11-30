@@ -11,6 +11,8 @@ import { PortFauna } from "./world/portLife.js";
 import { DuelStage, duelPosition } from "./world/duelStage.js";
 import { BeachTreasureSystem } from "./systems/beachTreasure.js";
 import { OpeningCampaign } from "./systems/openingCampaign.js";
+import { SeaMonsterWorld } from "./world/seaMonsterWorld.js";
+import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
@@ -100,8 +102,15 @@ const effects = new Effects(scene);
 const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
 const dragonBoss = new DragonBossManager(scene, effects);
 const openingCampaign = new OpeningCampaign(scene);
+const seaMonsterWorld = new SeaMonsterWorld(scene);
+let nearSeaMonster = null;
+const wordBossUI = new WordBossChallengeUI({ S, audio, hud, events, saveGame, seaMonsters: seaMonsterWorld });
 const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
 if (typeof window !== "undefined") {
+  window.__WORD_BOSS_V1__ = {
+    startById: (id) => { const e = seaMonsterWorld.entries.find((x) => x.spec.id === id); return e ? wordBossUI.start(e.spec) : false; },
+    getRecords: () => S.seaMonsterRecords,
+  };
   window.__CHART_V1__ = {
     getLighthouses: () => ensureChartState(S),
     isChartRevealed: (x, z) => isChartRevealed(x, z, ensureChartState(S)),
@@ -2208,6 +2217,7 @@ window.addEventListener("keydown", (e) => {
 
   switch (code) {
     case "Space":
+      if (wordBossUI.active) { e.preventDefault(); wordBossUI.triggerStop(); break; }
       if (!catchCard.active) jumpPlayer();
       break;
     case "ShiftLeft":
@@ -2228,6 +2238,8 @@ window.addEventListener("keydown", (e) => {
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
     case "KeyB":
+      if (wordBossUI.active) break;
+      if (nearSeaMonster && !paused && machine.is(Phase.IDLE)) { wordBossUI.start(nearSeaMonster.spec); break; }
       if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
       if (!localDuel() && machine.is(Phase.IDLE) && !paused && openingCampaign.tryInteractB({
         S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
@@ -2414,6 +2426,7 @@ window.addEventListener("keydown", (e) => {
       break;
     }
     case "KeyE":
+      if (wordBossUI.active) { e.preventDefault(); wordBossUI.triggerStop(); break; }
       if (paused || catchCard.active) return;
       if (machine.is(Phase.WAITING, Phase.FLYING)) {
         cancelFishing();
@@ -3602,6 +3615,16 @@ function tick() {
   }
 
   water.update(dt * (steeringActive ? 1.45 : 1.0), dt);
+  wordBossUI.update(dt);
+  if (gameplay && !inSeparateEncounter) {
+    const smRes = seaMonsterWorld.update(dt, water.time, {
+      S, playerX: onIsland ? player.position.x : (swimming ? waterAvatar.x : S.vessel.x),
+      playerZ: onIsland ? player.position.z : (swimming ? waterAvatar.z : S.vessel.z),
+      waterHeightAt, hud, audio, effects, activeChallengeBossId: wordBossUI.activeBossId,
+    });
+    nearSeaMonster = smRes.nearEntry;
+    if (smRes.promptText && machine.is(Phase.IDLE) && !wordBossUI.active) hud.setPrompt(smRes.promptText);
+  }
   if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
   sky.setCenter(viewX, viewZ);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);

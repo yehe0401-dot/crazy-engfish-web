@@ -320,6 +320,28 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-30",
+          "title": "固定海怪与英语 BOSS 挑战系统 V1（A–Z 连续进度条 + 最终乱序拼写 + 低模海怪 + 黑海迷雾联动）",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sea-monster-word-boss-v1",
+          "files": [
+            "src/data/seaMonsters.js",
+            "src/world/seaMonsterWorld.js",
+            "src/systems/wordBossChallenge.js",
+            "src/ui/map.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js",
+            "src/main.js",
+            "index.html",
+            "styles.css",
+            "sw.js"
+          ],
+          "summary": "实现固定海怪领地与英语单词连续挑战系统 V1：1) 新增配置化海怪（B01 苹果巨蟹 APPLE、B03 碧海巨蛇 BANANA、B02 深海章鱼 OCTOPUS），无等级/战力数值；2) 复用 A–Z 动态进度条按顺序完成多字母（含重复字母 P 独立判定、3 次容错零惩罚重试、输入锁与防重复结算）；3) 完成进度条后进入隐藏答案的独立乱序拼写（含发音/中文提示、撤销/重排、拼错只重拼不重打进度条）；4) 与黑海迷雾海图严格联动（仅灯塔照亮区域显示红危/绿勾海怪图标，黑海零泄露）并接入三槽位独立首通/复刷记录存档。",
+          "createdAt": "2026-11-30 20:48"
+        },
+        {
           "id": "ISSUE-29",
           "title": "海域开拓地图 V1：黑海迷雾 + 灯塔照明系统 + 开拓者海图 UI 重设计",
           "severity": "P0",
@@ -828,10 +850,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "9c01854",
+          "date": "2026-11-30 19:37",
+          "source": "codex_main",
+          "branch": "gemini/sea-monster-word-boss-v1",
+          "title": "Merge pull request #26 from yehe0401-dot/gemini/black-sea-fog-lighthouse-chart",
+          "files": []
+        },
+        {
+          "sha": "e8efa32",
+          "date": "2026-11-30 11:35",
+          "source": "gemini",
+          "branch": "origin/gemini/black-sea-fog-lighthouse-chart",
+          "title": "feat(chart-v1): 黑海迷雾与灯塔照明系统 + 开拓者海图 UI 重设计",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/state/saveLoad.js",
+            "src/systems/chartFog.js",
+            "src/ui/map.js"
+          ]
+        },
+        {
           "sha": "6b41df7",
           "date": "2026-11-30 19:24",
-          "source": "codex_main",
-          "branch": "gemini/black-sea-fog-lighthouse-chart",
+          "source": "gemini",
+          "branch": "tag: mobile-6b41df7",
           "title": "Merge pull request #25 from yehe0401-dot/gemini/sunlight-v3-1-geometry-physics-fix",
           "files": []
         },
@@ -970,29 +1015,6 @@
           "source": "gemini",
           "branch": "tag: mobile-bdfbb8a",
           "title": "Merge pull request #19 from yehe0401-dot/gemini/sunlight-v2-true-3tier-elevation",
-          "files": []
-        },
-        {
-          "sha": "eb7fd49",
-          "date": "2026-11-30 10:09",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-v2-true-3tier-elevation",
-          "title": "feat(sunlight-v2): 按图 2 剖面图与图 3 概念图重构真三级高差（L1 0.95m / L2 2.80m / L3 6.60m）+ 双中央石阶 + 概念图码头细节",
-          "files": [
-            "src/main.js",
-            "src/world/oceanFish.js",
-            "src/world/portLife.js",
-            "src/world/sunlightTerrainV2.js",
-            "sw.js",
-            "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "949fe50",
-          "date": "2026-11-30 18:04",
-          "source": "gemini",
-          "branch": "tag: mobile-949fe50",
-          "title": "Merge pull request #18 from yehe0401-dot/gemini/sunlight-v2-visual-polish",
           "files": []
         }
       ];
