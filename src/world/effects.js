@@ -181,11 +181,28 @@ export class Effects {
     this.rippleGeo.userData.shared = true;
     this.ripples = Array.from({ length: 14 }, () => new Ripple(scene, this.rippleGeo));
     this.flocks = [];
-    // Lightweight V-shaped foam wake pool behind moving surfboards & boats (0 external textures)
-    const wakeGeo = new THREE.PlaneGeometry(0.72, 1.35);
+    // Pooled world-space foam wake ring buffer sharing assets/ocean/ocean_foam.png (zero per-emit allocation!)
+    const wakeGeo = new THREE.PlaneGeometry(0.95, 1.65);
     wakeGeo.rotateX(-Math.PI / 2);
-    this.wakes = Array.from({ length: 24 }, () => {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xeefbff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    let wakeFoamTex = null;
+    if (typeof THREE.TextureLoader === "function") {
+      try {
+        wakeFoamTex = new THREE.TextureLoader().load("assets/ocean/ocean_foam.png", (t) => {
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.needsUpdate = true;
+        });
+      } catch {}
+    }
+    this.wakes = Array.from({ length: 48 }, () => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xf3fff9,
+        alphaMap: wakeFoamTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
       const mesh = new THREE.Mesh(wakeGeo, mat);
       mesh.visible = false;
       mesh.renderOrder = 3;

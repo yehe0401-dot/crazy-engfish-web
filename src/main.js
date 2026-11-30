@@ -95,6 +95,7 @@ import {
   enterSurfCapsized,
 } from "./systems/surfPhysics.js";
 import { SkySystem } from "./world/sky.js";
+import { ShorelineMaskManager } from "./world/shorelineMask.js";
 import { VesselManager } from "./world/vesselBuilder.js";
 import { OceanLifeManager } from "./world/oceanFish.js";
 import { NpcTrafficManager } from "./world/npcTraffic.js";
@@ -134,6 +135,7 @@ const { renderer, scene, camera } = core;
 const gclock = new GameClock(S.world.hour);
 const rig = new CameraRig(camera);
 const water = new WaterSurface(scene, S.settings.quality);
+const shorelineMask = new ShorelineMaskManager(128, 440);
 const sky = new SkySystem(scene, renderer, core.sunLight, core.hemiLight, core.ambient, water);
 const vessel = new VesselManager(scene);
 const oceanMap = new THREE.Group();
@@ -1591,6 +1593,7 @@ function syncOceanZone(silent = false) {
     lastZoneId = vz.id;
     S.world.current = vz.locId;
     if (!S.world.unlocked.includes(vz.locId)) S.world.unlocked.push(vz.locId);
+    water.setRegionPalette(Math.max(0, (vz.maxFishSizeTier || 1) - 1), !silent);
     water.setParams(vz.water, !silent);
     const loc = currentLoc();
     effects.setLocationAmbient(loc);
@@ -3701,6 +3704,9 @@ function tick() {
   const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
   water.setVesselCenter(viewX, viewZ);
   water.setWaveHeight(viewWave);
+  if (!inDragonArena && shorelineMask.updateIfNeeded(viewX, viewZ, getAllSafeZones())) {
+    water.setShorelineMask(shorelineMask.texture, shorelineMask.originX, shorelineMask.originZ, shorelineMask.size);
+  }
   water.setHarborLight(inSeparateEncounter ? null : oceanLife.getHarborLight(viewX, viewZ));
   const activeSeaTier = getVoyageZone(S.vessel.distance).maxFishSizeTier;
   const closeToHarbor = !inSeparateEncounter && (onIsland || getAllSafeZones().some(island =>

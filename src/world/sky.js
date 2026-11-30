@@ -292,5 +292,6 @@ export class SkySystem {
     // Sync water specular reflections to active Sun or Full Moon!
     this.water.setDayFactor?.(df);
     this.water.setSun(df > 0.5 ? this.sunDir : this.moonDir, this.sunColor);
+    this.water.setSkyColors?.(u.uHorizonColor.value, u.uTopColor?.value || u.uZenithColor?.value);
   }
 }
