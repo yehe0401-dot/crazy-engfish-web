@@ -2024,16 +2024,39 @@ function pressUp() {
   }
 }
 
+const camHintEl = document.getElementById("hud-cam-hint");
+function updateCamLockHint() {
+  if (!camHintEl) return;
+  const locked = Boolean(document.pointerLockElement);
+  camHintEl.textContent = locked
+    ? "🔒 鼠标已锁定 · 自由 360° 转视角 · Esc 释放"
+    : "🖱️ 点击画面锁定鼠标 · 自由 360° 转视角";
+}
+document.addEventListener("pointerlockchange", updateCamLockHint);
+updateCamLockHint();
+
+function requestGamePointerLock() {
+  if (mobileControls.enabled || paused || vessel.capsized) return;
+  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) return;
+  if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
+  const target = core.renderer?.domElement || container;
+  try {
+    const p = target.requestPointerLock?.();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch {}
+}
+
+window.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch" || e.pointerType === "pen") return;
+  if (e.target instanceof Element && e.target.closest("button, a, input, select, textarea, dialog, .screen, .hud-corner, .harbor-quick-actions, .duel-dialog")) return;
+  requestGamePointerLock();
+});
+
 container.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "touch") return;
   if (paused || vessel.capsized) return;
   audio.init();
-  // Lock pointer on desktop mouse gameplay click ONLY (never on touch phones!)
-  if (!mobileControls.enabled && isGameplayPhase(machine.current) && document.pointerLockElement !== container) {
-    try {
-      container.requestPointerLock?.();
-    } catch {}
-  }
+  requestGamePointerLock();
   // RIGHT Mouse Button = pure 3rd-person 360° camera orbit (never turns ship bow or character!)
   if (e.button === 2) {
     rmbOrbitDragging = true;
@@ -2065,12 +2088,12 @@ window.addEventListener("pointerup", (e) => {
 
 window.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") return;
-  if (mobileControls.isOrbiting || paused || harborDialogue.open || adventure.open || vessel.capsized || !isGameplayPhase(machine.current)) {
+  if (mobileControls.isOrbiting || paused || harborDialogue.open || adventure.open || duel.open || harborBoard.open || vessel.capsized || !isGameplayPhase(machine.current)) {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
     return;
   }
-  const hasLock = document.pointerLockElement === container;
+  const hasLock = Boolean(document.pointerLockElement);
   const dx = hasLock
     ? e.movementX || 0
     : lastMouseX === null
@@ -2085,20 +2108,23 @@ window.addEventListener("pointermove", (e) => {
   lastMouseY = e.clientY;
 
   if (!hasLock && !rmbOrbitDragging && !(e.target instanceof Node && container.contains(e.target))) return;
-  if (Math.abs(dx) > 220 || Math.abs(dy) > 220) return; // guard against pointer jump spikes
+  if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
 
   if (rmbOrbitDragging) {
-    // Hold RIGHT Mouse Button: 3rd-person 360° camera orbit ONLY — ship bow & character do NOT turn!
-    camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.004);
-    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0027, -0.22, 0.44);
+    camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.0042);
+    camOrbitPitch = clamp(camOrbitPitch + dy * 0.003, -0.24, 0.46);
     return;
   }
 
-  // Normal mouse movement (pointer itself): turns ship bow while sailing, or turns character while walking/aiming!
+  // Locked mouse: full 360° horizontal look + vertical pitch without hitting screen edges!
+  const sensX = hasLock ? 0.0038 : 0.0029;
+  if (hasLock) {
+    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0026, -0.24, 0.46);
+  }
   if (isSailing && machine.is(Phase.IDLE)) {
-    S.vessel.heading += dx * 0.0025;
+    S.vessel.heading += dx * (hasLock ? 0.0032 : 0.0025);
   } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
-    charLookYaw += dx * 0.0029;
+    charLookYaw += dx * sensX;
   }
 });
 
