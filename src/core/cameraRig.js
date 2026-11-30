@@ -4,6 +4,7 @@
 // 3. 'firstperson' — unobstructed 1st-person fishing view over the bow/rail looking at bobber & fish!
 
 import * as THREE from "three";
+import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { CONFIG } from "../data/config.js";
 import { lerp, clamp } from "../utils/utils.js";
 
@@ -200,25 +201,42 @@ export class CameraRig {
       );
     }
 
-    // TASK 08: Lightweight 3rd-person camera occlusion prevention against static cliffs, embankment & buildings!
+    // BUILDING_SPATIAL_INTEGRITY_V4: Swept-sphere OBB + terrain occlusion with immediate inward pull & smooth outward recovery
     this.lastOccluded = false;
-    if (this.mode === "play" && this.occluders.length > 0) {
+    if (this.mode === "play") {
       this._occOrigin.set(this.anchor.x, this.anchor.y + 1.38, this.anchor.z);
-      this._occDir.subVectors(this._desired, this._occOrigin);
-      const fullDist = this._occDir.length();
-      if (fullDist > 0.5) {
-        this._occDir.divideScalar(fullDist);
-        this._raycaster.set(this._occOrigin, this._occDir);
-        this._raycaster.near = 0.25;
-        this._raycaster.far = fullDist;
-        const hits = this._raycaster.intersectObjects(this.occluders, true);
-        const hit = hits.find((h) => h.object?.visible !== false);
-        const targetRatio = hit ? clamp((hit.distance - 0.45) / fullDist, 0.28, 1.0) : 1.0;
-        if (hit) this.lastOccluded = true;
-        const rate = targetRatio < this._occRatio ? 22 : 7;
-        this._occRatio = lerp(this._occRatio, targetRatio, this.snapNext ? 1 : 1 - Math.exp(-rate * dt));
-        if (this._occRatio < 0.995) {
-          this._desired.copy(this._occOrigin).addScaledVector(this._occDir, fullDist * this._occRatio);
+      // 1) Authoritative OBB swept sphere against all building walls, doorposts, ceilings & roofs
+      if (buildingColliders.colliders.length > 0) {
+        const camRes = buildingColliders.resolveCameraPosition({
+          anchor: this._occOrigin,
+          desiredPosition: this._desired,
+          previousPosition: this._pos,
+          dt,
+          radius: 0.20,
+          contactSkin: 0.08,
+          recoverySpeed: 8.0,
+        });
+        if (camRes.hit) {
+          this.lastOccluded = true;
+          this._desired.copy(camRes.position);
+        }
+      }
+      // 2) Secondary raycast against static island cliffs/embankments (zero forced 0.28 wall-pushback!)
+      if (this.occluders.length > 0) {
+        this._occDir.subVectors(this._desired, this._occOrigin);
+        const fullDist = this._occDir.length();
+        if (fullDist > 0.25) {
+          this._occDir.divideScalar(fullDist);
+          this._raycaster.set(this._occOrigin, this._occDir);
+          this._raycaster.near = 0.15;
+          this._raycaster.far = fullDist;
+          const hits = this._raycaster.intersectObjects(this.occluders, true);
+          const hit = hits.find((h) => h.object?.visible !== false);
+          if (hit) {
+            this.lastOccluded = true;
+            const safeD = Math.max(0.15, hit.distance - 0.22);
+            this._desired.copy(this._occOrigin).addScaledVector(this._occDir, safeD);
+          }
         }
       }
     } else {

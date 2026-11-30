@@ -17,6 +17,7 @@ import {
   RESIDENT_DEFINITIONS,
 } from "../data/islandManagementData.js";
 import { sampleGround } from "./sunlightTerrainV2.js";
+import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { SUNLIGHT_SURFERS, createSurferAgent, stepBeachSurfers } from "../systems/surfPhysics.js";
 
 const SLOT_BY_ID = Object.fromEntries(SUNLIGHT_ACTIVITY_SLOTS.map((s) => [s.id, s]));
@@ -310,8 +311,20 @@ export class ResidentWorldManager {
         } else {
           const speed = 2.9;
           const step = Math.min(dist, speed * dt);
-          const nx = rv.rig.position.x + (dx / dist) * step;
-          const nz = rv.rig.position.z + (dz / dist) * step;
+          let nx = rv.rig.position.x + (dx / dist) * step;
+          let nz = rv.rig.position.z + (dz / dist) * step;
+          if (buildingColliders.colliders.length > 0) {
+            const curW = new THREE.Vector3(rv.rig.position.x, rv.rig.position.y, rv.rig.position.z - 54);
+            const npcRes = buildingColliders.resolveCapsuleMovement({
+              currentPosition: curW,
+              desiredMovement: new THREE.Vector3(nx - rv.rig.position.x, 0, nz - rv.rig.position.z),
+              radius: 0.36,
+              height: 1.35,
+              isNpc: true,
+            });
+            nx = npcRes.position.x;
+            nz = npcRes.position.z + 54;
+          }
           const g = sampleGround({ x: nx, z: nz, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
           const ny = g.valid ? g.y : rv.rig.position.y;
           rv.rig.position.set(nx, ny, nz);

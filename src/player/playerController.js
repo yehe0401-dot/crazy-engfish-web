@@ -3,6 +3,7 @@
 // and 3 switchable cute animal skins (柴犬勇者 / 软萌垂耳兔 / 橘猫水手).
 
 import * as THREE from "three";
+import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
 import { clamp, lerp } from "../utils/utils.js";
@@ -860,7 +861,22 @@ export class PlayerController {
     if (!opts.sailingSpot) {
       const nextX = this.position.x + this.vel.x * dt;
       const nextZ = this.position.z + this.vel.z * dt;
-      const clamped = this.clampToWalkable(nextX, nextZ);
+      let clamped = this.clampToWalkable(nextX, nextZ);
+
+      // Authoritative OBB swept capsule collision (supports rotated/scaled walls, doorposts, columns & furniture!)
+      if (buildingColliders.colliders.length > 0 && this.root?.parent) {
+        const curWorld = this.root.parent.localToWorld(new THREE.Vector3(this.position.x, this.position.y, this.position.z));
+        const tgtWorld = this.root.parent.localToWorld(new THREE.Vector3(clamped.x, this.position.y, clamped.z));
+        const resolved = buildingColliders.resolveCapsuleMovement({
+          currentPosition: curWorld,
+          desiredMovement: new THREE.Vector3(tgtWorld.x - curWorld.x, 0, tgtWorld.z - curWorld.z),
+          radius: 0.38,
+          height: 1.42,
+        });
+        const backLocal = this.root.parent.worldToLocal(resolved.position.clone());
+        clamped.x = backLocal.x;
+        clamped.z = backLocal.z;
+      }
 
       if (opts.sampleDeck) {
         // Real 3D deck mesh raycast guarantees character NEVER falls off the hull into water!
@@ -868,7 +884,20 @@ export class PlayerController {
         if (hitFull.valid) {
           this.position.x = clamped.x;
           this.position.z = clamped.z;
-          this.position.y = lerp(this.position.y, hitFull.y, 1 - Math.exp(-14 * dt));
+          let targetY = hitFull.y;
+          if (buildingColliders.colliders.length > 0 && this.root?.parent && this.jumpY <= 0.02) {
+            const wPos = this.root.parent.localToWorld(new THREE.Vector3(clamped.x, this.position.y, clamped.z));
+            const surf = buildingColliders.resolveWalkableSurface({
+              x: wPos.x,
+              z: wPos.z,
+              currentFootY: wPos.y,
+              terrainQuery: () => ({ valid: true, y: hitFull.y, surfaceId: "terrain" }),
+              maxStepHeight: 0.65,
+              airborne: false,
+            });
+            if (surf && typeof surf.y === "number") targetY = surf.y;
+          }
+          this.position.y = lerp(this.position.y, targetY, 1 - Math.exp(-14 * dt));
         } else {
           // Try sliding smoothly along X or Z edge of the curved hull
           const hitX = opts.sampleDeck(clamped.x, this.position.z, this.position.y);
@@ -899,9 +928,18 @@ export class PlayerController {
     this.facingYaw += diff * (1 - Math.exp(-11 * dt));
     this.root.rotation.y = -this.facingYaw;
 
-    // Hop / Jump physics
+    // Hop / Jump physics with real ceiling & door-header head-clearance check
     if (this.jumpY > 0 || this.jumpVel > 0) {
       this.jumpY += this.jumpVel * dt;
+      if (this.jumpVel > 0 && buildingColliders.colliders.length > 0 && this.root?.parent) {
+        const wPos = this.root.parent.localToWorld(new THREE.Vector3(this.position.x, this.position.y, this.position.z));
+        const ceilY = buildingColliders.queryCeilingHeight(wPos.x, wPos.z, wPos.y, 0.34);
+        const maxJumpY = Math.max(0, ceilY - (wPos.y + 1.42));
+        if (this.jumpY > maxJumpY) {
+          this.jumpY = maxJumpY;
+          this.jumpVel = Math.min(0, this.jumpVel);
+        }
+      }
       this.jumpVel -= 14.5 * dt;
       if (this.jumpY <= 0) {
         this.jumpY = 0;

@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-38",
+          "title": "BUILDING_SPATIAL_INTEGRITY_V4 建筑、角色与相机防穿模碰撞统一",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/building-spatial-integrity-v4",
+          "summary": "构建 BuildingColliderRegistry 权威 OBB 碰撞中心，自动从建筑真实几何编译墙/门柱/廊柱/家具/地板/天花板碰撞体（支持任意旋转缩放与自建岛），接入角色胶囊体扫描滑动、室内跳跃天花板阻挡、相机球体扫描立即内收、精确 worldToLocal 室内体积判定与 F8 调试线框。"
+        },
+        {
           "id": "ISSUE-37",
           "title": "OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与贴图升级",
           "status": "done",
@@ -909,10 +917,53 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "a45e99d",
+          "date": "2026-12-01 00:52",
+          "source": "codex_main",
+          "branch": "gemini/building-spatial-integrity-v4",
+          "title": "Merge pull request #37 from yehe0401-dot/gemini/ocean-renderer-v4",
+          "files": []
+        },
+        {
+          "sha": "f3c57fa",
+          "date": "2026-11-30 16:51",
+          "source": "gemini",
+          "branch": "origin/gemini/ocean-renderer-v4",
+          "title": "fix: read sampleSunlightTerrainHeight().y/.valid for true Sunlight coastline mask",
+          "files": [
+            "src/world/shorelineMask.js"
+          ]
+        },
+        {
+          "sha": "a7d49f9",
+          "date": "2026-11-30 16:49",
+          "source": "gemini",
+          "branch": "gemini/building-spatial-integrity-v4",
+          "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
+          "files": [
+            "src/world/shorelineMask.js"
+          ]
+        },
+        {
+          "sha": "b190900",
+          "date": "2026-11-30 16:47",
+          "source": "gemini",
+          "branch": "gemini/building-spatial-integrity-v4",
+          "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
+          "files": [
+            "assets/ocean/ocean_caustics.png",
+            "assets/ocean/ocean_foam.png",
+            "assets/ocean/ocean_normal.png",
+            "index.html",
+            "src/main.js",
+            "src/world/effects.js"
+          ]
+        },
+        {
           "sha": "a447a70",
           "date": "2026-12-01 00:35",
-          "source": "codex_main",
-          "branch": "gemini/ocean-renderer-v4",
+          "source": "gemini",
+          "branch": "tag: mobile-a447a70",
           "title": "Merge pull request #36 from yehe0401-dot/gemini/fix-resident-facing-and-surf-spin",
           "files": []
         },
@@ -1001,7 +1052,7 @@
           "sha": "8c73e93",
           "date": "2026-11-30 15:48",
           "source": "gemini",
-          "branch": "gemini/ocean-renderer-v4",
+          "branch": "gemini/building-spatial-integrity-v4",
           "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
           "files": [
             "src/main.js",
@@ -1013,7 +1064,7 @@
           "sha": "ebb4515",
           "date": "2026-11-30 15:03",
           "source": "gemini",
-          "branch": "gemini/ocean-renderer-v4",
+          "branch": "gemini/building-spatial-integrity-v4",
           "title": "fix: ground flying NPCs on Sunlight Island, add rock colliders, move monsters to deep-sea quests, and let B close any open panel",
           "files": [
             "src/data/seaMonsters.js",
@@ -1030,47 +1081,6 @@
           "source": "gemini",
           "branch": "tag: mobile-6f77a99",
           "title": "Merge pull request #32 from yehe0401-dot/gemini/fix-letters-join-boot",
-          "files": []
-        },
-        {
-          "sha": "bf759a3",
-          "date": "2026-11-30 14:48",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-letters-join-boot",
-          "title": "fix: fix LETTERS.join TypeError and case-insensitive index lookup in wordBossChallenge",
-          "files": [
-            "src/systems/wordBossChallenge.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "5718a64",
-          "date": "2026-11-30 22:45",
-          "source": "gemini",
-          "branch": "tag: mobile-5718a64",
-          "title": "Merge pull request #31 from yehe0401-dot/gemini/fix-boot-tdz-and-loader",
-          "files": []
-        },
-        {
-          "sha": "829f488",
-          "date": "2026-11-30 14:44",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-boot-tdz-and-loader",
-          "title": "fix: resolve boot TDZ crash (wordBossUI referencing hud before init)",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "3d9471d",
-          "date": "2026-11-30 22:38",
-          "source": "gemini",
-          "branch": "tag: mobile-3d9471d",
-          "title": "Merge pull request #30 from yehe0401-dot/gemini/island-autonomy-management-v1",
           "files": []
         }
       ];

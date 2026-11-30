@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
-import { createSunlightTeahouse, createFishingShop, createSunlightLighthouse, createSummitPavilion, createLeapingFishFountain } from "./sunlightBuildingsV2.js";
+import { createSunlightTeahouse, createFishingShop, createSunlightLighthouse, createSummitPavilion, createLeapingFishFountain, registerBuildingFromRoot } from "./sunlightBuildingsV2.js";
+import { buildingColliders, BuildingPartType } from "../systems/buildingColliderRegistry.js";
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const roofGeo = new THREE.ConeGeometry(1, 1, 4);
@@ -231,7 +232,11 @@ export function addPortBuildings(parent, island, radius) {
   block(board, boards, 0.92, 1.11, 0, 0.15, 2.25, 0.23);
   block(board, dark, 0, 1.68, 0.08, 2.1, 1.18, 0.22);
   for (const x of [-0.62, 0, 0.62]) block(board, light, x, 1.68, 0.214, 0.29, 0.46, 0.025);
-  if (island.id !== "harbor_0") return { shop, board };
+  if (island.id !== "harbor_0") {
+    parent.updateMatrixWorld?.(true);
+    buildingColliders.registerSolidBox(shop, parent, { id: `${island.id}_shop`, buildingId: island.id, type: BuildingPartType.WALL });
+    return { shop, board };
+  }
   shop.visible = false;
   board.position.set(-6.6, 2.80, 22.8); board.visible = false;
 
@@ -239,6 +244,7 @@ export function addPortBuildings(parent, island, radius) {
   const ws = createFishingShop();
   ws.group.position.set(14.6, 2.80, 12.8); ws.group.rotation.y = -0.19;
   parent.add(ws.group);
+  registerBuildingFromRoot(ws.group, { id: 'workshop', label: ws.label, interiorBounds: ws.interiorBounds });
   const wsX = 14.6, wsZ = 12.8, wsHw = 5.1, wsHd = 4.1, wsRot = -0.19;
   ws.colliders = [
     { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
@@ -253,6 +259,7 @@ export function addPortBuildings(parent, island, radius) {
   const th = createSunlightTeahouse();
   th.group.position.set(-14.6, 2.80, 12.8); th.group.rotation.y = 0.19;
   parent.add(th.group);
+  registerBuildingFromRoot(th.group, { id: 'tavern', label: th.label, interiorBounds: th.interiorBounds });
   const thX = -14.6, thZ = 12.8, thHw = 5.3, thHd = 4.2, thRot = 0.19;
   th.colliders = [
     { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
@@ -273,12 +280,14 @@ export function addPortBuildings(parent, island, radius) {
   const lighthouse = createSunlightLighthouse();
   lighthouse.position.set(-11.8, 6.60, -14.8);
   parent.add(lighthouse);
+  buildingColliders.registerSolidBox(lighthouse.children[0] || lighthouse, lighthouse, { id: 'sunlight_lighthouse', buildingId: 'sunlight_lighthouse', type: BuildingPartType.WALL });
   const lighthouseCollider = { minY: 6.0, maxY: 24.0, minX: -11.8 - 2.85, maxX: -11.8 + 2.85, minZ: -14.8 - 2.85, maxZ: -14.8 + 2.85 };
 
   // A04 山顶观景亭 (High Layer Northeast Summit, y = 8.40m — open front entrance + back/side railing colliders!)
   const pavilion = createSummitPavilion();
   pavilion.position.set(12.2, 8.40, -14.8);
   parent.add(pavilion);
+  registerBuildingFromRoot(pavilion, { id: 'sunlight_pavilion', label: '山顶观景亭' });
   const pavColliders = [
     { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.0, maxX: 12.2 + 3.0, minZ: -14.8 - 3.1, maxZ: -14.8 - 2.5 },
     { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.1, maxX: 12.2 - 2.5, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.2 },

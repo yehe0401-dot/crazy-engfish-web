@@ -4,6 +4,7 @@
 // Preserves 100% of enterable interiors, removable roofGroups, NPCs, counters, signs & animations.
 
 import * as THREE from "three";
+import { BuildingPartType, buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import {
   getSunlightMaterials,
@@ -21,6 +22,43 @@ const HEX = new THREE.CylinderGeometry(0.5, 0.5, 1, 6);
 const OCT = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 const ORB = new THREE.SphereGeometry(0.5, 10, 8);
 const CONE6 = new THREE.ConeGeometry(0.58, 1, 6);
+
+
+function tagPart(mesh, type, opts = {}) {
+  if (!mesh) return mesh;
+  mesh.userData.buildingPart = {
+    type,
+    playerCollision: opts.playerCollision !== false,
+    cameraCollision: opts.cameraCollision !== false,
+    npcObstacle: opts.npcObstacle !== false,
+    walkable: opts.walkable === true,
+    ceilingCollision: opts.ceilingCollision === true,
+  };
+  return mesh;
+}
+
+export function registerBuildingFromRoot(root, { id, label = "", interiorBounds = null, registry = buildingColliders } = {}) {
+  if (!root || !registry) return 0;
+  const bid = id || root.userData?.assetId || root.name || `bldg_${Date.now()}`;
+  registry.registerBuilding(root, { id: bid, label, interiorBounds });
+  root.updateMatrixWorld?.(true);
+  let count = 0;
+  root.traverse((obj) => {
+    const tag = obj.userData?.buildingPart;
+    if (!tag || !obj.isMesh) return;
+    registry.registerSolidBox(obj, root, {
+      id: `${bid}_${tag.type}_${count++}`,
+      buildingId: bid,
+      type: tag.type,
+      playerCollision: tag.playerCollision,
+      cameraCollision: tag.cameraCollision,
+      npcObstacle: tag.npcObstacle,
+      walkable: tag.walkable,
+      ceilingCollision: tag.ceilingCollision,
+    });
+  });
+  return count;
+}
 
 function addBox(p, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, castShadow = true) {
   const m = new THREE.Mesh(BOX, mat);
@@ -57,7 +95,7 @@ export function buildHoopedBarrel(parent, x, y, z, scale = 1.0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.scale.setScalar(scale);
-  const body = new THREE.Mesh(createBarrelGeometry(0.34, 0.85), m.woodMain);
+  const body = tagPart(new THREE.Mesh(createBarrelGeometry(0.34, 0.85), m.woodMain), BuildingPartType.BARREL);
   body.castShadow = true;
   body.receiveShadow = true;
   g.add(body);
@@ -77,7 +115,7 @@ export function buildSlattedCrate(parent, x, y, z, s = 0.85, ry = 0) {
   const g = new THREE.Group();
   g.position.set(x, y + s * 0.5, z);
   g.rotation.y = ry;
-  addBox(g, m.woodLight, 0, 0, 0, s * 0.9, s * 0.9, s * 0.9);
+  tagPart(addBox(g, m.woodLight, 0, 0, 0, s * 0.9, s * 0.9, s * 0.9), BuildingPartType.CRATE);
   const t = s * 0.11;
   // 4 vertical corner posts + top/bottom horizontal rails + diagonal brace on front/back
   for (const sx of [-1, 1]) {
@@ -192,28 +230,31 @@ export function createSunlightTeahouse() {
 
   // Stone foundation plinth + oak floor + wooden front porch + beveled stone step
   addBox(root, m.stone, 0, 0.14, 0, W + 0.7, 0.28, D + 0.7);
-  addBox(root, m.woodMain, 0, 0.28, 0, W - 0.1, 0.08, D - 0.1, 0, 0, 0, false);
-  addBox(root, m.woodLight, 0, 0.2, hd + 1.25, W + 0.4, 0.24, 2.5);
-  const stepMesh = new THREE.Mesh(createBeveledBoxGeometry(3.6, 0.18, 0.7, 0.03), m.stoneLight);
+  tagPart(addBox(root, m.woodMain, 0, 0.28, 0, W - 0.1, 0.08, D - 0.1, 0, 0, 0, false), BuildingPartType.FLOOR, { walkable: true, playerCollision: false, npcObstacle: false });
+  tagPart(addBox(root, m.woodLight, 0, 0.2, hd + 1.25, W + 0.4, 0.24, 2.5), BuildingPartType.FLOOR, { walkable: true, playerCollision: false, npcObstacle: false });
+  const stepMesh = tagPart(new THREE.Mesh(createBeveledBoxGeometry(3.6, 0.18, 0.7, 0.03), m.stoneLight), BuildingPartType.STAIRS, { walkable: true, playerCollision: false, npcObstacle: false });
   stepMesh.position.set(0, 0.09, hd + 2.75);
   stepMesh.receiveShadow = true;
   root.add(stepMesh);
 
   // 4 hollow warm-cream plaster walls leaving 3.2m doorway
-  addBox(root, m.wallCream, 0, H / 2 + 0.25, -hd + 0.15, W, H, 0.3);
-  addBox(root, m.wallCream, -hw + 0.15, H / 2 + 0.25, 0, 0.3, H, D);
-  addBox(root, m.wallCream, hw - 0.15, H / 2 + 0.25, 0, 0.3, H, D);
-  addBox(root, m.wallCream, -3.45, H / 2 + 0.25, hd - 0.15, 3.7, H, 0.3);
-  addBox(root, m.wallCream, 3.45, H / 2 + 0.25, hd - 0.15, 3.7, H, 0.3);
-  addBox(root, m.wallCream, 0, H - 0.12, hd - 0.15, 3.4, 0.74, 0.3);
+  tagPart(addBox(root, m.wallCream, 0, H / 2 + 0.25, -hd + 0.15, W, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, -hw + 0.15, H / 2 + 0.25, 0, 0.3, H, D), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, hw - 0.15, H / 2 + 0.25, 0, 0.3, H, D), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, -3.45, H / 2 + 0.25, hd - 0.15, 3.7, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, 3.45, H / 2 + 0.25, hd - 0.15, 3.7, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, 0, H - 0.12, hd - 0.15, 3.4, 0.74, 0.3), BuildingPartType.DOOR_HEADER, { playerCollision: false, npcObstacle: false, ceilingCollision: true });
+  // Interior ceiling slab for jump head-clearance & camera occlusion
+  const teaCeil = tagPart(addBox(root, m.woodDark, 0, H + 0.18, 0, W - 0.2, 0.16, D - 0.2, 0, 0, 0, false), BuildingPartType.CEILING, { playerCollision: false, npcObstacle: false, ceilingCollision: true });
+  teaCeil.visible = false;
 
   // Corner timbers, porch columns & doorway frame
   for (const sx of [-hw + 0.14, hw - 0.14]) {
-    for (const sz of [-hd + 0.14, hd - 0.14]) addBox(root, m.woodDark, sx, H / 2 + 0.25, sz, 0.34, H + 0.12, 0.34);
+    for (const sz of [-hd + 0.14, hd - 0.14]) tagPart(addBox(root, m.woodDark, sx, H / 2 + 0.25, sz, 0.34, H + 0.12, 0.34), BuildingPartType.COLUMN);
   }
-  for (const px of [-5.0, -1.75, 1.75, 5.0]) addBox(root, m.woodDark, px, 1.62, hd + 2.3, 0.24, 2.75, 0.24);
+  for (const px of [-5.0, -1.75, 1.75, 5.0]) tagPart(addBox(root, m.woodDark, px, 1.62, hd + 2.3, 0.24, 2.75, 0.24), BuildingPartType.COLUMN);
   addBox(root, m.woodDark, 0, 3.0, hd + 2.3, W + 0.2, 0.22, 0.26);
-  for (const sx of [-1.62, 1.62]) addBox(root, m.woodDark, sx, 1.62, hd - 0.14, 0.22, 2.75, 0.34);
+  for (const sx of [-1.62, 1.62]) tagPart(addBox(root, m.woodDark, sx, 1.62, hd - 0.14, 0.22, 2.75, 0.34), BuildingPartType.DOOR_FRAME);
 
   // Red-and-white striped storefront awning
   for (let i = 0; i < 10; i++) {
@@ -231,17 +272,17 @@ export function createSunlightTeahouse() {
   }
 
   // Preserved interior tea bar, teaware, leaderboard chalkboard, guest tables/stools & NPC!
-  addBox(root, m.woodMain, -1.8, 0.76, -1.8, 4.4, 0.96, 0.95);
+  tagPart(addBox(root, m.woodMain, -1.8, 0.76, -1.8, 4.4, 0.96, 0.95), BuildingPartType.COUNTER);
   addBox(root, m.woodDark, -1.8, 1.28, -1.8, 4.6, 0.12, 1.08);
   addCyl(root, m.trimWhite, -2.9, 1.48, -1.8, 0.26, 0.28, 0.26);
   addCyl(root, m.gold, -1.1, 1.5, -1.8, 0.32, 0.32, 0.32);
   addBox(root, m.woodDark, 2.2, 2.1, -hd + 0.36, 3.1, 1.45, 0.12, 0, 0, 0, false);
   addBox(root, m.glow, 2.2, 2.1, -hd + 0.43, 2.75, 1.12, 0.05, 0, 0, 0, false);
   // Interior guest table & stools
-  addCyl(root, m.woodLight, 2.8, 0.9, 1.1, 1.15, 0.1, 1.15);
+  tagPart(addCyl(root, m.woodLight, 2.8, 0.9, 1.1, 1.15, 0.1, 1.15), BuildingPartType.TABLE);
   addCyl(root, m.woodDark, 2.8, 0.54, 1.1, 0.2, 0.65, 0.2);
-  addCyl(root, m.woodMain, 2.0, 0.46, 1.4, 0.38, 0.38, 0.38);
-  addCyl(root, m.woodMain, 3.6, 0.46, 0.8, 0.38, 0.38, 0.38);
+  tagPart(addCyl(root, m.woodMain, 2.0, 0.46, 1.4, 0.38, 0.38, 0.38), BuildingPartType.CHAIR);
+  tagPart(addCyl(root, m.woodMain, 3.6, 0.46, 0.8, 0.38, 0.38, 0.38), BuildingPartType.CHAIR);
   const host = buildCuteAnimalRig(ANIMAL_SKINS[2]);
   host.position.set(-1.8, 0.3, -2.95);
   host.rotation.y = Math.PI;
@@ -250,12 +291,12 @@ export function createSunlightTeahouse() {
   // Outdoor wooden round table + 2 chairs on side terrace
   const terrace = new THREE.Group();
   terrace.position.set(6.4, 0, 1.6);
-  addCyl(terrace, m.woodLight, 0, 0.88, 0, 1.35, 0.12, 1.35);
+  tagPart(addCyl(terrace, m.woodLight, 0, 0.88, 0, 1.35, 0.12, 1.35), BuildingPartType.TABLE);
   addCyl(terrace, m.woodDark, 0, 0.44, 0, 0.22, 0.84, 0.22);
   addCyl(terrace, m.trimWhite, 0.18, 1.04, -0.1, 0.22, 0.22, 0.22);
   for (const cx of [-1.0, 1.0]) {
     addBox(terrace, m.woodMain, cx, 0.5, 0, 0.52, 0.09, 0.52);
-    addBox(terrace, m.woodDark, cx, 0.25, 0, 0.44, 0.46, 0.44);
+    tagPart(addBox(terrace, m.woodDark, cx, 0.25, 0, 0.44, 0.46, 0.44), BuildingPartType.CHAIR);
     addBox(terrace, m.woodMain, cx + (cx > 0 ? 0.22 : -0.22), 0.82, 0, 0.09, 0.62, 0.52);
   }
   root.add(terrace);
@@ -284,7 +325,8 @@ export function createSunlightTeahouse() {
   addBox(roofGroup, m.woodDark, 0, H + 0.74, signZ + 0.14, 0.72, 0.08, 0.14, 0, 0, 0, false);
   root.add(roofGroup);
 
-  return { group: root, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, label: "阳光茶馆", id: "tavern" };
+  const interiorBounds = { minX: -hw + 0.32, maxX: hw - 0.32, minY: 0.15, maxY: H + 0.15, minZ: -hd + 0.32, maxZ: hd - 0.32 };
+  return { group: root, roofGroup, halfW: hw - 0.32, halfD: hd - 0.32, interiorBounds, label: "阳光茶馆", id: "tavern" };
 }
 
 /**
@@ -301,19 +343,21 @@ export function createFishingShop() {
   const hw = W / 2, hd = D / 2;
 
   addBox(root, m.stone, 0, 0.14, 0, W + 0.65, 0.28, D + 0.65);
-  addBox(root, m.woodMain, 0, 0.28, 0, W - 0.1, 0.08, D - 0.1, 0, 0, 0, false);
-  const stepMesh = new THREE.Mesh(createBeveledBoxGeometry(3.8, 0.22, 1.0, 0.03), m.stoneLight);
+  tagPart(addBox(root, m.woodMain, 0, 0.28, 0, W - 0.1, 0.08, D - 0.1, 0, 0, 0, false), BuildingPartType.FLOOR, { walkable: true, playerCollision: false, npcObstacle: false });
+  const stepMesh = tagPart(new THREE.Mesh(createBeveledBoxGeometry(3.8, 0.22, 1.0, 0.03), m.stoneLight), BuildingPartType.STAIRS, { walkable: true, playerCollision: false, npcObstacle: false });
   stepMesh.position.set(0, 0.14, hd + 0.65);
   stepMesh.receiveShadow = true;
   root.add(stepMesh);
 
   // 4 hollow warm-cream walls leaving 3.2m doorway
-  addBox(root, m.wallCream, 0, H / 2 + 0.25, -hd + 0.15, W, H, 0.3);
-  addBox(root, m.wallCream, -hw + 0.15, H / 2 + 0.25, 0, 0.3, H, D);
-  addBox(root, m.wallCream, hw - 0.15, H / 2 + 0.25, 0, 0.3, H, D);
-  addBox(root, m.wallCream, -3.35, H / 2 + 0.25, hd - 0.15, 3.5, H, 0.3);
-  addBox(root, m.wallCream, 3.35, H / 2 + 0.25, hd - 0.15, 3.5, H, 0.3);
-  addBox(root, m.wallCream, 0, H - 0.12, hd - 0.15, 3.4, 0.72, 0.3);
+  tagPart(addBox(root, m.wallCream, 0, H / 2 + 0.25, -hd + 0.15, W, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, -hw + 0.15, H / 2 + 0.25, 0, 0.3, H, D), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, hw - 0.15, H / 2 + 0.25, 0, 0.3, H, D), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, -3.35, H / 2 + 0.25, hd - 0.15, 3.5, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, 3.35, H / 2 + 0.25, hd - 0.15, 3.5, H, 0.3), BuildingPartType.WALL);
+  tagPart(addBox(root, m.wallCream, 0, H - 0.12, hd - 0.15, 3.4, 0.72, 0.3), BuildingPartType.DOOR_HEADER, { playerCollision: false, npcObstacle: false, ceilingCollision: true });
+  const shopCeil = tagPart(addBox(root, m.woodDark, 0, H + 0.18, 0, W - 0.2, 0.16, D - 0.2, 0, 0, 0, false), BuildingPartType.CEILING, { playerCollision: false, npcObstacle: false, ceilingCollision: true });
+  shopCeil.visible = false;
 
   for (const sx of [-hw + 0.14, hw - 0.14]) {
     for (const sz of [-hd + 0.14, hd - 0.14]) addBox(root, m.woodDark, sx, H / 2 + 0.25, sz, 0.34, H + 0.12, 0.34);

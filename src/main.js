@@ -96,6 +96,7 @@ import {
 } from "./systems/surfPhysics.js";
 import { SkySystem } from "./world/sky.js";
 import { ShorelineMaskManager } from "./world/shorelineMask.js";
+import { buildingColliders } from "./systems/buildingColliderRegistry.js";
 import { VesselManager } from "./world/vesselBuilder.js";
 import { OceanLifeManager } from "./world/oceanFish.js";
 import { NpcTrafficManager } from "./world/npcTraffic.js";
@@ -542,6 +543,8 @@ const screens = new Screens({
     loadGame(slotIdx);
     dragonBoss.stopFinalStage();
     hydrateCustomIslands();
+scene.updateMatrixWorld(true);
+buildingColliders.recompileBuilding();
 syncSurfRescueFromSave();
     player.setSkinIndex(S.profile.skinIndex ?? 0);
     applySettings();
@@ -2585,6 +2588,13 @@ window.addEventListener("keydown", (e) => {
     case "ShiftRight":
       boostSailing();
       break;
+    case "F8": {
+      e.preventDefault();
+      buildingColliders.recompileBuilding();
+      const on = buildingColliders.toggleDebug(scene);
+      hud.toast(on ? "🧱 已开启建筑碰撞体线框调试 (F8 关闭)" : "🧱 已关闭建筑碰撞体线框调试", "success");
+      break;
+    }
     case "KeyR":
       if (vessel.capsized) rescueFromCapsize();
       else cancelFishing();
@@ -3989,21 +3999,16 @@ function tick() {
     : 0;
   rig.setSurfFovOffset(targetSurfFov);
 
-  // M1 Sunlight Island enterable interiors (roof fade-out + smooth close-up camera)
+  // BUILDING_SPATIAL_INTEGRITY_V4: Exact worldToLocal indoor volume detection (porch stays outdoor!)
   let insideRoomLabel = "";
-  if (onIsland && activeIslandZone?.id === "harbor_0" && Array.isArray(oceanLife.harborInteriors)) {
-    for (const room of oceanLife.harborInteriors) {
-      room.group.getWorldPosition(_tmpRoomPos);
-      const ry = room.group.rotation.y || 0;
-      const dx = player.position.x - _tmpRoomPos.x;
-      const dz = player.position.z - _tmpRoomPos.z;
-      const lx = ry ? dx * Math.cos(ry) - dz * Math.sin(ry) : dx;
-      const lz = ry ? dx * Math.sin(ry) + dz * Math.cos(ry) : dz;
-      const inside = Math.abs(lx) <= room.halfW + 1.2 && Math.abs(lz) <= room.halfD + 1.5;
-      if (room.roofGroup) room.roofGroup.visible = true;
-      if (inside) insideRoomLabel = room.label;
-    }
-  } else if (Array.isArray(oceanLife.harborInteriors)) {
+  if (onIsland && activeIslandZone?.id === "harbor_0") {
+    const insideBldg = buildingColliders.findContainingBuilding(playerWorldPos, window.__lastInsideBuildingId || null, 0.15);
+    window.__lastInsideBuildingId = insideBldg?.id || null;
+    if (insideBldg) insideRoomLabel = insideBldg.label || "";
+  } else {
+    window.__lastInsideBuildingId = null;
+  }
+  if (Array.isArray(oceanLife.harborInteriors)) {
     for (const room of oceanLife.harborInteriors) {
       if (room.roofGroup) room.roofGroup.visible = true;
     }
