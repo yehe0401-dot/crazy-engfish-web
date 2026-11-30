@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-35",
+          "title": "SURF_GAMEPLAY_V3 真实波浪冲浪、白转红落水环与海滩冲浪手",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/surf-gameplay-v3",
+          "summary": "统一 CPU/GPU 共享波浪场与主传播方向，移除固定轴 headOn，实装白转红物理触水反跳、无限完整空中旋转递增奖励、连续扫描礁石碰撞与耐久归零唯一安全岛救援（含刷新持久化），并在阳光岛练习海滩接入 3 名自主冲浪手。"
+        },
+        {
           "id": "ISSUE-34",
           "title": "V2.0 全船协同捕鱼、海洋生态与自由发展系统",
           "status": "done",
@@ -885,10 +893,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "c39f40e",
+          "date": "2026-12-01 00:12",
+          "source": "codex_main",
+          "branch": "gemini/surf-gameplay-v3",
+          "title": "Merge pull request #34 from yehe0401-dot/gemini/v2-fleet-fishing-ecology",
+          "files": []
+        },
+        {
+          "sha": "bb8496d",
+          "date": "2026-11-30 16:12",
+          "source": "gemini",
+          "branch": "origin/gemini/v2-fleet-fishing-ecology",
+          "title": "feat: V2.0 全船协同捕鱼、海洋生态与自由发展系统 (ISSUE-34)",
+          "files": [
+            "index.html",
+            "src/data/islandManagementData.js",
+            "src/data/letters.js",
+            "src/data/vesselData.js",
+            "src/economy/economy.js",
+            "src/fish/spawning.js"
+          ]
+        },
+        {
           "sha": "0b6e704",
           "date": "2026-11-30 23:50",
-          "source": "codex_main",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "source": "gemini",
+          "branch": "tag: mobile-0b6e704",
           "title": "Merge pull request #33 from yehe0401-dot/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
           "files": []
         },
@@ -908,7 +939,7 @@
           "sha": "8c73e93",
           "date": "2026-11-30 15:48",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "gemini/surf-gameplay-v3",
           "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
           "files": [
             "src/main.js",
@@ -920,7 +951,7 @@
           "sha": "ebb4515",
           "date": "2026-11-30 15:03",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "gemini/surf-gameplay-v3",
           "title": "fix: ground flying NPCs on Sunlight Island, add rock colliders, move monsters to deep-sea quests, and let B close any open panel",
           "files": [
             "src/data/seaMonsters.js",
@@ -935,7 +966,7 @@
           "sha": "6f77a99",
           "date": "2026-11-30 22:48",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "tag: mobile-6f77a99",
           "title": "Merge pull request #32 from yehe0401-dot/gemini/fix-letters-join-boot",
           "files": []
         },
@@ -955,7 +986,7 @@
           "sha": "5718a64",
           "date": "2026-11-30 22:45",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "tag: mobile-5718a64",
           "title": "Merge pull request #31 from yehe0401-dot/gemini/fix-boot-tdz-and-loader",
           "files": []
         },
@@ -976,7 +1007,7 @@
           "sha": "3d9471d",
           "date": "2026-11-30 22:38",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "tag: mobile-3d9471d",
           "title": "Merge pull request #30 from yehe0401-dot/gemini/island-autonomy-management-v1",
           "files": []
         },
@@ -997,7 +1028,7 @@
           "sha": "20e51dc",
           "date": "2026-11-30 14:35",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "gemini/surf-gameplay-v3",
           "title": "feat: add island management, 5-ore English mining, auto fish farm, and autonomous residents V1",
           "files": [
             "index.html",
@@ -1012,7 +1043,7 @@
           "sha": "50f068c",
           "date": "2026-11-30 22:15",
           "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
+          "branch": "tag: mobile-50f068c",
           "title": "Merge pull request #28 from yehe0401-dot/gemini/fish-knowledge-codex-v1",
           "files": []
         },
@@ -1023,29 +1054,6 @@
           "branch": "origin/gemini/fish-knowledge-codex-v1",
           "title": "Merge remote-tracking branch 'origin/main' into gemini/fish-knowledge-codex-v1",
           "files": []
-        },
-        {
-          "sha": "9033f4e",
-          "date": "2026-11-30 22:10",
-          "source": "gemini",
-          "branch": "gemini/v2-fleet-fishing-ecology",
-          "title": "Merge pull request #29 from yehe0401-dot/gemini/boat-collision-fix-and-m-teleport",
-          "files": []
-        },
-        {
-          "sha": "b955511",
-          "date": "2026-11-30 14:06",
-          "source": "gemini",
-          "branch": "origin/gemini/boat-collision-fix-and-m-teleport",
-          "title": "fix: prevent boat collision sticking and add M-key safe island teleport",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "src/ui/map.js",
-            "src/world/npcTraffic.js",
-            "styles.css",
-            "sw.js"
-          ]
         }
       ];
 

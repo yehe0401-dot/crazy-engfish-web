@@ -1153,6 +1153,22 @@ export class OceanLifeManager {
    * Solid island collision! Pushes the ship smoothly out of any island rock base
    * and returns collision info if impacted so the ship stops & takes hull damage.
    */
+  getSolidObstacles(shipX, shipZ) {
+    this.syncNaturalReefs(shipX, shipZ);
+    const out = [];
+    for (const lm of this.landmarks) {
+      if (!lm.isIsland) continue;
+      out.push({
+        x: lm.mesh.position.x,
+        z: lm.mesh.position.z,
+        radius: lm.radius,
+        topY: lm.topY ?? (lm.radius <= 6 ? 2.1 : 6.0),
+        label: lm.label || "海礁",
+      });
+    }
+    return out;
+  }
+
   resolveIslandCollision(shipX, shipZ, shipRadius = 3.2) {
     this.syncNaturalReefs(shipX, shipZ);
     let x = shipX;

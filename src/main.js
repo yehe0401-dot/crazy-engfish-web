@@ -71,7 +71,29 @@ import { audio } from "./audio/audioManager.js";
 import { createCore } from "./core/scene.js";
 import { GameClock } from "./core/time.js";
 import { CameraRig } from "./core/cameraRig.js";
-import { WaterSurface, sampleWaveHeight } from "./world/water.js";
+import { WaterSurface, sampleWaveHeight, sampleWaveField, createWaveFieldSampler } from "./world/water.js";
+import {
+  SURF_CONFIG,
+  SurfPhase,
+  createSurfState,
+  createSurfJump,
+  isInSurfPracticeZone,
+  getEffectiveSurfWaveScale,
+  classifyWaveAlignment,
+  calculateWaveAcceleration,
+  sampleLocalCrest,
+  getLaunchParameters,
+  stepSurfAirborne,
+  evaluateLandingWindow,
+  updateLandingRing,
+  handleAirborneJumpPress,
+  updateSurfRotation,
+  settleSurfContact,
+  getSurfCallout,
+  sweepObstacleCollision,
+  applySurfRockDamage,
+  enterSurfCapsized,
+} from "./systems/surfPhysics.js";
 import { SkySystem } from "./world/sky.js";
 import { VesselManager } from "./world/vesselBuilder.js";
 import { OceanLifeManager } from "./world/oceanFish.js";
@@ -297,7 +319,7 @@ const mobileControls = new MobileControls({
   onSail: () => toggleSail(),
   onBag: () => toggleScreen(Phase.BAG),
   onRecruit: () => openNearbyRecruit(),
-  onJump: () => jumpPlayer(),
+  onJump: () => jumpPlayer({ isNewPress: true, repeat: false }),
   onCancelFishing: () => cancelFishing(),
   onMine: () => mineSeaRockStone(),
 });
@@ -441,8 +463,12 @@ function reportNpcCatch(name, reef, island) {
   recordFishingReport(origin, fish, name);
 }
 
-function teleportToSafeIsland(sz) {
+function teleportToSafeIsland(sz, { allowDuringRescue = false } = {}) {
   if (!sz) return false;
+  if (!allowDuringRescue && (vessel.capsized || surfState.rescueRequired || S.surfRescue?.pending)) {
+    hud.toast("⚠️ 船只/冲浪板已翻覆，无法普通传送！请按 R 或点击「紧急救援」返回安全岛。", "warn");
+    return false;
+  }
   if (dragonBoss.arenaReturn || dragonBoss.finalMode !== "none" || localDuel() || wordBossUI.active) {
     hud.toast("⚠️ 挑战或 PK 进行中，暂时无法秒传安全岛！", "warn");
     return false;
@@ -514,10 +540,12 @@ const screens = new Screens({
     loadGame(slotIdx);
     dragonBoss.stopFinalStage();
     hydrateCustomIslands();
+syncSurfRescueFromSave();
     player.setSkinIndex(S.profile.skinIndex ?? 0);
     applySettings();
     travelTo(S.world.current, true);
     gclock.hours = S.world.hour;
+    syncSurfRescueFromSave();
     hud.refreshAll();
     const hasProg = S.stats.catches > 0 || S.profile.money !== CONFIG.economy.startMoney || S.profile.level > 1;
     screens.showMenu(hasProg);
@@ -556,8 +584,55 @@ function applySettings() {
 let isSailing = false;
 let onIsland = false;
 let swimming = false;
+const surfState = createSurfState();
+const sharedWaveField = createWaveFieldSampler((x, z) => openWaterScaleAt(x, z));
 let surfAirborne = null;
 let runawayBoard = null;
+let surfFixedAccum = 0;
+
+function syncSurfRescueFromSave() {
+  if (!S.surfRescue) S.surfRescue = { pending: false, lastSafeIslandId: "harbor_0", settled: false };
+  surfState.lastSafeIslandId = S.surfRescue.lastSafeIslandId || "harbor_0";
+  surfState.capsizeSettled = Boolean(S.surfRescue.settled);
+  if (S.surfRescue.pending || (S.vessel.stage === 0 && (S.vessel.hp ?? 1) <= 0)) {
+    S.vessel.hp = 0;
+    S.surfRescue.pending = true;
+    surfState.rescueRequired = true;
+    surfState.phase = SurfPhase.CAPSIZED;
+    vessel.capsized = true;
+    isSailing = false;
+    capsizeBanner?.classList.remove("hidden");
+  } else {
+    surfState.rescueRequired = false;
+    if (surfState.phase === SurfPhase.CAPSIZED) surfState.phase = SurfPhase.RIDING;
+  }
+}
+
+function triggerSurfboardCapsize() {
+  if (S.vessel.hp > 0) return false;
+  if (!S.surfRescue) S.surfRescue = { pending: false, lastSafeIslandId: "harbor_0", settled: false };
+  S.surfRescue.pending = true;
+  S.surfRescue.settled = false;
+  enterSurfCapsized({
+    state: surfState,
+    S,
+    vessel,
+    adapters: {
+      stopSailing: () => { isSailing = false; shipSpeed = 0; },
+      stopSwimming: () => { swimming = false; crossing = null; },
+      stopRunawayBoard: () => { runawayBoard = null; },
+      cancelFishingSafely: () => { bite.cancel(); bobber.hide(); if (fight.active) fight.end(); fleetFishing.cancelRound(); },
+      clearSurfBoosts: () => { surfBonusSpeed = 0; waveBoostT = 0; resetSurfCombo(false); surfAirborne = null; },
+      hideLandingRing: () => { surfLandingRing.visible = false; },
+      closeGameplayPanels: () => { if (!machine.is(Phase.IDLE)) machine.set(Phase.IDLE); },
+      showRescueOnly: () => { capsizeBanner?.classList.remove("hidden"); },
+      persistCapsizedState: () => { saveGame(); },
+    },
+  });
+  hud.updateHullHp(0, economy.getVesselMaxHp());
+  hud.toast("💥 冲浪板耐久归零翻覆！按 R 或点击「紧急救援」返回最近安全岛！", "warn");
+  return true;
+}
 let wakeEmitTimer = 0;
 const surfLandingRingMat = new THREE.MeshBasicMaterial({ color: 0x52ffa8, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
 const surfLandingRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.88, 22), surfLandingRingMat);
@@ -1292,6 +1367,9 @@ function openWaterScaleAt(x, z) {
   if (S.boss?.ramDefeated && distance < FIRST_SEA_LIMIT) return 0;
   const shelter = getSafeZoneAt(x, z);
   const scale = getSeaWaveScale(distance);
+  if (isInSurfPracticeZone(x, z)) {
+    return getEffectiveSurfWaveScale(x, z, scale, Boolean(shelter));
+  }
   return shelter ? lerp(scale, 0.14, shelter.isCustom && !shelter.breakwater ? 0.42 : 0.82) : scale;
 }
 
@@ -1598,22 +1676,30 @@ function trySaveFromCapsize(maxVesselHp) {
 }
 
 function rescueFromCapsize() {
-  if (!vessel.capsized) return;
+  if (!vessel.capsized && !surfState.rescueRequired) return;
+  if (surfState.rescueInProgress) return;
+  surfState.rescueInProgress = true;
+  try {
   audio.init();
   audio.play("click");
   const crewB = getCrewTeamBonuses(S.crew || []);
-  // Right the vessel near current position instead of forcing return to the starting island!
   const maxHp = economy.getVesselMaxHp();
+  const alreadySettled = Boolean(S.surfRescue?.settled || surfState.capsizeSettled);
   S.vessel.hp = Math.max(Math.round(maxHp * 0.6), 20);
 
   let keepLootMsg = "";
-  if (crewB.salvageKeep) {
-    const keepFishCount = Math.ceil(S.inventory.length * 0.6);
-    S.inventory.splice(keepFishCount);
-    keepLootMsg = " · 🛟【沉船保产】保住了全部物资与 60% 渔获！";
-  } else {
-    S.materials = { wood: 0, rope: 0, part: 0, barrel: 0, stone: 0 };
-    S.inventory.length = 0;
+  if (!alreadySettled) {
+    if (crewB.salvageKeep) {
+      const keepFishCount = Math.ceil(S.inventory.length * 0.6);
+      S.inventory.splice(keepFishCount);
+      keepLootMsg = " · 🛟【沉船保产】保住了全部物资与 60% 渔获！";
+    } else {
+      S.materials = { wood: 0, rope: 0, part: 0, barrel: 0, stone: 0 };
+      S.inventory.length = 0;
+    }
+    if (!S.surfRescue) S.surfRescue = { pending: false, lastSafeIslandId: "harbor_0", settled: true };
+    S.surfRescue.settled = true;
+    surfState.capsizeSettled = true;
   }
 
   const prevCrew = Array.isArray(S.crew) ? [...S.crew] : [];
@@ -1629,33 +1715,45 @@ function rescueFromCapsize() {
     S.crew = [];
   }
 
-  if (onIsland || swimming || crossing) boardVessel(true);
-  S.vessel.moored = true;
+  const targetId = S.surfRescue?.lastSafeIslandId || surfState.lastSafeIslandId || "harbor_0";
+  const allSafe = getAllSafeZones();
+  const targetZone = allSafe.find((z) => z.id === targetId) || allSafe.find((z) => z.id === "harbor_0") || allSafe[0];
   vessel.rightVessel();
-  vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
-  vessel.syncCrewVisuals(S.crew);
-  isSailing = false;
-  surfBonusSpeed = 0;
+  vessel.capsized = false;
+  surfState.activeJump = null;
+  surfState.combo = 0;
+  surfState.speedBonus = 0;
+  surfState.collisionCooldown = 0;
+  surfState.phase = SurfPhase.RIDING;
+  surfState.rescueRequired = false;
+  surfState.capsizeSettled = false;
+  if (S.surfRescue) {
+    S.surfRescue.pending = false;
+    S.surfRescue.settled = false;
+  }
+  surfAirborne = null;
+  runawayBoard = null;
   capsizeBanner?.classList.add("hidden");
+  vessel.syncCrewVisuals(S.crew);
+  if (targetZone) {
+    teleportToSafeIsland(targetZone, { allowDuringRescue: true });
+  }
   lastZoneId = "";
   syncOceanZone(true);
   events.emit("materials");
   events.emit("inventory");
-  hud.updateVoyage(0, S.vessel.stage, false, getSafeZoneAt(0, 0), false, 0, getDockAt(0, 0, S.vessel.stage), null);
   hud.updateHullHp(S.vessel.hp, maxHp);
   const crewMsg =
     savedCrewCount > 0
       ? `🚤【救生领航】救回 ${savedCrewCount} 名船员${lostCrewCount > 0 ? `（失踪 ${lostCrewCount} 名）` : ""}`
       : lostCrewCount > 0
         ? `船上 ${lostCrewCount} 名雇佣船员全部丢失`
-        : "已在当前海域扶正船只，可继续航行";
-  if ((S.frontier.step === "fish" || S.frontier.step === "sell") && S.inventory.length === 0) {
-    S.frontier.step = "fish";
-    Object.assign(S.vessel, INTRO_VESSEL_SPAWN);
-    rebuildVessel(S.vessel.stage);
-  }
-  hud.showMoorTip(`🌊 船只沉没！${crewMsg}${keepLootMsg}`, 4200);
+        : `已安全救援回【${targetZone?.name || "阳光岛"}】`;
+  hud.showMoorTip(`🌊 救援完成！${crewMsg}${keepLootMsg}`, 4200);
   saveGame();
+  } finally {
+    surfState.rescueInProgress = false;
+  }
 }
 
 document.getElementById("btn-rescue")?.addEventListener("click", rescueFromCapsize);
@@ -2155,8 +2253,16 @@ let islandHitCd = 0;
 let boatHitCd = 0;
 let surfboardHitCd = 0;
 
-function jumpPlayer() {
-  if (paused || harborDialogue.open || adventure.open || harborBoard.open || localDuel() || vessel.capsized || !machine.is(Phase.IDLE) || crossing || swimming || surfAirborne) return;
+function jumpPlayer(inputEvent = { isNewPress: true, repeat: false }) {
+  if (paused || harborDialogue.open || adventure.open || harborBoard.open || localDuel() || vessel.capsized || surfState.rescueRequired || !machine.is(Phase.IDLE) || crossing || swimming) return;
+  if (surfState.activeJump) {
+    const armed = handleAirborneJumpPress(surfState, inputEvent);
+    if (armed) {
+      audio.init();
+      audio.play("plip");
+    }
+    return;
+  }
   if (dragonBoss.arenaReturn || dragonBoss.finalMode !== "none" || player.jumpY > 0.03) {
     player.hop();
     return;
@@ -2173,23 +2279,30 @@ function jumpPlayer() {
       return;
     }
     if (S.vessel.stage === 0 && isSailing) {
-      // Real Surfing Air Launch: player rides ON the surfboard into the air together!
-      const curWaveY = waterHeightAt(S.vessel.x, S.vessel.z);
-      const onCrest = curWaveY > 0.16;
-      const launchSpeed = Math.max(shipSpeed, 7.2);
-      surfAirborne = {
-        airY: 0.06,
-        vy: onCrest ? 8.1 + curWaveY * 2.1 : 5.2,
-        fromCrest: onCrest,
-        travelHeading: S.vessel.heading,
-        boardSpin: 0,
-        totalSpinAbs: 0,
-        spinsAwarded: 0,
-        boardSpeed: launchSpeed,
-      };
+      const crestInfo = sampleLocalCrest({
+        x: S.vessel.x,
+        z: S.vessel.z,
+        time: water.time,
+        waveField: sharedWaveField,
+      });
+      const launchParams = getLaunchParameters({
+        speed: Math.max(shipSpeed, 7.2),
+        crestScore: crestInfo.crestScore,
+        validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
+      });
+      surfState.activeJump = createSurfJump({
+        id: surfState.nextJumpId++,
+        speed: launchParams.launchSpeed,
+        heading: S.vessel.heading,
+        boardBottomY: crestInfo.height + 0.06,
+        launchVelocity: launchParams.jumpVelocity,
+        fromCrest: launchParams.fromCrest,
+      });
+      surfState.phase = SurfPhase.AIR_ASCENDING;
+      surfAirborne = surfState.activeJump;
       audio.init();
       audio.play("hook");
-      effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.75);
+      effects.splash(new THREE.Vector3(S.vessel.x, crestInfo.height + 0.15, S.vessel.z), launchParams.fromCrest ? 1.15 : 0.75);
       return;
     }
     if (!hasDirection || (isSailing && !player.keys.a && !player.keys.d && !player.keys.s)) {
@@ -2463,7 +2576,7 @@ window.addEventListener("keydown", (e) => {
   switch (code) {
     case "Space":
       if (wordBossUI.active) { e.preventDefault(); wordBossUI.triggerStop(); break; }
-      if (!catchCard.active) jumpPlayer();
+      if (!catchCard.active) jumpPlayer({ isNewPress: !e.repeat, repeat: Boolean(e.repeat) });
       break;
     case "ShiftLeft":
     case "ShiftRight":
@@ -2985,75 +3098,47 @@ function tick() {
 
     const fwdX = Math.sin(S.vessel.heading);
     const fwdZ = -Math.cos(S.vessel.heading);
-    headOn = Math.abs(fwdZ);
+    const liveWaveScale = inDragonArena ? DRAGON_ARENA_WAVE_SCALE : inFinalEscape ? 4.6 : calmWorld ? 0 : openWaterScaleAt(S.vessel.x, S.vessel.z);
+    const liveWave = sampleWaveField(S.vessel.x, S.vessel.z, water.time, liveWaveScale);
+    const waveRel = classifyWaveAlignment({ x: fwdX, z: fwdZ }, { x: liveWave.directionX, z: liveWave.directionZ });
+    headOn = waveRel.opposing;
 
-    // Stage 0 Surfboard wave-pumping acceleration:
-    // Repeatedly riding over ocean wave crests & carving down faces builds bonus speed all the way to 48 m/s (boosted by attributes and crew)!
+    if (activeSafeZone?.id && (!S.surfRescue || S.surfRescue.lastSafeIslandId !== activeSafeZone.id)) {
+      if (!S.surfRescue) S.surfRescue = { pending: false, lastSafeIslandId: activeSafeZone.id, settled: false };
+      else S.surfRescue.lastSafeIslandId = activeSafeZone.id;
+      surfState.lastSafeIslandId = activeSafeZone.id;
+    }
+
     const baseSpeed = curStage.speed * sailingSpeedMult;
-    const maxSurfCap = (curStage.maxSurfSpeed ?? 48) * sailingSpeedMult;
+    const maxSurfCap = Math.min(SURF_CONFIG.physics.maxSafeSurfSpeed, (curStage.maxSurfSpeed ?? 48) * Math.max(1.0, sailingSpeedMult));
     const maxSurfBonus = S.vessel.stage === 0 ? Math.max(0, maxSurfCap - baseSpeed) : 0;
-    if (S.vessel.stage === 0 && !activeSafeZone) {
-      const liveWaveScale = inDragonArena ? DRAGON_ARENA_WAVE_SCALE : inFinalEscape ? 4.6 : calmWorld ? 0 : getSeaWaveScale(S.vessel.distance);
-      const curWaveY = sampleWaveHeight(S.vessel.x, S.vessel.z, water.time, liveWaveScale);
-      const waveVelY = (curWaveY - prevSurfWaveY) / Math.max(0.008, dt);
-      prevSurfWaveY = curWaveY;
-
+    if (S.vessel.stage === 0 && (!activeSafeZone || isInSurfPracticeZone(S.vessel.x, S.vessel.z))) {
+      const waveAcc = calculateWaveAcceleration({
+        movementDirection: { x: fwdX, z: fwdZ },
+        speed: Math.max(0, shipSpeed),
+        wave: liveWave,
+        onWater: true,
+        wantsForward: Boolean(player.keys.w || waveBoostT > 0),
+      });
       if (player.keys.w || waveBoostT > 0) {
-        if (waveVelY > 0.25) {
-          surfClimbing = true;
-        } else if (surfClimbing && waveVelY < -0.15 && surfPumpCd <= 0) {
-          surfClimbing = false;
-          surfPumpCd = 0.65;
-          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + (6.0 + Math.max(0, curWaveY) * 4.2) * sailingSpeedMult * attrs.surfPumpMult);
-          effects.splash(new THREE.Vector3(S.vessel.x, curWaveY + 0.15, S.vessel.z), 0.55);
-        }
-        // Authentic surfing physics: charging straight into wave walls is SLOW; diagonal carving up/along high waves accelerates fast!
-        const waveH = Math.max(0, curWaveY);
-        const straightIntoWave = headOn > 0.84 && liveWaveScale > 0.25;
-        const diagonalCarve = Math.abs(Math.sin(S.vessel.heading)) >= 0.3;
-        if (straightIntoWave && waveBoostT <= 0) {
-          // Pushing head-on straight through wave walls drains bonus speed!
-          surfBonusSpeed = Math.max(0, surfBonusSpeed - (6.5 + waveH * 5.0) * dt);
-        } else if ((diagonalCarve && waveH > 0.06) || waveBoostT > 0) {
-          const diagFactor = clamp(Math.abs(Math.sin(S.vessel.heading)) * 1.35, 0.4, 1.25);
-          const crestGain = (waveH * 13.5 * diagFactor) + (waveBoostT > 0 ? 9.5 : 0);
-          surfBonusSpeed = Math.min(maxSurfBonus, surfBonusSpeed + crestGain * sailingSpeedMult * attrs.surfPumpMult * dt);
-          if (diagonalCarve && waveH > 0.06 && Math.abs(shipSpeed) > 4.5) {
-            if (surfCombo > 0) surfComboTimer = Math.max(surfComboTimer, SURF_COMBO_WINDOW);
-            surfCarveCharge += dt;
-            if (surfCarveCharge >= 2.0) {
-              surfCarveCharge = 0;
-              if (surfCombo < 2) {
-                surfCombo += 1;
-                surfComboTimer = SURF_COMBO_WINDOW;
-                awardSurfGold(5 * surfCombo);
-                audio.play('plip');
-                showSurfCallout(`CARVE BOOST! ×${surfCombo}`, `斜切借浪连招 +🪙${5 * surfCombo}`, "gold", 1.7);
-              }
-            }
-          }
-          if (Math.abs(shipSpeed) > 3 && waveH > 0.1) {
-            const drift = Math.sin(water.time * 1.15) * waveH * 0.38 * dt;
-            S.vessel.x += Math.cos(S.vessel.heading) * drift;
-            S.vessel.z += Math.sin(S.vessel.heading) * drift;
-          }
-        } else {
-          surfBonusSpeed = Math.max(0, surfBonusSpeed - 1.1 * dt);
+        const boostAdd = waveBoostT > 0 ? 7.5 : 0;
+        const deltaBonus = (waveAcc * attrs.surfPumpMult + boostAdd) * dt;
+        surfBonusSpeed = clamp(surfBonusSpeed + deltaBonus, 0, maxSurfBonus);
+        if (waveAcc <= 0 && boostAdd === 0) {
+          surfBonusSpeed = Math.max(0, surfBonusSpeed - SURF_CONFIG.waves.naturalBonusDecay * dt);
         }
       } else {
-        surfClimbing = false;
-        surfBonusSpeed *= Math.exp(-(player.keys.s ? 3.5 : 1.1) * dt);
+        surfBonusSpeed *= Math.exp(-(player.keys.s ? 3.5 : SURF_CONFIG.waves.naturalBonusDecay) * dt);
       }
     } else {
       surfBonusSpeed *= Math.exp(-1.8 * dt);
       if (surfBonusSpeed < 0.05) surfBonusSpeed = 0;
     }
 
-    const liveHBoost = S.vessel.stage === 0 ? Math.max(0, waterHeightAt(S.vessel.x, S.vessel.z)) * 12.0 : 0;
-    const accel = ((curStage.accel ?? 10) + liveHBoost + (S.vessel.stage === 0 ? surfBonusSpeed * 0.28 : 0)) * sailingSpeedMult;
+    const accel = ((curStage.accel ?? 10) + (S.vessel.stage === 0 ? surfBonusSpeed * 0.25 : 0)) * sailingSpeedMult;
     const drag = curStage.drag ?? 1.5;
-    const boostMult = waveBoostT > 0 ? 1.35 : headOn > 0.8 ? 1.08 : 1.0;
-    const straightPenalty = S.vessel.stage === 0 && headOn > 0.84 && !activeSafeZone && waveBoostT <= 0 ? 0.72 : 1.0;
+    const boostMult = waveBoostT > 0 ? 1.35 : 1.0;
+    const straightPenalty = S.vessel.stage === 0 && waveRel.headOnOpposing && liveWaveScale > 0.2 && waveBoostT <= 0 ? 0.78 : 1.0;
     const maxFwd = S.vessel.stage === 0
       ? Math.min(maxSurfCap, (baseSpeed * boostMult + surfBonusSpeed) * straightPenalty)
       : baseSpeed * boostMult;
@@ -3109,14 +3194,51 @@ function tick() {
         }
       }
     }
-    const colRes = !inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, shipColRadius);
+    if (surfState.collisionCooldown > 0) {
+      surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
+    }
+    const sweptHit = !inDragonArena && S.vessel.stage === 0
+      ? sweepObstacleCollision({
+          prevX: previousX,
+          prevZ: previousZ,
+          nextX: S.vessel.x,
+          nextZ: S.vessel.z,
+          boardBottomY: waterHeightAt(S.vessel.x, S.vessel.z),
+          boardRadius: shipColRadius,
+          obstacles: oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z),
+        })
+      : null;
+    const colRes = sweptHit
+      ? { x: sweptHit.x, z: sweptHit.z, hitIsland: { label: sweptHit.obstacle.label, nx: sweptHit.nx, nz: sweptHit.nz } }
+      : (!inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, shipColRadius));
     if (colRes?.hitIsland) {
       const impactSpeed = Math.abs(shipSpeed);
       S.vessel.x = colRes.x;
       S.vessel.z = colRes.z;
       shipSpeed = -Math.sign(shipSpeed || 1) * Math.min(3.5, impactSpeed * 0.25);
       surfBonusSpeed *= 0.25;
-      if (impactSpeed > 6 && islandHitCd <= 0) {
+      if (S.vessel.stage === 0) {
+        const intoRatio = clamp(-(fwdX * (colRes.hitIsland.nx || 0) + fwdZ * (colRes.hitIsland.nz || 0)), 0.25, 1);
+        const dmgRes = applySurfRockDamage({
+          state: surfState,
+          vesselState: S.vessel,
+          impactSpeed,
+          normalImpactRatio: intoRatio,
+          damageMultiplier: attrs.ramWearMult,
+        });
+        if (dmgRes.damage > 0) {
+          hud.updateHullHp(S.vessel.hp, maxVesselHp);
+          audio.play("snap");
+          hud.shake();
+          rig.addShake(0.5);
+          hud.showMoorTip(`🪨 冲浪板撞上${colRes.hitIsland.label || "礁石"}！耐久 -${dmgRes.damage}（剩余 ${S.vessel.hp}）`);
+          if (dmgRes.capsized) {
+            triggerSurfboardCapsize();
+          } else {
+            saveGame();
+          }
+        }
+      } else if (impactSpeed > 6 && islandHitCd <= 0) {
         islandHitCd = 1.1;
         const wearMult = attrs.ramWearMult;
         const dmg = Math.min(45, 8 + impactSpeed * 0.65) * wearMult;
@@ -3132,7 +3254,7 @@ function tick() {
           isSailing = false;
           hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, activeSafeZone, false, 0, null, nearRock);
           openingCampaign.onCapsizeDropGear(S, S.vessel.x, S.vessel.z, hud);
-        capsizeBanner?.classList.remove("hidden");
+          capsizeBanner?.classList.remove("hidden");
         }
       }
     }
@@ -3247,110 +3369,157 @@ function tick() {
     surfComboHudEl.classList.add("hidden");
   }
 
-  // Board-attached Surf Air Launch: board & rider fly TOGETHER with apex hang-time & alignment landing ring!
+  // SURF_GAMEPLAY_V3: Fixed-Step Airborne Physics, Unlimited Rotations, White-to-Red Physical Contact Ring & Rebound
   surfLandingRing.visible = false;
-  if (gameplay && surfAirborne) {
-    const air = surfAirborne;
+  if (gameplay && surfState.activeJump && !surfState.rescueRequired) {
+    surfFixedAccum = Math.min(0.1, surfFixedAccum + dt);
+    const stepDt = SURF_CONFIG.physics.fixedStep;
+    let subSteps = 0;
     const turnKey = Number(Boolean(player.keys.d)) - Number(Boolean(player.keys.a));
-    const dSpin = turnKey * 4.55 * dt;
-    air.boardSpin += dSpin;
-    air.totalSpinAbs = (air.totalSpinAbs || 0) + Math.abs(dSpin);
-    const fullSpins = Math.floor((air.totalSpinAbs + 0.32) / (Math.PI * 2));
-    if (fullSpins > (air.spinsAwarded || 0)) {
-      air.spinsAwarded = fullSpins;
-      audio.play('buy');
-      showSurfCallout(`🌀 ${fullSpins * 360}° SPIN!`, `空中转体 ${fullSpins * 360}°！稳稳落板领大奖！`, "spin", 1.8);
-    }
-    air.boardSpeed = Math.max(6.0, air.boardSpeed * Math.exp(-0.15 * dt));
-    S.vessel.x += Math.sin(air.travelHeading) * air.boardSpeed * dt;
-    S.vessel.z += -Math.cos(air.travelHeading) * air.boardSpeed * dt;
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
-    shipSpeed = air.boardSpeed;
 
-    // Apex low-gravity hang-time (100% multiplayer-safe, no global slow-motion)
-    const gravity = Math.abs(air.vy) < 2.2 ? 5.8 : 15.8;
-    air.vy -= gravity * dt;
-    air.airY += air.vy * dt;
+    while (surfFixedAccum >= stepDt && subSteps < SURF_CONFIG.physics.maxSubSteps && surfState.activeJump) {
+      surfFixedAccum -= stepDt;
+      subSteps += 1;
+      const jump = surfState.activeJump;
+      const prevSpins = jump.completedSpins;
+      const addedSpins = updateSurfRotation(jump, turnKey, stepDt);
+      if (addedSpins > 0 && jump.completedSpins > prevSpins) {
+        audio.play("buy");
+        showSurfCallout(`🌀 ${jump.completedSpins * 360}° SPIN!`, `空中完成 ${jump.completedSpins * 360}°！落水变红瞬间按空格反跳！`, "spin", 1.5);
+      }
 
-    const bSurfY = waterHeightAt(S.vessel.x, S.vessel.z);
-    vessel.setWorldTransform(S.vessel.x, S.vessel.z, air.travelHeading + air.boardSpin);
-    vessel.root.position.y = bSurfY + Math.max(0, air.airY);
-    vessel.tiltPivot.rotation.x = clamp(air.vy * 0.042, -0.22, 0.34);
-    vessel.tiltPivot.rotation.z = clamp(turnKey * 0.24, -0.28, 0.28);
+      const prevX = S.vessel.x;
+      const prevZ = S.vessel.z;
+      const nextX = prevX + Math.sin(jump.travelHeading) * jump.boardSpeed * stepDt;
+      const nextZ = prevZ - Math.cos(jump.travelHeading) * jump.boardSpeed * stepDt;
 
-    // Color-coded water landing alignment ring directly below the flying surfboard
-    const spinDiff = Math.abs(Math.atan2(Math.sin(air.boardSpin), Math.cos(air.boardSpin)));
-    surfLandingRing.visible = true;
-    surfLandingRing.position.set(S.vessel.x, bSurfY + 0.08, S.vessel.z);
-    const ringCol = spinDiff <= 0.73 ? 0x46ffb8 : spinDiff <= 1.22 ? 0xffe169 : 0xff6452;
-    surfLandingRingMat.color.setHex(ringCol);
-    surfLandingRingMat.opacity = spinDiff <= 0.73 ? 0.74 + Math.sin(water.time * 12) * 0.12 : 0.72;
-    surfLandingRing.scale.setScalar(0.95 + Math.sin(water.time * 10) * 0.1);
-
-    if (air.vy < 0 && air.airY <= 0) {
-      surfAirborne = null;
-      surfLandingRing.visible = false;
-      vessel.root.position.y = bSurfY;
-      const landingMaxCap = (curStage.maxSurfSpeed ?? 48) * sailingSpeedMult;
-      const landedSpins = air.spinsAwarded || 0;
-      const CHEER_WORDS = ["NICE LANDING!", "AWESOME!", "WAVE RIDER!", "TIDAL RUSH!", "OCEAN LEGEND!"];
-      if (spinDiff <= 0.73) {
-        S.vessel.heading = air.travelHeading + air.boardSpin;
-        surfCombo = Math.min(99, surfCombo + 1 + landedSpins);
-        surfComboTimer = SURF_COMBO_WINDOW;
-        const multCap = Math.min(5, surfCombo);
-        const goldReward = (air.fromCrest ? 10 : 5) * multCap + landedSpins * 15;
-        awardSurfGold(goldReward);
-        const cheerBase = landedSpins >= 2
-          ? `🌀 ${landedSpins * 360}° SKY LEGEND!`
-          : landedSpins === 1
-            ? "🌀 FULL 360°! AWESOME!"
-            : CHEER_WORDS[Math.min(CHEER_WORDS.length - 1, surfCombo - 1)];
-        if (air.fromCrest || landedSpins > 0) {
-          waveBoostT = Math.max(waveBoostT, landedSpins > 0 ? 3.2 : 2.8);
-          surfBonusSpeed = Math.min(landingMaxCap, surfBonusSpeed + (8.5 + landedSpins * 4.0) * seaZoneSpeedMult);
-          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + (6.0 + landedSpins * 2.5) * seaZoneSpeedMult);
-          audio.play('catch');
-          effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.15, S.vessel.z), 1.45);
-          showSurfCallout(`${cheerBase} ×${surfCombo}`, `${landedSpins > 0 ? `${landedSpins * 360}°完美落板` : "峰顶完美落板"} +🪙${goldReward} · 爆发加速！`, landedSpins > 0 ? "spin" : "gold", 2.3);
-        } else {
-          waveBoostT = Math.max(waveBoostT, 1.4);
-          shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 2.2 * seaZoneSpeedMult);
-          audio.play('plip');
-          effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.85);
-          showSurfCallout(`${cheerBase} ×${surfCombo}`, `稳稳落板 +🪙${goldReward}（浪峰起跳加成更高）`, "gold", 2.0);
-        }
-      } else if (spinDiff <= 1.22) {
-        S.vessel.heading = air.travelHeading + air.boardSpin;
-        surfCombo = Math.min(99, Math.max(1, surfCombo + (landedSpins > 0 ? 1 : 0)));
-        surfComboTimer = SURF_COMBO_WINDOW - 1.5;
-        const goldReward = 5 + landedSpins * 10;
-        awardSurfGold(goldReward);
-        shipSpeed = Math.min(landingMaxCap, air.boardSpeed + 2.0 * seaZoneSpeedMult);
-        audio.play('plip');
-        effects.splash(new THREE.Vector3(S.vessel.x, bSurfY + 0.12, S.vessel.z), 0.95);
-        showSurfCallout(landedSpins > 0 ? `🌀 360° SAVED! ×${surfCombo}` : `GOOD SAVE! ×${surfCombo}`, `稳住落板 +🪙${goldReward} · 继续连击！`, landedSpins > 0 ? "spin" : "gold", 1.9);
-      } else {
-        // Sideways wipeout! Reset combo & splash in with swim ring, board slides away (max 50m)!
-        const hadComboOrSpin = surfCombo > 0 || landedSpins > 0;
-        resetSurfCombo(false);
-        const dropPos = new THREE.Vector3(S.vessel.x, bSurfY - 0.4, S.vessel.z);
-        S.vessel.heading = air.travelHeading;
-        runawayBoard = {
-          speed: Math.max(10.5, air.boardSpeed),
-          heading: air.travelHeading,
-          timeLeft: 7.5,
-          originX: S.vessel.x,
-          originZ: S.vessel.z,
-        };
+      // Swept airborne collision (allows clearing low obstacles if boardBottomY > topY!)
+      if (surfState.collisionCooldown > 0) {
+        surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - stepDt);
+      }
+      const airHit = !inDragonArena
+        ? sweepObstacleCollision({
+            prevX,
+            prevZ,
+            nextX,
+            nextZ,
+            boardBottomY: jump.boardBottomY,
+            boardRadius: 2.1,
+            obstacles: oceanLife.getSolidObstacles(nextX, nextZ),
+          })
+        : null;
+      if (airHit) {
+        S.vessel.x = airHit.x;
+        S.vessel.z = airHit.z;
+        const dmgRes = applySurfRockDamage({
+          state: surfState,
+          vesselState: S.vessel,
+          impactSpeed: jump.boardSpeed,
+          normalImpactRatio: 0.85,
+          damageMultiplier: attrs.ramWearMult,
+        });
+        surfState.activeJump = null;
+        surfAirborne = null;
         shipSpeed = 0;
-        enterSwimming(dropPos);
-        if (hadComboOrSpin) {
-          showSurfCallout("WIPEOUT!", "摔板连击清零 · 游回滑板重新起势！", "wipeout", 2.3);
+        if (dmgRes.damage > 0) {
+          hud.updateHullHp(S.vessel.hp, economy.getVesselMaxHp());
+          audio.play("snap");
+          hud.shake();
+          rig.addShake(0.55);
+          hud.showMoorTip(`🪨 空中撞上${airHit.obstacle.label || "礁石"}！耐久 -${dmgRes.damage}`);
+          if (dmgRes.capsized) triggerSurfboardCapsize();
+          else saveGame();
         }
-        hud.showMoorTip('🛟 横板摔落入水！已标出冲浪板位置，最多漂出 50 米！', 3600);
+        break;
+      }
+
+      S.vessel.x = nextX;
+      S.vessel.z = nextZ;
+      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      shipSpeed = jump.boardSpeed;
+
+      const prevWaterY = sharedWaveField.sample(prevX, prevZ, water.time).height;
+      const prevGap = jump.boardBottomY - prevWaterY;
+      stepSurfAirborne(jump, stepDt);
+      const nextWaterY = sharedWaveField.sample(S.vessel.x, S.vessel.z, water.time).height;
+      const nextGap = jump.boardBottomY - nextWaterY;
+
+      const predX = S.vessel.x + Math.sin(jump.travelHeading) * jump.boardSpeed * 0.08;
+      const predZ = S.vessel.z - Math.cos(jump.travelHeading) * jump.boardSpeed * 0.08;
+      const predWaterY = sharedWaveField.sample(predX, predZ, water.time + 0.08).height;
+      const landingInfo = evaluateLandingWindow({
+        jump,
+        currentWaterY: nextWaterY,
+        predictedWaterY: predWaterY,
+        predictionDt: 0.08,
+      });
+      updateLandingRing({
+        state: surfState,
+        ring: surfLandingRing,
+        material: surfLandingRingMat,
+        landingInfo,
+        x: S.vessel.x,
+        z: S.vessel.z,
+        waterY: nextWaterY,
+      });
+
+      // First physical water contact: previousGap > 0 && nextGap <= 0 (or vy < 0 && nextGap <= 0)
+      if (jump.vy < 0 && (nextGap <= 0 || (prevGap > 0 && nextGap <= 0))) {
+        const crestNow = sampleLocalCrest({ x: S.vessel.x, z: S.vessel.z, time: water.time, waveField: sharedWaveField });
+        const nextLaunch = getLaunchParameters({
+          speed: jump.boardSpeed,
+          crestScore: Math.max(0.35, crestNow.crestScore),
+          validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
+        });
+        const settled = settleSurfContact({
+          state: surfState,
+          contactWaterY: nextWaterY,
+          currentSpeed: jump.boardSpeed,
+          validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
+          nextLaunchParameters: nextLaunch,
+        });
+        if (settled?.type === "PERFECT_REBOUND") {
+          surfAirborne = surfState.activeJump;
+          surfCombo = settled.combo;
+          surfComboTimer = SURF_COMBO_WINDOW;
+          shipSpeed = settled.speed;
+          surfBonusSpeed = Math.max(surfBonusSpeed, settled.speed - curStage.speed * sailingSpeedMult);
+          if (!surfState.settledJumpIds.has(settled.jumpId)) {
+            surfState.settledJumpIds.add(settled.jumpId);
+            const goldReward = 8 * Math.min(5, settled.combo) + settled.completedSpins * 15;
+            awardSurfGold(goldReward);
+            showSurfCallout(
+              getSurfCallout(settled.combo, settled.completedSpins),
+              `完美触水反跳 +${settled.speedBoost.toFixed(1)}m/s · +🪙${goldReward}`,
+              settled.completedSpins > 0 ? "spin" : "gold",
+              2.1
+            );
+          }
+          audio.play("catch");
+          effects.splash(new THREE.Vector3(S.vessel.x, nextWaterY + 0.15, S.vessel.z), 1.45);
+        } else {
+          surfAirborne = null;
+          surfLandingRing.visible = false;
+          resetSurfCombo(false);
+          vessel.root.position.y = nextWaterY;
+          audio.play("plip");
+          effects.splash(new THREE.Vector3(S.vessel.x, nextWaterY + 0.12, S.vessel.z), 0.85);
+        }
+        break;
       }
     }
+
+    if (surfState.activeJump) {
+      const air = surfState.activeJump;
+      const bSurfY = waterHeightAt(S.vessel.x, S.vessel.z);
+      vessel.setWorldTransform(S.vessel.x, S.vessel.z, air.travelHeading + air.boardSpin);
+      vessel.root.position.y = Math.max(bSurfY, air.boardBottomY);
+      vessel.tiltPivot.rotation.x = clamp(air.vy * 0.042, -0.22, 0.34);
+      vessel.tiltPivot.rotation.z = clamp(turnKey * 0.24, -0.28, 0.28);
+      surfLandingRing.scale.setScalar(air.perfectWindowOpen ? 1.08 + Math.sin(water.time * 18) * 0.08 : 0.94);
+    }
+  } else {
+    surfAirborne = null;
   }
   // Advance runaway surfboard when player misses landing: glides forward (max 50m) into nearest reef and loses durability
   if (gameplay && runawayBoard && swimming && S.vessel.stage === 0) {
@@ -3394,14 +3563,23 @@ function tick() {
     if (rockHit?.hitIsland) {
       S.vessel.x = rockHit.x;
       S.vessel.z = rockHit.z;
-      const dmg = Math.max(6, Math.round(6 + runawayBoard.speed * 0.45));
-      S.vessel.hp = Math.max(1, S.vessel.hp - dmg);
+      const dmgRes = applySurfRockDamage({
+        state: surfState,
+        vesselState: S.vessel,
+        impactSpeed: runawayBoard.speed,
+        normalImpactRatio: 1,
+        damageMultiplier: 1,
+      });
       hud.updateHullHp(S.vessel.hp, economy.getVesselMaxHp());
       audio.play('snap');
       effects.splash(new THREE.Vector3(S.vessel.x, bwy + 0.2, S.vessel.z), 1.4);
-      hud.showMoorTip(`🪨 冲浪板滑走撞上礁石！耐久 -${dmg}，游过去接回滑板吧！`, 3600);
       runawayBoard = null;
-      saveGame();
+      if (dmgRes.capsized) {
+        triggerSurfboardCapsize();
+      } else {
+        hud.showMoorTip(`🪨 冲浪板滑走撞上礁石！耐久 -${dmgRes.damage}（剩余 ${S.vessel.hp}），游过去接回滑板吧！`, 3600);
+        saveGame();
+      }
     } else if (reachedMaxDrift) {
       hud.showMoorTip('🏄 冲浪板在 50 米外停稳了，游过去接回吧！', 2800);
       runawayBoard = null;
@@ -3958,6 +4136,14 @@ function tick() {
     }
     const actorPos = onIsland ? player.position : (swimming ? waterAvatar : vessel.root.position);
     residentWorld.update(dt, S, camera, waterHeightAt, actorPos);
+    residentWorld.updateBeachSurfers(
+      dt,
+      water.time,
+      sharedWaveField,
+      actorPos.x,
+      actorPos.z,
+      (x, z) => oceanLife.isPointOnLand(x, z)
+    );
     nearAutonomyTarget = residentWorld.getNearbyInteractable(S, actorPos, onIsland);
     if (nearAutonomyTarget && machine.is(Phase.IDLE) && !wordBossUI.active && !miningModal.active && !smRes.promptText) {
       if (nearAutonomyTarget.kind === "mine") {

@@ -3,18 +3,113 @@
 
 import * as THREE from "three";
 
-export function sampleWaveHeight(wx, wz, t, waveScale) {
-  const p1 = (wz * 1.0 + wx * 0.02) * 0.066 - t * 0.62;
+export const WAVE_ORIGIN = Object.freeze({ x: 0, z: -54 });
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Shared CPU/GPU Ocean Wave Field Sampler (SURF_GAMEPLAY_V3).
+ * Near Sunlight Island (r < 70m), coherent coastal linear waves propagate along (+0.02, +1.0)
+ * for natural beach practice; beyond r = 180m, primary swell smoothly transitions to an
+ * outward radial wave field centered at Sunlight Island (0, -54), blended with a secondary
+ * cross-swell so returning sailors always have usable diagonal faces.
+ */
+export function sampleWaveField(wx, wz, t, waveScale) {
+  const scale = Math.max(0, Number(waveScale) || 0);
+  const rx = wx - WAVE_ORIGIN.x;
+  const rz = wz - WAVE_ORIGIN.z;
+  const r = Math.hypot(rx, rz);
+  const radBlend = smoothstep(70, 180, r);
+  const invR = r > 0.001 ? 1 / r : 0;
+  const rdx = r > 0.001 ? rx * invR : 0.02;
+  const rdz = r > 0.001 ? rz * invR : 1.0;
+
+  // Component 1 (dominant swell): linear coastal (+0.02, +1) blended with outward radial
+  const k1 = 0.066;
+  const omega1 = 0.62;
+  const linProj1 = wz * 1.0 + wx * 0.02;
+  const proj1 = linProj1 * (1 - radBlend) + r * radBlend;
+  const p1 = proj1 * k1 - t * omega1;
   const s1 = Math.sin(p1) * 0.5 + 0.5;
+  const c1 = Math.cos(p1);
   const wall1 = Math.pow(s1, 2.35) * 2.2 - 0.72;
+  const dWall1dP = 2.35 * Math.pow(Math.max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2;
 
-  const p2 = (wz * 0.996 - wx * 0.045) * 0.115 - t * 0.82;
+  const dir1RawX = 0.02 * (1 - radBlend) + rdx * radBlend;
+  const dir1RawZ = 1.0 * (1 - radBlend) + rdz * radBlend;
+  const dir1Len = Math.hypot(dir1RawX, dir1RawZ) || 1;
+  const dir1X = dir1RawX / dir1Len;
+  const dir1Z = dir1RawZ / dir1Len;
+
+  // Component 2 (secondary cross-wave for carving & return routes)
+  const k2 = 0.115;
+  const omega2 = 0.82;
+  const p2 = (wz * 0.996 - wx * 0.045) * k2 - t * omega2;
   const s2 = Math.sin(p2) * 0.5 + 0.5;
+  const c2 = Math.cos(p2);
   const wall2 = Math.pow(s2, 2.0) * 0.85 - 0.3;
+  const dWall2dP = 2.0 * s2 * (0.5 * c2) * 0.85;
 
-  const chop = Math.sin(wz * 0.28 + wx * 0.1 - t * 1.35) * 0.09;
+  // Component 3 (surface chop)
+  const p3 = wz * 0.28 + wx * 0.1 - t * 1.35;
+  const chop = Math.sin(p3) * 0.09;
+  const dChopdP = Math.cos(p3) * 0.09;
 
-  return (wall1 * 1.18 + wall2 * 0.5 + chop) * waveScale;
+  const height = (wall1 * 1.18 + wall2 * 0.5 + chop) * scale;
+
+  const g1 = dWall1dP * k1 * 1.18 * scale;
+  const g2 = dWall2dP * k2 * 0.5 * scale;
+  const g3 = dChopdP * scale;
+
+  const gradientX = g1 * dir1X + g2 * (-0.045) + g3 * 0.1;
+  const gradientZ = g1 * dir1Z + g2 * 0.996 + g3 * 0.28;
+
+  const verticalVelocity = (
+    -dWall1dP * omega1 * 1.18
+    - dWall2dP * omega2 * 0.5
+    - dChopdP * 1.35
+  ) * scale;
+
+  const amplitude = scale * 1.65;
+  const phaseSpeed = omega1 / k1;
+
+  // Local crest & face quality indicators
+  const slopeAlongDir = gradientX * dir1X + gradientZ * dir1Z;
+  const crestScore = scale > 0.01
+    ? Math.max(0, Math.min(1, s1 * s1 * (1 - Math.min(1, Math.abs(slopeAlongDir) / 0.22))))
+    : 0;
+  const faceQuality = scale > 0.01
+    ? Math.max(0, Math.min(1, 0.35 + 0.65 * Math.min(1, Math.hypot(gradientX, gradientZ) / Math.max(0.08, scale * 0.22))))
+    : 0;
+
+  return {
+    height,
+    gradientX,
+    gradientZ,
+    verticalVelocity,
+    directionX: dir1X,
+    directionZ: dir1Z,
+    amplitude,
+    phaseSpeed,
+    crestScore,
+    faceQuality,
+  };
+}
+
+export function sampleWaveHeight(wx, wz, t, waveScale) {
+  return sampleWaveField(wx, wz, t, waveScale).height;
+}
+
+export function createWaveFieldSampler(getWaveScaleFn) {
+  return {
+    sample(x, z, time) {
+      const ws = typeof getWaveScaleFn === "function" ? getWaveScaleFn(x, z) : Number(getWaveScaleFn || 0);
+      return sampleWaveField(x, z, time, ws);
+    },
+  };
 }
 
 const VERT = /* glsl */ `
@@ -34,12 +129,21 @@ const VERT = /* glsl */ `
     float d = length(wp.xz - uVesselPos);
     float mask = 1.0 - smoothstep(105.0, 145.0, d);
 
+    vec2 waveRel = wp.xz - vec2(0.0, -54.0);
+    float waveR = length(waveRel);
+    float radBlend = smoothstep(70.0, 180.0, waveR);
+    vec2 radDir = waveR > 0.001 ? waveRel / waveR : vec2(0.02, 1.0);
+    vec2 domDir = normalize(mix(vec2(0.02, 1.0), radDir, radBlend));
+
     float k1 = 0.066;
-    float p1 = (wp.z + wp.x * 0.02) * k1 - t * 0.62;
+    float linProj1 = wp.z + wp.x * 0.02;
+    float p1 = mix(linProj1, waveR, radBlend) * k1 - t * 0.62;
     float s1 = sin(p1) * 0.5 + 0.5;
     float c1 = cos(p1);
     float wall1 = pow(s1, 2.35) * 2.2 - 0.72;
-    float dWall1dZ = 2.35 * pow(max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2 * k1;
+    float dWall1dP = 2.35 * pow(max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2 * k1;
+    float dWall1dZ = dWall1dP * domDir.y;
+    float dWall1dX = dWall1dP * domDir.x;
 
     float k2 = 0.115;
     float p2 = (wp.z * 0.996 - wp.x * 0.045) * k2 - t * 0.82;
@@ -58,7 +162,7 @@ const VERT = /* glsl */ `
     wp.z += curlZ * mask;
 
     float slopeZ = (dWall1dZ * 1.18 + dWall2dZ * 0.5) * uWaveScale * mask;
-    float slopeX = (dWall1dZ * 0.024 - dWall2dZ * 0.025) * uWaveScale * mask;
+    float slopeX = (dWall1dX * 1.18 - dWall2dZ * 0.045) * uWaveScale * mask;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
     vCrest = clamp((rawY / max(0.4, uWaveScale * 1.65)) * 0.5 + 0.42, 0.0, 1.0);

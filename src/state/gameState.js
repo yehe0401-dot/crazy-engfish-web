@@ -97,6 +97,7 @@ export function createDefaultState() {
       hp: 60,
       upgrades: { speed: 0, hp: 0, bag: 0 },
     },
+    surfRescue: { pending: false, lastSafeIslandId: "harbor_0", settled: false },
     frontier: { step: "complete", introTalkSeen: true, sold: true, elapsed: 0, raidTravel: 0, raidRemaining: 0, originalVessel: null },
     boss: {
       ramDefeated: false,

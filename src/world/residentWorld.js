@@ -17,6 +17,7 @@ import {
   RESIDENT_DEFINITIONS,
 } from "../data/islandManagementData.js";
 import { sampleGround } from "./sunlightTerrainV2.js";
+import { SUNLIGHT_SURFERS, createSurferAgent, stepBeachSurfers } from "../systems/surfPhysics.js";
 
 const SLOT_BY_ID = Object.fromEntries(SUNLIGHT_ACTIVITY_SLOTS.map((s) => [s.id, s]));
 
@@ -65,7 +66,10 @@ export class ResidentWorldManager {
     this.residents = new Map();
     this.mines = [];
     this.fishFarmMesh = null;
-    this.bubbles = []; // { residentId, text, expiresAt, el }
+    this.bubbles = [];
+    this.beachSurfers = [];
+    this.surferVisuals = [];
+    this._initBeachSurfers(); // { residentId, text, expiresAt, el }
     this.bubbleLayer = typeof document !== "undefined" ? document.getElementById("resident-bubble-layer") : null;
     this._tmpVec = new THREE.Vector3();
 
@@ -351,6 +355,54 @@ export class ResidentWorldManager {
         b.el.style.left = `${(this._tmpVec.x * 0.5 + 0.5) * w}px`;
         b.el.style.top = `${(-this._tmpVec.y * 0.5 + 0.5) * h}px`;
       }
+    }
+  }
+
+  _initBeachSurfers() {
+    const boardGeo = new THREE.BoxGeometry(0.95, 0.14, 2.7);
+    for (const def of SUNLIGHT_SURFERS) {
+      const agent = createSurferAgent(def);
+      const group = new THREE.Group();
+      const boardMat = new THREE.MeshToonMaterial({
+        color: def.boardColor,
+        gradientMap: getToonGradient(),
+      });
+      const boardMesh = new THREE.Mesh(boardGeo, boardMat);
+      boardMesh.position.y = 0.08;
+      group.add(boardMesh);
+
+      const skin = ANIMAL_SKINS[def.skinIndex % ANIMAL_SKINS.length];
+      const built = buildCuteAnimalRig(skin);
+      const rider = built?.root || built;
+      rider.scale.setScalar(0.86);
+      rider.position.set(0, 0.16, 0);
+      group.add(rider);
+
+      group.visible = false;
+      this.root.add(group);
+      this.beachSurfers.push(agent);
+      this.surferVisuals.push({ agent, group, boardMesh });
+    }
+  }
+
+  updateBeachSurfers(dt, time, waveField, playerX, playerZ, isPointOnLand) {
+    if (!this.beachSurfers.length) return;
+    stepBeachSurfers(this.beachSurfers, {
+      dt,
+      time,
+      waveField,
+      playerX,
+      playerZ,
+      isPointOnLand,
+    });
+    for (const vis of this.surferVisuals) {
+      const ag = vis.agent;
+      vis.group.visible = ag.visible;
+      if (!ag.visible) continue;
+      vis.group.position.set(ag.x, ag.y, ag.z);
+      const spin = ag.activeJump ? ag.activeJump.boardSpin : 0;
+      vis.group.rotation.y = ag.heading + spin;
+      vis.group.rotation.x = ag.activeJump ? Math.max(-0.25, Math.min(0.32, ag.activeJump.vy * 0.04)) : 0.04;
     }
   }
 }

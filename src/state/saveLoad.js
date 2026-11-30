@@ -131,6 +131,12 @@ export function loadGame(slotIdx = activeSlot) {
     ensureChartState(state);
     ensureSeaMonsterState(state);
     ensureFishKnowledgeState(state);
+    if (!state.surfRescue || typeof state.surfRescue !== "object") {
+      state.surfRescue = { pending: false, lastSafeIslandId: "harbor_0", settled: false };
+    }
+    if (state.vessel?.stage === 0 && (state.vessel?.hp ?? 1) <= 0) {
+      state.surfRescue.pending = true;
+    }
     ensureManagementState(state);
     ensureFishSchoolsState(state);
     catchUpWorldSimulation(state);
