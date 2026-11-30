@@ -615,7 +615,10 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     [-22.5, 32.5, 1.85], [-31.5, 21.0, 2.0], [24.5, 31.5, 1.75],
     [32.5, 19.5, 1.9], [-27.0, -23.0, 2.1], [25.0, -22.0, 2.0],
   ];
+  const terrainColliders = [];
   for (const [rx, rz, sc] of rockClusters) {
+    terrainColliders.push({ ox: rx, oz: rz, r: 1.55 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 3.5 });
+    terrainColliders.push({ ox: rx + 1.4 * sc, oz: rz + 0.7 * sc, r: 0.95 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 2.5 });
     batch.add("rocks", rockGeo0, mats.stoneInstanced, rx, L1_Y + 0.3 * sc, rz, 1.5 * sc, 1.0 * sc, 1.4 * sc, 0, rx, 0, P.stone);
     batch.add("rocks", rockGeo0, mats.stoneInstanced, rx + 1.4 * sc, L1_Y + 0.14 * sc, rz + 0.7 * sc, 0.92 * sc, 0.68 * sc, 0.88 * sc, 0, rz, 0, P.stoneDark);
     batch.add("rocks", rockGeo0, mats.stoneInstanced, rx - 1.15 * sc, L1_Y + 0.12 * sc, rz + 0.85 * sc, 0.72 * sc, 0.52 * sc, 0.76 * sc, 0, rx + rz, 0, P.stoneLight);
@@ -720,6 +723,7 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
   batch.flush(root);
   root.userData.occluders = occluders;
+  root.userData.colliders = terrainColliders;
 
   islandGrp.add(root);
   return root;

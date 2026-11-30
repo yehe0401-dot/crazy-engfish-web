@@ -879,6 +879,10 @@ export class PlayerController {
           } else if (hitZ.valid) {
             this.position.z = clamped.z;
             this.position.y = lerp(this.position.y, hitZ.y, 1 - Math.exp(-14 * dt));
+          } else {
+            // Never step off cliffs/piers into thin air: snap Y cleanly to last solid surface!
+            const stay = opts.sampleDeck(this.position.x, this.position.z, this.position.y);
+            if (stay.valid) this.position.y = lerp(this.position.y, stay.y, 1 - Math.exp(-14 * dt));
           }
         }
       } else {

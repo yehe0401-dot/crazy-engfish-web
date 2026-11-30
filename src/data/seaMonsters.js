@@ -11,7 +11,7 @@ export const SEA_MONSTERS = Object.freeze([
     word: "APPLE",
     meaningZh: "苹果",
     icon: "🍎",
-    position: { x: 95, z: -135 }, // Inside Sunlight Lighthouse 260m radius for immediate discovery & playtesting
+    position: { x: 210, z: -480 }, // Deep outer sea territory (never spawns near starter beach!)
     territoryRadius: 56,
     triggerRadius: 22,
     barSpeed: 0.72,
@@ -28,7 +28,7 @@ export const SEA_MONSTERS = Object.freeze([
     word: "BANANA",
     meaningZh: "香蕉",
     icon: "🍌",
-    position: { x: -245, z: -260 }, // Outside initial lighthouse (dark sea until explored/lit!)
+    position: { x: -380, z: -680 }, // Gale Storm Ocean deep sea territory
     territoryRadius: 64,
     triggerRadius: 24,
     barSpeed: 0.85,
@@ -45,7 +45,7 @@ export const SEA_MONSTERS = Object.freeze([
     word: "OCTOPUS",
     meaningZh: "章鱼",
     icon: "🐙",
-    position: { x: 240, z: -380 }, // Deep dark sea territory
+    position: { x: 360, z: -860 }, // Moonlit Abyss deep sea territory
     territoryRadius: 68,
     triggerRadius: 25,
     barSpeed: 0.96,

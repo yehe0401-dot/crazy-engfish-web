@@ -7,6 +7,8 @@ import { ISLAND_QUEST_GOAL, ISLAND_QUEST_STONE, starterFishCount } from "../data
 import { getDockPoint } from "../data/vesselData.js";
 import { audio } from "../audio/audioManager.js";
 import { FISH_BY_ID } from "../data/fishData.js";
+import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
+import { ensureChartState, isChartRevealed } from "../systems/chartFog.js";
 import { mountJokeTheater } from "./jokeTheater.js";
 
 const $ = id => document.getElementById(id);
@@ -257,6 +259,26 @@ export class AdventureUI {
       showFilters: true,
       title: "✦ 茶馆英语笑话屋（100 条原创题库）",
     });
+    const lighthouses = ensureChartState(S);
+    this.addText("🐉 深海海怪悬赏任务（仅深海海域出没，完成英语连续拼写挑战可获基岩与金币）：");
+    for (const mon of SEA_MONSTERS) {
+      const cleared = isMonsterTerritoryCleared(S, mon.id);
+      const revealed = isChartRevealed(mon.position.x, mon.position.z, lighthouses);
+      const dist = Math.round(Math.hypot(mon.position.x - (S.vessel?.x || 0), mon.position.z - (S.vessel?.z || 0)));
+      const label = cleared
+        ? `✅ ${mon.icon} ${mon.name}（${mon.word} · 已征服）`
+        : revealed
+          ? `🎯 追踪 ${mon.icon} ${mon.name}（${mon.word.length} 字母 · 距 ${dist}m）`
+          : `🌑 ${mon.icon} ${mon.name}（深海迷雾海域 · 需点亮灯塔探索）`;
+      this.addButton(label, () => {
+        if (!revealed && !cleared) {
+          this.addText(`提示：${mon.name}栖息在深海迷雾区，需向北出海并点亮对应海域灯塔后才能在海图定位。`);
+          return;
+        }
+        this.waypoint = { id: mon.id, name: `${mon.icon} ${mon.name}`, x: mon.position.x, z: mon.position.z, kind: "monster" };
+        this.dialog.close();
+      });
+    }
   }
 
   renderContract(activity) {

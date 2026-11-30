@@ -58,6 +58,9 @@ export class ResidentWorldManager {
     this.scene = scene;
     this.root = new THREE.Group();
     scene.add(this.root);
+    this.sunlightGroup = new THREE.Group();
+    this.sunlightGroup.position.set(0, 0, -54);
+    this.root.add(this.sunlightGroup);
 
     this.residents = new Map();
     this.mines = [];
@@ -101,7 +104,7 @@ export class ResidentWorldManager {
       grp.add(ring);
 
       grp.position.set(def.position.x, def.position.y, def.position.z);
-      this.root.add(grp);
+      (def.onIsland ? this.sunlightGroup : this.root).add(grp);
       this.mines.push({ def, group: grp, ring });
     }
   }
@@ -120,7 +123,7 @@ export class ResidentWorldManager {
     beacon.position.set(0, 1.35, 0);
     grp.add(frame, net, beacon);
     grp.position.set(-10.5, 0.32, 38.5);
-    this.root.add(grp);
+    this.sunlightGroup.add(grp);
     this.fishFarmMesh = grp;
   }
 
@@ -139,8 +142,9 @@ export class ResidentWorldManager {
       });
       rig.scale.setScalar(1.08);
       const slot = SUNLIGHT_ACTIVITY_SLOTS[i % SUNLIGHT_ACTIVITY_SLOTS.length];
-      rig.position.set(slot.position.x, slot.position.y, slot.position.z);
-      this.root.add(rig);
+      const g0 = sampleGround({ x: slot.position.x, z: slot.position.z });
+      rig.position.set(slot.position.x, g0.valid ? g0.y : slot.position.y, slot.position.z);
+      this.sunlightGroup.add(rig);
 
       const boat = new THREE.Group();
       const hull = new THREE.Mesh(boatHullGeo, new THREE.MeshToonMaterial({ color: def.tunic, gradientMap: grad }));
@@ -190,14 +194,16 @@ export class ResidentWorldManager {
     for (const m of this.mines) {
       if (m.def.onIsland && !onIsland) continue;
       if (!m.def.onIsland && onIsland) continue;
-      const dist = Math.hypot(actorPos.x - m.def.position.x, actorPos.z - m.def.position.z);
+      m.group.getWorldPosition(this._tmpVec);
+      const dist = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
       if (dist <= (onIsland ? 4.4 : 11.5)) {
         return { kind: "mine", mine: m.def, dist };
       }
     }
     // 2. Check Sunlight Test Fish Farm
     if (onIsland && this.fishFarmMesh) {
-      const dist = Math.hypot(actorPos.x - this.fishFarmMesh.position.x, actorPos.z - this.fishFarmMesh.position.z);
+      this.fishFarmMesh.getWorldPosition(this._tmpVec);
+      const dist = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
       if (dist <= 5.2) {
         return { kind: "fish_farm", islandId: "harbor_0", dist };
       }
@@ -208,7 +214,8 @@ export class ResidentWorldManager {
       let bestD = 3.8;
       for (const [id, r] of this.residents.entries()) {
         if (!r.rig.visible) continue;
-        const d = Math.hypot(actorPos.x - r.rig.position.x, actorPos.z - r.rig.position.z);
+        r.rig.getWorldPosition(this._tmpVec);
+        const d = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
         if (d < bestD) {
           bestD = d;
           best = { kind: "resident", residentId: id, def: r.def, dist: d, activity: S.autonomy?.residents?.[id]?.activity };
@@ -261,13 +268,13 @@ export class ResidentWorldManager {
           } else {
             const outRatio = prog <= 0.25 ? prog / 0.25 : (1 - prog) / 0.25;
             const bx = 4.5 + outRatio * 55;
-            const bz = 52 + outRatio * 48;
+            const bz = -2 + outRatio * 48;
             const by = waterHeightAt ? waterHeightAt(bx, bz) : 0;
             rv.boat.visible = true;
             rv.boat.position.set(bx, by, bz);
             rv.boat.rotation.y = prog <= 0.25 ? -0.7 : Math.PI - 0.7;
             rv.rig.visible = true;
-            rv.rig.position.set(bx, by + 0.55, bz);
+            rv.rig.position.set(bx, by + 0.55, bz + 54);
             rv.rig.rotation.y = rv.boat.rotation.y;
           }
           continue;
@@ -332,7 +339,7 @@ export class ResidentWorldManager {
           this.bubbles.splice(i, 1);
           continue;
         }
-        this._tmpVec.copy(rv.rig.position);
+        rv.rig.getWorldPosition(this._tmpVec);
         this._tmpVec.y += 2.25;
         const distCam = camera.position.distanceTo(this._tmpVec);
         this._tmpVec.project(camera);

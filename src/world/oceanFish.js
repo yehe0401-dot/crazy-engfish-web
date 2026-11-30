@@ -12,7 +12,7 @@ import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getCustomIsl
 import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
-import { buildSunlightTerrainV2 } from "./sunlightTerrainV2.js";
+import { buildSunlightTerrainV2, sampleSunlightTerrainHeight } from "./sunlightTerrainV2.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
 
@@ -523,8 +523,10 @@ export class OceanLifeManager {
       this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
       this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
+      const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
+      const rawTerrainCols = v2Root?.userData?.colliders || [];
       this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || []), ...(port.v2Props?.occluderRoots || [])];
-      this.harborColliders = (port.colliders || []).map((c) => c.rotY ? ({
+      this.harborColliders = [...(port.colliders || []), ...rawTerrainCols].map((c) => c.rotY ? ({
         ...c,
         ox: c.ox + sz.x,
         oz: c.oz + sz.z + iz,
@@ -789,6 +791,20 @@ export class OceanLifeManager {
   positionShoreAngler(npc, island, group, angle, rise) {
     const x = Math.sin(angle);
     const z = Math.cos(angle);
+    if (island.id === "harbor_0") {
+      // Sample actual Sunlight Island V3 shoreline so NPCs stand firmly on solid ground, NEVER over open water!
+      for (const r of [25.5, 22.0, 18.5]) {
+        const lx = x * r;
+        const lz = z * r;
+        const h = sampleSunlightTerrainHeight(lx, lz);
+        if (h.valid && h.surfaceType !== "water" && h.y >= 0.85) {
+          this.positionIslandAngler(npc, island, group, lx, (island.islandOffsetZ ?? -54) + lz, x, z, h.y);
+          return;
+        }
+      }
+      this.positionIslandAngler(npc, island, group, -8.5, (island.islandOffsetZ ?? -54) + 28.0, 0, 1, 1.85);
+      return;
+    }
     const shore = (island.islandR ?? 15) - 2.6;
     this.positionIslandAngler(npc, island, group, x * shore, (island.islandOffsetZ ?? -28) + z * shore,
       x, z, 1.85 + rise);

@@ -2252,7 +2252,16 @@ updateCamLockHint();
 
 function requestGamePointerLock() {
   if (mobileControls.enabled || paused || vessel.capsized) return;
-  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) return;
+  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) {
+    if (e.code === "KeyB" || e.code === "Escape") {
+      e.preventDefault();
+      if (harborDialogue.open) harborDialogue.close();
+      if (adventure.open) adventure.dialog.close();
+      if (duel.open) duel.dialog.close();
+      if (harborBoard.open) harborBoard.dialog.close();
+    }
+    return;
+  }
   if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
   const target = core.renderer?.domElement || container;
   try {
@@ -2387,7 +2396,13 @@ window.addEventListener("keydown", (e) => {
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
     case "KeyB":
-      if (wordBossUI.active) break;
+      if (miningModal.active) { miningModal.close(); break; }
+      if (wordBossUI.active) { wordBossUI.cancel(); break; }
+      if (residentBoard.isOpen) { residentBoard.close(); break; }
+      if (machine.is(Phase.BAG, Phase.SHOP, Phase.JOURNAL, Phase.MAP, Phase.VESSEL, Phase.CREW, Phase.RECRUIT)) {
+        machine.set(Phase.IDLE);
+        break;
+      }
       if (nearSeaMonster && !paused && machine.is(Phase.IDLE)) { wordBossUI.start(nearSeaMonster.spec); break; }
       if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
       if (!localDuel() && machine.is(Phase.IDLE) && !paused && openingCampaign.tryInteractB({
@@ -3529,6 +3544,7 @@ function tick() {
   // Mouse cursor is hidden during live gameplay and ONLY visible when B (Bag) or menus/modals are open!
   const showCursor =
     paused || harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
+    residentBoard.isOpen || miningModal.active || wordBossUI.active ||
     phase === Phase.MENU ||
     phase === Phase.BAG ||
     phase === Phase.SHOP ||
