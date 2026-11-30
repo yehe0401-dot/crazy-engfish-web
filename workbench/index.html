@@ -320,6 +320,22 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-11",
+          "title": "开场精细化重构：直接出生在阳光岛、彻底移除旧教学、全程 3D 金色箭头引导 + 修复工坊装备字段",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/opening-island-spawn-guided",
+          "files": [
+            "src/state/gameState.js",
+            "src/systems/openingCampaign.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "1) 新开局直接出生在阳光岛广场正对【! 阳光岛主】，不再出生在海上；2) 彻底关闭旧版 frontier/islandQuest 教学与重复任务栏；3) 全程 1/8->8/8 新增 3D 场景内金色悬浮引导箭头 + 脉冲光圈实时指向唯一目标，第 1 步首杆必得 F 鱼；4) 顺带修复钓鱼工坊升级与装备包恢复写入 S.gear.equipped.rods/lines 的字段名并触发 gear 事件。",
+          "createdAt": "2026-11-30 04:14"
+        },
+        {
           "id": "ISSUE-10",
           "title": "M3+M4 一次性收官：完整 8 步开场闭环 + 翻船漂浮装备包 + B 键登船享船长 Buff + 建首座安全岛与善鱼苗",
           "severity": "P1",
@@ -497,10 +513,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "c513b58",
+          "date": "2026-11-30 03:04",
+          "source": "codex_main",
+          "branch": "gemini/opening-island-spawn-guided",
+          "title": "Merge pull request #8 from yehe0401-dot/gemini/m3-m4-escort-boarding-island",
+          "files": []
+        },
+        {
+          "sha": "0c8a8bc",
+          "date": "2026-11-29 19:01",
+          "source": "gemini",
+          "branch": "origin/gemini/m3-m4-escort-boarding-island",
+          "title": "Complete M3+M4: 8-step opening campaign tracker, pier defense, escort boat, B-key NPC boarding + crew buff, teaching island + outer reef + friendly fish fry, and capsize gear-bag recovery",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "src/state/gameState.js",
+            "src/systems/openingCampaign.js",
+            "styles.css",
+            "sw.js"
+          ]
+        },
+        {
           "sha": "de0115b",
           "date": "2026-11-30 02:49",
-          "source": "codex_main",
-          "branch": "gemini/m3-m4-escort-boarding-island",
+          "source": "gemini",
+          "branch": "gemini/opening-island-spawn-guided",
           "title": "Merge pull request #7 from yehe0401-dot/gemini/m2-collision-opening-quests",
           "files": []
         },
@@ -523,7 +562,7 @@
           "sha": "e5c2d23",
           "date": "2026-11-30 02:38",
           "source": "gemini",
-          "branch": "gemini/m3-m4-escort-boarding-island",
+          "branch": "gemini/opening-island-spawn-guided",
           "title": "Merge pull request #1 from yehe0401-dot/gemini/surf-combo-360",
           "files": []
         },
@@ -531,7 +570,7 @@
           "sha": "0dccbdb",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/m3-m4-escort-boarding-island",
+          "branch": "gemini/opening-island-spawn-guided",
           "title": "Merge pull request #6 from yehe0401-dot/gemini/m1-sunlight-island-layout",
           "files": []
         },
@@ -539,7 +578,7 @@
           "sha": "cc803bf",
           "date": "2026-11-30 02:36",
           "source": "gemini",
-          "branch": "gemini/m3-m4-escort-boarding-island",
+          "branch": "gemini/opening-island-spawn-guided",
           "title": "Merge pull request #2 from yehe0401-dot/codex/pr-1-workflows",
           "files": []
         },
@@ -576,7 +615,7 @@
           "sha": "56ac135",
           "date": "2026-11-29 17:29",
           "source": "gemini",
-          "branch": "gemini/m3-m4-escort-boarding-island",
+          "branch": "gemini/opening-island-spawn-guided",
           "title": "Visual Batch 2: player 64x64 contact shadow, landing ring contrast, and instant surfboard boarding without forced swim",
           "files": [
             "sw.js",
@@ -646,34 +685,6 @@
           "files": [
             ".github/workflows/deploy-web.yml",
             ".github/workflows/pr-gate.yml",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "2c152a7",
-          "date": "2026-11-29 13:40",
-          "source": "gemini",
-          "branch": "gemini/m3-m4-escort-boarding-island",
-          "title": "Add Surf Combo multiplier, English cheer callouts, gold/boost rewards, and mid-air 360 spin bonus",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "styles.css",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "fc7b2a9",
-          "date": "2026-11-29 13:18",
-          "source": "gemini",
-          "branch": "origin/gemini/opengame-workbench",
-          "title": "Add persistent handoffs.json, auto build-dashboard.mjs, and fixed workbench workflow",
-          "files": [
-            "AGENTS.md",
-            "workbench/build-dashboard.mjs",
-            "workbench/handoffs.json",
             "workbench/index.html"
           ]
         }

@@ -881,6 +881,26 @@ function canTalkToHarborOwner() {
 
 function talkToHarborOwner() {
   if (!machine.is(Phase.IDLE) || paused || vessel.capsized || !canTalkToHarborOwner()) return;
+  const oq = S.openingQuest;
+  if (oq && oq.step === "f_fish") {
+    audio.init();
+    audio.playNpcVoice("angler", 0);
+    if (!oq.fTalked) {
+      oq.fTalked = true;
+      hud.toast("🏝️ 阳光岛主：「想要冲浪板？跟着金色箭头到前码头按 E 钓 1 条 F 鱼给我！」", "gold");
+      saveGame();
+      return;
+    }
+    if (oq.fCaught) {
+      oq.step = "workshop";
+      audio.play("catch");
+      hud.toast("🏄 阳光岛主：「冲浪板归你了！先跟着箭头进东侧【钓鱼工坊】免费升级一次鱼竿和鱼线！」", "gold");
+      saveGame();
+      return;
+    }
+    hud.toast("🎣 阳光岛主：「跟着金色箭头走到前码头，按 E 钓 1 条 F 鱼再回来找我！」", "success");
+    return;
+  }
   const topic = S.islandQuest.stage === "complete" ? "raid" : "quest";
   openHarborDialogue(topic);
 }
@@ -1420,8 +1440,13 @@ function travelTo(locId, silent = false) {
       oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage));
   }
   const savedIsland = savedAvatar?.mode === "island" && getAllSafeZones().find(zone => zone.id === savedAvatar.islandId);
-  if (savedIsland || legacyIsland) disembarkToIsland(savedIsland || legacyIsland, savedAvatar, true);
-  else if (savedAvatar?.mode === "swim") {
+  const startOnSunlight = !savedIsland && !legacyIsland && !savedAvatar && S.openingQuest && S.openingQuest.step !== "complete";
+  if (savedIsland || legacyIsland) {
+    disembarkToIsland(savedIsland || legacyIsland, savedAvatar, true);
+  } else if (startOnSunlight) {
+    const harbor0 = getAllSafeZones().find((z) => z.id === "harbor_0");
+    if (harbor0) disembarkToIsland(harbor0, { x: 0, y: 1.85, z: -14.5, yaw: 0 }, true);
+  } else if (savedAvatar?.mode === "swim") {
     charLookYaw = savedAvatar.yaw || 0;
     enterSwimming(new THREE.Vector3(savedAvatar.x, waterHeightAt(savedAvatar.x, savedAvatar.z) - 0.55, savedAvatar.z), false);
   }
@@ -1787,6 +1812,13 @@ events.on("fight:landed", ({ fish }) => {
   player.setStrain(0);
   player.celebrate();
   rig.addShake(0.25);
+  if (S.openingQuest?.step === "f_fish" && !S.openingQuest.fCaught) {
+    fish.letter = "F";
+    S.openingQuest.fTalked = true;
+    S.openingQuest.fCaught = true;
+    hud.toast("✨ 钓到 F 属性字母鱼！跟着金色箭头回【! 阳光岛主】按 B 领取冲浪板！", "gold");
+    saveGame();
+  }
   machine.set(Phase.CATCH);
   catchCard.show(fish, result, () => {
     machine.set(Phase.IDLE);
@@ -2120,15 +2152,16 @@ window.addEventListener("keydown", (e) => {
           const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
           if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW && Math.abs(player.position.z - wp.z) <= wsRoom.halfD) {
             oq.workshopUpgraded = true;
-            const nextRod = Math.min(economy.RODS.length - 1, (S.gear.rodIdx || 0) + 1);
-            const nextLine = Math.min(economy.LINES.length - 1, (S.gear.lineIdx || 0) + 1);
-            if (!S.gear.ownedRods.includes(nextRod)) S.gear.ownedRods.push(nextRod);
-            if (!S.gear.ownedLines.includes(nextLine)) S.gear.ownedLines.push(nextLine);
-            S.gear.rodIdx = nextRod;
-            S.gear.lineIdx = nextLine;
+            const nextRod = Math.min(economy.RODS.length - 1, (S.gear.equipped.rods || 0) + 1);
+            const nextLine = Math.min(economy.LINES.length - 1, (S.gear.equipped.lines || 0) + 1);
+            if (!S.gear.owned.rods.includes(nextRod)) S.gear.owned.rods.push(nextRod);
+            if (!S.gear.owned.lines.includes(nextLine)) S.gear.owned.lines.push(nextLine);
+            S.gear.equipped.rods = nextRod;
+            S.gear.equipped.lines = nextLine;
+            events.emit("gear");
             if (oq.step === "workshop" || oq.step === "f_fish") oq.step = "tavern_pk";
             audio.play("buy");
-            hud.toast(`🔧 免费升级完成！鱼竿升至【${economy.RODS[nextRod].name}】，鱼线升至【${economy.LINES[nextLine].name}】！去旁边海边小馆试手 PK 吧！`, "gold");
+            hud.toast(`🔧 免费升级完成！鱼竿升至【${economy.RODS[nextRod].name}】，鱼线升至【${economy.LINES[nextLine].name}】！跟着金色箭头去西侧海边小馆 PK 吧！`, "gold");
             saveGame();
             break;
           }
@@ -3104,7 +3137,7 @@ function tick() {
   hud.updateNightRaid(!protectedWaters && !vessel.capsized, oceanState.count, oceanState.charging,
     oceanState.threat, oceanState.attractReady ? getAttractedFishCount(cargoSize) : 0);
   hud.updateDragonBeacon(viewX, viewZ, inDragonArena ? dragonBoss.arenaDragonPos : DRAGON_WORLD_POS, inDragonArena);
-  const questStatus = questText();
+  const questStatus = S.openingQuest && S.openingQuest.step !== "complete" ? "" : questText();
   questHud.classList.toggle("hidden", !questStatus || !gameplay || inSeparateEncounter || Boolean(localDuel()));
   if (questHud.textContent !== questStatus) questHud.textContent = questStatus;
 
@@ -3304,7 +3337,7 @@ function tick() {
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
   if (gameplay && !inSeparateEncounter) {
     openingCampaign.update(dt, {
-      S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
+      S, oceanLife, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
       waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
     });
     if (openingCampaign.ridingBoat) {

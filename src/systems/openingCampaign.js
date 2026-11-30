@@ -145,6 +145,23 @@ export class OpeningCampaign {
     scene.add(this.gearBagMesh);
     this.droppedGear = null; // { x, z, rodIdx, lineIdx }
 
+    // Diegetic 3D Golden Guiding Beacon (floating arrow + pulsing ground ring) pointing straight to the current objective!
+    this.guideGroup = new THREE.Group();
+    const gGold = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    const gCyan = new THREE.MeshBasicMaterial({ color: 0x52ffa8, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
+    const arrowCone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 6), gGold);
+    arrowCone.rotation.x = Math.PI;
+    arrowCone.position.y = 3.4;
+    const arrowStem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.65, 6), gGold);
+    arrowStem.position.y = 4.15;
+    const gRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 24), gCyan);
+    gRing.rotation.x = -Math.PI / 2;
+    gRing.position.y = 0.08;
+    this.guideGroup.add(arrowCone, arrowStem, gRing);
+    this.guideGroup.userData = { arrowCone, arrowStem, gRing };
+    this.guideGroup.visible = false;
+    scene.add(this.guideGroup);
+
     this.boatState = "approaching";
     this.boatProgress = 0;
     this.ridingBoat = false;
@@ -158,10 +175,11 @@ export class OpeningCampaign {
   }
 
   onCapsizeDropGear(S, x, z, hud) {
-    if ((S.gear.rodIdx || 0) <= 0 && (S.gear.lineIdx || 0) <= 0) return;
-    this.droppedGear = { x, z, rodIdx: S.gear.rodIdx, lineIdx: S.gear.lineIdx };
-    S.gear.rodIdx = 0;
-    S.gear.lineIdx = 0;
+    const eq = S.gear?.equipped;
+    if (!eq || ((eq.rods || 0) <= 0 && (eq.lines || 0) <= 0)) return;
+    this.droppedGear = { x, z, rodIdx: eq.rods || 0, lineIdx: eq.lines || 0 };
+    eq.rods = 0;
+    eq.lines = 0;
     this.gearBagMesh.position.set(x, 0.2, z);
     this.gearBagMesh.visible = true;
     hud.toast("🎒 翻船导致升级竿线落水！发光装备包漂在落水点，游/划回去即可捞回（工坊也备有基础备用竿线）！", "warn");
@@ -176,7 +194,14 @@ export class OpeningCampaign {
     }
     this.barEl.classList.remove("hidden");
     const steps = {
-      f_fish: ["开场主线 1/8 · 第一条字母鱼", "找 ! 阳光岛主，或在码头钓 1 条 F 鱼（或进东侧钓鱼工坊按 B 免费升级）"],
+      f_fish: [
+        "开场引导 1/8 · 第一条字母鱼",
+        !oq.fTalked
+          ? "跟着金色引导箭头，走近【! 阳光岛主】按 B 对话"
+          : !oq.fCaught
+            ? "走到前码头发光钓位，按 E 抛竿钓 1 条 F 鱼！"
+            : "已钓到 F 鱼！回到【! 阳光岛主】按 B 领取冲浪板！",
+      ],
       workshop: ["开场主线 2/8 · 钓鱼工坊升级", "走进东侧【钓鱼工坊】，按 B 免费升级鱼竿与鱼线"],
       tavern_pk: [
         "开场主线 3/8 · 海边小馆 5 条鱼 PK",
@@ -213,6 +238,21 @@ export class OpeningCampaign {
 
     this._updateTracker(S);
 
+    // Position 3D Golden Guiding Beacon directly at the active step's world target
+    const targetPos = this._resolveGuideTarget(S, ctx);
+    if (targetPos) {
+      this.guideGroup.visible = true;
+      const bob = Math.sin(this.t * 4.5) * 0.25;
+      this.guideGroup.position.set(targetPos.x, targetPos.y, targetPos.z);
+      this.guideGroup.userData.arrowCone.position.y = 3.2 + bob;
+      this.guideGroup.userData.arrowStem.position.y = 3.95 + bob;
+      this.guideGroup.userData.arrowCone.rotation.y += dt * 2.4;
+      const pulse = 1 + Math.sin(this.t * 5.0) * 0.14;
+      this.guideGroup.userData.gRing.scale.setScalar(pulse);
+    } else {
+      this.guideGroup.visible = false;
+    }
+
     // Floating dropped gear bag recovery
     if (this.droppedGear) {
       const gx = this.droppedGear.x, gz = this.droppedGear.z;
@@ -220,8 +260,11 @@ export class OpeningCampaign {
       this.gearBagMesh.rotation.y += dt * 1.4;
       const actor = onIsland || swimming ? playerPos : vesselPos;
       if (Math.hypot(actor.x - gx, actor.z - gz) < 3.6) {
-        S.gear.rodIdx = Math.max(S.gear.rodIdx || 0, this.droppedGear.rodIdx);
-        S.gear.lineIdx = Math.max(S.gear.lineIdx || 0, this.droppedGear.lineIdx);
+        if (S.gear?.equipped) {
+          S.gear.equipped.rods = Math.max(S.gear.equipped.rods || 0, this.droppedGear.rodIdx);
+          S.gear.equipped.lines = Math.max(S.gear.equipped.lines || 0, this.droppedGear.lineIdx);
+          events.emit("gear");
+        }
         this.droppedGear = null;
         this.gearBagMesh.visible = false;
         audio.play("buy");
@@ -385,6 +428,57 @@ export class OpeningCampaign {
         }
       }
     }
+  }
+
+  _resolveGuideTarget(S, ctx) {
+    const oq = S.openingQuest;
+    if (!oq || oq.step === "complete") return null;
+    const { oceanLife } = ctx;
+    const lm = oceanLife?.harborLandmarks;
+    const tmp = new THREE.Vector3();
+    if (oq.step === "f_fish") {
+      if (!oq.fTalked || oq.fCaught) {
+        if (oceanLife?.islandOwner) {
+          oceanLife.islandOwner.getWorldPosition(tmp);
+          return tmp;
+        }
+        return new THREE.Vector3(-1.85, 1.85, -6.0);
+      }
+      return new THREE.Vector3(0, 1.75, -8.5);
+    }
+    if (oq.step === "workshop") {
+      const ws = oceanLife?.harborInteriors?.find((r) => r.id === "workshop");
+      if (ws) { ws.group.getWorldPosition(tmp); tmp.z += 2.6; return tmp; }
+    }
+    if (oq.step === "tavern_pk") {
+      if (S.fishingDuel?.active && lm?.backPier) {
+        lm.backPier.getWorldPosition(tmp);
+        return tmp;
+      }
+      const tv = oceanLife?.harborInteriors?.find((r) => r.id === "tavern");
+      if (tv) { tv.group.getWorldPosition(tmp); tmp.z += 2.8; return tmp; }
+    }
+    if (oq.step === "stone" && lm?.quarryReef) {
+      lm.quarryReef.getWorldPosition(tmp);
+      return tmp;
+    }
+    if (oq.step === "wood" && Array.isArray(lm?.driftLogs)) {
+      const nextLog = lm.driftLogs.find((d) => !d.collected);
+      if (nextLog) { nextLog.mesh.getWorldPosition(tmp); return tmp; }
+    }
+    if (oq.step === "guard_pier" && this.pierShark.visible) {
+      return this.pierShark.position.clone();
+    }
+    if (oq.step === "escort_boat") {
+      if (!oq.escortSaved && this.escortShark.visible) return this.escortShark.position.clone();
+      if (lm?.fishVaultBox) { lm.fishVaultBox.getWorldPosition(tmp); return tmp; }
+    }
+    if (oq.step === "build_island") {
+      if (this.boatState === "docked_harbor") return this.escortBoat.position.clone();
+      if (oq.islandSubStep === 1 && this.islandShark.visible) return this.islandShark.position.clone();
+      return TEACH_ISLAND_POS.clone().setY(1.6);
+    }
+    return null;
   }
 
   tryInteractB(ctx) {
