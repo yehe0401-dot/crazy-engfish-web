@@ -277,7 +277,7 @@ export function addPortBuildings(parent, island, radius) {
 
   // A04 山顶观景亭 (High Layer Northeast Summit, y = 5.20m, open entrance facing trail)
   const pavilion = createSummitPavilion();
-  pavilion.position.set(4.2, 5.20, -23.5);
+  pavilion.position.set(8.5, 5.45, -22.5);
   parent.add(pavilion);
 
   const landmarks = buildHarborLandmarks(parent, radius);

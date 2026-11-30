@@ -320,6 +320,22 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-21",
+          "title": "阳光岛 V2 视觉精修：暖色砂岩双峰悬崖、无缝码头石阶、移除遮挡木杆、补齐广场围栏花丛路灯长椅",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v2-visual-polish",
+          "files": [
+            "src/world/sunlightTerrainV2.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js",
+            "sw.js"
+          ],
+          "summary": "针对实机截图与三视图概念图差距进行精准修复：1) 移除广场前遮挡灯塔视线的棕色大木杆；2) 消除码头入口悬空灰条和草坪断层，改为连贯石阶护墙直通鱼跃喷泉广场；3) 将冰冷灰岩改为概念图暖色砂岩双峰悬崖（左灯塔峰 + 右凉亭岩峰）；4) 补齐木质围栏、12 组彩色花丛、4 盏复古路灯与 2 张广场长椅彻底告别空旷绿地。",
+          "createdAt": "2026-11-30 19:05"
+        },
+        {
           "id": "ISSUE-20",
           "title": "阳光岛 V2 第二阶段：五大独立低模建筑与鱼跃喷泉广场美术升级（A01-A05）",
           "severity": "P0",
@@ -664,10 +680,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "f5efe7e",
+          "date": "2026-11-30 17:59",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v2-visual-polish",
+          "title": "Merge pull request #17 from yehe0401-dot/gemini/sunlight-v2-step2-buildings",
+          "files": []
+        },
+        {
+          "sha": "e31dcf5",
+          "date": "2026-11-30 09:58",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-v2-step2-buildings",
+          "title": "feat(sunlight-v2-step2): 完成 A01 阳光茶馆、A02 渔具商店、A03 阳光灯塔、A04 山顶观景亭与 A05 鱼跃喷泉",
+          "files": [
+            "src/main.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js",
+            "src/world/sunlightBuildingsV2.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "dd33f17",
           "date": "2026-11-30 17:52",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-v2-step2-buildings",
+          "source": "gemini",
+          "branch": "tag: mobile-dd33f17",
           "title": "Merge pull request #16 from yehe0401-dot/gemini/m2-1-island-builder-arch",
           "files": []
         },
@@ -690,7 +729,7 @@
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/sunlight-v2-step2-buildings",
+          "branch": "gemini/sunlight-v2-visual-polish",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -766,7 +805,7 @@
           "sha": "442a5e1",
           "date": "2026-11-30 08:40",
           "source": "gemini",
-          "branch": "gemini/sunlight-v2-step2-buildings",
+          "branch": "gemini/sunlight-v2-visual-polish",
           "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
           "files": [
             "assets/audio/deep_sea_bgm_loop.mp3",
@@ -810,29 +849,6 @@
             "sw.js",
             "workbench/handoffs.json",
             "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "bd559a2",
-          "date": "2026-11-30 13:37",
-          "source": "gemini",
-          "branch": "tag: mobile-bd559a2",
-          "title": "Merge pull request #10 from yehe0401-dot/gemini/opening-rod-first-order",
-          "files": []
-        },
-        {
-          "sha": "f9ed179",
-          "date": "2026-11-30 05:36",
-          "source": "gemini",
-          "branch": "origin/gemini/opening-rod-first-order",
-          "title": "Reorder opening: Owner -> claim starter rod at enlarged bright hollow Workshop (fix doorway shop hijack) -> catch F fish -> Tavern PK",
-          "files": [
-            "src/main.js",
-            "src/state/gameState.js",
-            "src/systems/openingCampaign.js",
-            "src/world/portLife.js",
-            "sw.js",
-            "workbench/handoffs.json"
           ]
         }
       ];

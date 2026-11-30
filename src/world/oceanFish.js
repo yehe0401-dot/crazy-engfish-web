@@ -547,12 +547,14 @@ export class OceanLifeManager {
       g.add(fort);
     }
 
-    // Warm harbor lantern beacon
-    const beaconPole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 6.2, 8), postMat);
-    beaconPole.position.set(-3.4, 4.9, ir * 0.56);
+    // Warm harbor lantern beacon (skipped on harbor_0 where A03 Sunlight Lighthouse & street lamps serve as landmarks!)
     const beaconGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), lanternMat);
     beaconGem.position.set(-3.4, 8.4, ir * 0.56);
-    islandGrp.add(beaconPole, beaconGem);
+    if (sz.id !== "harbor_0") {
+      const beaconPole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 6.2, 8), postMat);
+      beaconPole.position.set(-3.4, 4.9, ir * 0.56);
+      islandGrp.add(beaconPole, beaconGem);
+    }
     let harborLamp = null;
     if (sz.isCustom) {
       harborLamp = new THREE.PointLight(0xffd5a0, 260, ir * 2.8, 1.4);
