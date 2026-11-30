@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
+import { createSunlightTeahouse, createFishingShop, createSunlightLighthouse, createSummitPavilion, createLeapingFishFountain } from "./sunlightBuildingsV2.js";
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const roofGeo = new THREE.ConeGeometry(1, 1, 4);
@@ -123,96 +124,6 @@ function buildFlowerBox(parent, x, y, z) {
   }
 }
 
-function buildFishingWorkshop(parent, radius) {
-  // Spacious, 100% hollow 10.4m x 8.4m Fishing Workshop with real doorway, framed windows, rod rack & workbench
-  const ws = stand(parent, 17.5, 10.0);
-  const W = 10.4, D = 8.4, H = 3.5;
-  const hw = W / 2, hd = D / 2;
-
-  // Stone foundation plinth + warm timber floorboards + interior woven rug
-  block(ws, stoneMat, 0, 0.1, 0, W + 0.5, 0.2, D + 0.5);
-  block(ws, boards, 0, 0.22, 0, W - 0.1, 0.08, D - 0.1);
-  block(ws, awningCream, 0, 0.27, 0.4, 5.2, 0.03, 3.6);
-  block(ws, warmWood, 0, 0.14, hd + 0.55, 3.6, 0.18, 0.9); // Front welcome step
-
-  // 4 separate thin exterior walls (100% hollow interior!)
-  block(ws, plasterMat, 0, H / 2 + 0.2, -hd + 0.14, W, H, 0.28); // Back wall
-  block(ws, plasterMat, -hw + 0.14, H / 2 + 0.2, 0, 0.28, H, D); // Left wall
-  block(ws, plasterMat, hw - 0.14, H / 2 + 0.2, 0, 0.28, H, D);  // Right wall
-  // Front wall flanks leaving a generous 3.2m wide open doorway (-1.6 .. +1.6)
-  block(ws, plasterMat, -3.4, H / 2 + 0.2, hd - 0.14, 3.6, H, 0.28);
-  block(ws, plasterMat, 3.4, H / 2 + 0.2, hd - 0.14, 3.6, H, 0.28);
-  block(ws, plasterMat, 0, H - 0.15, hd - 0.14, 3.4, 0.72, 0.28); // Doorway lintel
-
-  // Dark timber corner beams, door frame & signboard
-  for (const sx of [-hw + 0.12, hw - 0.12]) {
-    for (const sz of [-hd + 0.12, hd - 0.12]) {
-      block(ws, dark, sx, H / 2 + 0.2, sz, 0.34, H + 0.1, 0.34);
-    }
-  }
-  for (const sx of [-1.62, 1.62]) {
-    block(ws, dark, sx, 1.58, hd - 0.12, 0.22, 2.75, 0.34);
-    buildLantern(ws, sx * 1.15, 2.55, hd + 0.25);
-  }
-  block(ws, dark, 0, 2.98, hd - 0.12, 3.55, 0.24, 0.36);
-  block(ws, dark, 0, 3.42, hd + 0.08, 3.4, 0.64, 0.16);
-  block(ws, goldMat, 0, 3.42, hd + 0.16, 3.12, 0.46, 0.06);
-
-  // Framed windows with warm glass & flower boxes on front flanks
-  for (const wx of [-3.4, 3.4]) {
-    block(ws, dark, wx, 2.05, hd + 0.02, 1.45, 1.2, 0.16);
-    block(ws, warmGlow, wx, 2.05, hd + 0.07, 1.18, 0.92, 0.1);
-    block(ws, dark, wx, 2.05, hd + 0.12, 0.08, 0.96, 0.06);
-    block(ws, dark, wx, 2.05, hd + 0.12, 1.22, 0.08, 0.06);
-    buildFlowerBox(ws, wx, 1.25, hd + 0.24);
-  }
-
-  // Rich interior furniture: oak repair workbench, 5 tiered rods on wooden display rack, 4 line spools, tackle crates, clerk NPC
-  block(ws, warmWood, 0, 0.72, -1.65, 5.2, 0.96, 1.05);
-  block(ws, dark, 0, 1.24, -1.65, 5.4, 0.12, 1.16);
-  // Wall rod rack on back wall
-  block(ws, dark, 0, 1.35, -hd + 0.38, 6.4, 0.14, 0.18);
-  block(ws, dark, 0, 2.55, -hd + 0.38, 6.4, 0.14, 0.18);
-  const rodMats = [warmWood, goldMat, awningRed, leafMat, iron];
-  for (let i = 0; i < 5; i++) {
-    const rx = -2.4 + i * 1.2;
-    const rod = cyl(ws, rodMats[i], rx, 1.98, -hd + 0.45, 0.055, 2.45, 0.055);
-    rod.rotation.z = 0.05 * (i - 2);
-  }
-  // 4 colorful line spools & tackle box on counter
-  for (let i = 0; i < 4; i++) {
-    cyl(ws, i % 2 === 0 ? goldMat : awningRed, -1.65 + i * 1.1, 1.44, -1.65, 0.24, 0.26, 0.24);
-  }
-  buildBarrel(ws, -3.9, 0.62, -2.5);
-  buildBarrel(ws, 3.9, 0.62, -2.5);
-  block(ws, warmWood, 3.7, 0.55, 1.2, 1.2, 0.65, 1.6); // Side display shelf
-
-  buildLantern(ws, -2.6, 2.75, -0.5);
-  buildLantern(ws, 2.6, 2.75, -0.5);
-  const clerk = buildCuteAnimalRig(ANIMAL_SKINS[1]);
-  clerk.position.set(0, 0.26, -2.85);
-  clerk.rotation.y = Math.PI;
-  ws.add(clerk);
-
-  // Removable overhanging pitched roofGroup (hides cleanly when player walks inside!)
-  const roofGroup = new THREE.Group();
-  roof(roofGroup, roofMat, 0, H + 1.45, 0, W * 0.88, 2.6, D * 0.9);
-  roof(roofGroup, roofAccent, 0, H + 0.35, 0, W * 0.95, 0.55, D * 0.96);
-  block(roofGroup, stoneMat, 3.4, H + 1.2, -2.2, 0.95, 2.4, 0.95); // Chimney
-  ws.add(roofGroup);
-
-  const wx = ws.position.x, wz = ws.position.z;
-  const colliders = [
-    { minX: wx - hw - 0.1, maxX: wx + hw + 0.1, minZ: wz - hd - 0.1, maxZ: wz - hd + 0.38 },
-    { minX: wx - hw - 0.1, maxX: wx - hw + 0.38, minZ: wz - hd - 0.1, maxZ: wz + hd + 0.1 },
-    { minX: wx + hw - 0.38, maxX: wx + hw + 0.1, minZ: wz - hd - 0.1, maxZ: wz + hd + 0.1 },
-    { minX: wx - hw - 0.1, maxX: wx - 1.62, minZ: wz + hd - 0.38, maxZ: wz + hd + 0.1 },
-    { minX: wx + 1.62, maxX: wx + hw + 0.1, minZ: wz + hd - 0.38, maxZ: wz + hd + 0.1 },
-    { minX: wx - 2.75, maxX: wx + 2.75, minZ: wz - 2.25, maxZ: wz - 1.05 }, // Workbench
-  ];
-  return { group: ws, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, label: "钓鱼工坊", id: "workshop", colliders };
-}
-
 function buildHarborLandmarks(parent, radius) {
   // Walkways now rendered as curved stone roads in sunlightTerrainV2.js
 
@@ -298,104 +209,6 @@ function buildHarborLandmarks(parent, radius) {
   return { backPier, boardingRamp, sandSlope, quarryReef, buoys, pierStonePillar, pierWoodRail, fishVaultBox, driftLogs };
 }
 
-function buildTavern(parent) {
-  // Spacious, 100% HOLLOW 10.8m x 8.8m Seaside Tavern (replaces old solid cube!) with porch, bar, weigh-in scale, tables & chalkboard
-  const tavern = stand(parent, -17.5, 10.0);
-  const W = 10.8, D = 8.8, H = 3.6;
-  const hw = W / 2, hd = D / 2;
-
-  // Stone base + warm oak interior floorboards + welcome rug + front porch deck
-  block(tavern, stoneMat, 0, 0.1, 0, W + 0.5, 0.2, D + 0.5);
-  block(tavern, boards, 0, 0.22, 0, W - 0.1, 0.08, D - 0.1);
-  block(tavern, awningRed, 0, 0.27, 0.5, 4.6, 0.03, 3.2);
-  block(tavern, boards, 0, 0.14, hd + 1.15, W + 0.2, 0.22, 2.3); // Front veranda deck
-
-  // 4 separate thin walls (100% HOLLOW inside!)
-  block(tavern, plasterMat, 0, H / 2 + 0.2, -hd + 0.14, W, H, 0.28); // Back wall
-  block(tavern, plasterMat, -hw + 0.14, H / 2 + 0.2, 0, 0.28, H, D); // Left wall
-  block(tavern, plasterMat, hw - 0.14, H / 2 + 0.2, 0, 0.28, H, D);  // Right wall
-  // Front wall flanks leaving wide 3.2m open doorway (-1.6 .. +1.6)
-  block(tavern, plasterMat, -3.5, H / 2 + 0.2, hd - 0.14, 3.8, H, 0.28);
-  block(tavern, plasterMat, 3.5, H / 2 + 0.2, hd - 0.14, 3.8, H, 0.28);
-  block(tavern, plasterMat, 0, H - 0.15, hd - 0.14, 3.4, 0.72, 0.28); // Door lintel
-
-  // Timber framing, porch awning & hanging lanterns
-  for (const sx of [-hw + 0.12, hw - 0.12]) {
-    for (const sz of [-hd + 0.12, hd - 0.12]) {
-      block(tavern, dark, sx, H / 2 + 0.2, sz, 0.34, H + 0.1, 0.34);
-    }
-  }
-  for (const sx of [-1.62, 1.62]) {
-    block(tavern, dark, sx, 1.62, hd - 0.12, 0.22, 2.8, 0.34);
-    buildLantern(tavern, sx * 1.2, 2.6, hd + 1.9);
-  }
-  for (const px of [-5.1, -1.7, 1.7, 5.1]) {
-    block(tavern, dark, px, 1.55, hd + 2.15, 0.2, 2.7, 0.2);
-  }
-  for (let i = 0; i < 8; i++) {
-    const seg = block(tavern, i % 2 === 0 ? awningRed : awningCream, -4.55 + i * 1.3, 2.95, hd + 1.15, 1.28, 0.14, 2.45);
-    seg.rotation.x = 0.14;
-  }
-  // Tavern golden signboard
-  block(tavern, dark, 0, 3.38, hd + 2.22, 3.6, 0.66, 0.18);
-  block(tavern, goldMat, 0, 3.38, hd + 2.3, 3.32, 0.48, 0.08);
-
-  // Framed windows with flower boxes
-  for (const wx of [-3.5, 3.5]) {
-    block(tavern, dark, wx, 2.05, hd + 0.02, 1.5, 1.2, 0.16);
-    block(tavern, warmGlow, wx, 2.05, hd + 0.07, 1.22, 0.92, 0.1);
-    buildFlowerBox(tavern, wx, 1.25, hd + 0.24);
-  }
-
-  // Interior furnishings: back-left tea bar, large chalkboard leaderboard, center fish weigh-in scale, 2 round tables with stools
-  block(tavern, warmWood, -2.0, 0.72, -1.85, 4.4, 0.96, 0.95);
-  block(tavern, dark, -2.0, 1.24, -1.85, 4.6, 0.12, 1.08);
-  cyl(tavern, goldMat, -3.1, 1.44, -1.85, 0.18, 0.28, 0.18);
-  cyl(tavern, goldMat, -1.1, 1.44, -1.85, 0.18, 0.28, 0.18);
-  // Chalkboard fish leaderboard on back wall
-  block(tavern, dark, 1.8, 2.15, -hd + 0.34, 3.2, 1.55, 0.12);
-  block(tavern, light, 1.8, 2.15, -hd + 0.41, 2.8, 1.2, 0.05);
-  // Center fish weigh-in table
-  block(tavern, warmWood, 2.2, 0.65, -1.5, 1.7, 0.84, 1.1);
-  block(tavern, goldMat, 2.2, 1.12, -1.5, 0.72, 0.1, 0.72);
-  // 2 round guest tables with stools on right side
-  for (const [tx, tz] of [[3.2, 1.3], [-3.3, 1.5]]) {
-    cyl(tavern, warmWood, tx, 0.92, tz, 1.15, 0.1, 1.15);
-    cyl(tavern, dark, tx, 0.56, tz, 0.2, 0.68, 0.2);
-    cyl(tavern, warmGlow, tx, 1.08, tz, 0.18, 0.22, 0.18);
-    cyl(tavern, boards, tx - 0.85, 0.48, tz + 0.4, 0.38, 0.38, 0.38);
-    cyl(tavern, boards, tx + 0.85, 0.48, tz - 0.4, 0.38, 0.38, 0.38);
-  }
-  buildBarrel(tavern, -4.4, 0.62, -3.2);
-
-  const keeper = buildCuteAnimalRig(ANIMAL_SKINS[2]);
-  keeper.position.set(-2.0, 0.26, -3.05);
-  keeper.rotation.y = Math.PI;
-  tavern.add(keeper);
-
-  // Removable roofGroup (hides cleanly when walking inside!)
-  const roofGroup = new THREE.Group();
-  roof(roofGroup, roofMat, 0, H + 1.55, 0, W * 0.9, 2.75, D * 0.92);
-  roof(roofGroup, roofAccent, 0, H + 0.38, 0, W * 0.96, 0.56, D * 0.97);
-  block(roofGroup, stoneMat, -3.6, H + 1.3, -2.5, 0.98, 2.6, 0.98);
-  tavern.add(roofGroup);
-
-  const tx = tavern.position.x, tz = tavern.position.z;
-  const tavernColliders = [
-    { minX: tx - hw - 0.1, maxX: tx + hw + 0.1, minZ: tz - hd - 0.1, maxZ: tz - hd + 0.38 },
-    { minX: tx - hw - 0.1, maxX: tx - hw + 0.38, minZ: tz - hd - 0.1, maxZ: tz + hd + 0.1 },
-    { minX: tx + hw - 0.38, maxX: tx + hw + 0.1, minZ: tz - hd - 0.1, maxZ: tz + hd + 0.1 },
-    { minX: tx - hw - 0.1, maxX: tx - 1.62, minZ: tz + hd - 0.38, maxZ: tz + hd + 0.1 },
-    { minX: tx + 1.62, maxX: tx + hw + 0.1, minZ: tz + hd - 0.38, maxZ: tz + hd + 0.1 },
-    { minX: tx - 4.25, maxX: tx + 0.25, minZ: tz - 2.4, maxZ: tz - 1.3 }, // Bar counter
-  ];
-  tavern.userData.roofGroup = roofGroup;
-  tavern.userData.halfW = hw - 0.2;
-  tavern.userData.halfD = hd - 0.2;
-  tavern.userData.colliders = tavernColliders;
-  return tavern;
-}
-
 function buildYard(parent, radius) {
   const yard = stand(parent, radius * 0.55, -radius * 0.15);
   const slip = block(yard, boards, 1.25, -0.83, 0.6, 8.2, 0.35, 3.2);
@@ -420,29 +233,63 @@ export function addPortBuildings(parent, island, radius) {
   for (const x of [-0.62, 0, 0.62]) block(board, light, x, 1.68, 0.214, 0.29, 0.46, 0.025);
   if (island.id !== "harbor_0") return { shop, board };
   shop.visible = false;
-  board.position.x = -5.6;
-  board.position.z = 11.2;
-  const workshop = buildFishingWorkshop(parent, radius);
-  const tavern = buildTavern(parent);
-  const tavernColliders = tavern.userData.colliders || [];
-  const tavernZone = {
-    group: tavern,
-    roofGroup: tavern.userData.roofGroup,
-    halfW: tavern.userData.halfW ?? 5.2,
-    halfD: tavern.userData.halfD ?? 4.2,
-    label: "海边小馆",
-    id: "tavern",
-    colliders: tavernColliders,
-  };
+  board.position.set(-7.5, 1.85, 19.2);
+
+  // A02 渔具商店 (East of Central Plaza, 100% hollow interior + colliders)
+  const ws = createFishingShop();
+  ws.group.position.set(17.5, 1.85, 10.5);
+  parent.add(ws.group);
+  const wsX = 17.5, wsZ = 10.5, wsHw = 5.1, wsHd = 4.1;
+  ws.colliders = [
+    { minX: wsX - wsHw, maxX: wsX + wsHw, minZ: wsZ - wsHd, maxZ: wsZ - wsHd + 0.38 },
+    { minX: wsX - wsHw, maxX: wsX - wsHw + 0.38, minZ: wsZ - wsHd, maxZ: wsZ + wsHd },
+    { minX: wsX + wsHw - 0.38, maxX: wsX + wsHw, minZ: wsZ - wsHd, maxZ: wsZ + wsHd },
+    { minX: wsX - wsHw, maxX: wsX - 1.62, minZ: wsZ + wsHd - 0.38, maxZ: wsZ + wsHd },
+    { minX: wsX + 1.62, maxX: wsX + wsHw, minZ: wsZ + wsHd - 0.38, maxZ: wsZ + wsHd },
+    { minX: wsX - 2.6, maxX: wsX + 2.6, minZ: wsZ - 2.2, maxZ: wsZ - 1.1 },
+  ];
+
+  // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + colliders)
+  const th = createSunlightTeahouse();
+  th.group.position.set(-17.5, 1.85, 10.5);
+  parent.add(th.group);
+  const thX = -17.5, thZ = 10.5, thHw = 5.3, thHd = 4.2;
+  th.colliders = [
+    { minX: thX - thHw, maxX: thX + thHw, minZ: thZ - thHd, maxZ: thZ - thHd + 0.38 },
+    { minX: thX - thHw, maxX: thX - thHw + 0.38, minZ: thZ - thHd, maxZ: thZ + thHd },
+    { minX: thX + thHw - 0.38, maxX: thX + thHw, minZ: thZ - thHd, maxZ: thZ + thHd },
+    { minX: thX - thHw, maxX: thX - 1.62, minZ: thZ + thHd - 0.38, maxZ: thZ + thHd },
+    { minX: thX + 1.62, maxX: thX + thHw, minZ: thZ + thHd - 0.38, maxZ: thZ + thHd },
+    { minX: thX - 4.1, maxX: thX + 0.5, minZ: thZ - 2.35, maxZ: thZ - 1.25 },
+  ];
+
+  // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, leaves wide ring walkway!)
+  const fountain = createLeapingFishFountain();
+  fountain.position.set(0, 1.85, 11.5);
+  parent.add(fountain);
+  const fountainCollider = { minX: -2.6, maxX: 2.6, minZ: 11.5 - 2.6, maxZ: 11.5 + 2.6 };
+
+  // A03 阳光灯塔 (High Layer Northwest Summit, y = 5.20m)
+  const lighthouse = createSunlightLighthouse();
+  lighthouse.position.set(-6.5, 5.20, -22.0);
+  parent.add(lighthouse);
+  const lighthouseCollider = { minX: -6.5 - 2.8, maxX: -6.5 + 2.8, minZ: -22.0 - 2.8, maxZ: -22.0 + 2.8 };
+
+  // A04 山顶观景亭 (High Layer Northeast Summit, y = 5.20m, open entrance facing trail)
+  const pavilion = createSummitPavilion();
+  pavilion.position.set(4.2, 5.20, -23.5);
+  parent.add(pavilion);
+
   const landmarks = buildHarborLandmarks(parent, radius);
   return {
-    shop: workshop.group,
+    shop: ws.group,
     board,
     yard: buildYard(parent, radius),
-    tavern,
-    interiors: [workshop, tavernZone],
-    colliders: [...workshop.colliders, ...tavernColliders],
+    tavern: th.group,
+    interiors: [ws, th],
+    colliders: [...ws.colliders, ...th.colliders, fountainCollider, lighthouseCollider],
     landmarks,
+    v2Props: { fountain, lighthouse, pavilion },
   };
 }
 

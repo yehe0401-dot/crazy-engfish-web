@@ -320,6 +320,23 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-20",
+          "title": "阳光岛 V2 第二阶段：五大独立低模建筑与鱼跃喷泉广场美术升级（A01-A05）",
+          "severity": "P0",
+          "status": "codex_review",
+          "owner": "Codex",
+          "branch": "gemini/sunlight-v2-step2-buildings",
+          "files": [
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/portLife.js",
+            "src/world/oceanFish.js",
+            "src/main.js",
+            "sw.js"
+          ],
+          "summary": "参照阳光岛三视图概念图完成 5 个独立可复用低模美术资产并部署到三级地形：A01 阳光茶馆（蓝顶+红白条纹棚+茶杯招牌+窗花盆+室外桌椅+中空室内）、A02 渔具商店（蓝绿顶+鱼形招牌+鱼竿展示架+木箱+垂挂渔网+中空室内）、A03 阳光灯塔（石质底座+奶白塔身+360°环形观景廊+暖黄灯室+深蓝穹顶旗帜）、A04 山顶观景亭（六边形木质蓝顶凉亭+围栏+观海长椅）、A05 鱼跃喷泉（圆形石池+跃水鱼雕+循环水柱波纹动画+环形花圃）。",
+          "createdAt": "2026-11-30 19:00"
+        },
+        {
           "id": "ISSUE-19",
           "title": "阳光岛 V2 第一步：三级立体地形、海岸岩壁、弯曲登山台阶坡道与环岛石板路",
           "severity": "P0",
@@ -647,10 +664,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "dd33f17",
+          "date": "2026-11-30 17:52",
+          "source": "codex_main",
+          "branch": "gemini/sunlight-v2-step2-buildings",
+          "title": "Merge pull request #16 from yehe0401-dot/gemini/m2-1-island-builder-arch",
+          "files": []
+        },
+        {
+          "sha": "14c7080",
+          "date": "2026-11-30 09:51",
+          "source": "gemini",
+          "branch": "origin/gemini/m2-1-island-builder-arch",
+          "title": "feat(sunlight-v2-step1): 阳光岛三级立体地形、海岸岩壁、弯曲登山石阶坡道与环岛石板路",
+          "files": [
+            "src/main.js",
+            "src/world/oceanFish.js",
+            "src/world/portLife.js",
+            "src/world/sunlightTerrainV2.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "18116a9",
           "date": "2026-11-30 09:48",
           "source": "gemini",
-          "branch": "gemini/m2-1-island-builder-arch",
+          "branch": "gemini/sunlight-v2-step2-buildings",
           "title": "feat(m2.1): 保存资产注册表与阳光岛 V2 配置化基础模块",
           "files": [
             "src/data/islandAssetRegistry.js",
@@ -664,7 +704,7 @@
         {
           "sha": "e73ed81",
           "date": "2026-11-30 17:20",
-          "source": "codex_main",
+          "source": "gemini",
           "branch": "tag: mobile-e73ed81",
           "title": "Merge pull request #15 from yehe0401-dot/gemini/perf-smooth-60fps",
           "files": []
@@ -726,7 +766,7 @@
           "sha": "442a5e1",
           "date": "2026-11-30 08:40",
           "source": "gemini",
-          "branch": "gemini/m2-1-island-builder-arch",
+          "branch": "gemini/sunlight-v2-step2-buildings",
           "title": "Embed 3 seamless looping audio tracks (ocean waves, shore seagulls, deep sea BGM) within 4MB budget",
           "files": [
             "assets/audio/deep_sea_bgm_loop.mp3",
@@ -793,36 +833,6 @@
             "src/world/portLife.js",
             "sw.js",
             "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "6670878",
-          "date": "2026-11-30 05:26",
-          "source": "gemini",
-          "branch": "gemini/m2-1-island-builder-arch",
-          "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
-          "files": [
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/world/portLife.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "b7a7a5c",
-          "date": "2026-11-30 05:26",
-          "source": "gemini",
-          "branch": "origin/gemini/opening-island-spawn-guided",
-          "title": "Enlarge Sunlight Island to 42m radius (~3.6x area) and rebuild Workshop & Tavern as genuine spacious hollow 10m x 8m rooms",
-          "files": [
-            "src/data/vesselData.js",
-            "src/main.js",
-            "src/world/portLife.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
           ]
         }
       ];

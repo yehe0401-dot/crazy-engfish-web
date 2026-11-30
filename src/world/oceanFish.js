@@ -462,9 +462,6 @@ export class OceanLifeManager {
     if (sz.id === "harbor_0") {
       // Sunlight Island V2 Step 1: 3-Tier Stereoscopic Terrain, Coastline Cliffs, Stepped Ramps & Curved Ring Roads!
       buildSunlightTerrainV2(islandGrp, ir);
-      loadGLB(`${KP}/tower-complete-large.glb`, { targetHeight: 15.5 }).then((m) => {
-        if (m && islandGrp.parent) { m.position.set(-6.5, 5.20, -22.0); islandGrp.add(m); }
-      });
     } else {
       // 1. Deep craggy seabed rock cliff base (-19.5m .. +0.9m)
       const rootRock = new THREE.Mesh(makeOrganicIslandGeo(ir + 1.2, ir + 7.5, 20.4 + rise, 24, seed, 0.16), seabedMat);
@@ -519,6 +516,7 @@ export class OceanLifeManager {
     if (sz.id === "harbor_0") {
       this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
+      this.sunlightV2Props = port.v2Props || null;
       this.harborColliders = (port.colliders || []).map((c) => ({
         minX: c.minX + sz.x,
         maxX: c.maxX + sz.x,

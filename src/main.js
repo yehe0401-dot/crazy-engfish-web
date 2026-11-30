@@ -14,6 +14,7 @@ import { OpeningCampaign } from "./systems/openingCampaign.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
+import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
 import { LOCATION_BY_ID } from "./data/locationData.js";
@@ -3568,6 +3569,7 @@ function tick() {
   }
 
   water.update(dt * (steeringActive ? 1.45 : 1.0), dt);
+  if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
   sky.setCenter(viewX, viewZ);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
   effects.update(dt, camera, spatialDayFactor > 0.5 ? "day" : "night");
