@@ -1,6 +1,7 @@
-// OCEAN_RENDERER_V4 — Unified CPU/GPU Shared Wave Field, World-Space Bathymetry,
-// Multi-Scale Normal Maps, Fresnel Reflection, Continuous GGX Specular,
-// Animated Shoreline & Crest Foam, Shallow Caustics & 4 Regional Ocean Palettes.
+// OCEAN_RENDERER_V5 — Stylized Cartoon Ocean (Wind Waker HD + Breath of the Wild)
+// Preserves 100% of authoritative Surf V3 CPU/GPU shared wave equations & world-space shoreline mask.
+// Replaces photorealistic GGX/dense-normal shading with clean saturated depth palettes,
+// readable stylized wave bands, soft highlights, limited Fresnel, hand-painted foam & blue horizon blend.
 
 import * as THREE from "three";
 
@@ -10,62 +11,54 @@ export const OCEAN_PALETTES = Object.freeze([
   {
     id: "emerald_shallows",
     name: "Emerald Shallows",
-    shallowColor: 0x92e5d4,
-    middleColor: 0x27b8cc,
-    deepColor: 0x087bab,
-    foamColor: 0xf4ffff,
-    sandColor: 0xeed49c,
-    horizonColor: 0xcce8e8,
-    zenithColor: 0x79b9e3,
-    roughness: 0.14,
-    absorption: [0.20, 0.075, 0.035],
-    causticsIntensity: 0.24,
-    crestFoamIntensity: 0.18,
+    shallowColor: 0x9be8d4,
+    middleColor: 0x46c9c0,
+    deepColor: 0x087daf,
+    crestColor: 0xa7edee,
+    foamColor: 0xf2fff9,
+    horizonColor: 0x95cddd,
+    nightTint: 0x336c99,
+    causticsIntensity: 0.16,
+    crestFoamIntensity: 0.42,
   },
   {
     id: "azure_ocean",
     name: "Azure Ocean",
-    shallowColor: 0x66c5dc,
-    middleColor: 0x178ebc,
-    deepColor: 0x09578c,
-    foamColor: 0xe8f7ff,
-    sandColor: 0xdec89a,
-    horizonColor: 0xc0dce8,
-    zenithColor: 0x6199cf,
-    roughness: 0.13,
-    absorption: [0.24, 0.10, 0.045],
-    causticsIntensity: 0.14,
-    crestFoamIntensity: 0.25,
+    shallowColor: 0x67cde9,
+    middleColor: 0x269fd6,
+    deepColor: 0x125b9e,
+    crestColor: 0x8ed8ed,
+    foamColor: 0xe9faff,
+    horizonColor: 0x81bdd9,
+    nightTint: 0x294e88,
+    causticsIntensity: 0.10,
+    crestFoamIntensity: 0.50,
   },
   {
     id: "far_ocean",
     name: "Far Ocean",
-    shallowColor: 0x378fb8,
-    middleColor: 0x17578d,
-    deepColor: 0x082d61,
-    foamColor: 0xe2f4ff,
-    sandColor: 0x8ea0a8,
-    horizonColor: 0x9ab8cc,
-    zenithColor: 0x4b749f,
-    roughness: 0.14,
-    absorption: [0.28, 0.13, 0.06],
-    causticsIntensity: 0.06,
-    crestFoamIntensity: 0.32,
+    shallowColor: 0x77bfd9,
+    middleColor: 0x317faf,
+    deepColor: 0x173a70,
+    crestColor: 0x83c7e7,
+    foamColor: 0xd9f0ff,
+    horizonColor: 0x6a9cba,
+    nightTint: 0x213d77,
+    causticsIntensity: 0.05,
+    crestFoamIntensity: 0.58,
   },
   {
     id: "abyss",
     name: "Abyss",
-    shallowColor: 0x317ba8,
-    middleColor: 0x123d79,
-    deepColor: 0x071b46,
-    foamColor: 0xe0f4ff,
-    sandColor: 0x4b627a,
-    horizonColor: 0x4c6b8c,
-    zenithColor: 0x1d3557,
-    roughness: 0.15,
-    absorption: [0.34, 0.16, 0.07],
+    shallowColor: 0x83c5eb,
+    middleColor: 0x4167ac,
+    deepColor: 0x14234d,
+    crestColor: 0x729ce5,
+    foamColor: 0xd0e7ff,
+    horizonColor: 0x344f82,
+    nightTint: 0x182b60,
     causticsIntensity: 0.02,
-    crestFoamIntensity: 0.40,
+    crestFoamIntensity: 0.62,
   },
 ]);
 
@@ -75,9 +68,7 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Shared CPU/GPU Ocean Wave Field Sampler (SURF_GAMEPLAY_V3 + OCEAN_RENDERER_V4).
- * Exact same mathematical surface is evaluated in both CPU and GPU vertex shader
- * with ZERO GPU-only horizontal displacement (FIX_002) -> <0.01m contact parity!
+ * Shared CPU/GPU Ocean Wave Field Sampler (SURF_GAMEPLAY_V3 — FROZEN PHYSICS).
  */
 export function sampleWaveField(wx, wz, t, waveScale) {
   const scale = Math.max(0, Number(waveScale) || 0);
@@ -235,7 +226,7 @@ function buildVertexShader() {
     float chop = sin(p3) * 0.09;
     float dChop = cos(p3) * 0.09;
 
-    // Exact physical wave height matching CPU sampleWaveField (zero Surf V3 physics change!)
+    // Authoritative physical wave displacement (100% identical to Surf V3 CPU!)
     float rawY = (wall1 * 1.18 + wall2 * 0.5 + chop) * uWaveScale;
     wp.y += rawY * farFade;
 
@@ -243,11 +234,10 @@ function buildVertexShader() {
     float slopeZ = (dWall1dP * domDir.y * 1.18 + dWall2dP * 0.996 * 0.5 + dChop * 0.28) * uWaveScale * farFade;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
-    // Visual crest height (0..1) & real crest-shape quality (flat top + convex peak, suppresses wave-face foam!)
     vCrest = clamp((rawY / max(0.35, uWaveScale * 1.75)) * 0.5 + 0.44, 0.0, 1.0);
     float slopeAlongDir = abs(slopeX * domDir.x + slopeZ * domDir.y);
-    float nearFlatTop = 1.0 - smoothstep(0.04, 0.24, slopeAlongDir);
-    float convexPeak = smoothstep(0.72, 0.98, s1) * smoothstep(0.45, 0.95, s2 * 0.4 + s1 * 0.6);
+    float nearFlatTop = 1.0 - smoothstep(0.05, 0.26, slopeAlongDir);
+    float convexPeak = smoothstep(0.68, 0.97, s1);
     vVisualCrestQuality = clamp(nearFlatTop * convexPeak, 0.0, 1.0);
 
     vWorldPos = wp.xyz;
@@ -260,16 +250,13 @@ function buildVertexShader() {
 }
 
 function buildFragmentShader(profile = "standard") {
-  const normalLayers = profile === "ultra" ? 3 : profile === "low" ? 1 : 2;
-  const useGGX = profile !== "low";
+  // V5 NORMAL_DETAIL: low = 0 texture layers, standard = 1 gentle layer, ultra = 2 gentle layers
+  const normalLayers = profile === "ultra" ? 2 : profile === "low" ? 0 : 1;
   const useCaustics = profile !== "low";
 
   return /* glsl */ `
   #define OCEAN_NORMAL_LAYERS ${normalLayers}
-  #define OCEAN_USE_GGX ${useGGX ? 1 : 0}
   #define OCEAN_USE_CAUSTICS ${useCaustics ? 1 : 0}
-
-  const float OCEAN_PI = 3.14159265359;
 
   uniform float uTime;
   uniform float uWaveScale;
@@ -277,12 +264,10 @@ function buildFragmentShader(profile = "standard") {
   uniform vec3 uShallowColor;
   uniform vec3 uMiddleColor;
   uniform vec3 uDeepColor;
-  uniform vec3 uSandColor;
+  uniform vec3 uCrestColor;
   uniform vec3 uFoamColor;
   uniform vec3 uHorizonColor;
-  uniform vec3 uZenithColor;
-  uniform vec3 uAbsorption;
-  uniform float uRoughness;
+  uniform vec3 uNightTint;
   uniform float uCausticsIntensity;
   uniform float uCrestFoamIntensity;
   uniform vec3 uSunDir;
@@ -306,196 +291,160 @@ function buildFragmentShader(profile = "standard") {
   varying float vVisualCrestQuality;
   varying float vFogDepth;
 
-  mat2 oceanRotation(float a) {
+  mat2 oceanRot(float a) {
     float c = cos(a);
     float s = sin(a);
     return mat2(c, -s, s, c);
   }
 
-  vec3 decodeOceanNormal(vec2 uv) {
-    return normalize(texture2D(uOceanNormal, uv).xyz * 2.0 - 1.0);
+  vec3 stylizedWaterColor(float depthM, vec3 shallowCol, vec3 middleCol, vec3 deepCol) {
+    float nearBlend = smoothstep(0.0, 6.0, depthM);
+    float deepBlend = smoothstep(6.0, 22.0, depthM);
+    vec3 col = mix(shallowCol, middleCol, nearBlend);
+    return mix(col, deepCol, deepBlend);
   }
 
-  vec3 oceanDetailNormal(vec2 worldXZ, float time, vec3 geometricNormal, float distFade) {
-    vec2 uv1 = worldXZ * 0.08 + vec2(0.018, -0.011) * time;
-    vec3 n1 = decodeOceanNormal(uv1);
-    vec2 perturb = n1.xy * 0.28;
+  vec3 stylizedWaveShade(vec3 waterColor, vec3 geometricNormal, vec3 lightDir, float crestQ, vec3 crestCol) {
+    vec3 N = normalize(geometricNormal);
+    vec3 L = normalize(lightDir);
+    float facing = dot(N, L) * 0.5 + 0.5;
+    float shade = mix(0.72, 1.12, smoothstep(0.15, 0.85, facing));
+    vec3 col = waterColor * shade;
+    float crestTint = smoothstep(0.55, 0.95, crestQ);
+    return mix(col, crestCol, crestTint * 0.32);
+  }
 
-    #if OCEAN_NORMAL_LAYERS >= 2
-      vec2 uv2 = worldXZ * 0.24 + vec2(-0.021, 0.016) * time;
-      vec3 n2 = decodeOceanNormal(uv2);
-      perturb += n2.xy * 0.20;
+  vec3 stylizedNormal(vec2 wp, float time, vec3 geoN, float distFade) {
+    vec3 N = normalize(geoN);
+    vec2 perturb = vec2(0.0);
+
+    #if OCEAN_NORMAL_LAYERS == 0
+      // Soft procedural broad ripples on low quality (0 normal texture fetches)
+      perturb.x = sin(wp.x * 0.14 + time * 0.7) * 0.04;
+      perturb.y = cos(wp.y * 0.14 - time * 0.6) * 0.04;
     #endif
 
-    #if OCEAN_NORMAL_LAYERS >= 3
-      vec2 uv3 = worldXZ * 0.72 + vec2(0.037, 0.029) * time;
-      vec3 n3 = decodeOceanNormal(uv3);
-      perturb += n3.xy * 0.10;
+    #if OCEAN_NORMAL_LAYERS >= 1
+      vec3 n1 = texture2D(uOceanNormal, wp * 0.045 + vec2(0.012, -0.008) * time).xyz * 2.0 - 1.0;
+      perturb += n1.xy * 0.08;
+    #endif
+
+    #if OCEAN_NORMAL_LAYERS >= 2
+      vec3 n2 = texture2D(uOceanNormal, oceanRot(0.61) * wp * 0.12 + vec2(-0.014, 0.011) * time).xyz * 2.0 - 1.0;
+      perturb += n2.xy * 0.035;
     #endif
 
     perturb *= distFade;
-
-    vec3 N = normalize(geometricNormal);
     vec3 T = normalize(vec3(1.0, 0.0, 0.0) - N * N.x);
     vec3 B = normalize(cross(N, T));
     return normalize(N + T * perturb.x + B * perturb.y);
   }
 
-  vec3 fresnelSchlickOcean(float cosTheta, vec3 F0) {
-    float f = pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0);
-    return F0 + (1.0 - F0) * f;
+  float stylizedFresnel(vec3 N, vec3 V) {
+    float nv = clamp(dot(normalize(N), normalize(V)), 0.0, 1.0);
+    return pow(1.0 - nv, 3.0);
   }
 
-  float distributionGGXOcean(float NdotH, float roughness) {
-    float a = roughness * roughness;
-    float a2 = a * a;
-    float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
-    return a2 / max(OCEAN_PI * d * d, 0.00001);
-  }
-
-  float geometrySchlickOcean(float NdotV, float roughness) {
-    float r = roughness + 1.0;
-    float k = (r * r) / 8.0;
-    return NdotV / max(NdotV * (1.0 - k) + k, 0.00001);
-  }
-
-  vec3 oceanSunSpecular(vec3 N, vec3 V, vec3 L, vec3 lightColor, float roughness) {
+  float stylizedHighlight(vec3 N, vec3 V, vec3 L) {
     vec3 H = normalize(V + L);
-    float NV = max(dot(N, V), 0.001);
-    float NL = max(dot(N, L), 0.0);
-    float NH = max(dot(N, H), 0.0);
-    float VH = max(dot(V, H), 0.0);
-    #if OCEAN_USE_GGX
-      vec3 F = fresnelSchlickOcean(VH, vec3(0.02));
-      float D = distributionGGXOcean(NH, roughness);
-      float G = geometrySchlickOcean(NV, roughness) * geometrySchlickOcean(NL, roughness);
-      vec3 spec = (D * G * F) / max(4.0 * NV * NL, 0.001);
-      return spec * lightColor * NL;
-    #else
-      float s = pow(NH, 54.0) * 0.65;
-      return lightColor * s * NL;
-    #endif
+    float nh = max(dot(normalize(N), H), 0.0);
+    return smoothstep(0.91, 0.995, nh);
   }
 
-  vec3 sampleOceanSky(vec3 reflDir) {
-    float up = clamp(reflDir.y, 0.0, 1.0);
-    vec3 daySky = mix(uHorizonColor, uZenithColor, pow(up, 0.65));
-    vec3 nightSky = mix(vec3(0.055, 0.135, 0.255), vec3(0.015, 0.045, 0.115), pow(up, 0.65));
-    return mix(nightSky, daySky, uDayFactor);
-  }
-
-  float oceanFoamDetail(vec2 wp, float time) {
-    vec2 uvA = wp * 0.18 + vec2(0.021, -0.014) * time;
-    vec2 uvB = oceanRotation(0.64577) * wp * 0.47 + vec2(-0.017, 0.019) * time;
-    float a = texture2D(uOceanFoam, uvA).r;
-    float b = texture2D(uOceanFoam, uvB).r;
-    return smoothstep(0.42, 0.86, a * 0.75 + b * 0.25);
+  // Hand-painted soft stylized foam mask (procedural soft wave lobes + subtle A002 silhouette)
+  float cartoonFoamShape(vec2 wp, float time) {
+    float lobeA = sin(wp.x * 0.24 + sin(wp.y * 0.19 + time * 0.85)) * 0.5 + 0.5;
+    float lobeB = cos(wp.y * 0.28 - cos(wp.x * 0.21 - time * 0.72)) * 0.5 + 0.5;
+    float texMask = texture2D(uOceanFoam, oceanRot(0.55) * wp * 0.11 + vec2(0.015, -0.011) * time).r;
+    float softMix = lobeA * 0.45 + lobeB * 0.30 + texMask * 0.25;
+    return smoothstep(0.46, 0.78, softMix);
   }
 
   void main() {
     vec2 wp = vWorldPos.xz;
     float camDist = length(cameraPosition - vWorldPos);
-    float vesselDist = length(wp - uVesselPos);
 
-    // 1. World-space coastline & seabed depth lookup
+    // 1. World-space coastline & seabed depth lookup (attached to real islands!)
     vec2 maskUV = (wp - (uShoreOrigin - vec2(uShoreSize * 0.5))) / max(uShoreSize, 1.0);
     float inMask = step(0.01, maskUV.x) * step(maskUV.x, 0.99) * step(0.01, maskUV.y) * step(maskUV.y, 0.99);
     vec4 shoreData = texture2D(uShoreMask, clamp(maskUV, 0.0, 1.0));
     float shoreDist = mix(28.0, shoreData.r * 28.0, inMask * shoreData.a);
     float depthM = mix(24.0, shoreData.g * 24.0, inMask * shoreData.a);
 
-    // 2. Layered micro-normal with distance fade
-    float normalFade = 1.0 - smoothstep(65.0, 320.0, camDist);
-    vec3 N = oceanDetailNormal(wp, uTime, vNormal, normalFade);
+    // 2. Clean stylized palette water body color (zero gray-white sand washout!)
+    vec3 baseWater = stylizedWaterColor(depthM, uShallowColor, uMiddleColor, uDeepColor);
+
+    // Nighttime deep moonlit blue tint (never brown or muddy!)
+    vec3 nightBase = mix(uDeepColor * 0.55, uNightTint, 0.55);
+    baseWater = mix(nightBase, baseWater, mix(0.28, 1.0, uDayFactor));
+
+    // Subtle underwater caustics strictly in shallow turquoise water during daytime
+    #if OCEAN_USE_CAUSTICS
+      float caustDepth = smoothstep(0.15, 0.8, depthM) * (1.0 - smoothstep(2.5, 8.5, depthM));
+      float c1 = texture2D(uOceanCaustics, wp * 0.16 + vec2(0.02, 0.014) * uTime).r;
+      float c2 = texture2D(uOceanCaustics, wp * 0.23 + vec2(-0.015, 0.018) * uTime).r;
+      float caust = min(c1, c2) * caustDepth * uDayFactor * uCausticsIntensity;
+      baseWater += vec3(0.32, 0.45, 0.42) * caust;
+    #endif
+
+    // 3. Readable stylized wave shading (trough / face / crest color bands)
+    float distFade = 1.0 - smoothstep(70.0, 280.0, camDist);
+    vec3 N = stylizedNormal(wp, uTime, vNormal, distFade);
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    // 3. Depth-based water absorption + clear turquoise shallow shelf
-    float shallowFactor = 1.0 - smoothstep(0.4, 12.0, depthM);
-    vec3 bodyCol = mix(uDeepColor, uMiddleColor, smoothstep(0.0, 1.0, 1.0 - smoothstep(5.0, 22.0, depthM)));
-    bodyCol = mix(bodyCol, uShallowColor, shallowFactor * 0.80);
-    vec3 transmittance = exp(-uAbsorption * max(depthM, 0.0));
-    vec3 seabedCol = uSandColor;
+    vec3 activeCrestCol = mix(uCrestColor * 0.42, uCrestColor, uDayFactor);
+    vec3 col = stylizedWaveShade(baseWater, N, L, vCrest, activeCrestCol);
 
-    // 4. Shallow underwater caustics (shallow seabed only, faded at night)
-    #if OCEAN_USE_CAUSTICS
-      float caustDepthMask = smoothstep(0.15, 0.9, depthM) * (1.0 - smoothstep(3.5, 11.0, depthM));
-      float cA = texture2D(uOceanCaustics, wp * 0.22 + vec2(0.026, 0.017) * uTime).r;
-      float cB = texture2D(uOceanCaustics, wp * 0.31 + vec2(-0.018, 0.022) * uTime).r;
-      float caust = min(cA, cB) * caustDepthMask * uDayFactor * uCausticsIntensity * 2.1;
-      seabedCol += uSunColor * caust;
-    #endif
+    // 4. Limited soft Fresnel sky tint (max 0.22 so water stays rich blue, never a pale mirror!)
+    float fres = stylizedFresnel(N, V);
+    vec3 softHorizon = mix(uNightTint * 0.85, uHorizonColor, uDayFactor);
+    col = mix(col, softHorizon, fres * 0.22);
 
-    vec3 waterCol = seabedCol * transmittance + bodyCol * (1.0 - transmittance);
+    // 5. Soft stylized sunlight / silver-blue moonlight highlights (zero GGX harsh noise!)
+    float hi = stylizedHighlight(N, V, L);
+    vec3 hiCol = mix(vec3(0.65, 0.82, 1.0), uSunColor, uDayFactor);
+    float hiStr = mix(0.20, 0.16, uDayFactor);
+    col += hiCol * hi * hiStr;
 
-    // 5. Day + Night translucent cyan crest transmission (never opaque rock wall!)
-    float crestTransmission = smoothstep(0.58, 0.96, vCrest);
-    float transmissionLight = mix(0.30, 1.0, uDayFactor);
-    float waveEnergy = clamp(uWaveScale * 0.25, 0.0, 0.75);
-    vec3 transmissionColor = mix(
-      vec3(0.012, 0.085, 0.14),
-      vec3(0.035, 0.32, 0.37),
-      uDayFactor
-    );
-    waterCol += transmissionColor * crestTransmission * waveEnergy * transmissionLight;
+    // 6. Hand-painted stylized shoreline foam + sparse broad crest foam
+    float animShore = 0.72 + 0.28 * sin(uTime * 1.4 + wp.x * 0.09 + wp.y * 0.07);
+    float shoreW = mix(0.35, 1.8, animShore);
+    float shoreCore = (1.0 - smoothstep(0.05, shoreW * 0.55, shoreDist)) * inMask * shoreData.a;
+    float shoreSoft = (1.0 - smoothstep(shoreW * 0.4, shoreW * 1.35, shoreDist)) * inMask * shoreData.a;
+    float foamPattern = cartoonFoamShape(wp, uTime);
+    float shoreFoam = clamp(shoreCore * 0.92 + shoreSoft * foamPattern * 0.65, 0.0, 0.95);
 
-    float ndotl = clamp(dot(N, L) * 0.52 + 0.55, 0.38, 1.12);
-    waterCol *= ndotl;
+    // Wave crest foam strictly on real breaking crests (zero foam across wave faces!)
+    float crestGate = smoothstep(0.85, 0.97, vCrest) * vVisualCrestQuality * smoothstep(0.35, 1.4, uWaveScale);
+    float crestFoam = crestGate * foamPattern * uCrestFoamIntensity * (1.0 - smoothstep(130.0, 360.0, camDist));
+    crestFoam = clamp(crestFoam, 0.0, 0.60);
 
-    // 6. Fresnel sky reflection + continuous GGX sun/moon specular (silver-blue moonlight at night!)
-    vec3 R = reflect(-V, N);
-    vec3 skyRefl = sampleOceanSky(R);
-    vec3 F = fresnelSchlickOcean(max(dot(N, V), 0.0), vec3(0.02));
-    vec3 col = mix(waterCol, skyRefl, clamp(F.r * 0.90, 0.06, 0.86));
-
-    // Cold-blue nighttime visibility & subtle local illumination (zero brown/yellow open-ocean wash!)
-    float nightFactor = 1.0 - uDayFactor;
-    float nightVisibility = mix(0.48, 1.0, uDayFactor);
-    col *= nightVisibility;
-    float localLight = 1.0 - smoothstep(3.0, 16.0, vesselDist);
-    vec3 nightLocal = vec3(0.006, 0.014, 0.028) * localLight * nightFactor;
-    col += nightLocal;
-
-    vec3 moonTint = vec3(0.50, 0.74, 1.0); // linear equivalent of 0xbadfff silver-blue
-    vec3 activeLightCol = mix(moonTint, uSunColor, uDayFactor);
-    vec3 spec = oceanSunSpecular(N, V, L, activeLightCol, uRoughness);
-    col += spec * mix(0.95, 1.15, uDayFactor);
-
-    // 7. Independent Shoreline Foam + Sparse Physically-Gated Crest Foam (rotated multi-scale A002!)
-    float foamTex = oceanFoamDetail(wp, uTime);
-    float animWidth = 1.15 + 0.35 * sin(uTime * 1.35 + wp.x * 0.08);
-    float shoreBand = (1.0 - smoothstep(0.1, animWidth + 1.8, shoreDist)) * inMask * shoreData.a;
-    float shoreFoam = shoreBand * (0.35 + 0.65 * foamTex);
-
-    float crestHeightGate = smoothstep(0.88, 0.98, vCrest);
-    float waveEnergyGate = smoothstep(0.35, 1.5, uWaveScale);
-    float crestFoam = crestHeightGate * vVisualCrestQuality * waveEnergyGate * foamTex * uCrestFoamIntensity;
-    crestFoam = clamp(crestFoam, 0.0, 0.55) * (1.0 - smoothstep(120.0, 360.0, camDist));
-
-    float totalFoam = clamp(shoreFoam + crestFoam, 0.0, 0.92);
-    vec3 litFoam = uFoamColor * mix(0.55, 1.0, uDayFactor);
+    float totalFoam = clamp(shoreFoam + crestFoam, 0.0, 0.94);
+    vec3 litFoam = uFoamColor * mix(0.58, 1.0, uDayFactor);
     col = mix(col, litFoam, totalFoam);
 
-    // Harbor warm lantern light stays strictly local to actual harbor radius
+    // Subtle local harbor lantern glow
     float harborLight = uHarborLight.z > 0.01
-      ? 1.0 - smoothstep(8.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
-    col += vec3(0.08, 0.14, 0.13) * harborLight * mix(1.0, 0.25, uDayFactor);
+      ? 1.0 - smoothstep(6.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
+    col += vec3(0.06, 0.12, 0.11) * harborLight * mix(1.0, 0.2, uDayFactor);
 
-    // 8. Atmospheric fog
-    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
-    col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+    // 7. Soft blue atmospheric horizon blend (no hard white horizon band!)
+    float fogT = clamp(1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth * 0.75), 0.0, 0.82);
+    vec3 oceanFogCol = mix(softHorizon, uFogColor, 0.35);
+    col = mix(col, oceanFogCol, fogT);
 
     // Diagnostic render modes (0=FINAL, 1=BASE, 2=GEO_N, 3=DETAIL_N, 4=CREST, 5=FOAM, 6=REFL, 7=NIGHT, 8=DEPTH)
     if (uDebugMode > 0.5) {
       int dm = int(uDebugMode + 0.5);
-      if (dm == 1) col = waterCol;
+      if (dm == 1) col = baseWater;
       else if (dm == 2) col = normalize(vNormal) * 0.5 + 0.5;
       else if (dm == 3) col = N * 0.5 + 0.5;
-      else if (dm == 4) col = vec3(crestHeightGate * vVisualCrestQuality);
+      else if (dm == 4) col = vec3(crestGate);
       else if (dm == 5) col = vec3(totalFoam);
-      else if (dm == 6) col = skyRefl * F.r + spec;
-      else if (dm == 7) col = nightLocal * 15.0 + spec * nightFactor;
-      else if (dm == 8) col = vec3(depthM / 24.0, shoreDist / 28.0, shallowFactor);
+      else if (dm == 6) col = softHorizon * fres * 0.22 + hiCol * hi * hiStr;
+      else if (dm == 7) col = nightBase;
+      else if (dm == 8) col = vec3(depthM / 24.0, shoreDist / 28.0, 1.0 - smoothstep(0.0, 6.0, depthM));
     }
 
     gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
@@ -517,7 +466,6 @@ export class WaterSurface {
       color: OCEAN_PALETTES[0].shallowColor,
       deepColor: OCEAN_PALETTES[0].deepColor,
       foamColor: OCEAN_PALETTES[0].foamColor,
-      foamScale: 1.0,
       timeScale: 0.95,
     };
 
@@ -530,17 +478,14 @@ export class WaterSurface {
       shallow: new THREE.Color(OCEAN_PALETTES[0].shallowColor),
       middle: new THREE.Color(OCEAN_PALETTES[0].middleColor),
       deep: new THREE.Color(OCEAN_PALETTES[0].deepColor),
-      sand: new THREE.Color(OCEAN_PALETTES[0].sandColor),
+      crest: new THREE.Color(OCEAN_PALETTES[0].crestColor),
       foam: new THREE.Color(OCEAN_PALETTES[0].foamColor),
       horizon: new THREE.Color(OCEAN_PALETTES[0].horizonColor),
-      zenith: new THREE.Color(OCEAN_PALETTES[0].zenithColor),
-      absorption: new THREE.Vector3(...OCEAN_PALETTES[0].absorption),
-      roughness: OCEAN_PALETTES[0].roughness,
+      nightTint: new THREE.Color(OCEAN_PALETTES[0].nightTint),
       causticsIntensity: OCEAN_PALETTES[0].causticsIntensity,
       crestFoamIntensity: OCEAN_PALETTES[0].crestFoamIntensity,
     };
 
-    // Shared ocean textures (instant 1x1 linear fallback until PNGs load)
     this.normalTex = makeFallbackTexture(128, 128, 255, 255);
     this.foamTex = makeFallbackTexture(0, 0, 0, 255);
     this.causticsTex = makeFallbackTexture(0, 0, 0, 255);
@@ -586,21 +531,19 @@ export class WaterSurface {
       uniforms: {
         uTime: { value: this.time },
         uWaveScale: { value: this.waveScale },
-        uDebugMode: { value: this.debugMode || 0 },
+        uDebugMode: { value: this.debugMode },
         uShallowColor: { value: cp.shallow.clone() },
         uMiddleColor: { value: cp.middle.clone() },
         uDeepColor: { value: cp.deep.clone() },
-        uSandColor: { value: cp.sand.clone() },
+        uCrestColor: { value: cp.crest.clone() },
         uFoamColor: { value: cp.foam.clone() },
         uHorizonColor: { value: cp.horizon.clone() },
-        uZenithColor: { value: cp.zenith.clone() },
-        uAbsorption: { value: cp.absorption.clone() },
-        uRoughness: { value: cp.roughness },
+        uNightTint: { value: cp.nightTint.clone() },
         uCausticsIntensity: { value: cp.causticsIntensity },
         uCrestFoamIntensity: { value: cp.crestFoamIntensity },
         uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.2).normalize() },
         uSunColor: { value: new THREE.Color(0xfff5dc) },
-        uFogColor: { value: new THREE.Color(0x9be2ea) },
+        uFogColor: { value: new THREE.Color(0x8ecbe0) },
         uFogDensity: { value: 0.0012 },
         uDayFactor: { value: 1.0 },
         uHarborLight: { value: new THREE.Vector3() },
@@ -615,7 +558,6 @@ export class WaterSurface {
     });
     this.material = material;
 
-    // Nested LOD water meshes (NEAR 160m high-density + MIDDLE 540m ring + FAR 2400m atmospheric skirt)
     const nearSegs = this.quality === "ultra" ? 96 : this.quality === "low" ? 56 : 80;
     const nearGeo = new THREE.PlaneGeometry(180, 180, nearSegs, nearSegs);
     const nearMesh = new THREE.Mesh(nearGeo, material);
@@ -633,6 +575,13 @@ export class WaterSurface {
     farMesh.rotation.x = -Math.PI / 2;
     farMesh.position.y = -0.02;
     this.group.add(farMesh);
+  }
+
+  setDebugMode(mode = 0) {
+    this.debugMode = Number(mode) || 0;
+    if (this.material?.uniforms?.uDebugMode) {
+      this.material.uniforms.uDebugMode.value = this.debugMode;
+    }
   }
 
   setShorelineMask(texture, originX, originZ, size) {
@@ -656,15 +605,8 @@ export class WaterSurface {
 
   setParams(p, blendPalette = false) {
     this.params = { ...this.params, ...p };
-    // Map legacy locId / sea color to nearest V4 regional palette while preserving custom tint
-    const idx = p?.regionIndex ?? (p?.deepColor === 0x0b639c ? 0 : this.regionIndex);
-    const base = OCEAN_PALETTES[idx] || OCEAN_PALETTES[0];
-    this.targetPalette = {
-      ...base,
-      ...(p?.color ? { shallowColor: p.color } : {}),
-      ...(p?.deepColor ? { deepColor: p.deepColor } : {}),
-      ...(p?.foamColor ? { foamColor: p.foamColor } : {}),
-    };
+    const base = OCEAN_PALETTES[this.regionIndex] || OCEAN_PALETTES[0];
+    this.targetPalette = { ...base };
     this.paletteTimeLeft = blendPalette ? 2.5 : 0;
     if (!blendPalette) this.blendPalette(1);
   }
@@ -679,32 +621,28 @@ export class WaterSurface {
     cp.shallow.lerp(tmp.setHex(t.shallowColor), alpha);
     cp.middle.lerp(tmp.setHex(t.middleColor), alpha);
     cp.deep.lerp(tmp.setHex(t.deepColor), alpha);
-    cp.sand.lerp(tmp.setHex(t.sandColor), alpha);
+    cp.crest.lerp(tmp.setHex(t.crestColor), alpha);
     cp.foam.lerp(tmp.setHex(t.foamColor), alpha);
     cp.horizon.lerp(tmp.setHex(t.horizonColor), alpha);
-    cp.zenith.lerp(tmp.setHex(t.zenithColor), alpha);
-    cp.absorption.lerp(new THREE.Vector3(...t.absorption), alpha);
-    cp.roughness += (t.roughness - cp.roughness) * alpha;
+    cp.nightTint.lerp(tmp.setHex(t.nightTint), alpha);
     cp.causticsIntensity += (t.causticsIntensity - cp.causticsIntensity) * alpha;
     cp.crestFoamIntensity += (t.crestFoamIntensity - cp.crestFoamIntensity) * alpha;
 
     u.uShallowColor.value.copy(cp.shallow);
     u.uMiddleColor.value.copy(cp.middle);
     u.uDeepColor.value.copy(cp.deep);
-    u.uSandColor.value.copy(cp.sand);
+    u.uCrestColor.value.copy(cp.crest);
     u.uFoamColor.value.copy(cp.foam);
     u.uHorizonColor.value.copy(cp.horizon);
-    u.uZenithColor.value.copy(cp.zenith);
-    u.uAbsorption.value.copy(cp.absorption);
-    u.uRoughness.value = cp.roughness;
+    u.uNightTint.value.copy(cp.nightTint);
     u.uCausticsIntensity.value = cp.causticsIntensity;
     u.uCrestFoamIntensity.value = cp.crestFoamIntensity;
   }
 
-  setSkyColors(horizonColor, zenithColor) {
-    if (!this.material) return;
-    if (horizonColor) this.material.uniforms.uHorizonColor.value.copy(horizonColor);
-    if (zenithColor) this.material.uniforms.uZenithColor.value.copy(zenithColor);
+  setSkyColors(horizonColor) {
+    // Keep water horizon synchronized softly without letting pure-white sky overwrite regional blue
+    if (!this.material || !horizonColor) return;
+    this.material.uniforms.uHorizonColor.value.copy(this.currentPalette.horizon).lerp(horizonColor, 0.25);
   }
 
   setSun(direction, color) {
@@ -721,11 +659,6 @@ export class WaterSurface {
     if (this.material) this.material.uniforms.uDayFactor.value = f;
   }
 
-  setDebugMode(mode = 0) {
-    this.debugMode = Number(mode) || 0;
-    if (this.material?.uniforms?.uDebugMode) this.material.uniforms.uDebugMode.value = this.debugMode;
-  }
-
   setWaveHeight(scale) {
     this.waveScale = scale;
     if (this.material) this.material.uniforms.uWaveScale.value = scale;
@@ -736,7 +669,6 @@ export class WaterSurface {
   }
 
   setVesselCenter(x, z) {
-    // Snap near grid center to cell spacing (2.25m) to prevent vertex swimming!
     const snap = 2.25;
     this.group.position.x = Math.round(x / snap) * snap;
     this.group.position.z = Math.round(z / snap) * snap;

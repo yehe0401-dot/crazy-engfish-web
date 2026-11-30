@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-40",
+          "title": "OCEAN_RENDERER_V5 风格化卡通海洋渲染（风之杖 HD + 旷野之息）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/stylized-ocean-v5",
+          "summary": "替换默认写实 GGX 海洋材质为风格化卡通海洋：清透四海域水深渐变、可读浪谷/浪面/浪尖色带、轻量法线（0/1/2层）、受限柔和天空反光（≤0.22）、手绘感海岸与浪尖白沫、柔和蓝色海天线过渡，物理波浪与 Surf V3 100% 冻结不变。"
+        },
+        {
           "id": "ISSUE-39",
           "title": "OCEAN_RENDERER_V4_1 液态海水质感热修（消除深海石头感）",
           "status": "done",
@@ -925,10 +933,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "dbf1753",
+          "date": "2026-12-01 01:20",
+          "source": "codex_main",
+          "branch": "gemini/stylized-ocean-v5",
+          "title": "Merge pull request #39 from yehe0401-dot/gemini/ocean-liquid-water-hotfix",
+          "files": []
+        },
+        {
+          "sha": "aefb017",
+          "date": "2026-11-30 17:19",
+          "source": "gemini",
+          "branch": "origin/gemini/ocean-liquid-water-hotfix",
+          "title": "fix: OCEAN_RENDERER_V4_1 液态海水质感热修、真实泡沫贴图与色域输出修复 (ISSUE-39)",
+          "files": [
+            "assets/ocean/ocean_foam.png",
+            "index.html",
+            "src/main.js",
+            "src/world/water.js",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "9152a4a",
           "date": "2026-12-01 01:05",
-          "source": "codex_main",
-          "branch": "gemini/ocean-liquid-water-hotfix",
+          "source": "gemini",
+          "branch": "tag: mobile-9152a4a",
           "title": "Merge pull request #38 from yehe0401-dot/gemini/building-spatial-integrity-v4",
           "files": []
         },
@@ -969,7 +1000,7 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/ocean-liquid-water-hotfix",
+          "branch": "gemini/stylized-ocean-v5",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
@@ -979,7 +1010,7 @@
           "sha": "b190900",
           "date": "2026-11-30 16:47",
           "source": "gemini",
-          "branch": "gemini/ocean-liquid-water-hotfix",
+          "branch": "gemini/stylized-ocean-v5",
           "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
           "files": [
             "assets/ocean/ocean_caustics.png",
@@ -1066,30 +1097,6 @@
           "branch": "tag: mobile-0b6e704",
           "title": "Merge pull request #33 from yehe0401-dot/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
           "files": []
-        },
-        {
-          "sha": "e0d7313",
-          "date": "2026-11-30 15:49",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-flying-npcs-colliders-and-deepsea-monsters",
-          "title": "feat: add deep-sea monster quest tracking to AdventureUI",
-          "files": [
-            "src/ui/adventure.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "8c73e93",
-          "date": "2026-11-30 15:48",
-          "source": "gemini",
-          "branch": "gemini/ocean-liquid-water-hotfix",
-          "title": "fix: unlock mouse cursor on all overlays, let B close any panel, and add deep-sea monster quests",
-          "files": [
-            "src/main.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
         }
       ];
 
