@@ -141,7 +141,6 @@ if (typeof window !== "undefined") {
   };
 }
 let nearSeaMonster = null;
-const wordBossUI = new WordBossChallengeUI({ S, audio, hud, events, saveGame, seaMonsters: seaMonsterWorld });
 const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
 if (typeof window !== "undefined") {
   window.__WORD_BOSS_V1__ = {
@@ -207,6 +206,7 @@ const bite = new BiteSystem(
 const fight = new ReelFight(scene, effects, audio);
 
 const hud = new HUD();
+const wordBossUI = new WordBossChallengeUI({ S, audio, hud, events, saveGame, seaMonsters: seaMonsterWorld });
 const catchCard = new CatchCard();
 const mobileControls = new MobileControls({
   container,

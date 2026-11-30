@@ -603,6 +603,10 @@
     <div class="boot-sub">加载 3D 远洋海洋与模型资源</div>
   </div>
 </div>
+<script id="boot-err-guard">
+window.addEventListener("error",function(e){var b=document.getElementById("boot-loader");if(b){var s=b.querySelector(".boot-sub");if(s)s.textContent="启动异常："+(e.message||"未知错误")+"（可刷新或清理缓存重试）";}});
+window.addEventListener("unhandledrejection",function(e){var b=document.getElementById("boot-loader");if(b){var s=b.querySelector(".boot-sub");if(s)s.textContent="加载异常："+((e.reason&&e.reason.message)||e.reason||"未知错误");}});
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
