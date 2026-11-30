@@ -179,7 +179,7 @@ export class WordBossChallengeUI {
     this._lockTimer = 0;
 
     if (this.barLetters) {
-      this.barLetters.textContent = LETTERS.join("");
+      this.barLetters.textContent = LETTERS.toUpperCase();
     }
     this._bindEvents();
   }
@@ -248,11 +248,11 @@ export class WordBossChallengeUI {
     if (!st || st.phase !== "timing" || st.inputLock) return;
 
     const exactIdx = st.cursorRatio * 25;
-    const expectedIdx = LETTERS.indexOf(st.targetLetters[st.currentIndex]);
+    const expectedIdx = LETTERS.indexOf(String(st.targetLetters[st.currentIndex] || "").toLowerCase());
     const halfWin = (st.spec.targetWidth ?? 1.25) * 0.5;
     const hitLetter = Math.abs(exactIdx - expectedIdx) <= halfWin
       ? st.targetLetters[st.currentIndex]
-      : LETTERS[clamp(Math.round(exactIdx), 0, 25)];
+      : LETTERS[clamp(Math.round(exactIdx), 0, 25)].toUpperCase();
 
     const res = submitTimingLetter(st, hitLetter);
     if (!res.accepted) return;
@@ -332,7 +332,7 @@ export class WordBossChallengeUI {
 
     if (st.phase === "timing") {
       const targetLetter = st.targetLetters[st.currentIndex];
-      const idx = LETTERS.indexOf(targetLetter);
+      const idx = Math.max(0, LETTERS.indexOf(String(targetLetter || "").toLowerCase()));
       const pct = (idx / 25) * 100;
       const winPct = ((st.spec.targetWidth ?? 1.25) / 25) * 100;
       if (this.targetHintEl) this.targetHintEl.textContent = `当前目标字母：${targetLetter}（按空格 / E / 点击锁定）`;
