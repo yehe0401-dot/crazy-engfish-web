@@ -96,17 +96,143 @@ function intersectSegmentBox(ox, oy, oz, dx, dy, dz, minX, maxX, minY, maxY, min
   return tmin;
 }
 
+/**
+ * Exact 2D segment vs AABB TOI + outward normal in collider local XZ space.
+ * Returns { t, nx, nz } when segment P(t) = (ox + t*dx, oz + t*dz) hits [minX,maxX]x[minZ,maxZ]
+ * for t in [0, 1], or null otherwise.
+ */
+function intersectSegmentBox2D(ox, oz, dx, dz, minX, maxX, minZ, maxZ) {
+  let tMin = 0;
+  let tMax = 1;
+  let hitNx = 0;
+  let hitNz = 0;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (ox < minX || ox > maxX) return null;
+  } else {
+    const inv = 1 / dx;
+    let t1 = (minX - ox) * inv;
+    let t2 = (maxX - ox) * inv;
+    let nx = -1;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+      nx = 1;
+    }
+    if (t1 > tMin) {
+      tMin = t1;
+      hitNx = nx;
+      hitNz = 0;
+    }
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return null;
+  }
+
+  if (Math.abs(dz) < 1e-8) {
+    if (oz < minZ || oz > maxZ) return null;
+  } else {
+    const inv = 1 / dz;
+    let t1 = (minZ - oz) * inv;
+    let t2 = (maxZ - oz) * inv;
+    let nz = -1;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+      nz = 1;
+    }
+    if (t1 > tMin) {
+      tMin = t1;
+      hitNx = 0;
+      hitNz = nz;
+    }
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return null;
+  }
+
+  if (tMin < 0 || tMin > 1) return null;
+  return { t: tMin, nx: hitNx, nz: hitNz };
+}
+
+
 export class BuildingColliderRegistry {
   constructor() {
     this.colliders = [];
     this.buildings = new Map();
     this.debugGroup = null;
     this.debugEnabled = false;
+    this.cellSize = 8.0;
+    this._spatialGrid = new Map();
+    this._spatialDirty = true;
+    this._queryStamp = 0;
+    this.lastBroadphaseStats = { totalColliders: 0, candidateCount: 0, cellCount: 0 };
+  }
+
+  _gridKey(cx, cz) {
+    return `${cx},${cz}`;
+  }
+
+  _rebuildSpatialIndex() {
+    this._spatialGrid.clear();
+    const cs = this.cellSize;
+    for (let i = 0; i < this.colliders.length; i++) {
+      const col = this.colliders[i];
+      col._queryStamp = 0;
+      const minCX = Math.floor(col.worldBox.min.x / cs);
+      const maxCX = Math.floor(col.worldBox.max.x / cs);
+      const minCZ = Math.floor(col.worldBox.min.z / cs);
+      const maxCZ = Math.floor(col.worldBox.max.z / cs);
+      for (let cx = minCX; cx <= maxCX; cx++) {
+        for (let cz = minCZ; cz <= maxCZ; cz++) {
+          const k = this._gridKey(cx, cz);
+          let bucket = this._spatialGrid.get(k);
+          if (!bucket) {
+            bucket = [];
+            this._spatialGrid.set(k, bucket);
+          }
+          bucket.push(col);
+        }
+      }
+    }
+    this._spatialDirty = false;
+  }
+
+  queryNearbyColliders(minX, maxX, minZ, maxZ) {
+    if (this._spatialDirty) this._rebuildSpatialIndex();
+    const cs = this.cellSize;
+    const minCX = Math.floor(minX / cs);
+    const maxCX = Math.floor(maxX / cs);
+    const minCZ = Math.floor(minZ / cs);
+    const maxCZ = Math.floor(maxZ / cs);
+    const stamp = ++this._queryStamp;
+    const out = [];
+    for (let cx = minCX; cx <= maxCX; cx++) {
+      for (let cz = minCZ; cz <= maxCZ; cz++) {
+        const bucket = this._spatialGrid.get(this._gridKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const col = bucket[i];
+          if (col._queryStamp !== stamp) {
+            col._queryStamp = stamp;
+            out.push(col);
+          }
+        }
+      }
+    }
+    this.lastBroadphaseStats = {
+      totalColliders: this.colliders.length,
+      candidateCount: out.length,
+      cellCount: this._spatialGrid.size,
+    };
+    return out;
   }
 
   clear() {
     this.colliders.length = 0;
     this.buildings.clear();
+    this._spatialGrid.clear();
+    this._spatialDirty = true;
     if (this.debugGroup) {
       this.debugGroup.parent?.remove(this.debugGroup);
       this.debugGroup = null;
@@ -155,6 +281,7 @@ export class BuildingColliderRegistry {
 
     this._syncColliderTransform(col);
     this.colliders.push(col);
+    this._spatialDirty = true;
     return col;
   }
 
@@ -211,6 +338,7 @@ export class BuildingColliderRegistry {
         this._syncColliderTransform(col);
       }
     }
+    this._spatialDirty = true;
   }
 
   unregisterBuilding(buildingId) {
@@ -220,6 +348,7 @@ export class BuildingColliderRegistry {
         this.colliders.splice(i, 1);
       }
     }
+    this._spatialDirty = true;
   }
 
   /** Exact world-to-local interior volume check (porch is strictly OUTSIDE interiorBounds!). */
@@ -263,8 +392,9 @@ export class BuildingColliderRegistry {
       if (t && t.valid) candidates.push({ y: t.y, surfaceId: t.surfaceId || "terrain", walkable: true });
     }
 
-    for (let i = 0; i < this.colliders.length; i++) {
-      const col = this.colliders[i];
+    const nearby = this.queryNearbyColliders(x - 0.2, x + 0.2, z - 0.2, z + 0.2);
+    for (let i = 0; i < nearby.length; i++) {
+      const col = nearby[i];
       if (!col.walkable) continue;
       if (x < col.worldBox.min.x - 0.1 || x > col.worldBox.max.x + 0.1 || z < col.worldBox.min.z - 0.1 || z > col.worldBox.max.z + 0.1) {
         continue;
@@ -290,8 +420,9 @@ export class BuildingColliderRegistry {
   /** Returns lowest ceiling/door-header/roof underside Y above `footY`, or Infinity if open sky. */
   queryCeilingHeight(x, z, footY, radius = 0.32) {
     let lowestY = Infinity;
-    for (let i = 0; i < this.colliders.length; i++) {
-      const col = this.colliders[i];
+    const nearby = this.queryNearbyColliders(x - radius, x + radius, z - radius, z + radius);
+    for (let i = 0; i < nearby.length; i++) {
+      const col = nearby[i];
       if (!col.ceilingCollision) continue;
       if (
         x + radius < col.worldBox.min.x || x - radius > col.worldBox.max.x ||
@@ -317,8 +448,78 @@ export class BuildingColliderRegistry {
   }
 
   /**
-   * Swept capsule movement & wall-slide solver against all PLAYER_SOLID or NPC_SOLID OBBs.
-   * Sub-steps fast motion so characters NEVER tunnel through thin or rotated walls.
+   * Depenetrates capsule at `out` against `candidates` (handles initial overlap and final validation).
+   */
+  _depenetrateCapsule(out, candidates, radius, height, isNpc, contactSkin, maxIterations = 3) {
+    const effR = radius + contactSkin;
+    let collided = false;
+    for (let iter = 0; iter < maxIterations; iter++) {
+      let pushed = false;
+      const footY = out.y;
+      const headY = out.y + height;
+      const midY = footY + height * 0.5;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const col = candidates[i];
+        if (isNpc ? !col.npcObstacle : !col.playerCollision) continue;
+        if (col.walkable) continue;
+        if (
+          out.x + effR < col.worldBox.min.x || out.x - effR > col.worldBox.max.x ||
+          out.z + effR < col.worldBox.min.z || out.z - effR > col.worldBox.max.z ||
+          headY <= col.worldBox.min.y + 0.05 || footY >= col.worldBox.max.y - 0.08
+        ) {
+          continue;
+        }
+
+        _tmpLocal.set(out.x, midY, out.z).applyMatrix4(col.invMatrixWorld);
+        const ry = (height * 0.45) / col.worldScale.y;
+        if (_tmpLocal.y + ry <= col.localMin.y || _tmpLocal.y - ry >= col.localMax.y) {
+          continue;
+        }
+
+        const cx = clamp(_tmpLocal.x, col.localMin.x, col.localMax.x);
+        const cz = clamp(_tmpLocal.z, col.localMin.z, col.localMax.z);
+        const dx = (_tmpLocal.x - cx) * col.worldScale.x;
+        const dz = (_tmpLocal.z - cz) * col.worldScale.z;
+        const d2 = dx * dx + dz * dz;
+
+        if (d2 < effR * effR) {
+          collided = true;
+          pushed = true;
+          let pushLX = 0;
+          let pushLZ = 0;
+          if (d2 > 1e-7) {
+            const d = Math.sqrt(d2);
+            const pen = effR - d;
+            pushLX = ((dx / d) * pen) / col.worldScale.x;
+            pushLZ = ((dz / d) * pen) / col.worldScale.z;
+          } else {
+            const dl = (_tmpLocal.x - col.localMin.x) * col.worldScale.x;
+            const dr = (col.localMax.x - _tmpLocal.x) * col.worldScale.x;
+            const dt = (_tmpLocal.z - col.localMin.z) * col.worldScale.z;
+            const db = (col.localMax.z - _tmpLocal.z) * col.worldScale.z;
+            const m = Math.min(dl, dr, dt, db);
+            if (m === dl) pushLX = -(dl + effR) / col.worldScale.x;
+            else if (m === dr) pushLX = (dr + effR) / col.worldScale.x;
+            else if (m === dt) pushLZ = -(dt + effR) / col.worldScale.z;
+            else pushLZ = (db + effR) / col.worldScale.z;
+          }
+          _tmpPush.set(pushLX, 0, pushLZ);
+          _tmpMat3.setFromMatrix4(col.matrixWorld);
+          _tmpWorldPush.copy(_tmpPush).applyMatrix3(_tmpMat3);
+          out.x += _tmpWorldPush.x;
+          out.z += _tmpWorldPush.z;
+        }
+      }
+      if (!pushed) break;
+    }
+    return collided;
+  }
+
+  /**
+   * True Continuous TOI Swept Capsule Movement & Tangential Wall-Slide Solver (RISK-001 + RISK-007).
+   * Uses 2D spatial hash broadphase and exact OBB Minkowski-expanded slab TOI raycasts so characters
+   * NEVER tunnel through thin or rotated walls even under 100ms frame spikes.
    */
   resolveCapsuleMovement({
     currentPosition,
@@ -326,91 +527,124 @@ export class BuildingColliderRegistry {
     radius = 0.38,
     height = 1.42,
     isNpc = false,
-    maxIterations = 3,
+    maxIterations = 4,
     contactSkin = 0.025,
   }) {
     const out = currentPosition.clone();
-    const moveLen = Math.hypot(desiredMovement.x, desiredMovement.z);
-    const steps = Math.max(1, Math.min(6, Math.ceil(moveLen / Math.max(0.18, radius * 0.6))));
-    const stepX = desiredMovement.x / steps;
-    const stepZ = desiredMovement.z / steps;
     const effR = radius + contactSkin;
+    const minX = Math.min(out.x, out.x + desiredMovement.x) - effR - 0.5;
+    const maxX = Math.max(out.x, out.x + desiredMovement.x) + effR + 0.5;
+    const minZ = Math.min(out.z, out.z + desiredMovement.z) - effR - 0.5;
+    const maxZ = Math.max(out.z, out.z + desiredMovement.z) + effR + 0.5;
+    const candidates = this.queryNearbyColliders(minX, maxX, minZ, maxZ);
+
     let collided = false;
+    let slideCount = 0;
 
-    for (let s = 0; s < steps; s++) {
-      out.x += stepX;
-      out.z += stepZ;
-
-      for (let iter = 0; iter < maxIterations; iter++) {
-        let pushed = false;
-        const footY = out.y;
-        const headY = out.y + height;
-
-        for (let i = 0; i < this.colliders.length; i++) {
-          const col = this.colliders[i];
-          if (isNpc ? !col.npcObstacle : !col.playerCollision) continue;
-          if (col.walkable) continue; // Floors/steps don't block horizontally
-
-          // Broadphase world AABB check
-          if (
-            out.x + effR < col.worldBox.min.x || out.x - effR > col.worldBox.max.x ||
-            out.z + effR < col.worldBox.min.z || out.z - effR > col.worldBox.max.z ||
-            headY <= col.worldBox.min.y + 0.05 || footY >= col.worldBox.max.y - 0.08
-          ) {
-            continue;
-          }
-
-          // Transform capsule mid-point into OBB local space
-          const midY = footY + height * 0.5;
-          _tmpLocal.set(out.x, midY, out.z).applyMatrix4(col.invMatrixWorld);
-
-          const rx = effR / col.worldScale.x;
-          const ry = (height * 0.45) / col.worldScale.y;
-          const rz = effR / col.worldScale.z;
-
-          if (_tmpLocal.y + ry <= col.localMin.y || _tmpLocal.y - ry >= col.localMax.y) {
-            continue;
-          }
-
-          const cx = clamp(_tmpLocal.x, col.localMin.x, col.localMax.x);
-          const cz = clamp(_tmpLocal.z, col.localMin.z, col.localMax.z);
-          const dx = (_tmpLocal.x - cx) * col.worldScale.x;
-          const dz = (_tmpLocal.z - cz) * col.worldScale.z;
-          const d2 = dx * dx + dz * dz;
-
-          if (d2 < effR * effR) {
-            collided = true;
-            pushed = true;
-            let pushLX = 0;
-            let pushLZ = 0;
-            if (d2 > 1e-7) {
-              const d = Math.sqrt(d2);
-              const pen = effR - d;
-              pushLX = ((dx / d) * pen) / col.worldScale.x;
-              pushLZ = ((dz / d) * pen) / col.worldScale.z;
-            } else {
-              const dl = (_tmpLocal.x - col.localMin.x) * col.worldScale.x;
-              const dr = (col.localMax.x - _tmpLocal.x) * col.worldScale.x;
-              const dt = (_tmpLocal.z - col.localMin.z) * col.worldScale.z;
-              const db = (col.localMax.z - _tmpLocal.z) * col.worldScale.z;
-              const m = Math.min(dl, dr, dt, db);
-              if (m === dl) pushLX = -(dl + effR) / col.worldScale.x;
-              else if (m === dr) pushLX = (dr + effR) / col.worldScale.x;
-              else if (m === dt) pushLZ = -(dt + effR) / col.worldScale.z;
-              else pushLZ = (db + effR) / col.worldScale.z;
-            }
-            _tmpPush.set(pushLX, 0, pushLZ);
-            _tmpMat3.setFromMatrix4(col.matrixWorld);
-            _tmpWorldPush.copy(_tmpPush).applyMatrix3(_tmpMat3);
-            out.x += _tmpWorldPush.x;
-            out.z += _tmpWorldPush.z;
-          }
-        }
-        if (!pushed) break;
-      }
+    // 1. Recover from any initial penetration first
+    if (this._depenetrateCapsule(out, candidates, radius, height, isNpc, contactSkin, 3)) {
+      collided = true;
     }
 
-    return { position: out, collided };
+    // 2. Continuous TOI sweep + tangential slide loop
+    let remX = desiredMovement.x;
+    let remZ = desiredMovement.z;
+    const footY = out.y;
+    const headY = out.y + height;
+    const midY = footY + height * 0.5;
+
+    for (let slide = 0; slide < maxIterations; slide++) {
+      const remLen = Math.hypot(remX, remZ);
+      if (remLen < 1e-5) break;
+
+      let bestT = 1.0;
+      let hitNx = 0;
+      let hitNz = 0;
+      let anyHit = false;
+
+      const segMinX = Math.min(out.x, out.x + remX) - effR;
+      const segMaxX = Math.max(out.x, out.x + remX) + effR;
+      const segMinZ = Math.min(out.z, out.z + remZ) - effR;
+      const segMaxZ = Math.max(out.z, out.z + remZ) + effR;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const col = candidates[i];
+        if (isNpc ? !col.npcObstacle : !col.playerCollision) continue;
+        if (col.walkable) continue;
+        if (
+          segMaxX < col.worldBox.min.x || segMinX > col.worldBox.max.x ||
+          segMaxZ < col.worldBox.min.z || segMinZ > col.worldBox.max.z ||
+          headY <= col.worldBox.min.y + 0.05 || footY >= col.worldBox.max.y - 0.08
+        ) {
+          continue;
+        }
+
+        _tmpLocalOrig.set(out.x, midY, out.z).applyMatrix4(col.invMatrixWorld);
+        const ry = (height * 0.45) / col.worldScale.y;
+        if (_tmpLocalOrig.y + ry <= col.localMin.y || _tmpLocalOrig.y - ry >= col.localMax.y) {
+          continue;
+        }
+
+        _tmpV2.set(out.x + remX, midY, out.z + remZ).applyMatrix4(col.invMatrixWorld);
+        _tmpLocalDir.subVectors(_tmpV2, _tmpLocalOrig);
+
+        const rx = effR / col.worldScale.x;
+        const rz = effR / col.worldScale.z;
+
+        const hit = intersectSegmentBox2D(
+          _tmpLocalOrig.x, _tmpLocalOrig.z,
+          _tmpLocalDir.x, _tmpLocalDir.z,
+          col.localMin.x - rx, col.localMax.x + rx,
+          col.localMin.z - rz, col.localMax.z + rz
+        );
+
+        if (hit && hit.t < bestT) {
+          _tmpPush.set(hit.nx, 0, hit.nz);
+          _tmpMat3.setFromMatrix4(col.matrixWorld);
+          _tmpWorldPush.copy(_tmpPush).applyMatrix3(_tmpMat3);
+          const nLen = Math.hypot(_tmpWorldPush.x, _tmpWorldPush.z);
+          if (nLen > 1e-6) {
+            bestT = hit.t;
+            hitNx = _tmpWorldPush.x / nLen;
+            hitNz = _tmpWorldPush.z / nLen;
+            anyHit = true;
+          }
+        }
+      }
+
+      if (!anyHit) {
+        out.x += remX;
+        out.z += remZ;
+        break;
+      }
+
+      collided = true;
+      slideCount += 1;
+      const skinT = Math.min(bestT, 0.004 / Math.max(0.001, remLen));
+      const travelT = Math.max(0, bestT - skinT);
+      out.x += remX * travelT;
+      out.z += remZ * travelT;
+
+      const leftT = Math.max(0, 1 - bestT);
+      let leftX = remX * leftT;
+      let leftZ = remZ * leftT;
+      const into = leftX * hitNx + leftZ * hitNz;
+      if (into < 0) {
+        leftX -= into * hitNx;
+        leftZ -= into * hitNz;
+      }
+      out.x += hitNx * 0.003;
+      out.z += hitNz * 0.003;
+      remX = leftX;
+      remZ = leftZ;
+    }
+
+    // 3. Final overlap validation
+    if (this._depenetrateCapsule(out, candidates, radius, height, isNpc, contactSkin, 2)) {
+      collided = true;
+    }
+
+    return { position: out, collided, slideCount, candidateCount: candidates.length };
   }
 
   /**
@@ -439,8 +673,9 @@ export class BuildingColliderRegistry {
     _tmpBox.makeEmpty().expandByPoint(anchor).expandByPoint(desiredPosition);
     _tmpBox.expandByScalar(radius + contactSkin + 0.1);
 
-    for (let i = 0; i < this.colliders.length; i++) {
-      const col = this.colliders[i];
+    const nearby = this.queryNearbyColliders(_tmpBox.min.x, _tmpBox.max.x, _tmpBox.min.z, _tmpBox.max.z);
+    for (let i = 0; i < nearby.length; i++) {
+      const col = nearby[i];
       if (!col.cameraCollision) continue;
       if (!_tmpBox.intersectsBox(col.worldBox)) continue;
 

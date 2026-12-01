@@ -307,18 +307,44 @@ export class WaterSurface {
     });
     this.material = material;
 
-    // Optimized grid density: smooth wave walls with ~60% fewer vertices
+    // RISK-008 fix (PERFECT_03): Exact zero-overlap inner plane + square-hole outer ocean skirt.
+    // Inner plane spans [-150, 150] x [-150, 150]; outer skirt consists of 4 non-overlapping bands
+    // stitched directly along |x| = 150 and |z| = 150 out to 2400m -> zero Z-fighting, zero gap!
     const segs = this.quality === "high" ? 84 : 60;
-    const innerGeo = new THREE.PlaneGeometry(300, 300, segs, segs);
+    const innerHalf = 150;
+    const outerExtent = 2400;
+    const innerGeo = new THREE.PlaneGeometry(innerHalf * 2, innerHalf * 2, segs, segs);
     const innerMesh = new THREE.Mesh(innerGeo, material);
     innerMesh.rotation.x = -Math.PI / 2;
+    innerMesh.name = "ocean_inner_grid";
     this.group.add(innerMesh);
 
-    const outerGeo = new THREE.RingGeometry(142, 2400, 48, 3);
-    const outerMesh = new THREE.Mesh(outerGeo, material);
-    outerMesh.rotation.x = -Math.PI / 2;
-    outerMesh.position.y = -0.02;
-    this.group.add(outerMesh);
+    const outerGroup = new THREE.Group();
+    outerGroup.name = "ocean_outer_skirt";
+    const bandDepth = outerExtent - innerHalf;
+    const totalSpan = outerExtent * 2;
+    const bandSegs = 24;
+
+    // North & South full-width outer bands: |z| in [150, 2400], x in [-2400, 2400]
+    const nsGeo = new THREE.PlaneGeometry(totalSpan, bandDepth, bandSegs, 4);
+    for (const sign of [-1, 1]) {
+      const m = new THREE.Mesh(nsGeo, material);
+      m.rotation.x = -Math.PI / 2;
+      m.position.z = sign * (innerHalf + bandDepth * 0.5);
+      outerGroup.add(m);
+    }
+
+    // West & East inner-span outer bands: |x| in [150, 2400], z in [-150, 150] (strictly disjoint from N/S & inner!)
+    const ewGeo = new THREE.PlaneGeometry(bandDepth, innerHalf * 2, 4, bandSegs);
+    for (const sign of [-1, 1]) {
+      const m = new THREE.Mesh(ewGeo, material);
+      m.rotation.x = -Math.PI / 2;
+      m.position.x = sign * (innerHalf + bandDepth * 0.5);
+      outerGroup.add(m);
+    }
+    this.innerHalfSize = innerHalf;
+    this.outerExtent = outerExtent;
+    this.group.add(outerGroup);
   }
 
   setParams(p, blendPalette = false) {

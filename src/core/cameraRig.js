@@ -255,6 +255,23 @@ export class CameraRig {
       this._pos.y + (Math.random() - 0.5) * sh * 0.35,
       this._pos.z + (Math.random() - 0.5) * sh * 0.5
     );
+    // RISK-003 fix: final authoritative collision re-validation AFTER lerp & shake jitter
+    if (buildingColliders.colliders.length > 0 && (this.occluders.length > 0 || this.mode !== "firstperson_sail")) {
+      const postCheck = buildingColliders.resolveCameraPosition({
+        anchor: this._occOrigin,
+        desiredPosition: cam.position,
+        previousPosition: cam.position,
+        dt: Math.max(0.001, dt),
+        radius: 0.22,
+        contactSkin: 0.08,
+        recoverySpeed: 60.0,
+      });
+      if (postCheck.hit) {
+        this.lastOccluded = true;
+        cam.position.copy(postCheck.position);
+        this._pos.copy(postCheck.position);
+      }
+    }
     cam.up.set(0, 1, 0);
     cam.lookAt(this._look);
 

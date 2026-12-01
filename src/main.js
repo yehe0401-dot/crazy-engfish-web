@@ -38,6 +38,8 @@ import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems
 import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
 import { startOrJoinIslandTour, stepIslandTour } from "./systems/islandGuideTour.js";
 import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh } from "./systems/islandGuardianChallenge.js";
+import { LocalAuthority, RemoteAuthority, createPlatformTransportAdapter } from "./network/authorityAdapter.js";
+import { buildFriendComparisonSummary, SAFE_FRIEND_PRESETS } from "./systems/multiplayerCoop.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -53,6 +55,7 @@ import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reser
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
+import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
@@ -177,6 +180,7 @@ const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
 residentBoard.setWorldRuntime(worldRuntime);
 const initialAppearance = ensurePlayerAppearanceState(S);
 player.setCustomSkin(resolveAppearanceToSkin(initialAppearance, S.profile?.skinIndex ?? 0));
+const localAuthority = new LocalAuthority({ playerId: "local_player", worldRuntime, allowDevCommands: true });
 const coiledGuardianMesh = buildCoiledGuardianMesh(worldRuntime.assets, "ISLAND_GUARDIAN_001");
 scene.add(coiledGuardianMesh);
 const characterCustomUI = new CharacterCustomizationUI({
@@ -3526,20 +3530,19 @@ function tick() {
     if (surfState.collisionCooldown > 0) {
       surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
     }
-    const sweptHit = !inDragonArena && S.vessel.stage === 0
-      ? sweepObstacleCollision({
+    // RISK-004 fix: unified continuous swept obstacle collision for BOTH surfboard (stage 0) AND all vessels (stage >= 1)
+    const colRes = !inDragonArena
+      ? resolveUnifiedVesselCollision({
           prevX: previousX,
           prevZ: previousZ,
           nextX: S.vessel.x,
           nextZ: S.vessel.z,
-          boardBottomY: waterHeightAt(S.vessel.x, S.vessel.z),
-          boardRadius: shipColRadius,
+          waterY: waterHeightAt(S.vessel.x, S.vessel.z),
+          hullRadius: shipColRadius,
           obstacles: oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z),
+          resolveIslandCollision: (x, z, r) => oceanLife.resolveIslandCollision(x, z, r),
         })
       : null;
-    const colRes = sweptHit
-      ? { x: sweptHit.x, z: sweptHit.z, hitIsland: { label: sweptHit.obstacle.label, nx: sweptHit.nx, nz: sweptHit.nz } }
-      : (!inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, shipColRadius));
     if (colRes?.hitIsland) {
       const impactSpeed = Math.abs(shipSpeed);
       S.vessel.x = colRes.x;
@@ -4580,15 +4583,12 @@ function tick() {
       // W ALWAYS walks straight forward along the current 360° character/camera facing direction!
       moveYaw: isSailing ? 0 : localAimYaw,
       reeling: phase === Phase.REELING && fight.reeling,
-      sampleDeck: onIsland
-        ? (activeIslandZone?.id === "harbor_0"
-            ? (wx, wz, cy) => sampleSunlightTerrainHeight(
-                wx - activeIslandZone.x,
-                wz - (activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54)),
-                cy
-              )
-            : null)
-        : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
+      sampleDeck: resolveTerrainProvider({
+        onIsland,
+        activeIslandZone,
+        vessel,
+        sampleSunlightTerrainHeight,
+      }),
       sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
     });
     if (phase !== Phase.REELING) player.setStrain(0);
@@ -4889,4 +4889,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge, localAuthority, RemoteAuthority, createPlatformTransportAdapter, buildFriendComparisonSummary, SAFE_FRIEND_PRESETS };

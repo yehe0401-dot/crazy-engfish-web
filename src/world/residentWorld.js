@@ -61,7 +61,8 @@ export class ResidentWorldManager {
     this.root = new THREE.Group();
     scene.add(this.root);
     this.sunlightGroup = new THREE.Group();
-    this.sunlightGroup.position.set(0, 0, -54);
+    this.sunlightOrigin = { x: 0, y: 0, z: -54 };
+    this.sunlightGroup.position.set(this.sunlightOrigin.x, this.sunlightOrigin.y, this.sunlightOrigin.z);
     this.root.add(this.sunlightGroup);
 
     this.residents = new Map();
@@ -263,7 +264,7 @@ export class ResidentWorldManager {
 
       // 4. Check Sunlight Island 日志栏 (Notice Board at local -6.6, 22.8 -> world -6.6, -31.2)
       const boardWorldX = -6.6;
-      const boardWorldZ = -54 + 22.8;
+      const boardWorldZ = this.islandToWorld(-6.6, 0, 22.8).z;
       const boardDist = Math.hypot(actorPos.x - boardWorldX, actorPos.z - boardWorldZ);
       if (boardDist <= 4.2) {
         return { kind: "log_board", label: "阳光日志栏", dist: boardDist };
@@ -272,7 +273,23 @@ export class ResidentWorldManager {
     return null;
   }
 
-  /** Returns solid world-space capsule colliders for all visible residents so player cannot clip through NPCs. */
+  /** Converts Sunlight Island local coordinates into world space using `sunlightGroup.position` (RISK-006). */
+  islandToWorld(lx, ly, lz) {
+    const ox = this.sunlightGroup?.position?.x ?? this.sunlightOrigin?.x ?? 0;
+    const oy = this.sunlightGroup?.position?.y ?? this.sunlightOrigin?.y ?? 0;
+    const oz = this.sunlightGroup?.position?.z ?? this.sunlightOrigin?.z ?? -54;
+    return { x: lx + ox, y: ly + oy, z: lz + oz };
+  }
+
+  /** Converts world coordinates into Sunlight Island local coordinates using `sunlightGroup.position` (RISK-006). */
+  worldToIsland(wx, wy, wz) {
+    const ox = this.sunlightGroup?.position?.x ?? this.sunlightOrigin?.x ?? 0;
+    const oy = this.sunlightGroup?.position?.y ?? this.sunlightOrigin?.y ?? 0;
+    const oz = this.sunlightGroup?.position?.z ?? this.sunlightOrigin?.z ?? -54;
+    return { x: wx - ox, y: wy - oy, z: wz - oz };
+  }
+
+    /** Returns solid world-space capsule colliders for all visible residents so player cannot clip through NPCs. */
   getSolidNpcColliders() {
     const out = [];
     for (const rv of this.residents.values()) {
@@ -331,7 +348,8 @@ export class ResidentWorldManager {
             rv.boat.position.set(bx, by, bz);
             rv.boat.rotation.y = prog <= 0.25 ? -0.7 : Math.PI - 0.7;
             rv.rig.visible = true;
-            rv.rig.position.set(bx, by + 0.55, bz + 54);
+            const locBoat = this.worldToIsland(bx, by + 0.55, bz);
+            rv.rig.position.set(locBoat.x, locBoat.y, locBoat.z);
             rv.rig.rotation.y = rv.boat.rotation.y;
           }
           continue;
@@ -365,8 +383,10 @@ export class ResidentWorldManager {
           const step = Math.min(dist, speed * dt);
           let nx = rv.rig.position.x + (dx / dist) * step;
           let nz = rv.rig.position.z + (dz / dist) * step;
+          let blocked = false;
           if (buildingColliders.colliders.length > 0) {
-            const curW = new THREE.Vector3(rv.rig.position.x, rv.rig.position.y, rv.rig.position.z - 54);
+            const curWObj = this.islandToWorld(rv.rig.position.x, rv.rig.position.y, rv.rig.position.z);
+            const curW = new THREE.Vector3(curWObj.x, curWObj.y, curWObj.z);
             const npcRes = buildingColliders.resolveCapsuleMovement({
               currentPosition: curW,
               desiredMovement: new THREE.Vector3(nx - rv.rig.position.x, 0, nz - rv.rig.position.z),
@@ -374,20 +394,61 @@ export class ResidentWorldManager {
               height: 1.35,
               isNpc: true,
             });
-            nx = npcRes.position.x;
-            nz = npcRes.position.z + 54;
+            const backL = this.worldToIsland(npcRes.position.x, npcRes.position.y, npcRes.position.z);
+            const movedDist = Math.hypot(backL.x - rv.rig.position.x, backL.z - rv.rig.position.z);
+            if (npcRes.collided && movedDist < step * 0.15) blocked = true;
+            nx = backL.x;
+            nz = backL.z;
           }
           const g = sampleGround({ x: nx, z: nz, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
-          if (g.valid) {
+          if (g.valid && !blocked) {
+            rv.blockedSteps = 0;
             rv.rig.position.set(nx, g.y, nz);
             rv.facingYaw = Math.atan2(-dx, -dz);
             rv.walkPhase += dt * 9.0;
             rv.rig.position.y += Math.abs(Math.sin(rv.walkPhase)) * 0.05;
           } else {
-            // Solid terrain wall/cliff: never clip through hollow island or fly/sink; advance waypoint cleanly
+            // RISK-006 fix: bounded local obstacle avoidance / path repair (never blind waypoints.shift() through walls!)
             const gStay = sampleGround({ x: rv.rig.position.x, z: rv.rig.position.z });
             if (gStay.valid) rv.rig.position.y = gStay.y;
-            rv.waypoints.shift();
+            let avoided = false;
+            const baseAngle = Math.atan2(dz, dx);
+            for (const offsetRad of [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
+              const altX = rv.rig.position.x + Math.cos(baseAngle + offsetRad) * step;
+              const altZ = rv.rig.position.z + Math.sin(baseAngle + offsetRad) * step;
+              const altG = sampleGround({ x: altX, z: altZ, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
+              if (!altG.valid) continue;
+              if (buildingColliders.colliders.length > 0) {
+                const curWObj = this.islandToWorld(rv.rig.position.x, rv.rig.position.y, rv.rig.position.z);
+                const altRes = buildingColliders.resolveCapsuleMovement({
+                  currentPosition: new THREE.Vector3(curWObj.x, curWObj.y, curWObj.z),
+                  desiredMovement: new THREE.Vector3(altX - rv.rig.position.x, 0, altZ - rv.rig.position.z),
+                  radius: 0.36,
+                  height: 1.35,
+                  isNpc: true,
+                });
+                const backAlt = this.worldToIsland(altRes.position.x, altRes.position.y, altRes.position.z);
+                if (Math.hypot(backAlt.x - rv.rig.position.x, backAlt.z - rv.rig.position.z) >= step * 0.35) {
+                  rv.rig.position.set(backAlt.x, altG.y, backAlt.z);
+                  rv.facingYaw = Math.atan2(-(backAlt.x - rv.rig.position.x), -(backAlt.z - rv.rig.position.z));
+                  rv.blockedSteps = 0;
+                  avoided = true;
+                  break;
+                }
+              } else {
+                rv.rig.position.set(altX, altG.y, altZ);
+                rv.blockedSteps = 0;
+                avoided = true;
+                break;
+              }
+            }
+            if (!avoided) {
+              rv.blockedSteps = (rv.blockedSteps || 0) + 1;
+              if (rv.blockedSteps >= 12) {
+                rv.waypoints = [];
+                rv.blockedSteps = 0;
+              }
+            }
           }
         }
         rv.rig.rotation.y = rv.facingYaw;
@@ -409,7 +470,7 @@ export class ResidentWorldManager {
             rv.rodPivot.rotation.x = Math.sin(rv.walkPhase * 0.9) * 0.04;
             rv.rig.updateMatrixWorld(true);
             const wx = slot.waterTarget.x;
-            const wz = -54 + slot.waterTarget.z;
+            const wz = this.islandToWorld(slot.waterTarget.x, 0, slot.waterTarget.z).z;
             const wy = (waterHeightAt ? waterHeightAt(wx, wz) : 0) + 0.06;
             rv.waterPt.set(wx, wy, wz);
             rv.rodPivot.worldToLocal(rv.waterPt);

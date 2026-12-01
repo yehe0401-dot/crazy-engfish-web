@@ -888,10 +888,11 @@ export class PlayerController {
       const nextZ = this.position.z + this.vel.z * dt;
       let clamped = this.clampToWalkable(nextX, nextZ);
 
-      // Authoritative OBB swept capsule collision (supports rotated/scaled walls, doorposts, columns & furniture!)
+      // Authoritative OBB swept capsule collision with unified physical foot Y (baseY + jumpY, RISK-002)
       if (buildingColliders.colliders.length > 0 && this.root?.parent) {
-        const curWorld = this.root.parent.localToWorld(new THREE.Vector3(this.position.x, this.position.y, this.position.z));
-        const tgtWorld = this.root.parent.localToWorld(new THREE.Vector3(clamped.x, this.position.y, clamped.z));
+        const physFootY = this.position.y + this.jumpY;
+        const curWorld = this.root.parent.localToWorld(new THREE.Vector3(this.position.x, physFootY, this.position.z));
+        const tgtWorld = this.root.parent.localToWorld(new THREE.Vector3(clamped.x, physFootY, clamped.z));
         const resolved = buildingColliders.resolveCapsuleMovement({
           currentPosition: curWorld,
           desiredMovement: new THREE.Vector3(tgtWorld.x - curWorld.x, 0, tgtWorld.z - curWorld.z),
@@ -956,9 +957,10 @@ export class PlayerController {
     // Hop / Jump physics with real ceiling & door-header head-clearance check
     if (this.jumpY > 0 || this.jumpVel > 0) {
       this.jumpY += this.jumpVel * dt;
-      if (this.jumpVel > 0 && buildingColliders.colliders.length > 0 && this.root?.parent) {
+      // Always enforce ceiling head-clearance while airborne (RISK-002)
+      if (buildingColliders.colliders.length > 0 && this.root?.parent) {
         const wPos = this.root.parent.localToWorld(new THREE.Vector3(this.position.x, this.position.y, this.position.z));
-        const ceilY = buildingColliders.queryCeilingHeight(wPos.x, wPos.z, wPos.y, 0.34);
+        const ceilY = buildingColliders.queryCeilingHeight(wPos.x, wPos.z, wPos.y, 0.38);
         const maxJumpY = Math.max(0, ceilY - (wPos.y + 1.42));
         if (this.jumpY > maxJumpY) {
           this.jumpY = maxJumpY;
