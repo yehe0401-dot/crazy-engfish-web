@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-71",
+          "title": "GAMEPLAY_06（四人共享世界游戏内联机入口 · 关闭 GP-GAP-005）：新增联机大厅 UI、Local/RemoteAuthority 切换与 4 端联测",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-06-multiplayer-ui",
+          "summary": "基于主干 09e2b71：1) 关闭 GP-GAP-005：新增 src/ui/coopLobbyModal.js 并在暂停菜单新增「🌐 四人联机大厅（最多 4 人）」入口与对话框，支持建房/加入、快照重同步、异常回退与退出恢复单人离线模式；2) 接入弹窗输入防穿透门禁，严禁客户端自授开发权限；3) scripts/test-gameplay-06.mjs 拉起真实 SharedWorldAuthorityServer 完成 4 客户端入房、第 5 人 ROOM_FULL、指令去重、重同步、退出恢复离线及合作冲浪反瞬移/进度比较联测；test:gp06 5/5 PASS + 全仓 regression 全绿。"
+        },
+        {
           "id": "ISSUE-70",
           "title": "GAMEPLAY_05（岛主及导览闭环 · 关闭 GP-GAP-004）：补齐阳光岛/私人岛游戏内导览入口与主循环自动造物介绍",
           "status": "done",
@@ -1141,10 +1149,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "09e2b71",
+          "date": "2026-12-02 01:44",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-06-multiplayer-ui",
+          "title": "Merge pull request #70 from yehe0401-dot/gemini/gameplay-05-island-guide-tour",
+          "files": []
+        },
+        {
+          "sha": "6d68b4b",
+          "date": "2026-12-01 17:41",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-05-island-guide-tour",
+          "title": "feat(gameplay-05): close GP-GAP-004 island guide & tour in-game entry points and main-loop stepping (ISSUE-70)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_05_acceptance.json",
+            "docs/engineering/gameplay_05_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-05.mjs"
+          ]
+        },
+        {
           "sha": "113797a",
           "date": "2026-12-02 01:36",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-05-island-guide-tour",
+          "source": "gemini",
+          "branch": "gemini/gameplay-06-multiplayer-ui",
           "title": "Merge pull request #69 from yehe0401-dot/gemini/gameplay-04-deep-sea-and-resident-life",
           "files": []
         },
@@ -1167,7 +1198,7 @@
           "sha": "082453f",
           "date": "2026-12-02 01:24",
           "source": "gemini",
-          "branch": "gemini/gameplay-05-island-guide-tour",
+          "branch": "tag: mobile-082453f",
           "title": "Merge pull request #68 from yehe0401-dot/gemini/gameplay-03-sea-monster-adventure",
           "files": []
         },
@@ -1282,31 +1313,13 @@
           "sha": "2fead0d",
           "date": "2026-12-02 00:49",
           "source": "gemini",
-          "branch": "gemini/gameplay-05-island-guide-tour",
+          "branch": "gemini/gameplay-06-multiplayer-ui",
           "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
           "files": [
             "src/data/islandManagementData.js",
             "src/world/oceanFish.js",
             "src/world/residentWorld.js",
             "src/world/sunlightTerrainV2.js"
-          ]
-        },
-        {
-          "sha": "914a5d3",
-          "date": "2026-12-01 23:19",
-          "source": "gemini",
-          "branch": "tag: mobile-914a5d3",
-          "title": "Merge pull request #63 from yehe0401-dot/antigravity/speed-lines-boost-feedback-v1",
-          "files": []
-        },
-        {
-          "sha": "e3eca31",
-          "date": "2026-12-01 23:59",
-          "source": "gemini",
-          "branch": "origin/antigravity/speed-lines-boost-feedback-v1",
-          "title": "chore(sw): add seaMonsterFishingAdapter.js to sw.js",
-          "files": [
-            "sw.js"
           ]
         }
       ];

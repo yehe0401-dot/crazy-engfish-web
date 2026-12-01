@@ -192,6 +192,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>GAMEPLAY_06 四人共享世界游戏内联机大厅（PR #71 · 关闭 GP-GAP-005）</b>：新增 <code>src/ui/coopLobbyModal.js</code> 并在暂停菜单上线「🌐 四人联机大厅（最多 4 人）」入口，支持游戏内一键切换 <code>LocalAuthority</code>（单人离线）与 <code>RemoteAuthority</code>（四人共享世界）、手动同步世界快照及异常安全回退离线；通过真实服务端 4 客户端并发入房、第 5 人 <code>ROOM_FULL</code> 拦截、指令幂等去重与退出恢复离线自动化联测。</li>
           <li><b>GAMEPLAY_05 岛主及导览闭环（PR #70 · 关闭 GP-GAP-004）</b>：在阳光岛主对话框新增完全可选的「开启阳光岛自由导览」入口，在自建安全岛面板新增「指定岛主并开启导览」入口，并在主循环接入 <code>stepIslandTour()</code> 自动播报沿途真实玩家造物介绍；严格坚持不锁控、不等待、不传送、4 游客共享单岛主与游客查词不白嫖永久知识，导览结束自动恢复岛民自治。</li>
           <li><b>GAMEPLAY_04 深海赋灵与岛民自主造物生活闭环（PR #69）</b>：在 <code>residentCreationLife.js</code> 新增 <code>tickResidentCreationAutonomy()</code> 并接入主循环 15 秒节流调度——岛民自主发现、触发、保管或食用玩家造物并同步推送真实事件双语来信至日志栏；无人观察岛屿自动降级纯数据模拟（零 3D 动画开销）；全链路核验深海表达整体授知、<code>DANCE/FLY/TALK/GLOW</code> 观察门禁、保管不转所有权/按 <code>B</code> 免费取回与明确确认才赠予。</li>
           <li><b>GAMEPLAY_03 海怪及海洋冒险闭环（PR #68 · 关闭 GP-GAP-003）</b>：移除主程序残余的独立 <code>WordBossChallengeUI</code> 挑战循环，将固定海怪正式统一接入 <code>Phase.REELING</code> 与 <code>ReelFight</code> 鱼线张力/输入/HUD 并同步 3D 海怪挂钩点与挣扎表现；修复海怪满进度收线空模型隐患；将真实捕鱼 <code>fight:landed</code> 权威事件接入守岛 3 波恶鱼 + 3 单词挑战，打通茶馆情报、和平巨兽、守岛开发权与恶龙线索门禁闭环。</li>
@@ -300,6 +301,7 @@
       <h2 class="panel-title">冒险暂停</h2>
       <div class="menu-buttons">
         <button id="pause-resume" class="btn btn-primary btn-big">继续垂钓</button>
+        <button id="pause-coop" class="btn">🌐 四人联机大厅（最多 4 人）</button>
         <button id="pause-settings" class="btn">游戏设置</button>
         <button id="pause-howto" class="btn">玩法指南</button>
         <button id="pause-quit" class="btn btn-danger-ghost">保存并返回主菜单</button>
@@ -551,6 +553,37 @@
       <button class="btn btn-sm" type="button" data-harbor-topic="journal">图鉴奖励</button>
       <button class="btn btn-sm" type="button" data-harbor-topic="raid">恶龙与援船</button>
     </nav>
+  </dialog>
+
+  <dialog id="coop-lobby-dialog" class="harbor-dialog" aria-labelledby="coop-lobby-title">
+    <header class="harbor-dialog-head">
+      <div class="harbor-portrait" aria-hidden="true">🌐</div>
+      <h2 id="coop-lobby-title">四人共享世界联机大厅（最多 4 人）</h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <p id="coop-status-text" aria-live="polite" style="font-size:.9rem;margin:6px 0 10px"></p>
+    <div style="display:grid;gap:8px;margin-bottom:10px">
+      <label style="display:grid;gap:4px;font-size:.85rem">共享世界服务端地址
+        <input id="coop-server-url" type="text" value="http://127.0.0.1:8787" autocomplete="off" />
+      </label>
+      <label style="display:grid;gap:4px;font-size:.85rem">房间号 / 邀请码（房主计入，严格上限 4 人）
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <input id="coop-room-id" type="text" value="room_alpha" autocomplete="off" />
+          <input id="coop-invite-code" type="text" value="ENGFISH-4P" autocomplete="off" />
+        </div>
+      </label>
+      <label style="display:grid;gap:4px;font-size:.85rem">玩家标识 / 认证口令
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <input id="coop-player-id" type="text" value="player_1" autocomplete="off" />
+          <input id="coop-auth-token" type="text" value="tok_p1" autocomplete="off" />
+        </div>
+      </label>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button id="coop-join-btn" class="btn btn-primary btn-sm" type="button">🏠 创建 / 加入四人房间</button>
+      <button id="coop-resync-btn" class="btn btn-sm" type="button" disabled>🔄 同步世界快照</button>
+      <button id="coop-leave-btn" class="btn btn-danger-ghost btn-sm" type="button" disabled>⛵ 退出返回单人离线</button>
+    </div>
   </dialog>
 
   <dialog id="harbor-board" class="harbor-dialog" aria-labelledby="harbor-board-title">

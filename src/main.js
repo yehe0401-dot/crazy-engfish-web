@@ -27,6 +27,8 @@ import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInt
 import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime } from "./systems/worldRuntime.js";
+import { LocalAuthority } from "./network/authorityAdapter.js";
+import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, PLAYTEST_CANDIDATE_COST_POLICY } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
@@ -409,6 +411,17 @@ const bite = new BiteSystem(
 const fight = new ReelFight(scene, effects, audio);
 
 const hud = new HUD();
+let activeAuthority = new LocalAuthority({ playerId: "local_player", worldRuntime, allowDevCommands: true });
+const coopLobby = new CoopLobbyModal({
+  worldRuntime,
+  getActiveAuthority: () => activeAuthority,
+  setActiveAuthority: (nextAuth) => { activeAuthority = nextAuth; },
+  hud,
+  getPlayerPos: () => ({ x: player.position.x, y: player.position.y, z: player.position.z }),
+});
+document.getElementById("pause-coop")?.addEventListener("click", () => {
+  coopLobby.open();
+});
 // GAMEPLAY_03 (GP-GAP-003): Single unified fishing engine — sea monsters reuse Phase.REELING + ReelFight (no duplicate WordBossChallengeUI!)
 const wordBossUI = {
   get active() { return Boolean(machine.is(Phase.REELING) && fight.fish?.isSeaMonster); },
@@ -2124,6 +2137,7 @@ let paused = false;
 window.__isWorldInputBlocked = () => Boolean(
   paused ||
   (typeof harborDialogue !== "undefined" && harborDialogue?.open) ||
+  (typeof coopLobby !== "undefined" && coopLobby?.isOpen) ||
   (typeof adventure !== "undefined" && adventure?.open) ||
   (typeof duel !== "undefined" && duel?.open) ||
   (typeof harborBoard !== "undefined" && harborBoard?.open) ||
@@ -5334,4 +5348,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, getActiveAuthority: () => activeAuthority, coopLobby, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
