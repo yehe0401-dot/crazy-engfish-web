@@ -320,6 +320,38 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-66",
+          "title": "PERMANENT_DEVELOPMENT_RULES 永久开发红线落盘（实机测试主动提醒 + 微信小游戏生态兼容 + 双端独立发行）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/permanent-dev-rules-v1",
+          "summary": "基于主干 81db65a（PR #65 已合入）：将 PERMANENT_DEVELOPMENT_RULES（REAL_DEVICE_TEST 每次开发后主动输出【以下内容需要您进行实机测试】清单、WECHAT_ECOSYSTEM 写代码前检查微信官方API/运行限制/4MB主包/触控生命周期存储音频与适配层、微信版与Web版独立发行）正式写入 AGENTS.md 与 GAME_DESIGN_MASTER.md，确保后续所有开发 Agent 跨任务与上下文压缩永不遗漏。"
+        },
+        {
+          "id": "ISSUE-65",
+          "title": "GAMEPLAY_COMPLETION_ROADMAP_V1 + GAMEPLAY_01（英语知识及造物闭环）+ GP-GAP-006（存档强绑定与防跨槽写入）",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "gemini/gameplay-01-english-creation-and-save-guard",
+          "summary": "基于主干 54f0470：1) 更新 GAME_DESIGN_MASTER.md 冻结专项美术升级并新增 GAMEPLAY_COMPLETION_ROADMAP_V1.md；2) 统一 fishKnowledgeVocab 与 creationDictionary 单源，修复 grantCreationKnowledgeFromCatch 绕过字母拼词与 alreadyOwned 笔误；3) 保持 DEFAULT_CREATION_COST_POLICY.approved=false（PENDING），在 CreationUI 显式接入隔离 PLAYTEST_CANDIDATE_COST_POLICY 与工坊 ROD 赠予；4) 修复 saveLoad.js loadedSlot 强绑定、跨槽拦截、写失败回滚及菜单卸载误写空槽；5) test:gp01 8/8（6 L2 + 2 L3）+ test:regression 全绿 + 普通新档 L4 浏览器实测 0 报错。"
+        },
+        {
+          "id": "ISSUE-62",
+          "title": "P0_PLATFORM_PARITY_AUDIT：微信小游戏运行异常修复（真实雷达接口）与双端架构差异审计",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "antigravity/p0-platform-parity-audit",
+          "summary": "在共享模块 oceanFish.js 与 npcTraffic.js 补齐真实数据驱动的 getRadarEntities / getRadarBoats，修复微信端 v1.0.7/1.0.8 真机异常；输出 70 导入/86 调用审计表、10 大共享系统差异清单与最小共享核心整改方案；微信包体 2.46 MB / 4.00 MB。"
+        },
+        {
+          "id": "ISSUE-61",
+          "title": "SEA_MONSTER_FISHING_REFACTOR_V1：海怪系统架构整改（复用统一捕鱼核心、3D锚点挣扎同步与守岛权威事件接线）",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "gemini/p0-sea-monster-fishing-refactor",
+          "summary": "新增 seaMonsterFishingAdapter.js 将固定领地海怪接入统一 Phase.REELING + ReelFight 张力/HUD 核心；补齐 seaMonsterWorld 视觉锚点与挣扎同步；islandGuardianChallenge 提前 eventId 幂等去重并新增 consumeRealCatchEvent 接入 fight:landed 权威捕鱼结算；30 项验收 27 PASS / 0 FAIL / 3 NOT_RUN，全仓回归门禁全绿。"
+        },
+        {
           "id": "ISSUE-60",
           "title": "FISHING_ABC_COMBO_AUDIO_V1：捕鱼连击绑定动态节奏 ABC 柔和八音盒配乐",
           "status": "done",
@@ -1077,165 +1109,171 @@
 
       const HISTORY_ITEMS = [
         {
-          "sha": "4e6b0d3",
-          "date": "2026-12-01 21:47",
+          "sha": "3fafafc",
+          "date": "2026-12-01 16:56",
+          "source": "gemini",
+          "branch": "gemini/p0-sea-monster-fishing-refactor",
+          "title": "feat(sea-monster): unify sea monster fishing onto ReelFight + permanent dev rules (SEA_MONSTER_FISHING_REFACTOR_V1)",
+          "files": [
+            "AGENTS.md",
+            "GAME_DESIGN_MASTER.md",
+            "docs/engineering/sea_monster_acceptance.json",
+            "docs/engineering/sea_monster_refactor_report.md",
+            "docs/engineering/sea_monster_source_audit.md",
+            "docs/engineering/system_status.json"
+          ]
+        },
+        {
+          "sha": "81db65a",
+          "date": "2026-12-02 00:50",
           "source": "codex_main",
-          "branch": "gemini/fishing-abc-combo-audio",
-          "title": "Merge pull request #59 from yehe0401-dot/gemini/fix-l4-modal-input-and-ui",
+          "branch": "gemini/permanent-dev-rules-v1",
+          "title": "Merge pull request #65 from yehe0401-dot/gemini/gameplay-01-english-creation-and-save-guard",
           "files": []
         },
         {
-          "sha": "f2702a0",
-          "date": "2026-12-01 13:46",
+          "sha": "d19627a",
+          "date": "2026-12-02 01:48",
           "source": "gemini",
-          "branch": "origin/gemini/fix-l4-modal-input-and-ui",
-          "title": "fix(l4-feedback): block modal input penetration, fix empty-area B-key menu, hide legacy banner in free opening, and polish front stairs",
+          "branch": "origin/gemini/gameplay-01-english-creation-and-save-guard",
+          "title": "feat(gameplay): GAMEPLAY_COMPLETION_ROADMAP_V1 + GAMEPLAY_01 英语知识造物闭环与存档强绑定修复",
+          "files": [
+            "GAME_DESIGN_MASTER.md",
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/knowledge_source_registry.json",
+            "docs/engineering/system_status.json",
+            "docs/engineering/vertical_slice_acceptance.json"
+          ]
+        },
+        {
+          "sha": "54f0470",
+          "date": "2026-12-01 23:50",
+          "source": "gemini",
+          "branch": "tag: mobile-54f0470",
+          "title": "Merge pull request #64 from yehe0401-dot/antigravity/fix-floating-overlapping-pier-npcs",
+          "files": []
+        },
+        {
+          "sha": "2fead0d",
+          "date": "2026-12-02 00:49",
+          "source": "gemini",
+          "branch": "gemini/permanent-dev-rules-v1",
+          "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
+          "files": [
+            "src/data/islandManagementData.js",
+            "src/world/oceanFish.js",
+            "src/world/residentWorld.js",
+            "src/world/sunlightTerrainV2.js"
+          ]
+        },
+        {
+          "sha": "914a5d3",
+          "date": "2026-12-01 23:19",
+          "source": "gemini",
+          "branch": "tag: mobile-914a5d3",
+          "title": "Merge pull request #63 from yehe0401-dot/antigravity/speed-lines-boost-feedback-v1",
+          "files": []
+        },
+        {
+          "sha": "e3eca31",
+          "date": "2026-12-01 23:59",
+          "source": "gemini",
+          "branch": "origin/antigravity/speed-lines-boost-feedback-v1",
+          "title": "chore(sw): add seaMonsterFishingAdapter.js to sw.js",
+          "files": [
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "122113e",
+          "date": "2026-12-01 23:57",
+          "source": "gemini",
+          "branch": "gemini/permanent-dev-rules-v1",
+          "title": "chore(sw): include seaMonsterFishingAdapter.js from merged PR #61 in sw.js",
+          "files": []
+        },
+        {
+          "sha": "f0126b1",
+          "date": "2026-12-01 22:54",
+          "source": "gemini",
+          "branch": "tag: mobile-f0126b1",
+          "title": "Merge pull request #62 from yehe0401-dot/antigravity/p0-platform-parity-audit",
+          "files": []
+        },
+        {
+          "sha": "4fdc3cb",
+          "date": "2026-12-01 23:47",
+          "source": "gemini",
+          "branch": "gemini/permanent-dev-rules-v1",
+          "title": "feat(fx): SPEED_LINES_AND_BOOST_FEEDBACK_V1 滑板与船只满速轻量速度线、动态FOV与冲刺反馈",
+          "files": [
+            "docs/engineering/speed_feedback_acceptance.json",
+            "scripts/test-speed-feedback.mjs",
+            "src/main.js",
+            "src/systems/speedFeedback.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "6d2f946",
+          "date": "2026-12-01 23:42",
+          "source": "gemini",
+          "branch": "origin/antigravity/p0-platform-parity-audit",
+          "title": "fix(parity): P0_PLATFORM_PARITY_AUDIT 补齐真实雷达接口并提交双端架构差异审计 (ISSUE-62)",
+          "files": [
+            "docs/engineering/p0_platform_parity_audit.md",
+            "docs/engineering/p0_platform_parity_matrix.json",
+            "src/world/npcTraffic.js",
+            "src/world/oceanFish.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
+          "sha": "33e7a43",
+          "date": "2026-12-01 22:32",
+          "source": "gemini",
+          "branch": "tag: mobile-33e7a43",
+          "title": "Merge pull request #61 from yehe0401-dot/gemini/p0-sea-monster-fishing-refactor",
+          "files": []
+        },
+        {
+          "sha": "792b63a",
+          "date": "2026-12-01 23:27",
+          "source": "gemini",
+          "branch": "origin/gemini/p0-sea-monster-fishing-refactor",
+          "title": "refactor(sea-monster): SEA_MONSTER_FISHING_REFACTOR_V1 海怪复用统一捕鱼核心、3D锚点同步与守岛权威事件接线 (ISSUE-61)",
+          "files": [
+            "GAME_DESIGN_MASTER.md",
+            "docs/engineering/sea_monster_acceptance.json",
+            "docs/engineering/sea_monster_refactor_report.md",
+            "docs/engineering/sea_monster_source_audit.md",
+            "docs/engineering/system_status.json",
+            "scripts/test-sea-monster-refactor.mjs"
+          ]
+        },
+        {
+          "sha": "79e5c3b",
+          "date": "2026-12-01 22:02",
+          "source": "gemini",
+          "branch": "tag: mobile-79e5c3b",
+          "title": "Merge pull request #60 from yehe0401-dot/gemini/fishing-abc-combo-audio",
+          "files": []
+        },
+        {
+          "sha": "82f13a7",
+          "date": "2026-12-01 14:00",
+          "source": "gemini",
+          "branch": "origin/gemini/fishing-abc-combo-audio",
+          "title": "feat(audio): FISHING_ABC_COMBO_AUDIO_V1 procedural soft music-box ABC melody synced to zoneCombo",
           "files": [
             "docs/engineering/knowledge_source_registry.json",
             "docs/engineering/p0_art_acceptance.json",
             "docs/engineering/p0_physics_acceptance.json",
             "docs/engineering/vertical_slice_acceptance.json",
             "index.html",
-            "src/main.js"
+            "src/audio/audioManager.js"
           ]
-        },
-        {
-          "sha": "595fb5b",
-          "date": "2026-12-01 21:25",
-          "source": "gemini",
-          "branch": "tag: mobile-595fb5b",
-          "title": "Merge pull request #58 from yehe0401-dot/gemini/p0-core-vertical-slice",
-          "files": []
-        },
-        {
-          "sha": "5cdf04b",
-          "date": "2026-12-01 13:24",
-          "source": "gemini",
-          "branch": "origin/gemini/p0-core-vertical-slice",
-          "title": "feat(vertical-slice): free opening, single-source fish->knowledge loop, isolated FISH+ROD crafted rod, coopMaxPlayers=4, and 14-item slice tests",
-          "files": [
-            "docs/engineering/content_registry.md",
-            "docs/engineering/knowledge_source_registry.json",
-            "docs/engineering/p0_art_acceptance.json",
-            "docs/engineering/p0_physics_acceptance.json",
-            "docs/engineering/system_status.json",
-            "docs/engineering/vertical_slice_acceptance.json"
-          ]
-        },
-        {
-          "sha": "34686a0",
-          "date": "2026-12-01 21:04",
-          "source": "gemini",
-          "branch": "tag: mobile-34686a0",
-          "title": "Merge pull request #57 from yehe0401-dot/gemini/sunlight-interaction-duel-3",
-          "files": []
-        },
-        {
-          "sha": "ddc7f0b",
-          "date": "2026-12-01 13:02",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlight-interaction-duel-3",
-          "title": "Merge remote-tracking branch 'origin/main' into gemini/sunlight-interaction-duel-3",
-          "files": []
-        },
-        {
-          "sha": "f50afa3",
-          "date": "2026-12-01 13:00",
-          "source": "gemini",
-          "branch": "gemini/fishing-abc-combo-audio",
-          "title": "fix(spatial): restore resolveUnifiedVesselCollision and resolveTerrainProvider wiring in main.js (PHY-038)",
-          "files": [
-            "docs/engineering/p0_art_acceptance.json",
-            "docs/engineering/p0_physics_acceptance.json",
-            "src/main.js"
-          ]
-        },
-        {
-          "sha": "e872383",
-          "date": "2026-12-01 12:59",
-          "source": "gemini",
-          "branch": "gemini/fishing-abc-combo-audio",
-          "title": "feat(gameplay): 3-cast heaviest-wins fishing duel, interactive crabs with bibobibo scurry, sit-down action on tavern/benches/pier, and B-key fallback menu",
-          "files": [
-            "00_GEMINI_HANDOFF.md",
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "README.md",
-            "docs/engineering/content_registry.md",
-            "docs/engineering/design_decisions.md"
-          ]
-        },
-        {
-          "sha": "9fd2bb1",
-          "date": "2026-12-01 20:44",
-          "source": "gemini",
-          "branch": "tag: mobile-9fd2bb1",
-          "title": "Merge pull request #56 from yehe0401-dot/gemini/master-design-contract-v1",
-          "files": []
-        },
-        {
-          "sha": "49585d7",
-          "date": "2026-12-01 12:32",
-          "source": "gemini",
-          "branch": "origin/gemini/master-design-contract-v1",
-          "title": "docs(governance): land MASTER_DESIGN_CONTRACT V1.0, unify AGENTS.md, mark historical docs, and add system status/decisions/content registries",
-          "files": [
-            "00_GEMINI_HANDOFF.md",
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "README.md",
-            "docs/engineering/content_registry.md",
-            "docs/engineering/design_decisions.md"
-          ]
-        },
-        {
-          "sha": "8dce5ed",
-          "date": "2026-12-01 20:27",
-          "source": "gemini",
-          "branch": "tag: mobile-8dce5ed",
-          "title": "Merge pull request #55 from yehe0401-dot/antigravity/fix-sunlight-colliders-and-npc-clipping",
-          "files": []
-        },
-        {
-          "sha": "f874cc5",
-          "date": "2026-12-01 21:26",
-          "source": "gemini",
-          "branch": "gemini/fishing-abc-combo-audio",
-          "title": "fix(collision): 补齐阳光岛栅栏/路灯/树木/灌木/楼梯实心碰撞与 NPC 喷泉/建筑防穿模",
-          "files": [
-            "src/data/islandManagementData.js",
-            "src/player/playerController.js",
-            "src/world/oceanFish.js",
-            "src/world/portLife.js",
-            "src/world/residentWorld.js",
-            "src/world/sunlightTerrainV2.js"
-          ]
-        },
-        {
-          "sha": "5a663e5",
-          "date": "2026-12-01 20:14",
-          "source": "gemini",
-          "branch": "tag: mobile-5a663e5",
-          "title": "Merge pull request #54 from yehe0401-dot/antigravity/fix-player-tdz",
-          "files": []
-        },
-        {
-          "sha": "e00c224",
-          "date": "2026-12-01 21:14",
-          "source": "gemini",
-          "branch": "gemini/fishing-abc-combo-audio",
-          "title": "fix(boot): move player initialization before setCustomSkin to fix TDZ ReferenceError",
-          "files": [
-            "src/main.js"
-          ]
-        },
-        {
-          "sha": "96bc383",
-          "date": "2026-12-01 20:07",
-          "source": "gemini",
-          "branch": "tag: mobile-96bc383",
-          "title": "Merge pull request #53 from yehe0401-dot/gemini/p0-spatial-integrity-art-quality",
-          "files": []
         }
       ];
 
