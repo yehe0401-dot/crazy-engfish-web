@@ -75,7 +75,7 @@ import {
   getDockPoint,
 } from "./data/vesselData.js";
 import { S, events, machine, Phase, isGameplayPhase } from "./state/gameState.js";
-import { loadGame, saveGame, setVesselSavePosition, resetSave } from "./state/saveLoad.js";
+import { loadGame, saveGame, setVesselSavePosition, resetSave, getSaveRuntime } from "./state/saveLoad.js";
 import { audio } from "./audio/audioManager.js";
 import { createCore } from "./core/scene.js";
 import { GameClock } from "./core/time.js";
@@ -314,7 +314,7 @@ function currentFishingSiteId() {
 }
 
 function startCrewOnlyFishingRound() {
-  if (paused || vessel.capsized || !gameplay) return false;
+  if (paused || vessel.capsized || !isGameplayPhase(machine.current)) return false;
   if (!onIsland && !S.vessel.moored) {
     hud.showMoorTip("先停船靠岸/下锚，再安排船员下竿捕鱼！");
     return false;
@@ -3201,6 +3201,7 @@ function updateWeather(dt) {
 // ---------------------------------------------------------------------------
 
 const clock3 = new THREE.Clock();
+const _escortSidePos = new THREE.Vector3();
 let autosaveT = 0;
 let lastMinute = -1;
 let lastSegment = "";

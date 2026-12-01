@@ -17,6 +17,7 @@ import {
   formatLogText,
   formatLetterText,
   pairKey,
+  isOceanIntelValid,
 } from "../systems/islandAutonomy.js";
 
 const $ = (id) => (typeof document !== "undefined" ? document.getElementById(id) : null);

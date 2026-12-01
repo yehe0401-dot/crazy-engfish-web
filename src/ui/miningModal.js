@@ -60,10 +60,6 @@ export class MiningAndFarmModal {
         <span>当前储量：<b id="mfm-rem">${info.state.remaining} / ${info.def.capacity}</b></span>
         <span>恢复周期：<b>每 ${regenHrs} 小时 +${info.def.harvestAmount}</b></span>
       </div>
-      <div class="mfm-actions" style="margin-bottom:10px">
-        <button id="mfm-tab-farm" class="btn btn-primary btn-sm" type="button">🐟 单词特产渔场 (${farm.word})</button>
-        <button id="mfm-tab-pond" class="btn btn-sm" type="button">🏞️ 普通养鱼池 (${pondSum.totalStock}/${pondSum.capacity}${pondSum.totalPending > 0 ? ` · +${pondSum.totalPending}` : ""})</button>
-      </div>
       <div class="mfm-clue-box">
         <div class="mfm-clue-label">英语采矿线索（拼写完整英文单词即可开采 +${Math.min(info.def.harvestAmount, info.state.remaining)} 矿石）：</div>
         <div class="mfm-clue-zh">【${info.prompt.meaningZh}】 <small>（${lenHint} 个字母${info.prompt.synonyms?.length ? " · 接受常见同义词" : ""}）</small></div>

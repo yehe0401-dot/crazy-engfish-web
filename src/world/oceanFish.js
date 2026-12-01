@@ -12,7 +12,8 @@ import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getCustomIsl
 import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
-import { buildSunlightTerrainV2, sampleSunlightTerrainHeight } from "./sunlightTerrainV2.js";
+import { sampleShoreRadius } from "./stylizedGeometry.js";
+import { buildSunlightTerrainV2, sampleSunlightTerrainHeight, L1_Y } from "./sunlightTerrainV2.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
 
