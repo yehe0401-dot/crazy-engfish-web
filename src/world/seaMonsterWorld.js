@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
+import { CREATURE_ECOLOGY } from "../systems/oceanEcology.js";
 import { getSunlightMaterials, createFacetedRockGeometry } from "./stylizedGeometry.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -210,6 +211,8 @@ export class SeaMonsterWorld {
         alertedInTerritory: false,
       };
     });
+    this.ecoMeshes = new Map();
+    this._ecoSharedGeo = new THREE.SphereGeometry(1, 10, 8);
   }
 
   getNearestChallengeable(x, z) {
@@ -348,7 +351,7 @@ export class SeaMonsterWorld {
           const mat = new THREE.MeshToonMaterial({ color: def.color || 0x4ea8de });
           mesh = new THREE.Mesh(this._ecoSharedGeo, mat);
           mesh.scale.set(def.scale || 2.0, (def.scale || 2.0) * 0.55, (def.scale || 2.0) * 1.45);
-          this.root.add(mesh);
+          this.group.add(mesh);
           this.ecoMeshes.set(def.id, mesh);
         }
         mesh.visible = true;

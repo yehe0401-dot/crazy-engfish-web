@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-44",
+          "title": "紧急热修：seaMonsterWorld 缺失 CREATURE_ECOLOGY 导入导致进入游戏黑屏",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/hotfix-seamonster-boot",
+          "summary": "修复 src/world/seaMonsterWorld.js 缺失 CREATURE_ECOLOGY 导入、构造函数漏初始化 ecoMeshes/_ecoSharedGeo 以及误将生态网格挂载至未定义的 this.root（改为 this.group）导致主循环每帧抛异常阻断 renderer.render 的 P0 缺陷，并经真实 Three.js Node 实测通过。"
+        },
+        {
           "id": "ISSUE-43",
           "title": "BATCH_01 BASELINE_STABILITY_V1 稳定性、存档保护与性能基线整改",
           "status": "done",
@@ -957,10 +965,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "ff0c80c",
+          "date": "2026-12-01 12:41",
+          "source": "codex_main",
+          "branch": "gemini/hotfix-seamonster-boot",
+          "title": "Merge pull request #43 from yehe0401-dot/gemini/batch01-baseline-stability",
+          "files": []
+        },
+        {
+          "sha": "ec51ebf",
+          "date": "2026-12-01 04:40",
+          "source": "gemini",
+          "branch": "origin/gemini/batch01-baseline-stability",
+          "title": "fix(stability): BATCH_01 BASELINE_STABILITY_V1 稳定性、存档写保护与性能基线整改 (ISSUE-43)",
+          "files": [
+            "docs/engineering/batch01_acceptance.json",
+            "docs/engineering/batch01_baseline_report.md",
+            "docs/engineering/batch01_performance.json",
+            "index.html",
+            "src/main.js",
+            "src/player/playerController.js"
+          ]
+        },
+        {
           "sha": "a91bc87",
           "date": "2026-12-01 12:18",
-          "source": "codex_main",
-          "branch": "gemini/batch01-baseline-stability",
+          "source": "gemini",
+          "branch": "tag: mobile-a91bc87",
           "title": "Merge pull request #42 from yehe0401-dot/gemini/cartoon-wave-ocean-v6",
           "files": []
         },
@@ -1093,34 +1124,11 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/batch01-baseline-stability",
+          "branch": "gemini/hotfix-seamonster-boot",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
           ]
-        },
-        {
-          "sha": "b190900",
-          "date": "2026-11-30 16:47",
-          "source": "gemini",
-          "branch": "gemini/batch01-baseline-stability",
-          "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
-          "files": [
-            "assets/ocean/ocean_caustics.png",
-            "assets/ocean/ocean_foam.png",
-            "assets/ocean/ocean_normal.png",
-            "index.html",
-            "src/main.js",
-            "src/world/effects.js"
-          ]
-        },
-        {
-          "sha": "a447a70",
-          "date": "2026-12-01 00:35",
-          "source": "gemini",
-          "branch": "tag: mobile-a447a70",
-          "title": "Merge pull request #36 from yehe0401-dot/gemini/fix-resident-facing-and-surf-spin",
-          "files": []
         }
       ];
 
