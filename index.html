@@ -192,6 +192,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>BATCH_05 造物行为模组、岛民自主造物生活与秘籍升级（PR #50）</b>：升级隐藏开发秘籍为精确 <code>#boss</code> 与 <code>#boss+evething</code>（动态全解锁 100 种鱼类图鉴与全部英语造物词库，零经济/零伪造副作用）；上线跨模型共享 <code>DANCE / FLY / TALK / GLOW</code> 行为模组、昼夜条件发光、观察驱动动画门禁与 B 键防连点交互；上线岛民 8 类自主造物行为、保管不转所有权/按 B 免费取回/确认赠予/低概率真实食用及双语日志栏；85 项验收（82 PASS / 0 FAIL / 2 NOT_RUN / 1 BLOCKED）与全仓 ESLint <code>no-undef</code> 门禁全绿。</li>
           <li><b>P0 热修：修复启动 ReferenceError 并永久上线全仓 no-undef 作用域门禁（PR #49）</b>：补全 <code>oceanFish.js</code> 缺失的 <code>sampleShoreRadius</code> 与 <code>L1_Y</code> 导入，同步修复 ESLint 扫描出的 <code>main.js</code>（<code>getSaveRuntime</code> / <code>gameplay</code> / <code>_escortSidePos</code>）、<code>miningModal.js</code> 与 <code>residentBoard.js</code> 全部 11 处未定义变量，并将 <code>no-undef / no-redeclare / no-dupe-keys</code> 永久写入 <code>check-game.mjs</code> 质量门禁。</li>
           <li><b>BATCH_03 英语造物引擎 V1（PR #48）</b>：上线核心卖点「Catch Words, Catch Worlds!」本地英语造物引擎（零 LLM/零 eval）——内置 46 条造物词典与 23 种预制模型能力表、永久知识权限与语义签名记录、儿童友好构词/复数/空间介词/深海预留表达解析器、原子去重造物事务与装备适配器、共享资产 3D 渲染器及按 C 随时打开的词典/预览面板；通过 51 项验收（48 PASS / 0 FAIL / 2 NOT_RUN / 1 BLOCKED）并输出 4 份工程报告。</li>
           <li><b>岛屿外侧实体、日志栏 B 键分工、沙滩螃蟹横行与外沿礁石钓鱼修复（PR #47）</b>：封堵阳光岛外侧悬崖防走入中空岛屿；将公告栏改名为「日志栏」并限定仅靠近日志栏按 B 打开（靠近 NPC 按 B 仅触发该 NPC）；螃蟹改为仅在沙滩横着走、海虾严格朝前不倒退；为全部岛民/钓客补齐真实地形贴地与玩家碰撞实体；禁止 NPC 钓岛内养殖鱼，统一迁至外沿安全礁石且鱼线实时落至水面。</li>

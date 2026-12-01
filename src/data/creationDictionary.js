@@ -134,7 +134,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     slot: "TARGET_ENTITY",
     behaviorModuleId: "DANCE",
     runtimeMode: "INTERACTION",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
   {
     id: "PHRASE_FLYING",
@@ -146,7 +146,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     slot: "TARGET_ENTITY",
     behaviorModuleId: "FLY",
     runtimeMode: "INTERACTION",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
   {
     id: "PHRASE_TALKING",
@@ -158,7 +158,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     slot: "TARGET_ENTITY",
     behaviorModuleId: "TALK",
     runtimeMode: "INTERACTION",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
   {
     id: "PHRASE_CAN_FLY",
@@ -169,7 +169,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     slot: "TARGET_ENTITY",
     behaviorModuleId: "FLY",
     runtimeMode: "INTERACTION",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
   {
     id: "EXPRESSION_NIGHT_GLOW",
@@ -181,7 +181,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     behaviorModuleId: "GLOW",
     runtimeMode: "CONDITIONAL",
     conditionId: "NIGHT",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
   {
     id: "EXPRESSION_PERMANENT_DANCE",
@@ -192,7 +192,7 @@ export const EXPRESSION_REGISTRY = Object.freeze([
     slot: "TARGET_ENTITY",
     behaviorModuleId: "DANCE",
     runtimeMode: "PERMANENT",
-    implementationStatus: "RESERVED_BATCH05",
+    implementationStatus: "AVAILABLE",
   },
 ]);
 
@@ -207,7 +207,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.48, height: 0.50, depth: 0.48 },
     defaultColor: 0xe64a45, complexityScore: 1,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, edible: true, portable: true, giftable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    capabilities: { recolorable: true, scalable: true, edible: true, portable: true, giftable: true, touchable: true, discussable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: true, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
     gameplayAdapterId: "DECORATION",
   },
   cat: {
@@ -215,7 +215,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.72, height: 0.85, depth: 0.90 },
     defaultColor: 0xf4a852, complexityScore: 3,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: true, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
     gameplayAdapterId: "DECORATION",
   },
   dog: {
@@ -223,7 +223,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.78, height: 0.92, depth: 0.98 },
     defaultColor: 0xd99b62, complexityScore: 3,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: true, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
     gameplayAdapterId: "DECORATION",
   },
   tree: {
@@ -231,7 +231,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 2.4, height: 4.2, depth: 2.4 },
     defaultColor: 0x4ca85c, complexityScore: 2,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: true, behaviorCompatible: ["GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   flower: {
@@ -239,7 +239,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.55, height: 0.65, depth: 0.55 },
     defaultColor: 0xff7da8, complexityScore: 1,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   sunflower: {
@@ -247,7 +247,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.75, height: 1.45, depth: 0.75 },
     defaultColor: 0xf5c838, complexityScore: 1,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   house: {
@@ -256,7 +256,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0xf0e4cf, complexityScore: 6,
     supportSurfaces: [{ id: "roof", y: 3.4, halfW: 1.8, halfD: 1.7 }],
     containerVolumes: [{ id: "interior", minY: 0.1, maxY: 2.6, halfW: 1.6, halfD: 1.5 }],
-    capabilities: { recolorable: true, scalable: true, enterable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: true, enterable: true, discussable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: true, behaviorCompatible: ["GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   table: {
@@ -266,7 +266,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     supportSurfaces: [{ id: "tabletop", y: 0.92, halfW: 0.85, halfD: 0.55 }],
     underClearance: { minY: 0, maxY: 0.80, halfW: 0.75, halfD: 0.48 },
     containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, supportsPlacementOnSurface: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, supportsPlacementOnSurface: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   chair: {
@@ -275,7 +275,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0x8f5d34, complexityScore: 1,
     supportSurfaces: [{ id: "seat", y: 0.52, halfW: 0.34, halfD: 0.34 }],
     containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: false, talkable: false, supportsEmissive: false, anchoredStructure: false, behaviorCompatible: ["DANCE"] },
     gameplayAdapterId: "DECORATION",
   },
   rock: {
@@ -284,7 +284,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0x8a959e, complexityScore: 1,
     supportSurfaces: [{ id: "top", y: 1.05, halfW: 0.5, halfD: 0.5 }],
     containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: true, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["GLOW", "TALK"] },
     gameplayAdapterId: "DECORATION",
   },
   fish: {
@@ -292,7 +292,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.42, height: 0.32, depth: 0.72 },
     defaultColor: 0x52c4e8, complexityScore: 2,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, portable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, portable: true, discussable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   rod: {
@@ -318,7 +318,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0xc97b42, complexityScore: 3,
     supportSurfaces: [{ id: "deck", y: 0.55, halfW: 0.75, halfD: 1.3 }],
     containerVolumes: [{ id: "hull", minY: 0.2, maxY: 0.8, halfW: 0.7, halfD: 1.2 }],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["FLY", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["FLY", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   surfboard: {
@@ -334,7 +334,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 2.2, height: 1.1, depth: 1.6 },
     defaultColor: 0xf4f9ff, complexityScore: 2,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   ball: {
@@ -342,7 +342,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.6, height: 0.6, depth: 0.6 },
     defaultColor: 0xf25c54, complexityScore: 1,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, portable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    capabilities: { recolorable: true, scalable: true, portable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: false, supportsEmissive: true, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   garden: {
@@ -351,7 +351,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0x56bd68, complexityScore: 3,
     supportSurfaces: [{ id: "soil", y: 0.25, halfW: 1.5, halfD: 1.5 }],
     containerVolumes: [{ id: "bed", minY: 0.1, maxY: 1.8, halfW: 1.5, halfD: 1.5 }],
-    capabilities: { recolorable: true, scalable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: true, discussable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: true, behaviorCompatible: ["GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   pond: {
@@ -360,7 +360,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     defaultColor: 0x2fb7d6, complexityScore: 3,
     supportSurfaces: [],
     containerVolumes: [{ id: "water", minY: 0.05, maxY: 0.45, halfW: 1.55, halfD: 1.55 }],
-    capabilities: { recolorable: true, scalable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: true, discussable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: true, behaviorCompatible: ["GLOW"] },
     gameplayAdapterId: "DECORATION",
   },
   bridge: {
@@ -370,7 +370,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     supportSurfaces: [{ id: "walkway", y: 0.75, halfW: 1.0, halfD: 2.4 }],
     underClearance: { minY: 0, maxY: 0.65, halfW: 1.0, halfD: 1.8 },
     containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: [] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: false, anchoredStructure: true, behaviorCompatible: [] },
     gameplayAdapterId: "DECORATION",
   },
   hat: {
@@ -378,7 +378,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.62, height: 0.36, depth: 0.62 },
     defaultColor: 0xe8b954, complexityScore: 1,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, behaviorCompatible: ["DANCE", "FLY"] },
+    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: false, supportsEmissive: false, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY"] },
     gameplayAdapterId: "DECORATION",
   },
   lighthouse: {
@@ -386,7 +386,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 3.0, height: 8.5, depth: 3.0 },
     defaultColor: 0xf4f7fb, complexityScore: 6,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: false, discussable: true, behaviorCompatible: ["GLOW"] },
+    capabilities: { recolorable: true, scalable: false, discussable: true, safeVisualMotion: false, safeFlightPresentation: false, talkable: false, supportsEmissive: true, anchoredStructure: true, behaviorCompatible: ["GLOW"] },
     gameplayAdapterId: "EXISTING_ISLAND_BUILDING_SYSTEM",
   },
   seabird: {
@@ -394,7 +394,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     bounds: { width: 0.9, height: 0.45, depth: 0.7 },
     defaultColor: 0xf7fbff, complexityScore: 2,
     supportSurfaces: [], containerVolumes: [],
-    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "TALK"] },
+    capabilities: { recolorable: true, scalable: true, touchable: true, safeVisualMotion: true, safeFlightPresentation: true, talkable: true, supportsEmissive: false, anchoredStructure: false, behaviorCompatible: ["DANCE", "FLY", "TALK"] },
     gameplayAdapterId: "DECORATION",
   },
 });
@@ -522,9 +522,9 @@ const BUILT_ENTRIES = [
     sourceRegionIds: ["STORM_OCEAN", "MOON_ABYSS"],
     modelId: null,
     behaviorModuleId: ex.behaviorModuleId,
-    previewSupported: false,
+    previewSupported: true,
     enabled: true,
-    availability: "PLANNED", // RESERVED_BATCH05: never counted as formally craftable in BATCH_03
+    availability: "AVAILABLE", // BATCH_05: live deep-sea behavior expressions
     implementationStatus: ex.implementationStatus,
   })),
 ];

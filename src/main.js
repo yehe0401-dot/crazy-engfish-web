@@ -30,6 +30,9 @@ import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
+import { submitSpellInput } from "./systems/developerCommands.js";
+import { activateCreationBehavior } from "./systems/creationBehavior.js";
+import { getResidentHeldPlayerCreations, reclaimCreation } from "./systems/residentCreationLife.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -166,6 +169,7 @@ const worldRuntime = new WorldRuntime();
 worldRuntime.bindSaveState(S);
 ensureCreationKnowledgeState(S);
 const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
+residentBoard.setWorldRuntime(worldRuntime);
 creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
 const creationUI = new CreationUI({
   getContext: () => ({
@@ -2977,6 +2981,23 @@ window.addEventListener("keydown", (e) => {
           priority: 615,
           enabled: Boolean(nearAutonomyTarget?.kind === "resident" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
           run: () => {
+            const held = getResidentHeldPlayerCreations(worldRuntime, nearAutonomyTarget.residentId, "local_player");
+            if (held.length > 0) {
+              const targetItem = held[0];
+              const rec = reclaimCreation(
+                { eventId: `reclaim_${Date.now()}_${targetItem.id}`, entityId: targetItem.id },
+                { getAuthenticatedActor: () => ({ id: "local_player" }) },
+                worldRuntime
+              );
+              if (rec.ok) {
+                creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+                audio.speakAnimalese(nearAutonomyTarget.def.voiceProfile, 5);
+                residentWorld.showBubble(nearAutonomyTarget.residentId, `还给你啦！这件「${targetItem.canonicalExpression || targetItem.modelId}」我帮你保管得好好的。`);
+                hud.toast(`🎁 已免费取回：${targetItem.canonicalExpression || targetItem.modelId}`, "gold");
+                saveGame();
+                return true;
+              }
+            }
             const dlg = pickResidentDialogue(S, nearAutonomyTarget.residentId);
             audio.speakAnimalese(nearAutonomyTarget.def.voiceProfile, 5);
             residentWorld.showBubble(nearAutonomyTarget.residentId, dlg.text);
@@ -2985,6 +3006,47 @@ window.addEventListener("keydown", (e) => {
               : nearAutonomyTarget.activity?.type === "shore_fishing" ? "shore_fishing" : "chat";
             recordPlayerResidentActivity(S, nearAutonomyTarget.residentId, actType);
             saveGame();
+            return true;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.CREATION,
+          priority: 612,
+          enabled: Boolean(
+            onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
+            Object.values(worldRuntime.state.entities.creations || {}).some((c) => {
+              if (!c || ((c.custody?.custodyState || c.custody?.state) && (c.custody?.custodyState || c.custody?.state) !== "PLACED")) return false;
+              const behs = Array.isArray(c.behaviors) && c.behaviors.length ? c.behaviors : (c.behavior?.moduleId ? [c.behavior] : []);
+              if (!behs.some((b) => b.mode === "INTERACTION")) return false;
+              const d = Math.hypot((c.position?.x || 0) - player.position.x, (c.position?.z || 0) - player.position.z);
+              return d <= 4.5;
+            })
+          ),
+          run: () => {
+            const placed = Object.values(worldRuntime.state.entities.creations || {}).filter((c) => {
+              if (!c || ((c.custody?.custodyState || c.custody?.state) && (c.custody?.custodyState || c.custody?.state) !== "PLACED")) return false;
+              const behs = Array.isArray(c.behaviors) && c.behaviors.length ? c.behaviors : (c.behavior?.moduleId ? [c.behavior] : []);
+              return behs.some((b) => b.mode === "INTERACTION");
+            });
+            let nearest = null;
+            let bestD = 4.5;
+            for (const c of placed) {
+              const d = Math.hypot((c.position?.x || 0) - player.position.x, (c.position?.z || 0) - player.position.z);
+              if (d <= bestD) { bestD = d; nearest = c; }
+            }
+            if (!nearest) return false;
+            const res = activateCreationBehavior(
+              { commandId: `bkey_${Date.now()}_${nearest.id}`, entityId: nearest.id, now: Date.now() },
+              { getAuthenticatedActor: () => ({ id: "local_player" }) },
+              { worldRuntime }
+            );
+            if (res.ok && res.speech) {
+              audio.speakAnimalese(res.speech.voiceProfile || "calm", 4);
+              hud.toast(`💬 ${res.speech.englishText} (${res.speech.chineseText})`, "gold");
+            } else if (res.ok) {
+              audio.play("click");
+              hud.toast(`✨ 触发造物行为：${res.event?.moduleId || nearest.behavior?.moduleId || "BEHAVIOR"}`, "gold");
+            }
             return true;
           },
         },
@@ -3156,10 +3218,29 @@ document.getElementById("bag-close")?.addEventListener("click", () => {
 const submitCheatInput = () => {
   const inp = document.getElementById("bag-cheat-input");
   if (!inp) return;
-  const val = (inp.value || "").trim().toLowerCase();
+  const rawVal = inp.value || "";
   inp.value = "";
-  if (val === "boss") {
-    grantCheatBossGold();
+  const res = submitSpellInput(
+    rawVal,
+    {
+      isAuthorizedDeveloperSession: () => true,
+      getAuthenticatedActor: () => ({ id: "local_player" }),
+    },
+    {
+      state: S,
+      grantExistingBossGold: () => {
+        grantCheatBossGold();
+        return { ok: true, type: "GRANT_EXISTING_BOSS_GOLD" };
+      },
+      saveGame,
+      onRefreshUI: () => {
+        events.emit("journal");
+        if (creationUI.active) creationUI.render();
+      },
+    }
+  );
+  if (res.ok && res.type === "DEV_UNLOCK_ALL_COLLECTIONS") {
+    hud.toast(`🔓 已解锁全图鉴与造物词库（鱼类 ${res.totalRegisteredFish ?? 100} 种 / 词条 ${(res.totalKnowledgeUnlocked ?? 0) + (res.totalExpressionsUnlocked ?? 0)} 项）`, "gold");
   }
 };
 document.getElementById("bag-cheat-submit")?.addEventListener("click", submitCheatInput);
@@ -4365,6 +4446,15 @@ function tick() {
     }
     const actorPos = onIsland ? player.position : (swimming ? waterAvatar : vessel.root.position);
     residentWorld.update(dt, S, camera, waterHeightAt, actorPos);
+    creationRenderer.updateBehaviors(worldRuntime.state.entities.creations, {
+      now: Date.now(),
+      worldContext: { timeSegment: S.weather?.night ? "night" : "day" },
+      isObservedFn: (ent) => {
+        const dx = (ent.position?.x || 0) - actorPos.x;
+        const dz = (ent.position?.z || 0) - actorPos.z;
+        return Math.hypot(dx, dz) <= 64;
+      },
+    });
     if (onIsland) {
       const solidNpcs = residentWorld.getSolidNpcColliders();
       if (oceanLife?.npcAnglers) {
@@ -4772,4 +4862,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer };
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior };

@@ -1,10 +1,18 @@
-// BATCH_03: ENGLISH_CREATION_ENGINE_V1 — 3D Creation Renderer backed by BATCH_02 SharedAssetRegistry.
-// Shares base geometries & color materials across all instances (zero per-object geometry duplication,
-// zero independent AnimationMixer for static creations, clean preview ghost lifecycle).
+// BATCH_03 + BATCH_05: 3D Creation Renderer backed by BATCH_02 SharedAssetRegistry.
+// Shares base geometries & color/glow materials across all instances (zero per-object geometry duplication,
+// zero independent AnimationMixer for static creations, observation-driven behavior gating).
 
 import * as THREE from "three";
 import { CREATION_MODEL_REGISTRY } from "../data/creationDictionary.js";
 import { SharedAssetRegistry } from "./sharedAssetRegistry.js";
+import {
+  BEHAVIOR_MODES,
+  shouldRenderBehavior,
+  sampleDancePose,
+  sampleFlightPose,
+} from "../systems/creationBehavior.js";
+
+const _poseBuf = { offsetX: 0, offsetY: 0, offsetZ: 0, rotationX: 0, rotationZ: 0 };
 
 function createGeometryForModel(modelId) {
   switch (modelId) {
@@ -64,24 +72,26 @@ export class CreationRenderer {
       scene.add(this.root);
       scene.add(this.previewGroup);
     }
-    this.rendered = new Map(); // entityId -> { mesh, geoKey, matKey }
+    this.rendered = new Map(); // entityId -> { mesh, geoKey, matKey, glowMatKey, isGlowing, basePos, baseRot, baseScale, colorHex, boundsHeight }
     this._previewEntries = [];
+    this.lastBehaviorStats = { activeAnimationCount: 0, skippedStaticCount: 0, skippedUnobservedCount: 0 };
   }
 
   _acquireMesh(modelId, colorHex, isPreview = false) {
     const def = CREATION_MODEL_REGISTRY[modelId] || CREATION_MODEL_REGISTRY.apple;
+    const resolvedHex = colorHex ?? def.defaultColor;
     const geoKey = SharedAssetRegistry.makeKey(`creation_geo_${modelId}`, 0, "base");
     const matKey = SharedAssetRegistry.makeKey(
       `creation_mat_${isPreview ? "preview" : "solid"}`,
       0,
-      String(colorHex ?? def.defaultColor)
+      String(resolvedHex)
     );
 
     const geo = this.assets.acquire(geoKey, () => createGeometryForModel(modelId), "geometry");
     const mat = this.assets.acquire(
       matKey,
       () => new THREE.MeshLambertMaterial({
-        color: colorHex ?? def.defaultColor,
+        color: resolvedHex,
         transparent: isPreview,
         opacity: isPreview ? 0.55 : 1.0,
       }),
@@ -91,16 +101,66 @@ export class CreationRenderer {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = !isPreview;
     mesh.receiveShadow = !isPreview;
-    return { mesh, geoKey, matKey, boundsHeight: def.bounds?.height ?? 0.8 };
+    return {
+      mesh,
+      geoKey,
+      matKey,
+      glowMatKey: null,
+      isGlowing: false,
+      colorHex: resolvedHex,
+      boundsHeight: def.bounds?.height ?? 0.8,
+      basePos: { x: 0, y: 0, z: 0 },
+      baseRot: { x: 0, y: 0, z: 0 },
+      baseScale: 1.0,
+    };
   }
 
-  /** Synchronizes 3D meshes with authoritative `worldRuntime.state.entities.creations` (static default, zero mixers). */
-  syncFromWorld(creationsMap = {}) {
-    const aliveIds = new Set(Object.keys(creationsMap || {}));
+  _setGlowState(entry, active) {
+    if (entry.isGlowing === active) return;
+    if (active) {
+      const glowKey = SharedAssetRegistry.makeKey("creation_mat_glow", 0, String(entry.colorHex));
+      const glowMat = this.assets.acquire(
+        glowKey,
+        () => new THREE.MeshLambertMaterial({
+          color: entry.colorHex,
+          emissive: new THREE.Color(entry.colorHex),
+          emissiveIntensity: 0.72,
+        }),
+        "material"
+      );
+      entry.glowMatKey = glowKey;
+      entry.mesh.material = glowMat;
+      entry.isGlowing = true;
+    } else {
+      const baseMat = this.assets.acquire(
+        entry.matKey,
+        () => new THREE.MeshLambertMaterial({ color: entry.colorHex }),
+        "material"
+      );
+      this.assets.release(entry.matKey); // keep refcount balanced
+      entry.mesh.material = baseMat;
+      if (entry.glowMatKey) {
+        this.assets.release(entry.glowMatKey);
+        entry.glowMatKey = null;
+      }
+      entry.isGlowing = false;
+    }
+  }
 
-    // Remove deleted creations cleanly & release asset refs
+  /** Synchronizes 3D meshes with authoritative `worldRuntime.state.entities.creations`. */
+  syncFromWorld(creationsMap = {}) {
+    const visibleIds = new Set();
+    for (const [id, ent] of Object.entries(creationsMap || {})) {
+      if (!ent || !ent.modelId) continue;
+      const cState = ent.custody?.custodyState || ent.custody?.state || "PLACED";
+      if (cState === "HELD_BY_RESIDENT" || cState === "CONSUMED") continue;
+      visibleIds.add(id);
+    }
+
+    // Remove deleted, held-by-resident, or consumed creations cleanly & release asset refs
     for (const [id, entry] of [...this.rendered.entries()]) {
-      if (!aliveIds.has(id)) {
+      if (!visibleIds.has(id)) {
+        if (entry.glowMatKey) this.assets.release(entry.glowMatKey);
         this.root.remove(entry.mesh);
         this.assets.release(entry.geoKey);
         this.assets.release(entry.matKey);
@@ -108,9 +168,9 @@ export class CreationRenderer {
       }
     }
 
-    // Add or update active creations
-    for (const [id, ent] of Object.entries(creationsMap || {})) {
-      if (!ent || !ent.modelId) continue;
+    // Add or update active placed creations
+    for (const id of visibleIds) {
+      const ent = creationsMap[id];
       const scale = ent.attributes?.scale ?? 1.0;
       const colorHex = ent.attributes?.colorHex ?? CREATION_MODEL_REGISTRY[ent.modelId]?.defaultColor ?? 0xffffff;
       let entry = this.rendered.get(id);
@@ -120,19 +180,99 @@ export class CreationRenderer {
         this.root.add(entry.mesh);
         this.rendered.set(id, entry);
       }
-      entry.mesh.scale.setScalar(scale);
       const yOffset = (entry.boundsHeight * scale) * 0.5;
-      entry.mesh.position.set(
-        ent.position?.x ?? 0,
-        (ent.position?.y ?? 0) + yOffset,
-        ent.position?.z ?? 0
-      );
-      entry.mesh.rotation.set(
-        ent.rotation?.x ?? 0,
-        ent.rotation?.y ?? 0,
-        ent.rotation?.z ?? 0
-      );
+      entry.baseScale = scale;
+      entry.basePos.x = ent.position?.x ?? 0;
+      entry.basePos.y = (ent.position?.y ?? 0) + yOffset;
+      entry.basePos.z = ent.position?.z ?? 0;
+      entry.baseRot.x = ent.rotation?.x ?? 0;
+      entry.baseRot.y = ent.rotation?.y ?? 0;
+      entry.baseRot.z = ent.rotation?.z ?? 0;
+
+      entry.mesh.scale.setScalar(scale);
+      entry.mesh.position.set(entry.basePos.x, entry.basePos.y, entry.basePos.z);
+      entry.mesh.rotation.set(entry.baseRot.x, entry.baseRot.y, entry.baseRot.z);
     }
+  }
+
+  /**
+   * Observation-driven behavior runtime tick (BATCH_05).
+   * - Static creations incur zero animation work.
+   * - Unobserved / DATA_ONLY creations do not animate while retaining logical state.
+   */
+  updateBehaviors(creationsMap = {}, { now = Date.now(), worldContext = {}, isObservedFn = null } = {}) {
+    let activeAnimationCount = 0;
+    let skippedStaticCount = 0;
+    let skippedUnobservedCount = 0;
+
+    for (const [id, entry] of this.rendered.entries()) {
+      const ent = creationsMap?.[id];
+      if (!ent) continue;
+
+      const list = ent.behavior?.moduleId
+        ? [ent.behavior]
+        : (Array.isArray(ent.behaviors) && ent.behaviors.length > 0 ? ent.behaviors : []);
+
+      if (list.length === 0) {
+        skippedStaticCount += 1;
+        continue;
+      }
+
+      const isObserved = typeof isObservedFn === "function" ? Boolean(isObservedFn(ent)) : true;
+      let anyMotionActive = false;
+      let anyGlowActive = false;
+
+      for (const beh of list) {
+        if (!beh || !beh.moduleId || beh.mode === BEHAVIOR_MODES.STATIC) {
+          skippedStaticCount += 1;
+          continue;
+        }
+        if (!isObserved) {
+          skippedUnobservedCount += 1;
+          continue;
+        }
+        const shouldRun = shouldRenderBehavior(ent, beh, { hasLocalObserver: isObserved, visualResourceReady: true, worldContext, worldTime: now });
+        if (!shouldRun) {
+          if (beh.mode === BEHAVIOR_MODES.INTERACTION && beh.isActive && beh.activeUntil && now >= beh.activeUntil) {
+            beh.isActive = false;
+          }
+          continue;
+        }
+
+        activeAnimationCount += 1;
+        const elapsed = Math.max(0, (now - (beh.activeSince || beh.startedAt || ent.createdAt || now)) / 1000);
+
+        if (beh.moduleId === "DANCE") {
+          anyMotionActive = true;
+          sampleDancePose(elapsed, _poseBuf);
+          entry.mesh.position.set(entry.basePos.x + _poseBuf.offsetX, entry.basePos.y + _poseBuf.offsetY, entry.basePos.z + _poseBuf.offsetZ);
+          entry.mesh.rotation.set(entry.baseRot.x + _poseBuf.rotationX, entry.baseRot.y, entry.baseRot.z + _poseBuf.rotationZ);
+        } else if (beh.moduleId === "FLY") {
+          anyMotionActive = true;
+          const startT = beh.activeSince || beh.startedAt;
+          const dur = beh.activeUntil && startT ? Math.max(0.5, (beh.activeUntil - startT) / 1000) : 5.0;
+          sampleFlightPose(elapsed, dur, 0.85, 1.65, _poseBuf);
+          entry.mesh.position.set(
+            entry.basePos.x + _poseBuf.offsetX,
+            entry.basePos.y + _poseBuf.offsetY,
+            entry.basePos.z + _poseBuf.offsetZ
+          );
+          entry.mesh.rotation.set(entry.baseRot.x + _poseBuf.rotationX, entry.baseRot.y, entry.baseRot.z + _poseBuf.rotationZ);
+        } else if (beh.moduleId === "GLOW") {
+          anyGlowActive = true;
+        }
+      }
+
+      if (!anyMotionActive) {
+        entry.mesh.position.set(entry.basePos.x, entry.basePos.y, entry.basePos.z);
+        entry.mesh.rotation.set(entry.baseRot.x, entry.baseRot.y, entry.baseRot.z);
+        entry.mesh.scale.setScalar(entry.baseScale);
+      }
+      this._setGlowState(entry, anyGlowActive);
+    }
+
+    this.lastBehaviorStats = { activeAnimationCount, skippedStaticCount, skippedUnobservedCount };
+    return this.lastBehaviorStats;
   }
 
   showPreview(plannedEntities = []) {
@@ -166,6 +306,7 @@ export class CreationRenderer {
   disposeAll() {
     this.clearPreview();
     for (const [id, entry] of [...this.rendered.entries()]) {
+      if (entry.glowMatKey) this.assets.release(entry.glowMatKey);
       this.root.remove(entry.mesh);
       this.assets.release(entry.geoKey);
       this.assets.release(entry.matKey);

@@ -13,6 +13,7 @@ import {
 } from "./creationKnowledge.js";
 import { AST_TYPES, parseEnglishExpression } from "./semanticParser.js";
 import { worldDistance } from "../world/worldTopology.js";
+import { isModelBehaviorCompatible } from "./creationBehavior.js";
 
 export const PREVIEW_STATUSES = Object.freeze({
   READY: "READY",
@@ -268,8 +269,19 @@ export function buildCreationPreview({
   const requiredResources = computePlanResources(planned, costPolicy);
   const missingKnowledgeIds = resolveMissingKnowledge(parsed.requiredKnowledgeIds, playerKnowledge);
 
-  // Check unsupported models / reserved BATCH_05 behaviors / abstract derivations
-  if (parsed.unsupportedComponents.length > 0) {
+  // BATCH_05: Verify model-behavior capability compatibility (e.g., anchored structures cannot FLY)
+  const incompatibleBehaviors = [];
+  for (const item of planned) {
+    if (item.behavior?.moduleId) {
+      if (!isModelBehaviorCompatible(item.modelId, item.behavior.moduleId)) {
+        incompatibleBehaviors.push({ id: `${item.modelId}:${item.behavior.moduleId}`, reason: "INCOMPATIBLE_MODEL_BEHAVIOR" });
+      }
+    }
+  }
+  const allUnsupported = [...parsed.unsupportedComponents, ...incompatibleBehaviors];
+
+  // Check unsupported models / incompatible behaviors / abstract derivations
+  if (allUnsupported.length > 0) {
     return {
       ok: true,
       status: PREVIEW_STATUSES.NOT_IMPLEMENTED,
@@ -282,7 +294,7 @@ export function buildCreationPreview({
       semanticSignature: parsed.semanticSignature,
       ast: parsed.ast,
       missingKnowledgeIds,
-      unsupportedComponents: parsed.unsupportedComponents,
+      unsupportedComponents: allUnsupported,
       requiredResources: [], // Unimplemented components NEVER deduct resources!
       plannedEntities: planned,
       relations,
@@ -540,8 +552,29 @@ export function commitCreation(command, authority, adapters) {
         attributes: { ...item.attributes },
         complexityScore: item.complexityScore,
         behavior: { ...item.behavior },
+        behaviors: item.behavior?.moduleId
+          ? [{
+              moduleId: item.behavior.moduleId,
+              mode: item.behavior.mode || "INTERACTION",
+              expressionId: item.behavior.expressionId || null,
+              conditionId: item.behavior.conditionId || null,
+              isActive: false,
+              startedAt: null,
+              activeUntil: null,
+              cooldownUntil: 0,
+              attachedAt: now,
+              attachedBy: actor.id,
+            }]
+          : [],
         relations: realSupportId ? [{ type: "SUPPORTED_BY", targetEntityId: realSupportId }] : [],
-        custody: { holderId: null, ownershipTransferred: false },
+        custody: {
+          custodyState: "PLACED",
+          state: "PLACED",
+          holderId: null,
+          ownershipTransferred: false,
+          placedAt: now,
+          originalPosition: { ...item.position },
+        },
         createdAt: now,
         revision: worldRuntime.state.revision + 1,
       };

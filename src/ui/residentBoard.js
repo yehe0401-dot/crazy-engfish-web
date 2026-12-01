@@ -41,6 +41,7 @@ export class ResidentBoardUI {
     this.selectedResidentId = RESIDENT_DEFINITIONS[0].id;
     this.feedFilterId = "all";
     this.isOpen = false;
+    this.worldRuntime = null;
 
     $("rb-close")?.addEventListener("click", () => {
       audio.play("click");
@@ -53,6 +54,10 @@ export class ResidentBoardUI {
         this.render();
       });
     });
+  }
+
+  setWorldRuntime(rt) {
+    this.worldRuntime = rt;
   }
 
   toggle() {
@@ -126,6 +131,19 @@ export class ResidentBoardUI {
       }).join("");
       intelBox.innerHTML = `<div class="rb-card-top"><span class="rb-who">📡 今日海洋情报（仅限本岛）</span></div>${rows}`;
       this.body.append(intelBox);
+    }
+
+    const creationLogs = (this.worldRuntime?.state?.metadata?.residentCreationLogs || [])
+      .filter((l) => !l.islandId || l.islandId === currentIslandId);
+    if (creationLogs.length > 0) {
+      const cBox = document.createElement("div");
+      cBox.className = "rb-card";
+      cBox.style.marginBottom = "10px";
+      const cRows = creationLogs.slice(0, 6).map((l) => (
+        `<div style="font-size:12px;margin-top:4px;"><b>${l.chineseText || l.zh || ""}</b><div style="opacity:0.75;font-size:11px;">${l.englishText || l.en || ""}</div></div>`
+      )).join("");
+      cBox.innerHTML = `<div class="rb-card-top"><span class="rb-who">✨ 岛民与造物生活日志</span></div>${cRows}`;
+      this.body.append(cBox);
     }
 
     const filterRow = document.createElement("div");

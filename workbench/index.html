@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-50",
+          "title": "BATCH_05 CREATION_BEHAVIOR_AND_RESIDENT_LIFE_V1（造物行为模组、岛民自主造物生活与 #boss+evething 秘籍）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/batch05-creation-resident-life",
+          "summary": "新增 developerCommands.js（精确 #boss / #boss+evething 动态全图鉴解锁）、creationBehavior.js（跨模型 DANCE/FLY/TALK/GLOW 模组与观察驱动门禁）、residentCreationLife.js（8 类自主造物行为、保管/免费取回/确认赠予/真实食用与双语日志）；接入 creationRenderer / main.js / residentBoard；85 项验收 82 PASS / 0 FAIL / 2 NOT_RUN / 1 BLOCKED，100/100 模块 ESLint no-undef 0 报错。"
+        },
+        {
           "id": "ISSUE-49",
           "title": "P0 热修：修复 oceanFish.js sampleShoreRadius/L1_Y 漏导入并永久上线全仓 ESLint no-undef 门禁",
           "status": "done",
@@ -1005,10 +1013,43 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "466e671",
+          "date": "2026-12-01 14:27",
+          "source": "codex_main",
+          "branch": "gemini/batch05-creation-resident-life",
+          "title": "Merge pull request #49 from yehe0401-dot/gemini/hotfix-oceanfish-undef-gate",
+          "files": []
+        },
+        {
+          "sha": "071f4b0",
+          "date": "2026-12-01 06:26",
+          "source": "gemini",
+          "branch": "origin/gemini/hotfix-oceanfish-undef-gate",
+          "title": "fix(ci): 在 GitHub Actions 无预装 eslint 时自动通过 npx eslint@8 执行 no-undef 门禁",
+          "files": [
+            "workbench/check-game.mjs"
+          ]
+        },
+        {
+          "sha": "792490b",
+          "date": "2026-12-01 06:23",
+          "source": "gemini",
+          "branch": "gemini/batch05-creation-resident-life",
+          "title": "fix(boot): P0 热修 oceanFish.js sampleShoreRadius/L1_Y 漏导入并永久上线全仓 ESLint no-undef 门禁 (ISSUE-49)",
+          "files": [
+            "index.html",
+            "src/main.js",
+            "src/ui/miningModal.js",
+            "src/ui/residentBoard.js",
+            "src/world/oceanFish.js",
+            "sw.js"
+          ]
+        },
+        {
           "sha": "a165420",
           "date": "2026-12-01 14:18",
-          "source": "codex_main",
-          "branch": "gemini/hotfix-oceanfish-undef-gate",
+          "source": "gemini",
+          "branch": "tag: mobile-a165420",
           "title": "Merge pull request #48 from yehe0401-dot/gemini/batch03-english-creation-engine",
           "files": []
         },
@@ -1024,7 +1065,7 @@
           "sha": "4644873",
           "date": "2026-12-01 06:13",
           "source": "gemini",
-          "branch": "gemini/hotfix-oceanfish-undef-gate",
+          "branch": "gemini/batch05-creation-resident-life",
           "title": "feat(creation): BATCH_03 ENGLISH_CREATION_ENGINE_V1 英语造物引擎与51项行为验收 (ISSUE-48)",
           "files": [
             "docs/engineering/batch03_acceptance.json",
@@ -1057,7 +1098,7 @@
           "sha": "a47652e",
           "date": "2026-12-01 05:24",
           "source": "gemini",
-          "branch": "gemini/hotfix-oceanfish-undef-gate",
+          "branch": "gemini/batch05-creation-resident-life",
           "title": "fix(island): 封堵中空岛屿外侧、日志栏B键分工、沙滩螃蟹横行、NPC实体碰撞与外沿礁石水线钓鱼 (ISSUE-47)",
           "files": [
             "index.html",
@@ -1135,37 +1176,6 @@
             "workbench/handoffs.json",
             "workbench/index.html"
           ]
-        },
-        {
-          "sha": "ff0c80c",
-          "date": "2026-12-01 12:41",
-          "source": "gemini",
-          "branch": "tag: mobile-ff0c80c",
-          "title": "Merge pull request #43 from yehe0401-dot/gemini/batch01-baseline-stability",
-          "files": []
-        },
-        {
-          "sha": "ec51ebf",
-          "date": "2026-12-01 04:40",
-          "source": "gemini",
-          "branch": "origin/gemini/batch01-baseline-stability",
-          "title": "fix(stability): BATCH_01 BASELINE_STABILITY_V1 稳定性、存档写保护与性能基线整改 (ISSUE-43)",
-          "files": [
-            "docs/engineering/batch01_acceptance.json",
-            "docs/engineering/batch01_baseline_report.md",
-            "docs/engineering/batch01_performance.json",
-            "index.html",
-            "src/main.js",
-            "src/player/playerController.js"
-          ]
-        },
-        {
-          "sha": "a91bc87",
-          "date": "2026-12-01 12:18",
-          "source": "gemini",
-          "branch": "tag: mobile-a91bc87",
-          "title": "Merge pull request #42 from yehe0401-dot/gemini/cartoon-wave-ocean-v6",
-          "files": []
         }
       ];
 
