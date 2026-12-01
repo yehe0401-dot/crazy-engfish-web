@@ -39,7 +39,7 @@ export const L3_Y = 6.60;
 export const PEAK_Y = 8.40;
 export const CRAG_Y = 9.20;
 
-const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.8, y1: L2_Y + 0.025 };
+const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.6, y1: L2_Y + 0.035 };
 const REAR_STAIRS = { x: 0, w: 5.2, z0: 5.2, y0: L2_Y, z1: -4.6, y1: L3_Y };
 const PEAK_RAMP_WIDTH = 3.2;
 const PEAK_RAMP = [
@@ -150,8 +150,14 @@ function makeMidPlateauGeo(rx, rz, height, segs = 32, seed = 2.0) {
     const a = Math.atan2(z, x);
     if (r > 0.01) {
       const n = 1 + 0.055 * Math.sin(a * 3 + seed) + 0.03 * Math.cos(a * 5 - seed * 1.2);
-      pos.setX(i, x * n);
-      pos.setZ(i, z * n * (rz / rx));
+      const nx = x * n;
+      let nz = z * n * (rz / rx);
+      // A4 fix: recess southern grass rim behind FRONT_STAIRS top landing (worldZ <= 30.85) so zero grass triangles poke through the top step!
+      if (Math.abs(nx) <= 4.4 && nz > 27.0) {
+        nz = Math.min(nz, 28.75);
+      }
+      pos.setX(i, nx);
+      pos.setZ(i, nz);
     }
     if (y > height * 0.42) {
       const patch = Math.sin(x * 0.16 + seed) * Math.cos(z * 0.15 - seed);

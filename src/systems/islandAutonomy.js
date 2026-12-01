@@ -281,6 +281,33 @@ export function submitMineWord(S, mineId, rawInput, now = Date.now()) {
 // 2. AUTO FISH BREEDING & RESOURCE-CONSERVING HARVEST
 // =========================================================================
 
+/**
+ * Ensures any player-built custom island has its own resource-conserving breeding fish farm.
+ */
+export function ensureIslandFishFarm(S, island, now = Date.now()) {
+  ensureManagementState(S, now);
+  if (!island?.id) return null;
+  if (!S.fishFarms[island.id]) {
+    const word = String(island.word || "FISH").toUpperCase();
+    S.fishFarms[island.id] = {
+      islandId: island.id,
+      name: `${island.name || word + " 岛"}培育渔场`,
+      speciesId: "hyrule_bass",
+      word,
+      breedingStock: 14,
+      capacity: 60,
+      minimumBroodStock: 10,
+      reproductionPerDay: 6,
+      harvestPerDay: 4,
+      pendingHarvest: 0,
+      storageCapacity: 100,
+      isTestFarm: false,
+      lastSettledAt: now,
+    };
+  }
+  return S.fishFarms[island.id];
+}
+
 export function settleFishFarm(S, islandId = "harbor_0", now = Date.now()) {
   ensureManagementState(S, now);
   const farm = S.fishFarms?.[islandId];

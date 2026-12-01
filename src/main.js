@@ -47,7 +47,15 @@ import {
   catchUpWorldSimulation,
   pickResidentDialogue,
   recordPlayerResidentActivity,
+  ensureIslandFishFarm,
 } from "./systems/islandAutonomy.js";
+import {
+  ensureIslandEconomyState,
+  buildIslandBedrock,
+  buildIslandLighthouse,
+  harvestIslandCrops,
+  sellHarvestedCrops,
+} from "./systems/islandEconomy.js";
 import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
 import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
@@ -567,6 +575,8 @@ function enterPort(type) {
         audio.play("buy");
         hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
         saveGame();
+      } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
+        hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
       }
     }
     machine.set(type === "shop" ? Phase.SHOP : Phase.VESSEL, { tab: "sell" });
@@ -1174,6 +1184,8 @@ function buildCustomIslandAtRock(rock) {
     adventure.waypoint = null;
   }
   S.customIslands.push(island);
+  ensureIslandFishFarm(S, island);
+  ensureIslandEconomyState(S);
   setCustomSafeZones(S.customIslands);
   oceanLife.addCustomSafeIsland(island);
   if (rock.fixed) oceanLife.syncFixedFishingReefs(S.customIslands);
@@ -1209,6 +1221,29 @@ function improveFrontierIsland(island, type) {
     island.guardFryReadyAt = Date.now() + ISLAND_REEF.growthMs;
     events.emit("money", { money: S.profile.money, delta: -ISLAND_REEF.fryPrice });
     hud.showMoorTip("已向围礁底部投放善鱼苗。长成后会沿围礁巡游。");
+  } else if (type === "bedrock") {
+    const res = buildIslandBedrock(S, island);
+    if (!res.ok) return;
+    events.emit("materials");
+    hud.showMoorTip("🛡️ 保护基岩已加固！耐久恢复至 100，海怪袭击伤害减半。");
+  } else if (type === "lighthouse") {
+    const res = buildIslandLighthouse(S, island);
+    if (!res.ok) return;
+    events.emit("materials");
+    mapUI.draw();
+    hud.showMoorTip("🗼 岛屿灯塔已点亮！周边黑海迷雾已在海图中驱散。");
+  } else if (type === "harvest_crops") {
+    const h = harvestIslandCrops(S, island.id);
+    const sold = sellHarvestedCrops(S);
+    if (sold.earnedGold > 0) {
+      events.emit("money", { money: S.profile.money, delta: sold.earnedGold });
+      hud.showMoorTip(`🍎 收获并售出 ${sold.soldCount} 份海岛作物，获得 ${sold.earnedGold} 金币用于岛屿建设！`);
+    } else if (h.harvested > 0) {
+      hud.showMoorTip(`🍎 已收获 ${h.harvested} 份 ${h.cropName}。`);
+    } else {
+      hud.showMoorTip("🌱 作物正在生长中，稍后再来收获吧！");
+      return;
+    }
   } else return;
   saveGame();
 }
@@ -1996,6 +2031,24 @@ function findNearestSeat(px, py, pz, islandZone, maxDist = 2.6) {
     }
   }
   return best;
+}
+
+/**
+ * B5 fix: Single authoritative resolution between Seat (B sit/stand) and nearby Autonomous Resident (B talk),
+ * shared by both bottom HUD prompt and B-key InteractionRouter so HUD and actual B action NEVER conflict.
+ */
+function resolveSeatOrResidentChoice(px, py, pz, islandZone, autonomyTarget) {
+  if (player.isSitting) return { winner: "seat", seat: null };
+  const seat = findNearestSeat(px, py, pz, islandZone, 2.6);
+  const hasResident = autonomyTarget?.kind === "resident";
+  if (!seat) return { winner: hasResident ? "resident" : "none", seat: null };
+  if (!hasResident) return { winner: "seat", seat };
+  const seatDist = Math.hypot(seat.x - px, seat.z - pz);
+  const resDist = typeof autonomyTarget.dist === "number" ? autonomyTarget.dist : 2.6;
+  if (seatDist <= 1.9 || seatDist <= resDist) {
+    return { winner: "seat", seat };
+  }
+  return { winner: "resident", seat };
 }
 
 let paused = false;
@@ -2951,6 +3004,8 @@ window.addEventListener("keydown", (e) => {
                   hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
                   saveGame();
                   return true;
+                } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
+                  hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
                 }
               }
             }
@@ -3127,7 +3182,10 @@ window.addEventListener("keydown", (e) => {
         {
           type: INTERACTION_TYPES.AUTONOMY_RESIDENT,
           priority: 615,
-          enabled: Boolean(nearAutonomyTarget?.kind === "resident" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
+          enabled: Boolean(
+            nearAutonomyTarget?.kind === "resident" && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
+            resolveSeatOrResidentChoice(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, nearAutonomyTarget).winner === "resident"
+          ),
           run: () => {
             const held = getResidentHeldPlayerCreations(worldRuntime, nearAutonomyTarget.residentId, "local_player");
             if (held.length > 0) {
@@ -3223,11 +3281,11 @@ window.addEventListener("keydown", (e) => {
         },
         {
           type: INTERACTION_TYPES.SEAT,
-          priority: 605,
+          priority: 620,
           enabled: Boolean(
             onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
             !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
-            (player.isSitting || findNearestSeat(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, 2.6))
+            resolveSeatOrResidentChoice(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, nearAutonomyTarget).winner === "seat"
           ),
           run: () => {
             if (player.isSitting) {
@@ -4792,11 +4850,14 @@ function tick() {
         hud.setPrompt(mobileControls.enabled ? "🪑 已坐下 · 点 B 起身" : "🪑 已坐下 · <b>B</b> / 移动 起身");
       } else {
         const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4);
-        const nearSeat = nearCrab ? null : findNearestSeat(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, 2.6);
+        const seatChoice = nearCrab ? { winner: "none", seat: null } : resolveSeatOrResidentChoice(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, nearAutonomyTarget);
         if (nearCrab) {
           hud.setPrompt(mobileControls.enabled ? "🦀 沙滩螃蟹 · 点 B 逗一下" : "🦀 沙滩螃蟹 · <b>B</b> 逗一下");
-        } else if (nearSeat) {
-          hud.setPrompt(mobileControls.enabled ? `🪑 ${nearSeat.label} · 点 B 坐下` : `🪑 ${nearSeat.label} · <b>B</b> 坐下`);
+        } else if (seatChoice.winner === "seat" && seatChoice.seat) {
+          hud.setPrompt(mobileControls.enabled ? `🪑 ${seatChoice.seat.label} · 点 B 坐下` : `🪑 ${seatChoice.seat.label} · <b>B</b> 坐下`);
+        } else if (seatChoice.winner === "resident" && nearAutonomyTarget?.def) {
+          const rName = nearAutonomyTarget.def.name || "岛民";
+          hud.setPrompt(mobileControls.enabled ? `💬 ${rName} · 点 B 对话` : `💬 ${rName} · <b>B</b> 对话`);
         } else {
           hud.setPrompt("");
         }

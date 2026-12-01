@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-67",
+          "title": "GAMEPLAY_02（岛屿建设与经营闭环）+ PR #59 L4 实机 3 项修复（A4楼梯草皮 / B5座椅优先级 / B8a工坊ROD引导）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "summary": "基于主干 31cefcc：1) 修复 A4 阳光岛前楼梯顶阶草地三角形斜穿（makeMidPlateauGeo 缺口退让）；2) 修复 B5 座椅与岛民 NPC B 键/HUD 优先级打架（新增共享 resolveSeatOrResidentChoice）；3) 修复 B8a 新档未获 FISH 时进工坊缺 ROD 引导提示；4) 落地 GAMEPLAY_02：新增跨平台 islandEconomy.js、APPLE 5 字母主题岛配方、自定义岛自动专属渔场、保护基岩加固（袭击减伤50%且绝不毁知识）、灯塔建造驱散黑海迷雾、装饰/生产严格区分与农作物收获创收；5) test:gp02 8/8 PASS + 全仓 test:regression 全绿。"
+        },
+        {
           "id": "ISSUE-66",
           "title": "PERMANENT_DEVELOPMENT_RULES 永久开发红线落盘（实机测试主动提醒 + 微信小游戏生态兼容 + 双端独立发行）",
           "status": "done",
@@ -1109,6 +1117,29 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "31cefcc",
+          "date": "2026-12-02 01:02",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "title": "Merge pull request #66 from yehe0401-dot/gemini/permanent-dev-rules-v1",
+          "files": []
+        },
+        {
+          "sha": "e8d9bca",
+          "date": "2026-12-01 17:00",
+          "source": "gemini",
+          "branch": "origin/gemini/permanent-dev-rules-v1",
+          "title": "docs(governance): codify PERMANENT_DEVELOPMENT_RULES in AGENTS.md and GAME_DESIGN_MASTER.md (ISSUE-66)",
+          "files": [
+            "AGENTS.md",
+            "GAME_DESIGN_MASTER.md",
+            "index.html",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "3fafafc",
           "date": "2026-12-01 16:56",
           "source": "gemini",
@@ -1126,8 +1157,8 @@
         {
           "sha": "81db65a",
           "date": "2026-12-02 00:50",
-          "source": "codex_main",
-          "branch": "gemini/permanent-dev-rules-v1",
+          "source": "gemini",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
           "title": "Merge pull request #65 from yehe0401-dot/gemini/gameplay-01-english-creation-and-save-guard",
           "files": []
         },
@@ -1158,7 +1189,7 @@
           "sha": "2fead0d",
           "date": "2026-12-02 00:49",
           "source": "gemini",
-          "branch": "gemini/permanent-dev-rules-v1",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
           "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
           "files": [
             "src/data/islandManagementData.js",
@@ -1189,7 +1220,7 @@
           "sha": "122113e",
           "date": "2026-12-01 23:57",
           "source": "gemini",
-          "branch": "gemini/permanent-dev-rules-v1",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
           "title": "chore(sw): include seaMonsterFishingAdapter.js from merged PR #61 in sw.js",
           "files": []
         },
@@ -1205,7 +1236,7 @@
           "sha": "4fdc3cb",
           "date": "2026-12-01 23:47",
           "source": "gemini",
-          "branch": "gemini/permanent-dev-rules-v1",
+          "branch": "gemini/gameplay-02-and-l4-fixes",
           "title": "feat(fx): SPEED_LINES_AND_BOOST_FEEDBACK_V1 滑板与船只满速轻量速度线、动态FOV与冲刺反馈",
           "files": [
             "docs/engineering/speed_feedback_acceptance.json",
@@ -1250,29 +1281,6 @@
             "docs/engineering/sea_monster_source_audit.md",
             "docs/engineering/system_status.json",
             "scripts/test-sea-monster-refactor.mjs"
-          ]
-        },
-        {
-          "sha": "79e5c3b",
-          "date": "2026-12-01 22:02",
-          "source": "gemini",
-          "branch": "tag: mobile-79e5c3b",
-          "title": "Merge pull request #60 from yehe0401-dot/gemini/fishing-abc-combo-audio",
-          "files": []
-        },
-        {
-          "sha": "82f13a7",
-          "date": "2026-12-01 14:00",
-          "source": "gemini",
-          "branch": "origin/gemini/fishing-abc-combo-audio",
-          "title": "feat(audio): FISHING_ABC_COMBO_AUDIO_V1 procedural soft music-box ABC melody synced to zoneCombo",
-          "files": [
-            "docs/engineering/knowledge_source_registry.json",
-            "docs/engineering/p0_art_acceptance.json",
-            "docs/engineering/p0_physics_acceptance.json",
-            "docs/engineering/vertical_slice_acceptance.json",
-            "index.html",
-            "src/audio/audioManager.js"
           ]
         }
       ];

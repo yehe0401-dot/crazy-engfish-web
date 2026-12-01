@@ -72,6 +72,31 @@ export function needsCatIngredient(state) {
   return checkIslandRecipe(state, recipe).lines.find(line => !line.ready);
 }
 
+const THEME_ISLAND_WORDS = Object.freeze({
+  apple: { word: "apple", themeLabel: "苹果主题岛", stone: ISLAND_BUILD_STONE },
+  coral: { word: "coral", themeLabel: "珊瑚主题岛", stone: ISLAND_BUILD_STONE },
+});
+
+/**
+ * Builds a curated theme island recipe (e.g., APPLE island requiring 5 real letter fish A-P-P-L-E,
+ * including two separate physical 'p' fish per GAME_DESIGN_MASTER §3.3).
+ */
+export function buildThemeIslandRecipe(themeWord = "apple", reef = null) {
+  const key = String(themeWord || "apple").trim().toLowerCase();
+  const def = THEME_ISLAND_WORDS[key] || { word: key, themeLabel: `${key.toUpperCase()} 主题岛`, stone: ISLAND_BUILD_STONE };
+  const pool = reef?.sea ? sources.filter((s) => s.sea === reef.sea) : sources;
+  const activePool = pool.length ? pool : sources;
+  const seed = keyNumber(reef?.id || `theme_${def.word}`);
+  return {
+    word: def.word,
+    themeLabel: def.themeLabel,
+    stone: def.stone,
+    quest: false,
+    isThemeIsland: true,
+    ingredients: [...def.word].map((letter, i) => ingredient(activePool[(seed + i) % activePool.length], letter, seed + i)),
+  };
+}
+
 export function coordinateLabel(point) {
   return "X " + Math.round(point.x) + " / Z " + Math.round(point.z);
 }
