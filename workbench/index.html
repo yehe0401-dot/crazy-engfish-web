@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-60",
+          "title": "FISHING_ABC_COMBO_AUDIO_V1：捕鱼连击绑定动态节奏 ABC 柔和八音盒配乐",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/fishing-abc-combo-audio",
+          "summary": "在 src/audio/audioManager.js 新增纯 Web Audio 合成公有领域 ABC 旋律（SOFT_MUSIC_BOX），复用 zoneCombo.streak 按 baseBPM=92 与 [0.80,1.00,1.15,1.30,1.45,1.60] 平滑变速；严格保持音高、旋律位置、音量/静音与原有捕鱼音效/难度不变，零外部音频文件。"
+        },
+        {
           "id": "ISSUE-59",
           "title": "修复 L4 实机检出的弹窗输入穿透、空地 B 键呼出菜单失效、自由开场旧横幅与前楼梯草皮穿插",
           "status": "done",
@@ -1069,10 +1077,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "4e6b0d3",
+          "date": "2026-12-01 21:47",
+          "source": "codex_main",
+          "branch": "gemini/fishing-abc-combo-audio",
+          "title": "Merge pull request #59 from yehe0401-dot/gemini/fix-l4-modal-input-and-ui",
+          "files": []
+        },
+        {
+          "sha": "f2702a0",
+          "date": "2026-12-01 13:46",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-l4-modal-input-and-ui",
+          "title": "fix(l4-feedback): block modal input penetration, fix empty-area B-key menu, hide legacy banner in free opening, and polish front stairs",
+          "files": [
+            "docs/engineering/knowledge_source_registry.json",
+            "docs/engineering/p0_art_acceptance.json",
+            "docs/engineering/p0_physics_acceptance.json",
+            "docs/engineering/vertical_slice_acceptance.json",
+            "index.html",
+            "src/main.js"
+          ]
+        },
+        {
           "sha": "595fb5b",
           "date": "2026-12-01 21:25",
-          "source": "codex_main",
-          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "source": "gemini",
+          "branch": "tag: mobile-595fb5b",
           "title": "Merge pull request #58 from yehe0401-dot/gemini/p0-core-vertical-slice",
           "files": []
         },
@@ -1111,7 +1142,7 @@
           "sha": "f50afa3",
           "date": "2026-12-01 13:00",
           "source": "gemini",
-          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "branch": "gemini/fishing-abc-combo-audio",
           "title": "fix(spatial): restore resolveUnifiedVesselCollision and resolveTerrainProvider wiring in main.js (PHY-038)",
           "files": [
             "docs/engineering/p0_art_acceptance.json",
@@ -1123,7 +1154,7 @@
           "sha": "e872383",
           "date": "2026-12-01 12:59",
           "source": "gemini",
-          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "branch": "gemini/fishing-abc-combo-audio",
           "title": "feat(gameplay): 3-cast heaviest-wins fishing duel, interactive crabs with bibobibo scurry, sit-down action on tavern/benches/pier, and B-key fallback menu",
           "files": [
             "00_GEMINI_HANDOFF.md",
@@ -1169,7 +1200,7 @@
           "sha": "f874cc5",
           "date": "2026-12-01 21:26",
           "source": "gemini",
-          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "branch": "gemini/fishing-abc-combo-audio",
           "title": "fix(collision): 补齐阳光岛栅栏/路灯/树木/灌木/楼梯实心碰撞与 NPC 喷泉/建筑防穿模",
           "files": [
             "src/data/islandManagementData.js",
@@ -1192,7 +1223,7 @@
           "sha": "e00c224",
           "date": "2026-12-01 21:14",
           "source": "gemini",
-          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "branch": "gemini/fishing-abc-combo-audio",
           "title": "fix(boot): move player initialization before setCustomSkin to fix TDZ ReferenceError",
           "files": [
             "src/main.js"
@@ -1205,36 +1236,6 @@
           "branch": "tag: mobile-96bc383",
           "title": "Merge pull request #53 from yehe0401-dot/gemini/p0-spatial-integrity-art-quality",
           "files": []
-        },
-        {
-          "sha": "7f28d4a",
-          "date": "2026-12-01 12:07",
-          "source": "gemini",
-          "branch": "origin/gemini/p0-spatial-integrity-art-quality",
-          "title": "feat(p0): spatial physics anti-clipping (PERFECT_04) and unified stylized art/model upgrade (PERFECT_03)",
-          "files": [
-            "docs/engineering/art_direction_v1.md",
-            "docs/engineering/p0_art_acceptance.json",
-            "docs/engineering/p0_asset_migration.md",
-            "docs/engineering/p0_bug_inventory.json",
-            "docs/engineering/p0_final_report.md",
-            "docs/engineering/p0_performance_comparison.json"
-          ]
-        },
-        {
-          "sha": "ce84572",
-          "date": "2026-12-01 10:46",
-          "source": "gemini",
-          "branch": "origin/gemini/batch07-four-player-shared-world",
-          "title": "feat(batch07): 四人共享世界权威服务端、七大联机玩法与核心玩法冻结就绪评估 (ISSUE-52)",
-          "files": [
-            "docs/engineering/batch07_acceptance.json",
-            "docs/engineering/batch07_network_report.md",
-            "docs/engineering/batch07_performance.json",
-            "docs/engineering/batch07_persistence_report.md",
-            "docs/engineering/core_release_readiness.json",
-            "index.html"
-          ]
         }
       ];
 

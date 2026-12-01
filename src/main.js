@@ -4189,6 +4189,16 @@ function tick() {
     Math.hypot(island.x - viewX, island.z - viewZ) < island.radius + 35));
   audio.updateSeaSound(dt, phase === Phase.MENU || paused ? "" :
     closeToHarbor ? "shore" : "outer");
+  const fishingAbcActive = !paused && (
+    phase === Phase.CHARGING ||
+    phase === Phase.FLYING ||
+    phase === Phase.WAITING ||
+    phase === Phase.BITE ||
+    phase === Phase.REELING ||
+    phase === Phase.RETRIEVING ||
+    phase === Phase.CATCH
+  );
+  audio.updateFishingAbcMusic(dt, { active: fishingAbcActive, combo: zoneCombo.streak });
   const cargoOverload = harborRaid && distM < 250 ? 0 : economy.getCargoOverload();
   vessel.root.updateMatrixWorld(true);
   player.getWorldPos(playerWorldPos);

@@ -3,6 +3,60 @@
 
 import { clamp, randRange } from "../utils/utils.js";
 
+// FISHING_ABC_COMBO_AUDIO_V1 — Procedural Public-Domain ABC Song (Soft Music Box)
+// Tempo dynamically follows existing `zoneCombo.streak` while strictly preserving pitch and melody position.
+export const ABC_AUDIO_CONFIG = Object.freeze({
+  melody: "PUBLIC_DOMAIN_ABC_SONG",
+  synthesis: "PROCEDURAL_WEB_AUDIO",
+  timbre: "SOFT_MUSIC_BOX",
+  baseBPM: 92,
+  tempoByCombo: Object.freeze([0.80, 1.00, 1.15, 1.30, 1.45, 1.60]),
+  maxTempoMultiplier: 1.60,
+  preservePitch: true,
+  preserveMelodyPosition: true,
+  smoothTempoTransition: true,
+  reuseExistingZoneCombo: true,
+  reuseExistingAudioManager: true,
+  createIndependentComboSystem: false,
+  affectFishingDifficulty: false,
+  introduceRhythmGameplay: false,
+  externalAudioFiles: false,
+});
+
+export function getFishingMusicBPM(combo = 0) {
+  const index = Math.min(
+    Math.max(0, Math.floor(Number(combo) || 0)),
+    ABC_AUDIO_CONFIG.tempoByCombo.length - 1
+  );
+  const mult = Math.min(ABC_AUDIO_CONFIG.maxTempoMultiplier, ABC_AUDIO_CONFIG.tempoByCombo[index]);
+  return ABC_AUDIO_CONFIG.baseBPM * mult;
+}
+
+// Public-domain ABC / Twinkle melody in C5 major: [frequencyHz, durationInBeats]
+// Exact frequencies are constant (preservePitch: true); only beat duration scales with BPM.
+const _N = {
+  C5: 523.25,
+  D5: 587.33,
+  E5: 659.25,
+  F5: 698.46,
+  G5: 783.99,
+  A5: 880.00,
+};
+export const ABC_MELODY_NOTES = Object.freeze([
+  // A B C D E F G
+  [_N.C5, 1], [_N.C5, 1], [_N.G5, 1], [_N.G5, 1], [_N.A5, 1], [_N.A5, 1], [_N.G5, 2],
+  // H I J K L-M-N-O P
+  [_N.F5, 1], [_N.F5, 1], [_N.E5, 1], [_N.E5, 1], [_N.D5, 0.5], [_N.D5, 0.5], [_N.D5, 0.5], [_N.D5, 0.5], [_N.C5, 2],
+  // Q R S, T U V
+  [_N.G5, 1], [_N.G5, 1], [_N.F5, 2], [_N.E5, 1], [_N.E5, 1], [_N.D5, 2],
+  // W X, Y and Z
+  [_N.G5, 1], [_N.G5, 1], [_N.F5, 2], [_N.E5, 1], [_N.E5, 1], [_N.D5, 2],
+  // Now I know my A B Cs
+  [_N.C5, 1], [_N.C5, 1], [_N.G5, 1], [_N.G5, 1], [_N.A5, 1], [_N.A5, 1], [_N.G5, 2],
+  // Next time won't you sing with me
+  [_N.F5, 1], [_N.F5, 1], [_N.E5, 1], [_N.E5, 1], [_N.D5, 1], [_N.D5, 1], [_N.C5, 2],
+]);
+
 class AudioManager {
   constructor() {
     this.ctx = null;
@@ -30,6 +84,13 @@ class AudioManager {
       waves: { src: "./assets/audio/ocean_waves_loop.mp3", gain: null, node: null, loading: false, target: 0 },
     };
     this._lastLoopMode = null;
+    // FISHING_ABC_COMBO_AUDIO_V1 state
+    this._abcActive = false;
+    this._abcNoteIndex = 0;
+    this._abcBeatAccum = 0;
+    this._abcTargetBpm = getFishingMusicBPM(0);
+    this._abcCurrentBpm = this._abcTargetBpm;
+    this._abcCombo = 0;
     this._zhVoice = null;
     this._enVoice = null;
     this._voicesBound = false;
@@ -492,7 +553,104 @@ class AudioManager {
     this._applyLoopTargets(0.5);
   }
 
-  birdChirp() {
+  /** Plays a single soft music-box note at fixed pitch `freq` with duration scaled by current BPM. */
+  _playMusicBoxNote(freq, durSec) {
+    if (this.muted || !this.ctx || !this.master || !freq) return;
+    try {
+      const now = this.ctx.currentTime;
+      const safeDur = clamp(durSec, 0.08, 1.35);
+
+      const oscMain = this.ctx.createOscillator();
+      const oscShimmer = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const shimmerGain = this.ctx.createGain();
+
+      oscMain.type = "sine";
+      oscMain.frequency.setValueAtTime(freq, now);
+      oscShimmer.type = "triangle";
+      oscShimmer.frequency.setValueAtTime(freq * 2, now);
+
+      shimmerGain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.115, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + safeDur);
+
+      oscMain.connect(gain);
+      oscShimmer.connect(shimmerGain).connect(gain);
+      gain.connect(this.master);
+
+      oscMain.start(now);
+      oscShimmer.start(now);
+      oscMain.stop(now + safeDur + 0.02);
+      oscShimmer.stop(now + safeDur + 0.02);
+    } catch {
+      /* ignore Web Audio scheduling errors */
+    }
+  }
+
+  /**
+   * FISHING_ABC_COMBO_AUDIO_V1 per-frame driver.
+   * - Automatically plays public-domain ABC song while fishing (`active === true`).
+   * - Smoothly interpolates BPM from existing `zoneCombo.streak`.
+   * - Preserves current melody note index and pitch on tempo changes.
+   */
+  updateFishingAbcMusic(dt, { active = false, combo = 0 } = {}) {
+    const safeDt = clamp(Number(dt) || 0, 0, 0.25);
+    const safeCombo = Math.max(0, Math.floor(Number(combo) || 0));
+    this._abcCombo = safeCombo;
+    this._abcTargetBpm = getFishingMusicBPM(safeCombo);
+
+    // Smooth tempo transition without resetting note position
+    const alpha = 1 - Math.exp(-3.8 * safeDt);
+    this._abcCurrentBpm += (this._abcTargetBpm - this._abcCurrentBpm) * alpha;
+
+    const wasActive = this._abcActive;
+    this._abcActive = Boolean(active);
+
+    if (wasActive !== this._abcActive) {
+      // Gently duck ambient deep-sea BGM while ABC music box plays so melody stays clear
+      if (this._abcActive) {
+        this._loopDefs.bgm.target = Math.min(this._loopDefs.bgm.target, 0.06);
+        this._applyLoopTargets(0.35);
+        // Trigger immediate first note upon entering fishing phase if at beat boundary
+        if (this._abcBeatAccum <= 0) {
+          const [freq, beats] = ABC_MELODY_NOTES[this._abcNoteIndex];
+          const secPerBeat = 60 / Math.max(40, this._abcCurrentBpm);
+          this._playMusicBoxNote(freq, beats * secPerBeat * 0.92);
+          this._abcBeatAccum = beats;
+          this._abcNoteIndex = (this._abcNoteIndex + 1) % ABC_MELODY_NOTES.length;
+        }
+      } else {
+        // Restore ambient BGM target for current sea mode
+        this._lastLoopMode = null;
+      }
+    }
+
+    if (!this._abcActive) return;
+
+    const beatsElapsed = safeDt * (this._abcCurrentBpm / 60);
+    this._abcBeatAccum -= beatsElapsed;
+    if (this._abcBeatAccum <= 0) {
+      const [freq, beats] = ABC_MELODY_NOTES[this._abcNoteIndex];
+      const secPerBeat = 60 / Math.max(40, this._abcCurrentBpm);
+      this._playMusicBoxNote(freq, beats * secPerBeat * 0.92);
+      this._abcBeatAccum = Math.max(0.05, beats + this._abcBeatAccum);
+      this._abcNoteIndex = (this._abcNoteIndex + 1) % ABC_MELODY_NOTES.length;
+    }
+  }
+
+  getFishingAbcDebugState() {
+    return {
+      active: this._abcActive,
+      combo: this._abcCombo,
+      targetBpm: Number(this._abcTargetBpm.toFixed(2)),
+      currentBpm: Number(this._abcCurrentBpm.toFixed(2)),
+      noteIndex: this._abcNoteIndex,
+      totalNotes: ABC_MELODY_NOTES.length,
+    };
+  }
+
+    birdChirp() {
     const base = randRange(2100, 3300);
     for (let i = 0; i < 3; i++) {
       this.tone({ type: "sine", freq: base + i * randRange(60, 200), freqEnd: base * 1.25, t0: i * 0.11, dur: 0.07, peak: 0.035 });
