@@ -31,6 +31,7 @@ import { commitCreation, DEFAULT_CREATION_COST_POLICY } from "./systems/creation
 import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
+import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge } from "./systems/creationKnowledge.js";
 import { activateCreationBehavior } from "./systems/creationBehavior.js";
 import { getResidentHeldPlayerCreations, reclaimCreation } from "./systems/residentCreationLife.js";
 import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
@@ -238,9 +239,13 @@ const creationUI = new CreationUI({
         },
         equipmentAdapter: {
           grantRod: (gt) => {
-            if (!S.gear.owned.rods.includes(gt.gearIndex)) S.gear.owned.rods.push(gt.gearIndex);
+            const idx = typeof gt?.gearIndex === "number" ? gt.gearIndex : 1;
+            if (!S.gear.owned.rods.includes(idx)) S.gear.owned.rods.push(idx);
+            S.gear.equipped.rods = idx;
+            S.gear.craftedRods = S.gear.craftedRods || {};
+            S.gear.craftedRods[idx] = { gearId: gt?.gearId || "crafted_english_rod", resellable: false, sellValue: 0, craftedAt: Date.now() };
             events.emit("gear");
-            return { ok: true, gearId: gt.gearId };
+            return { ok: true, gearId: gt?.gearId || "crafted_english_rod", gearIndex: idx, equipped: true, resellable: false };
           },
         },
       }
@@ -1895,7 +1900,8 @@ function travelTo(locId, silent = false) {
       oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage));
   }
   const savedIsland = savedAvatar?.mode === "island" && getAllSafeZones().find(zone => zone.id === savedAvatar.islandId);
-  const startOnSunlight = !savedIsland && !legacyIsland && !savedAvatar && S.openingQuest && S.openingQuest.step !== "complete";
+  // GAP-003: Decoupled Sunlight Island spawn for new saves (independent of legacy openingQuest.step)
+  const startOnSunlight = !savedIsland && !legacyIsland && !savedAvatar;
   if (savedIsland || legacyIsland) {
     disembarkToIsland(savedIsland || legacyIsland, savedAvatar, true);
   } else if (startOnSunlight) {
@@ -2356,6 +2362,11 @@ events.on("fight:landed", ({ fish }) => {
   player.setStrain(0);
   player.celebrate();
   rig.addShake(0.25);
+  // GAP-002: Grant permanent creation knowledge permissions directly from real catch
+  const ckCatch = grantCreationKnowledgeFromCatch(S, fish.speciesId, { eventId: `catch_${fish.speciesId}_${Date.now()}` });
+  if (ckCatch.granted.length > 0) {
+    hud.toast(`📖 捕鱼习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
+  }
   if (S.openingQuest?.step === "f_fish" && !S.openingQuest.fCaught) {
     fish.letter = "F";
     S.openingQuest.fTalked = true;
@@ -2887,6 +2898,18 @@ window.addEventListener("keydown", (e) => {
           run: () => {
             const oq = S.openingQuest;
             const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+            if (wsRoom) {
+              const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
+              if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
+                const rodGift = grantWorkshopRodKnowledge(S);
+                if (rodGift.ok && !rodGift.alreadyOwned) {
+                  audio.play("buy");
+                  hud.toast("🪄 店主传授了永久英语知识【ROD】！打开造物台输入 FISH + ROD 试试吧！", "gold");
+                  saveGame();
+                  return true;
+                }
+              }
+            }
             if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
               const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
               if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {

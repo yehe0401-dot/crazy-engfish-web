@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-58",
+          "title": "P0_CORE_VERTICAL_SLICE_V1：新版自由开场、捕鱼知识单源闭环、FISH+ROD 隔离试玩闭环与 14 项纵向验收",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/p0-core-vertical-slice",
+          "summary": "基于 34686a0：1) 修正 coopMaxPlayers=4 与服务端 4 人上限实测通过；2) 解耦自由开场并保留旧档兼容；3) 建立 KNOWLEDGE_SOURCE_MAP + FISH_TO_KNOWLEDGE_INDEX 并接线真实捕鱼授知与店主 NPC_GIFT 授 ROD；4) 保持 DEFAULT_CREATION_COST_POLICY.approved=false，在隔离 PLAYTEST_CANDIDATE_COST_POLICY 跑通 FISH+ROD -> crafted_english_rod(gearIndex=1, resellable=false)；5) 14 项纵向验收 SLICE-01..07 & NEW-001..007 14/14 L3 PASS，浏览器实测在沙箱策略受限下诚实标 BLOCKED。"
+        },
+        {
           "id": "ISSUE-57",
           "title": "钓鱼 PK 改为 3 次机会最重者胜 + 阳光岛螃蟹 B 键互动 + 坐下动作（酒馆/长椅/码头）+ 无目标 B 键开菜单",
           "status": "done",
@@ -1053,10 +1061,26 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "34686a0",
+          "date": "2026-12-01 21:04",
+          "source": "codex_main",
+          "branch": "gemini/p0-core-vertical-slice",
+          "title": "Merge pull request #57 from yehe0401-dot/gemini/sunlight-interaction-duel-3",
+          "files": []
+        },
+        {
+          "sha": "ddc7f0b",
+          "date": "2026-12-01 13:02",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlight-interaction-duel-3",
+          "title": "Merge remote-tracking branch 'origin/main' into gemini/sunlight-interaction-duel-3",
+          "files": []
+        },
+        {
           "sha": "f50afa3",
           "date": "2026-12-01 13:00",
           "source": "gemini",
-          "branch": "gemini/sunlight-interaction-duel-3",
+          "branch": "gemini/p0-core-vertical-slice",
           "title": "fix(spatial): restore resolveUnifiedVesselCollision and resolveTerrainProvider wiring in main.js (PHY-038)",
           "files": [
             "docs/engineering/p0_art_acceptance.json",
@@ -1068,7 +1092,7 @@
           "sha": "e872383",
           "date": "2026-12-01 12:59",
           "source": "gemini",
-          "branch": "gemini/sunlight-interaction-duel-3",
+          "branch": "gemini/p0-core-vertical-slice",
           "title": "feat(gameplay): 3-cast heaviest-wins fishing duel, interactive crabs with bibobibo scurry, sit-down action on tavern/benches/pier, and B-key fallback menu",
           "files": [
             "00_GEMINI_HANDOFF.md",
@@ -1082,7 +1106,7 @@
         {
           "sha": "9fd2bb1",
           "date": "2026-12-01 20:44",
-          "source": "codex_main",
+          "source": "gemini",
           "branch": "tag: mobile-9fd2bb1",
           "title": "Merge pull request #56 from yehe0401-dot/gemini/master-design-contract-v1",
           "files": []
@@ -1114,7 +1138,7 @@
           "sha": "f874cc5",
           "date": "2026-12-01 21:26",
           "source": "gemini",
-          "branch": "gemini/sunlight-interaction-duel-3",
+          "branch": "gemini/p0-core-vertical-slice",
           "title": "fix(collision): 补齐阳光岛栅栏/路灯/树木/灌木/楼梯实心碰撞与 NPC 喷泉/建筑防穿模",
           "files": [
             "src/data/islandManagementData.js",
@@ -1137,7 +1161,7 @@
           "sha": "e00c224",
           "date": "2026-12-01 21:14",
           "source": "gemini",
-          "branch": "gemini/sunlight-interaction-duel-3",
+          "branch": "gemini/p0-core-vertical-slice",
           "title": "fix(boot): move player initialization before setCustomSkin to fix TDZ ReferenceError",
           "files": [
             "src/main.js"
@@ -1202,29 +1226,6 @@
             "docs/engineering/batch06_performance.json",
             "docs/engineering/batch06_tour_report.md",
             "index.html"
-          ]
-        },
-        {
-          "sha": "4e98f86",
-          "date": "2026-12-01 15:40",
-          "source": "gemini",
-          "branch": "tag: mobile-4e98f86",
-          "title": "Merge pull request #50 from yehe0401-dot/gemini/batch05-creation-resident-life",
-          "files": []
-        },
-        {
-          "sha": "e5322ac",
-          "date": "2026-12-01 07:33",
-          "source": "gemini",
-          "branch": "origin/gemini/batch05-creation-resident-life",
-          "title": "feat(batch05): 造物行为模组、岛民自主造物生活与 #boss+evething 秘籍升级 (ISSUE-50)",
-          "files": [
-            "docs/engineering/batch05_acceptance.json",
-            "docs/engineering/batch05_behavior_report.md",
-            "docs/engineering/batch05_performance.json",
-            "docs/engineering/batch05_resident_life.json",
-            "index.html",
-            "src/data/creationDictionary.js"
           ]
         }
       ];

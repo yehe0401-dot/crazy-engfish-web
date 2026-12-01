@@ -43,6 +43,25 @@ export const DEFAULT_CREATION_COST_POLICY = Object.freeze({
   }),
 });
 
+// P0_CORE_VERTICAL_SLICE_V1: Isolated Playtest Candidate Cost Policy (NOT formal production approval!).
+// DEFAULT_CREATION_COST_POLICY.approved remains strictly `false` until owner approves production economy.
+export const PLAYTEST_CANDIDATE_COST_POLICY = Object.freeze({
+  status: "PLAYTEST_CANDIDATE",
+  ownerApproved: false,
+  approved: true,
+  isPlaytestCandidate: true,
+  isDevTestFixture: false,
+  introduceNewCurrency: false,
+  knowledgeConsumedOnCreation: false,
+  unitCosts: Object.freeze({
+    default: [{ resourceId: "wood", quantity: 1 }],
+    house: [{ resourceId: "wood", quantity: 3 }, { resourceId: "stone", quantity: 2 }],
+    garden: [{ resourceId: "nature", quantity: 2 }],
+    pond: [{ resourceId: "stone", quantity: 2 }],
+    fishing_rod: [{ resourceId: "wood", quantity: 1 }],
+  }),
+});
+
 export const DEFAULT_CAPACITY_BUDGET = Object.freeze({
   maxTotalCreationsPerIsland: 500,
   maxComplexityScorePerIsland: 1500,

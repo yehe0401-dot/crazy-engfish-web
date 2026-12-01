@@ -3,7 +3,7 @@
 // Strictly separate from physical fish inventory: selling a fish NEVER erases learned knowledge,
 // and viewing the dictionary or typing a word NEVER grants knowledge!
 
-import { DICTIONARY_BY_ID } from "../data/creationDictionary.js";
+import { DICTIONARY_BY_ID, getKnowledgeRewardsForFish } from "../data/creationDictionary.js";
 
 export const KNOWLEDGE_SOURCE = Object.freeze({
   FISHING: "FISHING",
@@ -144,4 +144,40 @@ export function recordDiscoveredComposition(knowledge, {
   };
   map[semanticSignature] = rec;
   return rec;
+}
+
+export function grantCreationKnowledgeFromCatch(S, speciesId, { eventId = null, now = Date.now() } = {}) {
+  if (!S || !speciesId) return { granted: [], alreadyKnown: [] };
+  const ck = ensureCreationKnowledgeState(S);
+  const rewardIds = getKnowledgeRewardsForFish(speciesId);
+  if (!rewardIds.includes("FISH")) rewardIds.unshift("FISH");
+  const granted = [];
+  const alreadyKnown = [];
+  for (const kid of rewardIds) {
+    const res = grantKnowledge(ck, kid, {
+      source: KNOWLEDGE_SOURCE.FISHING,
+      eventId: eventId || `catch_${speciesId}_${now}`,
+      now,
+    });
+    if (res.ok && !res.alreadyOwned) granted.push(kid);
+    else if (res.alreadyOwned) alreadyKnown.push(kid);
+  }
+  return { granted, alreadyKnown };
+}
+
+export function grantWorkshopRodKnowledge(S, { eventId = null, now = Date.now() } = {}) {
+  if (!S) return { ok: false, reason: "INVALID_STATE" };
+  const ck = ensureCreationKnowledgeState(S);
+  if (!hasKnowledge(ck, "FISH")) {
+    return { ok: false, reason: "NEED_FISH_KNOWLEDGE_FIRST" };
+  }
+  const res = grantKnowledge(ck, "ROD", {
+    source: KNOWLEDGE_SOURCE.NPC_GIFT,
+    eventId: eventId || `npc_gift_workshop_rod_${now}`,
+    now,
+  });
+  if (res.ok && S.openingQuest) {
+    S.openingQuest.workshopRodGifted = true;
+  }
+  return res;
 }

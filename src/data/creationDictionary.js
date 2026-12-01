@@ -310,7 +310,7 @@ export const CREATION_MODEL_REGISTRY = Object.freeze({
     supportSurfaces: [], containerVolumes: [],
     capabilities: { equippable: true, portable: true, behaviorCompatible: [] },
     gameplayAdapterId: "EXISTING_ROD_SYSTEM",
-    gearTarget: { category: "rods", gearIndex: 0, gearId: "rod_0" },
+    gearTarget: { category: "rods", gearIndex: 1, gearId: "crafted_english_rod", label: "英语工坊鱼竿 (FISHING ROD)", resellable: false, sellValue: 0 },
   },
   boat: {
     modelId: "boat", semanticId: "boat", generatorId: "proc_boat",
@@ -432,6 +432,68 @@ const ADJECTIVE_SPECS = [
   ["YELLOW", "黄色的", "/ˈjel.əʊ/", "COLOR", "YELLOW"],
 ];
 
+// P0_CORE_VERTICAL_SLICE_V1 (GAP-002): Single Source of Truth for Knowledge Acquisition Sources.
+// Uses ONLY real fish species IDs from src/data/fishData.js, or explicit NPC_GIFT / COMPOUND sources.
+export const KNOWLEDGE_SOURCE_MAP = Object.freeze({
+  FISH: { sourceType: "FISHING", fishIds: ["hyrule_bass", "sunshine_perch", "sunlit_sardine"], regions: ["SUNLIGHT_SHALLOWS"] },
+  ROD: { sourceType: "NPC_GIFT", fishIds: [], npcId: "workshop_owner", regions: ["SUNLIGHT_SHALLOWS"] },
+  APPLE: { sourceType: "FISHING", fishIds: ["sanke_carp", "hearty_bass"], regions: ["SUNLIGHT_SHALLOWS"] },
+  CAT: { sourceType: "FISHING", fishIds: ["sunshine_perch", "staminoka_bass"], regions: ["SUNLIGHT_SHALLOWS"] },
+  DOG: { sourceType: "FISHING", fishIds: ["mighty_carp", "armored_carp"], regions: ["SUNLIGHT_SHALLOWS"] },
+  TREE: { sourceType: "FISHING", fishIds: ["stealthfin_trout", "hyrule_bass"], regions: ["SUNLIGHT_SHALLOWS"] },
+  FLOWER: { sourceType: "FISHING", fishIds: ["coral_butterfly", "sanke_carp"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  HOUSE: { sourceType: "FISHING", fishIds: ["armored_carp", "lurelin_porgy"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  TABLE: { sourceType: "FISHING", fishIds: ["sand_flounder", "staminoka_bass"], regions: ["SUNLIGHT_SHALLOWS"] },
+  CHAIR: { sourceType: "FISHING", fishIds: ["sand_flounder", "sunlit_sardine"], regions: ["SUNLIGHT_SHALLOWS"] },
+  ROCK: { sourceType: "FISHING", fishIds: ["armored_porgy", "luminous_catfish"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  BOAT: { sourceType: "FISHING", fishIds: ["zora_trout", "mighty_porgy"], regions: ["EMERALD_CORAL_SEA"] },
+  CLOUD: { sourceType: "FISHING", fishIds: ["fleet_grayling", "chillfin_trout"], regions: ["EMERALD_CORAL_SEA"] },
+  BALL: { sourceType: "FISHING", fishIds: ["puff_blowfish", "sunlit_sardine"], regions: ["SUNLIGHT_SHALLOWS"] },
+  GARDEN: { sourceType: "FISHING", fishIds: ["hearty_salmon", "coral_butterfly"], regions: ["EMERALD_CORAL_SEA"] },
+  POND: { sourceType: "FISHING", fishIds: ["ancient_golden_koi", "luminous_catfish"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  BRIDGE: { sourceType: "FISHING", fishIds: ["zora_crown_sturgeon", "mighty_porgy"], regions: ["EMERALD_CORAL_SEA"] },
+  HAT: { sourceType: "FISHING", fishIds: ["lurelin_porgy", "sizzlefin_trout"], regions: ["EMERALD_CORAL_SEA"] },
+
+  BIG: { sourceType: "FISHING", fishIds: ["hyrule_tuna", "zora_crown_sturgeon"], regions: ["EMERALD_CORAL_SEA", "STORM_OCEAN"] },
+  SMALL: { sourceType: "FISHING", fishIds: ["sunlit_sardine", "coral_butterfly"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  RED: { sourceType: "FISHING", fishIds: ["crimson_snapper", "hearty_salmon"], regions: ["EMERALD_CORAL_SEA"] },
+  BLUE: { sourceType: "FISHING", fishIds: ["hyrule_tuna", "zora_trout"], regions: ["EMERALD_CORAL_SEA"] },
+  GREEN: { sourceType: "FISHING", fishIds: ["emerald_mahi", "stealthfin_trout"], regions: ["EMERALD_CORAL_SEA"] },
+  YELLOW: { sourceType: "FISHING", fishIds: ["voltfin_trout", "ancient_golden_koi"], regions: ["EMERALD_CORAL_SEA"] },
+
+  ON: { sourceType: "FISHING", fishIds: ["sand_flounder", "lurelin_porgy"], regions: ["EMERALD_CORAL_SEA"] },
+  IN: { sourceType: "FISHING", fishIds: ["puff_blowfish", "luminous_catfish"], regions: ["EMERALD_CORAL_SEA"] },
+  UNDER: { sourceType: "FISHING", fishIds: ["shock_eel", "ghost_eel"], regions: ["EMERALD_CORAL_SEA", "STORM_OCEAN"] },
+  NEAR: { sourceType: "FISHING", fishIds: ["starlight_mackerel", "fleet_grayling"], regions: ["EMERALD_CORAL_SEA"] },
+  WITH: { sourceType: "FISHING", fishIds: ["coral_butterfly", "hearty_bass"], regions: ["EMERALD_CORAL_SEA"] },
+  TO: { sourceType: "FISHING", fishIds: ["wind_waker_marlin", "zora_trout"], regions: ["STORM_OCEAN"] },
+  FROM: { sourceType: "FISHING", fishIds: ["silver_swordfish", "sizzlefin_trout"], regions: ["STORM_OCEAN"] },
+
+  FISHING_ROD: { sourceType: "COMPOUND", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"] },
+  SUNFLOWER: { sourceType: "COMPOUND", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"] },
+  LIGHTHOUSE: { sourceType: "COMPOUND", fishIds: [], regions: ["EMERALD_CORAL_SEA"] },
+  SEABIRD: { sourceType: "COMPOUND", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"] },
+  SURFBOARD: { sourceType: "COMPOUND", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"] },
+
+  PHRASE_DANCING: { sourceType: "FISHING", fishIds: ["thunder_manta", "emerald_mahi"], regions: ["STORM_OCEAN"] },
+  PHRASE_FLYING: { sourceType: "FISHING", fishIds: ["wind_waker_marlin", "thunder_manta"], regions: ["STORM_OCEAN"] },
+  PHRASE_TALKING: { sourceType: "FISHING", fishIds: ["abyss_lantern", "starlight_mackerel"], regions: ["STORM_OCEAN", "MOON_ABYSS"] },
+  PHRASE_CAN_FLY: { sourceType: "FISHING", fishIds: ["wind_waker_marlin", "levias_dragonfish"], regions: ["STORM_OCEAN", "MOON_ABYSS"] },
+  EXPRESSION_NIGHT_GLOW: { sourceType: "FISHING", fishIds: ["abyss_lantern", "ghost_eel"], regions: ["MOON_ABYSS"] },
+  EXPRESSION_PERMANENT_DANCE: { sourceType: "FISHING", fishIds: ["levias_dragonfish", "guardian_mechafish"], regions: ["MOON_ABYSS"] },
+});
+
+function resolveSourceMeta(id, fallbackRegions) {
+  const m = KNOWLEDGE_SOURCE_MAP[id];
+  if (!m) return { sourceType: "PLANNED", sourceFishIds: [], sourceNpcId: null, sourceRegionIds: fallbackRegions };
+  return {
+    sourceType: m.sourceType,
+    sourceFishIds: [...(m.fishIds || [])],
+    sourceNpcId: m.npcId || null,
+    sourceRegionIds: [...(m.regions || fallbackRegions)],
+  };
+}
+
 const BUILT_ENTRIES = [
   ...NOUN_SPECS.map(([id, meaningZh, pronunciation, modelId, availability]) => ({
     id,
@@ -443,8 +505,7 @@ const BUILT_ENTRIES = [
     aliases: [],
     semanticId: id.toLowerCase(),
     unlockRequirements: [],
-    sourceFishIds: [], // Explicitly unpopulated until BATCH_04 fish-knowledge assignment!
-    sourceRegionIds: ["SUNLIGHT_SHALLOWS"],
+    ...resolveSourceMeta(id, ["SUNLIGHT_SHALLOWS"]),
     modelId,
     behaviorModuleId: null,
     previewSupported: Boolean(modelId),
@@ -463,8 +524,7 @@ const BUILT_ENTRIES = [
     aliases: [],
     semanticId: id.toLowerCase(),
     unlockRequirements: [],
-    sourceFishIds: [],
-    sourceRegionIds: ["EMERALD_CORAL_SEA"],
+    ...resolveSourceMeta(id, ["EMERALD_CORAL_SEA"]),
     modelId: null,
     behaviorModuleId: null,
     previewSupported: true,
@@ -482,8 +542,7 @@ const BUILT_ENTRIES = [
     aliases: [],
     semanticId: r.id.toLowerCase(),
     unlockRequirements: [],
-    sourceFishIds: [],
-    sourceRegionIds: ["EMERALD_CORAL_SEA"],
+    ...resolveSourceMeta(r.id, ["EMERALD_CORAL_SEA"]),
     modelId: null,
     behaviorModuleId: null,
     previewSupported: true,
@@ -500,8 +559,7 @@ const BUILT_ENTRIES = [
     aliases: [c.canonical.replace(/\s+/g, "")],
     semanticId: c.semanticId,
     unlockRequirements: [],
-    sourceFishIds: [],
-    sourceRegionIds: ["SUNLIGHT_SHALLOWS"],
+    ...resolveSourceMeta(c.id, ["SUNLIGHT_SHALLOWS"]),
     modelId: c.modelId,
     behaviorModuleId: null,
     previewSupported: Boolean(c.modelId),
@@ -518,8 +576,7 @@ const BUILT_ENTRIES = [
     aliases: [],
     semanticId: ex.id.toLowerCase(),
     unlockRequirements: [],
-    sourceFishIds: [],
-    sourceRegionIds: ["STORM_OCEAN", "MOON_ABYSS"],
+    ...resolveSourceMeta(ex.id, ["STORM_OCEAN", "MOON_ABYSS"]),
     modelId: null,
     behaviorModuleId: ex.behaviorModuleId,
     previewSupported: true,
@@ -556,4 +613,33 @@ export function resolveAttributeEntry(token) {
   const entry = DICTIONARY_BY_ID[String(token || "").toUpperCase()];
   if (entry && entry.type === KNOWLEDGE_TYPES.ADJECTIVE) return entry;
   return null;
+}
+
+// Single-source-of-truth reverse index: fish speciesId -> granted creation knowledge IDs
+const _fishToKnowledge = {};
+for (const entry of BUILT_ENTRIES) {
+  for (const fishId of entry.sourceFishIds || []) {
+    if (!_fishToKnowledge[fishId]) _fishToKnowledge[fishId] = [];
+    if (!_fishToKnowledge[fishId].includes(entry.id)) {
+      _fishToKnowledge[fishId].push(entry.id);
+    }
+  }
+}
+export const FISH_TO_KNOWLEDGE_INDEX = Object.freeze(_fishToKnowledge);
+
+export function getKnowledgeRewardsForFish(speciesId) {
+  return [...(FISH_TO_KNOWLEDGE_INDEX[speciesId] || [])];
+}
+
+export function getKnowledgeSourceInfo(knowledgeId) {
+  const entry = DICTIONARY_BY_ID[String(knowledgeId || "").toUpperCase()];
+  if (!entry) return null;
+  return {
+    id: entry.id,
+    spelling: entry.spelling,
+    sourceType: entry.sourceType || "PLANNED",
+    sourceFishIds: [...(entry.sourceFishIds || [])],
+    sourceNpcId: entry.sourceNpcId || null,
+    sourceRegionIds: [...(entry.sourceRegionIds || [])],
+  };
 }
