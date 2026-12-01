@@ -126,7 +126,7 @@ export class Screens {
         <div class="slot-meta">
           ${
             sl.empty
-              ? "新建冒险 · 从教学礁开始"
+              ? "新建冒险 · 阳光岛自由开局"
               : `${sl.finalCleared ? "👑 " : ""}Lv.${sl.level} · ${stName}<br>${formatMoney(sl.money)}`
           }
         </div>

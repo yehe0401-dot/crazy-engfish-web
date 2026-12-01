@@ -1,10 +1,23 @@
-// Fully procedural Web Audio sound design + lightweight SpeechSynthesis support.
-// Zero external audio files, copyright-free, safe to call even without AudioContext.
+// Real offline ABC vocal audio + procedural Web Audio SFX (WeChat & Web compatible).
 
 import { clamp, randRange } from "../utils/utils.js";
+import {
+  ABC_SONG_TIMINGS,
+  ALPHABET_AUDIO_MANIFEST,
+  resolveAbcLetterAtSec,
+  resolveCurrentLetter,
+} from "../data/abcSongTimings.js";
 
-// FISHING_ABC_COMBO_AUDIO_V1 — Procedural Public-Domain ABC Song (Soft Music Box)
-// Tempo dynamically follows existing `zoneCombo.streak` while strictly preserving pitch and melody position.
+export { ABC_SONG_TIMINGS, ALPHABET_AUDIO_MANIFEST, resolveAbcLetterAtSec, resolveCurrentLetter };
+
+export const ABC_COMBO_RATES = Object.freeze([1.0, 1.0, 1.12, 1.24, 1.36, 1.48]);
+
+export function getAbcComboPlaybackRate(combo = 0) {
+  const safe = Math.max(0, Math.floor(Number(combo) || 0));
+  const idx = Math.min(safe, ABC_COMBO_RATES.length - 1);
+  return ABC_COMBO_RATES[idx];
+}
+
 export const ABC_AUDIO_CONFIG = Object.freeze({
   melody: "PUBLIC_DOMAIN_ABC_SONG",
   synthesis: "PROCEDURAL_WEB_AUDIO",
@@ -594,60 +607,150 @@ class AudioManager {
    * - Smoothly interpolates BPM from existing `zoneCombo.streak`.
    * - Preserves current melody note index and pitch on tempo changes.
    */
-  updateFishingAbcMusic(dt, { active = false, combo = 0 } = {}) {
-    const safeDt = clamp(Number(dt) || 0, 0, 0.25);
-    const safeCombo = Math.max(0, Math.floor(Number(combo) || 0));
-    this._abcCombo = safeCombo;
-    this._abcTargetBpm = getFishingMusicBPM(safeCombo);
-
-    // Smooth tempo transition without resetting note position
-    const alpha = 1 - Math.exp(-3.8 * safeDt);
-    this._abcCurrentBpm += (this._abcTargetBpm - this._abcCurrentBpm) * alpha;
-
-    const wasActive = this._abcActive;
-    this._abcActive = Boolean(active);
-
-    if (wasActive !== this._abcActive) {
-      // Gently duck ambient deep-sea BGM while ABC music box plays so melody stays clear
-      if (this._abcActive) {
-        this._loopDefs.bgm.target = Math.min(this._loopDefs.bgm.target, 0.06);
-        this._applyLoopTargets(0.35);
-        // Trigger immediate first note upon entering fishing phase if at beat boundary
-        if (this._abcBeatAccum <= 0) {
-          const [freq, beats] = ABC_MELODY_NOTES[this._abcNoteIndex];
-          const secPerBeat = 60 / Math.max(40, this._abcCurrentBpm);
-          this._playMusicBoxNote(freq, beats * secPerBeat * 0.92);
-          this._abcBeatAccum = beats;
-          this._abcNoteIndex = (this._abcNoteIndex + 1) % ABC_MELODY_NOTES.length;
-        }
-      } else {
-        // Restore ambient BGM target for current sea mode
-        this._lastLoopMode = null;
+  _ensureAbcVocalAudio() {
+    if (this._abcVocalEl) return this._abcVocalEl;
+    if (typeof globalThis.wx !== "undefined" && typeof globalThis.wx.createInnerAudioContext === "function") {
+      try {
+        const inner = globalThis.wx.createInnerAudioContext();
+        inner.src = ABC_SONG_TIMINGS.file;
+        inner.loop = true;
+        inner.obeyMuteSwitch = false;
+        this._abcVocalKind = "wx";
+        this._abcVocalEl = inner;
+        return inner;
+      } catch {
+        return null;
       }
     }
+    if (typeof Audio === "undefined") return null;
+    try {
+      const el = new Audio(`./${ABC_SONG_TIMINGS.file}`);
+      el.loop = true;
+      el.preload = "auto";
+      if ("preservesPitch" in el) el.preservesPitch = true;
+      if ("mozPreservesPitch" in el) el.mozPreservesPitch = true;
+      if ("webkitPreservesPitch" in el) el.webkitPreservesPitch = true;
+      this._abcVocalKind = "web";
+      this._abcVocalEl = el;
+      return el;
+    } catch {
+      return null;
+    }
+  }
 
-    if (!this._abcActive) return;
+  startFishingAbcSession({ combo = 0 } = {}) {
+    const safeCombo = Math.max(0, Math.floor(Number(combo) || 0));
+    const rate = getAbcComboPlaybackRate(safeCombo);
+    this._abcCombo = safeCombo;
+    this._abcPlaybackRate = rate;
+    this._abcFallbackSec = 0;
+    this._abcActive = true;
+    this._abcRealPlaying = false;
+    this._abcTargetBpm = getFishingMusicBPM(safeCombo);
+    this._abcCurrentBpm = this._abcTargetBpm;
 
-    const beatsElapsed = safeDt * (this._abcCurrentBpm / 60);
-    this._abcBeatAccum -= beatsElapsed;
-    if (this._abcBeatAccum <= 0) {
-      const [freq, beats] = ABC_MELODY_NOTES[this._abcNoteIndex];
-      const secPerBeat = 60 / Math.max(40, this._abcCurrentBpm);
-      this._playMusicBoxNote(freq, beats * secPerBeat * 0.92);
-      this._abcBeatAccum = Math.max(0.05, beats + this._abcBeatAccum);
-      this._abcNoteIndex = (this._abcNoteIndex + 1) % ABC_MELODY_NOTES.length;
+    if (this._loopDefs?.bgm) {
+      this._loopDefs.bgm.target = Math.min(this._loopDefs.bgm.target, 0.05);
+      this._applyLoopTargets(0.25);
+    }
+
+    const el = this._ensureAbcVocalAudio();
+    if (!el) return;
+    try {
+      el.volume = this.muted ? 0 : clamp(this.volume * 0.92, 0, 1);
+      if (this._abcVocalKind === "wx") {
+        el.playbackRate = rate;
+        el.seek?.(0);
+        el.play();
+        this._abcRealPlaying = true;
+      } else {
+        el.playbackRate = rate;
+        if ("preservesPitch" in el) el.preservesPitch = true;
+        if ("webkitPreservesPitch" in el) el.webkitPreservesPitch = true;
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (this._abcActive) this._abcRealPlaying = true;
+          }).catch(() => {
+            this._abcRealPlaying = false;
+          });
+        } else {
+          this._abcRealPlaying = true;
+        }
+      }
+    } catch {
+      this._abcRealPlaying = false;
+    }
+  }
+
+  stopFishingAbcSession() {
+    this._abcActive = false;
+    this._abcRealPlaying = false;
+    this._abcFallbackSec = 0;
+    this._lastLoopMode = null;
+    const el = this._abcVocalEl;
+    if (!el) return;
+    try {
+      if (this._abcVocalKind === "wx") {
+        el.stop?.();
+      } else {
+        el.pause();
+        el.currentTime = 0;
+      }
+    } catch {}
+  }
+
+  getFishingAbcClockState() {
+    const total = ABC_SONG_TIMINGS.totalDurationSec;
+    const el = this._abcVocalEl;
+    let sec = this._abcFallbackSec || 0;
+    let usingRealAudio = false;
+    if (this._abcActive && el && this._abcRealPlaying) {
+      const t = Number(el.currentTime);
+      if (Number.isFinite(t) && t >= 0) {
+        sec = ((t % total) + total) % total;
+        usingRealAudio = true;
+      }
+    } else {
+      sec = ((sec % total) + total) % total;
+    }
+    const cue = resolveAbcLetterAtSec(sec);
+    return {
+      active: Boolean(this._abcActive),
+      currentSec: Number(sec.toFixed(3)),
+      totalDurationSec: total,
+      progressRatio: clamp(sec / total, 0, 1),
+      letterIndex: cue.index,
+      letter: cue.letter,
+      playbackRate: this._abcPlaybackRate || 1.0,
+      combo: this._abcCombo || 0,
+      usingRealAudio,
+      assetId: ABC_SONG_TIMINGS.assetId,
+    };
+  }
+
+  updateFishingAbcMusic(dt, { active = false, combo = 0 } = {}) {
+    const safeDt = clamp(Number(dt) || 0, 0, 0.25);
+    if (!active) {
+      if (this._abcActive) this.stopFishingAbcSession();
+      return;
+    }
+    if (!this._abcActive) {
+      this.startFishingAbcSession({ combo });
+      return;
+    }
+    const rate = this._abcPlaybackRate || 1.0;
+    this._abcFallbackSec = ((this._abcFallbackSec || 0) + safeDt * rate) % ABC_SONG_TIMINGS.totalDurationSec;
+    if (this._abcVocalEl) {
+      try {
+        this._abcVocalEl.volume = this.muted ? 0 : clamp(this.volume * 0.92, 0, 1);
+      } catch {}
     }
   }
 
   getFishingAbcDebugState() {
-    return {
-      active: this._abcActive,
-      combo: this._abcCombo,
-      targetBpm: Number(this._abcTargetBpm.toFixed(2)),
-      currentBpm: Number(this._abcCurrentBpm.toFixed(2)),
-      noteIndex: this._abcNoteIndex,
-      totalNotes: ABC_MELODY_NOTES.length,
-    };
+    return this.getFishingAbcClockState();
   }
 
     birdChirp() {

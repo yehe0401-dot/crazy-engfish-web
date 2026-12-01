@@ -50,6 +50,9 @@ import {
   TOUR_STATES,
 } from "./systems/islandGuideTour.js";
 import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh, completeGuardianChallenge } from "./systems/islandGuardianChallenge.js";
+import { evaluateEpicAchievements, recordAuthenticVoyageDistance } from "./systems/epicAchievements.js";
+import { installReadOnlyQaBridge } from "./systems/qaWorldBridge.js";
+import { sampleGround as sampleSunlightGround } from "./world/sunlightTerrainV2.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -1374,7 +1377,7 @@ function showHarborTopic(topic) {
       ? `援船正在进港，船后还有 ${story.raidRemaining} 条恶鱼。回港后用冲浪板迎击。`
       : story.step === "countdown"
         ? `瞭望员说，北面两万米外的恶龙正在集结，准备进攻安全岛。援船还有 ${raidTime} 到港，你可以先卖鱼补给。`
-        : "龙巢在阳光岛正北两万米。开船进入入口五百米范围，就会进入战场。",
+        : "深海尽头流传着远古巨龙的传说，多在茶馆打听海怪见闻并完成守岛挑战，自然会找到线索。",
   };
   const speech = speeches[topic];
   if (!speech) return;
@@ -2095,7 +2098,7 @@ function getSunlightSeats(islandZone) {
   // 4. Pier edge sitting spots (PIER_Y = 1.30, main south pier z = 46.5..49.0)
   seats.push({ id: "pier_west", label: "码头西侧看海坐位", x: ix - 2.35, y: 1.30 + 0.18, z: iz + 46.2, yaw: Math.PI * 0.5 });
   seats.push({ id: "pier_east", label: "码头东侧看海坐位", x: ix + 2.35, y: 1.30 + 0.18, z: iz + 46.2, yaw: -Math.PI * 0.5 });
-  seats.push({ id: "pier_tip", label: "码头尽头赏海坐位", x: ix + 0.0, y: 1.30 + 0.18, z: iz + 49.0, yaw: Math.PI });
+  seats.push({ id: "pier_tip", label: "码头左侧赏海坐位", x: ix - 2.35, y: 1.30 + 0.18, z: iz + 47.2, yaw: Math.PI });
 
   return seats;
 }
@@ -2203,9 +2206,11 @@ machine.register(Phase.IDLE, {
 machine.register(Phase.CHARGING, {
   enter() {
     casting.beginCharge();
+    audio.startFishingAbcSession({ combo: zoneCombo.streak });
     hud.showPower(true);
   },
   exit() {
+    audio.stopFishingAbcSession();
     hud.showPower(false);
     rig.setFovPulse(0);
   },
@@ -2582,12 +2587,22 @@ events.on("fight:landed", ({ fish }) => {
         );
         if (comp?.ok) {
           hud.toast("🏝️ 守岛海怪挑战全部完成！已获得岛屿开发权与最终恶龙线索！", "gold");
+          const eaGuard = evaluateEpicAchievements(S, { eventId: `ea_guard_${committedCatchEvt.eventId}`, source: "GUARDIAN_CLEAR", guardianCompleted: true });
+          for (const a of eaGuard.newlyUnlocked) hud.toast(`🏆 史诗成就达成：【${a.title}】+${a.rewardGold} 金币！`, "gold");
           saveGame();
           continue;
         }
       }
       hud.toast(`🔤 守岛单词捕鱼进度推进（字母 ${committedCatchEvt.letter}）！`, "gold");
     }
+  }
+  const eaCatch = evaluateEpicAchievements(S, {
+    eventId: `ea_catch_${committedCatchEvt.eventId}`,
+    source: "REAL_CATCH",
+    fish,
+  });
+  for (const a of eaCatch.newlyUnlocked) {
+    hud.toast(`🏆 史诗成就达成：【${a.title}】+${a.rewardGold} 金币！`, "gold");
   }
   if (ckCatch.granted.length > 0) {
     hud.toast(`📖 拼词完成，习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
@@ -2650,6 +2665,8 @@ let eHeld = false;
 // - Hold RIGHT Mouse Button (button 2) = pure 3rd-person 360° camera free-look (does NOT turn the ship bow or character!)
 let rmbOrbitDragging = false;
 let camOrbitYaw = 0;
+let lastCharacterFacingYaw = Math.PI;
+let lastCastValidation = null;
 let camOrbitPitch = 0;
 
 function wrapOrbitYaw(yaw) {
@@ -2830,15 +2847,52 @@ function pressDown(source = "mouse") {
   }
 }
 
+function validateCastLandingPoint(origin, velocity) {
+  const g = CONFIG.cast?.gravity ?? 9.8;
+  const vy = velocity?.y ?? 0;
+  const h0 = Math.max(0, origin?.y ?? 0);
+  const disc = vy * vy + 2 * g * h0;
+  const tFlight = disc >= 0 ? (vy + Math.sqrt(disc)) / g : 0;
+  const landX = (origin?.x ?? 0) + (velocity?.x ?? 0) * tFlight;
+  const landZ = (origin?.z ?? 0) + (velocity?.z ?? 0) * tFlight;
+
+  const localSunZ = landZ - (-54);
+  if (Math.hypot(landX, localSunZ) <= 52) {
+    const gSun = sampleSunlightGround({ x: landX, z: localSunZ });
+    if (gSun.valid) {
+      return { valid: false, reason: "SOLID_LAND_SUNLIGHT", landX, landZ };
+    }
+  }
+  for (const sz of getAllSafeZones()) {
+    if (sz.id === "harbor_0") continue;
+    const cz = sz.z + (sz.islandOffsetZ ?? -25);
+    const ir = sz.islandR ?? 15;
+    if (Math.hypot(landX - sz.x, landZ - cz) <= ir + 0.8) {
+      return { valid: false, reason: "SOLID_LAND_ISLAND", islandId: sz.id, landX, landZ };
+    }
+  }
+  return { valid: true, reason: "OPEN_WATER", landX, landZ };
+}
+
 function pressUp() {
   if (paused) return;
   switch (machine.current) {
     case Phase.CHARGING: {
       const power = casting.endCharge();
-      castLetterIndex = letterAtDistance(casting.distanceRatio(power));
+      // G03: Select letter from the single authoritative real-vocal ABC audio clock (decoupled from cast distance!)
+      const abcSnap = audio.getFishingAbcClockState();
+      castLetterIndex = abcSnap.letterIndex;
+      audio.stopFishingAbcSession();
       const stats = economy.getStats();
       lastCastDepthM = Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2)));
       const { origin, velocity } = casting.computeLaunch(power, stats.castMult);
+      const castCheck = validateCastLandingPoint(origin, velocity);
+      lastCastValidation = { ...castCheck, abcLetter: abcSnap.letter, abcSec: abcSnap.currentSec, ts: Date.now() };
+      if (!castCheck.valid) {
+        machine.set(Phase.IDLE);
+        hud.toast("⚠️ 落点位于陆地或障碍物上，请面朝开阔海面再抛竿！", "warn");
+        break;
+      }
       bobber.launch(origin, velocity, playerWorldPos.clone(), lastCastDepthM);
       machine.set(Phase.FLYING);
       break;
@@ -2897,12 +2951,25 @@ container.addEventListener("pointerdown", (e) => {
     return;
   }
   if (e.button !== 0) return;
-  // During active fishing phases (BITE / REELING / WAITING), Left Click also hooks/reels comfortably!
-  if (!machine.is(Phase.IDLE)) {
-    inputHeld = true;
-    waitingHoldT = 0;
-    pressDown("mouse");
+  if (machine.is(Phase.IDLE)) {
+    const anyModalOpen =
+      harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
+      creationUI.active || characterCustomUI.active || teahouseModal.active ||
+      miningModal.active || wordBossUI.active || residentBoard.isOpen;
+    if (!anyModalOpen) {
+      camOrbitYaw = 0;
+      camOrbitPitch = 0;
+      if (!isSailing && onIsland) {
+        charLookYaw = lastCharacterFacingYaw;
+      }
+      rig.setSailOrbit(0, 0);
+      rig.snapNext = true;
+    }
+    return;
   }
+  inputHeld = true;
+  waitingHoldT = 0;
+  pressDown("mouse");
 });
 
 window.addEventListener("pointerup", (e) => {
@@ -4406,15 +4473,7 @@ function tick() {
     Math.hypot(island.x - viewX, island.z - viewZ) < island.radius + 35));
   audio.updateSeaSound(dt, phase === Phase.MENU || paused ? "" :
     closeToHarbor ? "shore" : "outer");
-  const fishingAbcActive = !paused && (
-    phase === Phase.CHARGING ||
-    phase === Phase.FLYING ||
-    phase === Phase.WAITING ||
-    phase === Phase.BITE ||
-    phase === Phase.REELING ||
-    phase === Phase.RETRIEVING ||
-    phase === Phase.CATCH
-  );
+  const fishingAbcActive = !paused && phase === Phase.CHARGING;
   audio.updateFishingAbcMusic(dt, { active: fishingAbcActive, combo: zoneCombo.streak });
   const cargoOverload = harborRaid && distM < 250 ? 0 : economy.getCargoOverload();
   vessel.root.updateMatrixWorld(true);
@@ -4975,6 +5034,9 @@ function tick() {
 
   if (!paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open && !swimmerView && !openingCampaign.ridingBoat) {
     const canWalkOnDeck = phase === Phase.IDLE && !isSailing && !vessel.capsized && !stagedDuel;
+    if (canWalkOnDeck && onIsland && (player.keys.w || player.keys.s || player.keys.a || player.keys.d)) {
+      lastCharacterFacingYaw = charLookYaw;
+    }
     const aiming = phase === Phase.IDLE || phase === Phase.CHARGING;
     const rodBaseYaw = onIsland ? Math.PI : S.vessel.heading;
     const activeWorldAimYaw = stagedDuel ? Math.PI : onIsland ? charLookYaw : S.vessel.heading + charLookYaw;
@@ -5045,11 +5107,12 @@ function tick() {
         const power = casting.power;
         const stats = economy.getStats();
         const ratio = casting.distanceRatio(power);
+        const abcSnap = audio.getFishingAbcClockState();
         hud.setPower({
-          ratio,
+          ratio: abcSnap.progressRatio,
           distance: casting.castDistance(ratio, stats.castMult),
           depth: Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2))),
-          index: letterAtDistance(ratio),
+          index: abcSnap.letterIndex,
           goal: adventure.waypoint?.planLetter ?? (S.islandQuest.stage === "collect" ? "a" :
             S.islandQuest.stage === "return" || S.adventure.cat.islandId ? null : needsCatIngredient(S)?.letter),
         });
@@ -5324,6 +5387,7 @@ window.addEventListener("beforeunload", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    audio.stopFishingAbcSession();
     if (dragonBoss.finalMode === "none" && !machine.is(Phase.MENU)) saveGame();
     perfMonitor.resetFrameClock();
   } else {
@@ -5348,4 +5412,27 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, getActiveAuthority: () => activeAuthority, coopLobby, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, evaluateEpicAchievements, recordAuthenticVoyageDistance, getActiveAuthority: () => activeAuthority, coopLobby, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
+installReadOnlyQaBridge({
+  getState: () => S,
+  getMachine: () => machine,
+  getPlayer: () => player,
+  getCamera: () => camera,
+  getRig: () => rig,
+  getScene: () => scene,
+  getResidentWorld: () => residentWorld,
+  getOceanLife: () => oceanLife,
+  getSaveRuntime,
+  getOnIsland: () => onIsland,
+  getActiveIslandId: () => activeIslandZone?.id || null,
+  getIsSailing: () => isSailing,
+  getSwimming: () => swimming,
+  getWaterHeightAt: (x, z) => sampleWaveHeight(x, z, water.time, 1.0),
+  getSurfWaterHeightAt: (x, z) => sharedWaveField.sample(x, z, water.time).height,
+  getOrbitState: () => ({ camOrbitYaw, camOrbitPitch, charLookYaw }),
+  getFishingDebug: () => ({
+    castLetterIndex,
+    lastCastDepthM,
+    lastCastValidation,
+  }),
+});

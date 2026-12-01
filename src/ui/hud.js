@@ -68,6 +68,14 @@ const ACTIVE_FISHING_PROMPTS = {
   [Phase.REELING]: "按住 <b>E / 左键</b> 收线 · <b>R</b> 收竿",
 };
 
+const TOUCH_FISHING_PROMPTS = {
+  [Phase.CHARGING]: "松开「钓鱼」抛竿 · 点击「收竿」取消",
+  [Phase.FLYING]: "鱼钩飞向大海… 点击「收竿」取消",
+  [Phase.WAITING]: "静候鱼儿咬钩… 点击「收竿」取消",
+  [Phase.BITE]: "鱼儿咬钩了！点击「提竿」起鱼",
+  [Phase.REELING]: "按住「收线」按钮拉鱼",
+};
+
 export class HUD {
   constructor() {
     this.root = $("hud");
@@ -153,9 +161,12 @@ export class HUD {
     events.on("gear", () => this.updateGear());
     events.on("toast", ({ msg, kind }) => this.toast(msg, kind));
     events.on("phase", ({ to }) => {
-      const promptHtml = ACTIVE_FISHING_PROMPTS[to] ?? "";
+      const isTouchUi = Boolean(document.body?.classList?.contains("mobile-touch-on") || document.getElementById("mob-controls")?.classList?.contains("active"));
+      const promptHtml = (isTouchUi ? TOUCH_FISHING_PROMPTS[to] : ACTIVE_FISHING_PROMPTS[to]) ?? "";
       this.setPrompt(promptHtml);
       this.prompt?.classList.toggle("urgent", to === Phase.BITE);
+      const depthEl = document.getElementById("hud-depth");
+      if (depthEl) depthEl.classList.toggle("hidden-during-reel", to === Phase.REELING || to === Phase.CATCH);
       const idleOrBag = to === Phase.IDLE || to === Phase.BAG;
       for (const b of this.buttons) b.disabled = !idleOrBag;
       if (to === Phase.IDLE || to === Phase.BAG) this.setZone(null);

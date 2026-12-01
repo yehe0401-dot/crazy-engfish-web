@@ -111,3 +111,17 @@
 .mcl-head{font-size:.82rem;font-weight:800;color:#ffe082;margin-bottom:6px;position:sticky;top:0;background:rgba(8,18,30,.94);padding:2px 0;}
 .mcl-list{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:5px;font-size:.75rem;line-height:1.45;color:#d6eaf5;}
 .mcl-list b{color:#8be9ff;}
+/* BUG-006 & BUG-014 functional HUD & mobile landscape layout fixes */
+#toast-container,.toast-stack{top:max(14px,env(safe-area-inset-top));z-index:9600;}
+#screen-menu:not(.hidden) ~ #toast-container{top:auto;bottom:18px;}
+#hud-depth.hidden-during-reel{display:none!important;}
+@media (max-height:440px){
+  #screen-menu{overflow-y:auto;padding:8px 12px env(safe-area-inset-bottom);justify-content:flex-start;}
+  #screen-menu .title-wrap{margin:4px 0 6px;transform:scale(0.86);transform-origin:top center;}
+  #menu-changelog{display:none!important;}
+  .save-slots{gap:6px;margin-bottom:6px;}
+  #screen-map .panel,#screen-map .map-card{max-height:94dvh;padding:8px 10px;overflow-y:auto;}
+  #screen-map canvas{max-height:54dvh!important;}
+  #screen-map .chart-actions{flex-wrap:nowrap!important;gap:4px;overflow-x:auto;}
+  #mob-toggle-btn{min-height:36px;padding:6px 10px;}
+}

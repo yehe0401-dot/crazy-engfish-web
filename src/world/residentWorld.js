@@ -147,12 +147,26 @@ export class ResidentWorldManager {
         scarf: def.scarf,
       });
       rig.scale.setScalar(1.08);
+      rig.name = `resident_${def.id}`;
+      rig.userData.qaEntity = {
+        stableEntityId: def.id,
+        semanticType: "NPC",
+        sourceFactory: "residentWorld.residents",
+        colliderRegistered: false,
+      };
       const slot = SUNLIGHT_ACTIVITY_SLOTS[i % SUNLIGHT_ACTIVITY_SLOTS.length];
       const g0 = sampleGround({ x: slot.position.x, z: slot.position.z });
       rig.position.set(slot.position.x, g0.valid ? g0.y : slot.position.y, slot.position.z);
       this.sunlightGroup.add(rig);
 
       const boat = new THREE.Group();
+      boat.name = `resident_boat_${def.id}`;
+      boat.userData.qaEntity = {
+        stableEntityId: `${def.id}_boat`,
+        semanticType: "VESSEL_DECK",
+        sourceFactory: "residentWorld.residents",
+        colliderRegistered: false,
+      };
       const hull = new THREE.Mesh(boatHullGeo, new THREE.MeshToonMaterial({ color: def.tunic, gradientMap: grad }));
       hull.position.y = 0.2;
       boat.add(hull);
@@ -333,6 +347,7 @@ export class ResidentWorldManager {
       if (st.activeTripId) {
         const trip = au.trips?.find((t) => t.tripId === st.activeTripId);
         if (trip) {
+          rv.wasOnTrip = true;
           const total = Math.max(1000, trip.returnsAt - trip.departedAt);
           const prog = Math.max(0, Math.min(1, (now - trip.departedAt) / total));
           // Show departure for first 25% and return for last 25%; hide beyond visible sea range in between!
@@ -351,7 +366,7 @@ export class ResidentWorldManager {
             rv.boat.position.set(bx, by, bz);
             rv.boat.rotation.y = prog <= 0.25 ? -0.7 : Math.PI - 0.7;
             rv.rig.visible = true;
-            const locBoat = this.worldToIsland(bx, by + 0.35, bz);
+            const locBoat = this.worldToIsland(bx, by + 0.48, bz);
             rv.rig.position.set(locBoat.x, locBoat.y, locBoat.z);
             rv.rig.rotation.y = rv.boat.rotation.y;
           }
@@ -359,8 +374,25 @@ export class ResidentWorldManager {
         }
       }
 
+      if (rv.wasOnTrip) {
+        rv.wasOnTrip = false;
+        const pierSlot = SLOT_BY_ID.pier_depart_01 || SUNLIGHT_ACTIVITY_SLOTS[0];
+        const gPier = sampleGround({ x: pierSlot.position.x, z: pierSlot.position.z });
+        rv.rig.position.set(pierSlot.position.x, gPier.valid ? gPier.y : pierSlot.position.y, pierSlot.position.z);
+        rv.waypoints = [];
+        rv.targetSlotId = null;
+      }
+
       rv.boat.visible = false;
       rv.rig.visible = true;
+
+      const gCurCheck = sampleGround({ x: rv.rig.position.x, z: rv.rig.position.z });
+      if (!gCurCheck.valid) {
+        const safeSlot = SLOT_BY_ID[rv.targetSlotId] || SLOT_BY_ID.pier_depart_01 || SUNLIGHT_ACTIVITY_SLOTS[0];
+        const gSafe = sampleGround({ x: safeSlot.position.x, z: safeSlot.position.z });
+        rv.rig.position.set(safeSlot.position.x, gSafe.valid ? gSafe.y : safeSlot.position.y, safeSlot.position.z);
+        rv.waypoints = [];
+      }
 
       // Recompute lightweight walk path when target slot changes
       const desiredSlotId = st.activity?.targetId;
@@ -560,6 +592,13 @@ export class ResidentWorldManager {
       group.add(rider);
 
       group.rotation.order = "YXZ";
+      group.name = `beach_surfer_${this.beachSurfers.length + 1}`;
+      group.userData.qaEntity = {
+        stableEntityId: `beach_surfer_${this.beachSurfers.length + 1}`,
+        semanticType: "NPC",
+        sourceFactory: "residentWorld.surferVisuals",
+        colliderRegistered: false,
+      };
       group.visible = false;
       this.root.add(group);
       this.beachSurfers.push(agent);

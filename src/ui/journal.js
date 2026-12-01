@@ -1,4 +1,5 @@
 // All-Species Fish Knowledge Codex V1 (全鱼种知识图鉴):
+import { getAuthenticCaughtSpeciesCount, getAchievementsSummary } from "../systems/epicAchievements.js";
 // - Retains all 100 species silhouettes, crowns, filters & Milestones
 // - Adds per-species English vocabulary puzzle discovery (A-Z letters), golden highlight animation,
 //   completed word pronunciation via existing Web Speech API, and spoiler-free puzzle tracking.
@@ -119,7 +120,7 @@ export class JournalUI {
 
   claimMilestone(m) {
     if (!S.milestonesClaimed) S.milestonesClaimed = [];
-    if (S.milestonesClaimed.includes(m.count) || Object.keys(S.journal).length < m.count) return;
+    if (S.milestonesClaimed.includes(m.count) || getAuthenticCaughtSpeciesCount(S) < m.count) return;
     S.milestonesClaimed.push(m.count);
     S.profile.money += m.reward;
     S.stats.earned += m.reward;
@@ -132,7 +133,7 @@ export class JournalUI {
 
   render() {
     ensureFishKnowledgeState(S);
-    const discovered = Object.keys(S.journal).length;
+    const discovered = getAuthenticCaughtSpeciesCount(S);
     const total = FISH_SPECIES.length;
     const pct = Math.round((discovered / total) * 100);
     const summary = getGlobalKnowledgeSummary(S);
@@ -196,6 +197,7 @@ export class JournalUI {
       <div class="comp-milestones">
         <span class="ms-title">收集里程碑</span>
         <div class="ms-list">${msHtml}</div>
+      <div class="comp-milestones" style="margin-top:8px">${getAchievementsSummary(S).map((a) => `<span class="ms-chip ${a.unlocked ? "claimed" : ""}" title="${a.desc}">${a.unlocked ? "🏆" : "🔒"} ${a.title} (${a.progress}/${a.target})</span>`).join("")}</div>
       </div>
     `;
     topBar.querySelectorAll(".ms-chip.ready").forEach((btn) => {

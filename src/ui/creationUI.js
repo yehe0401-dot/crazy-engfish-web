@@ -2,9 +2,34 @@
 // Openable from start; viewing dictionary NEVER grants knowledge;
 // normal creation input is strictly isolated from internal developer BOSS cheat!
 
-import { CREATION_DICTIONARY, DICTIONARY_BY_ID } from "../data/creationDictionary.js";
+import { CREATION_DICTIONARY, DICTIONARY_BY_ID, getKnowledgeSourceInfo } from "../data/creationDictionary.js";
+import { FISH_BY_ID } from "../data/fishData.js";
 import { hasKnowledge, trackKnowledge } from "../systems/creationKnowledge.js";
 import { buildCreationPreview, PREVIEW_STATUSES } from "../systems/creationEngine.js";
+
+const REGION_ZH = {
+  SUNLIGHT_SHALLOWS: "阳光浅滩湾",
+  EMERALD_CORAL_SEA: "翡翠珊瑚海",
+  STORM_OCEAN: "狂风怒涛洋",
+  MOON_ABYSS: "月影无尽渊",
+};
+
+function formatKnowledgeSourceZh(entryId) {
+  const info = getKnowledgeSourceInfo(entryId);
+  if (!info) return "来源待补充";
+  const regs = (info.sourceRegionIds || []).map((r) => REGION_ZH[r] || r).join(" / ");
+  if (info.sourceType === "FISHING") {
+    const names = (info.sourceFishIds || []).map((fid) => FISH_BY_ID[fid]?.name || fid).join("、");
+    return names ? `🎣 捕鱼拼词：${names}${regs ? `（${regs}）` : ""}` : "🎣 捕鱼获取（尚未指定鱼种）";
+  }
+  if (info.sourceType === "NPC_GIFT") {
+    return "🪄 NPC 传授：阳光岛钓鱼工坊店主（先习得 FISH）";
+  }
+  if (info.sourceType === "COMPOUND") {
+    return `🧩 英语构词组合${regs ? `（${regs}）` : ""}`;
+  }
+  return "⏳ 计划中（尚未开放正式获取来源）";
+}
 
 export class CreationUI {
   constructor({ getContext, onConfirmCommit, onPreviewChange } = {}) {
@@ -161,9 +186,13 @@ export class CreationUI {
           : unlocked
             ? `<span style="color:#69e39e;">已掌握造物权限</span>`
             : `<span style="color:#ffd166;">未解锁</span> <button class="ce-track" data-id="${entry.id}" style="margin-left:6px;padding:1px 6px;border-radius:5px;border:1px solid #ffd166;background:transparent;color:#ffd166;cursor:pointer;font-size:11px;">${tracked ? "已追踪" : "追踪词汇"}</button>`;
-        return `<div style="padding:7px 0;border-bottom:1px solid rgba(120,210,255,0.1);display:flex;justify-content:space-between;gap:10px;">
-          <div><b>${entry.spelling}</b> <span style="color:#96c5e8;">${entry.pronunciation || ""}</span> · ${entry.meaningZh} <span style="font-size:11px;color:#7ca4c4;">[${entry.type}]</span></div>
-          <div>${badge}</div>
+        const srcText = formatKnowledgeSourceZh(entry.id);
+        return `<div style="padding:7px 0;border-bottom:1px solid rgba(120,210,255,0.1);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <div><b>${entry.spelling}</b> <span style="color:#96c5e8;">${entry.pronunciation || ""}</span> · ${entry.meaningZh} <span style="font-size:11px;color:#7ca4c4;">[${entry.type}]</span></div>
+            <div style="font-size:11px;color:#8cc0e0;margin-top:2px;">${srcText}</div>
+          </div>
+          <div style="white-space:nowrap;">${badge}</div>
         </div>`;
       }).join("");
       body.innerHTML = `<div style="margin-bottom:8px;color:#9cc6e4;">查阅词典不会自动授予造物权限；正式造物知识需通过捕鱼等合法世界事件获得。</div>${rows}`;

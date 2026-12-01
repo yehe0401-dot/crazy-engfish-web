@@ -192,7 +192,15 @@ function buildHarborLandmarks(parent, radius) {
   pierWoodRail.visible = false;
   parent.add(pierWoodRail);
 
-  const fishVaultBox = new THREE.Group(); fishVaultBox.position.set(-5.6, 1.32, 41.0); parent.add(fishVaultBox);
+  const fishVaultBox = new THREE.Group();
+  fishVaultBox.name = "sunlight_crate_fish_vault";
+  fishVaultBox.userData.qaEntity = {
+    stableEntityId: "sunlight_crate_fish_vault",
+    semanticType: "CRATE",
+    sourceFactory: "portLife.buildSunlightPort",
+    colliderRegistered: true,
+  };
+  fishVaultBox.position.set(-5.6, 1.32, 41.0); parent.add(fishVaultBox);
   block(fishVaultBox, warmWood, 0, 0.52, 0, 2.1, 1.0, 1.35);
   block(fishVaultBox, goldMat, 0, 1.05, 0, 2.18, 0.14, 1.42);
   block(fishVaultBox, iron, 0, 0.6, 0.7, 0.36, 0.28, 0.08);
