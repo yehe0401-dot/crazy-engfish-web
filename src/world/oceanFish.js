@@ -1545,4 +1545,22 @@ export class OceanLifeManager {
     return this.landmarks.filter(rock => rock.reefProfile && !rock.converted)
       .map(rock => rock.reefProfile);
   }
+
+  /** Shared real-time radar snapshot backed by live landmarks & predators (used by Web & WeChat). */
+  getRadarEntities() {
+    const landmarks = [];
+    for (const lm of this.landmarks || []) {
+      if (lm.converted || lm.isIsland) continue;
+      const pos = lm.mesh?.position;
+      if (!pos) continue;
+      landmarks.push({ x: pos.x, z: pos.z, occupied: Boolean(lm.occupiedBy) });
+    }
+    const predators = [];
+    for (const p of this.predators || []) {
+      const pos = p.mesh?.position;
+      if (!pos || p.mesh?.visible === false) continue;
+      predators.push({ x: pos.x, z: pos.z });
+    }
+    return { landmarks, predators };
+  }
 }

@@ -560,4 +560,20 @@ export class NpcTrafficManager {
     return hull.hp;
   }
 
+  /** Shared real-time AI boat radar snapshot backed by live aiFishers & islandBoats. */
+  getRadarBoats() {
+    const out = [];
+    for (const b of this.aiFishers || []) {
+      const x = typeof b.x === "number" ? b.x : b.mesh?.position?.x;
+      const z = typeof b.z === "number" ? b.z : b.mesh?.position?.z;
+      if (typeof x === "number" && typeof z === "number") out.push({ x, z, kind: "fisher" });
+    }
+    for (const b of this.islandBoats || []) {
+      const x = typeof b.x === "number" ? b.x : b.mesh?.position?.x;
+      const z = typeof b.z === "number" ? b.z : b.mesh?.position?.z;
+      if (typeof x === "number" && typeof z === "number") out.push({ x, z, kind: b.kind || "visitor" });
+    }
+    return out;
+  }
+
 }
