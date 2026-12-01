@@ -33,6 +33,11 @@ import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
 import { activateCreationBehavior } from "./systems/creationBehavior.js";
 import { getResidentHeldPlayerCreations, reclaimCreation } from "./systems/residentCreationLife.js";
+import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
+import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems/characterAppearance.js";
+import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
+import { startOrJoinIslandTour, stepIslandTour } from "./systems/islandGuideTour.js";
+import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh } from "./systems/islandGuardianChallenge.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -170,6 +175,19 @@ worldRuntime.bindSaveState(S);
 ensureCreationKnowledgeState(S);
 const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
 residentBoard.setWorldRuntime(worldRuntime);
+const initialAppearance = ensurePlayerAppearanceState(S);
+player.setCustomSkin(resolveAppearanceToSkin(initialAppearance, S.profile?.skinIndex ?? 0));
+const coiledGuardianMesh = buildCoiledGuardianMesh(worldRuntime.assets, "ISLAND_GUARDIAN_001");
+scene.add(coiledGuardianMesh);
+const characterCustomUI = new CharacterCustomizationUI({
+  getState: () => S,
+  onPreviewSkin: (skin) => player.setCustomSkin(skin),
+  onConfirmSkin: (skin) => {
+    player.setCustomSkin(skin);
+    hud.toast("✨ 角色装扮已保存！", "gold");
+  },
+  onSave: () => saveGame(),
+});
 creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
 const creationUI = new CreationUI({
   getContext: () => ({
@@ -839,6 +857,11 @@ function ensureVesselState() {
 function tryEnterDragonArena(previousX = S.vessel.x, previousZ = S.vessel.z) {
   if (onIsland || swimming || crossing || vessel.capsized || S.boss?.ramDefeated ||
       !crossesDragonGate(S.vessel.x, S.vessel.z, previousX, previousZ)) return false;
+  const dragonGate = canEnterFinalDragonChallenge(S, worldRuntime, "local_player");
+  if (!dragonGate.ok) {
+    hud.showMoorTip(dragonGate.messageZh || "🐉 尚未获得守岛海怪的恶龙线索，暂时无法开启最终恶龙挑战。");
+    return false;
+  }
   setVesselSavePosition(dragonBoss.enterArena(previousX, previousZ));
   Object.assign(S.vessel, DRAGON_ARENA_SPAWN);
   oceanMap.visible = false;
@@ -3066,6 +3089,10 @@ window.addEventListener("keydown", (e) => {
     case "KeyJ":
       toggleScreen(Phase.JOURNAL);
       break;
+    case "KeyK":
+      if (characterCustomUI.active) characterCustomUI.close(false);
+      else characterCustomUI.open();
+      break;
     case "KeyU":
       if (!enterPort("yard")) toggleScreen(Phase.VESSEL);
       break;
@@ -4862,4 +4889,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior };
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge };

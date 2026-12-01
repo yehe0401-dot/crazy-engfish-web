@@ -353,6 +353,24 @@ export class PlayerController {
     return ANIMAL_SKINS[this.skinIndex];
   }
 
+  setCustomSkin(skinObj) {
+    this.customSkin = skinObj || null;
+    if (typeof skinObj?.legacySkinIndex === "number") {
+      this.skinIndex = ((skinObj.legacySkinIndex % ANIMAL_SKINS.length) + ANIMAL_SKINS.length) % ANIMAL_SKINS.length;
+    }
+    this.buildCharacter();
+    if (skinObj?.proportion && this.bodyPivot) {
+      this.bodyPivot.scale.set(
+        skinObj.proportion.x || 1,
+        skinObj.proportion.y || 1,
+        skinObj.proportion.z || 1
+      );
+    } else if (this.bodyPivot) {
+      this.bodyPivot.scale.set(1, 1, 1);
+    }
+    return this.customSkin || ANIMAL_SKINS[this.skinIndex];
+  }
+
   setSkinIndex(idx) {
     const safe = ((idx % ANIMAL_SKINS.length) + ANIMAL_SKINS.length) % ANIMAL_SKINS.length;
     if (safe !== this.skinIndex) {
@@ -374,7 +392,7 @@ export class PlayerController {
     this.actions = {};
     this.activeActionName = "";
     this.xrayGroup = null;
-    const skin = ANIMAL_SKINS[this.skinIndex];
+    const skin = this.customSkin || ANIMAL_SKINS[this.skinIndex];
 
     // If this skin uses a real sculpted Kenney 3D character GLB:
     if (skin.glb) {

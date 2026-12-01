@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx4dqmpm";
+const CACHE_NAME = "crazy-fishing-world-mx4f34l4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   "./src/core/scene.js",
   "./src/core/time.js",
   "./src/data/adventure.js",
+  "./src/data/appearanceRegistry.js",
   "./src/data/config.js",
   "./src/data/creationDictionary.js",
   "./src/data/englishHub.js",
@@ -18,6 +19,7 @@ const CORE_ASSETS = [
   "./src/data/frontierFish.js",
   "./src/data/gearData.js",
   "./src/data/islandAssetRegistry.js",
+  "./src/data/islandGuardianConfig.js",
   "./src/data/islandManagementData.js",
   "./src/data/islandRecipes.js",
   "./src/data/letters.js",
@@ -43,6 +45,7 @@ const CORE_ASSETS = [
   "./src/systems/beachTreasure.js",
   "./src/systems/budgetedScheduler.js",
   "./src/systems/buildingColliderRegistry.js",
+  "./src/systems/characterAppearance.js",
   "./src/systems/chartFog.js",
   "./src/systems/creationBehavior.js",
   "./src/systems/creationEngine.js",
@@ -53,6 +56,8 @@ const CORE_ASSETS = [
   "./src/systems/fleetFishing.js",
   "./src/systems/interactionRouter.js",
   "./src/systems/islandAutonomy.js",
+  "./src/systems/islandGuardianChallenge.js",
+  "./src/systems/islandGuideTour.js",
   "./src/systems/observationManager.js",
   "./src/systems/oceanEcology.js",
   "./src/systems/openingCampaign.js",
@@ -64,6 +69,7 @@ const CORE_ASSETS = [
   "./src/systems/worldRuntime.js",
   "./src/ui/adventure.js",
   "./src/ui/catchCard.js",
+  "./src/ui/characterCustomization.js",
   "./src/ui/creationUI.js",
   "./src/ui/crewUI.js",
   "./src/ui/fishSvg.js",
