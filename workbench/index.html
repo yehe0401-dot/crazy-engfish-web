@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-68",
+          "title": "GAMEPLAY_03（海怪及海洋冒险闭环 · 关闭 GP-GAP-003）：主程序恢复海怪统一捕鱼核心、3D锚点同步与守岛权威事件接线",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "summary": "基于主干 029fad5：1) 核实并关闭 GP-GAP-003：移除 src/main.js 中残余的 new WordBossChallengeUI，将固定海怪统一接入 seaMonsterFishingAdapter + Phase.REELING + ReelFight 与 3D 挂钩点/挣扎同步；2) 修复 reelMinigame.js 海怪满进度走 beginLanding() 访问空 fishMesh 的隐患；3) 将普通真实捕鱼 fight:landed 接入 createCommittedCatchEvent -> dispatchCommittedCatchToGuardians -> completeGuardianChallenge，打通守岛 3 波恶鱼+3 单词到岛屿开发权与恶龙线索闭环；4) 核验和平巨兽、茶馆情报提交去重/不自动开图、恶龙线索门禁与旧档 seaMonsterRecords 保留；test:gp03 6/6 PASS + 全仓 regression 全绿。"
+        },
+        {
           "id": "ISSUE-67",
           "title": "GAMEPLAY_02（岛屿建设与经营闭环）+ PR #59 L4 实机 3 项修复（A4楼梯草皮 / B5座椅优先级 / B8a工坊ROD引导）",
           "status": "done",
@@ -1117,10 +1125,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "029fad5",
+          "date": "2026-12-02 01:14",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "title": "Merge pull request #67 from yehe0401-dot/gemini/gameplay-02-and-l4-fixes",
+          "files": []
+        },
+        {
+          "sha": "8a0b079",
+          "date": "2026-12-01 17:12",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-02-and-l4-fixes",
+          "title": "feat(gameplay-02): island construction & management loop + PR #59 L4 fixes A4/B5/B8a (ISSUE-67)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_02_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-02.mjs"
+          ]
+        },
+        {
           "sha": "31cefcc",
           "date": "2026-12-02 01:02",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "source": "gemini",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
           "title": "Merge pull request #66 from yehe0401-dot/gemini/permanent-dev-rules-v1",
           "files": []
         },
@@ -1158,7 +1189,7 @@
           "sha": "81db65a",
           "date": "2026-12-02 00:50",
           "source": "gemini",
-          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "branch": "tag: mobile-81db65a",
           "title": "Merge pull request #65 from yehe0401-dot/gemini/gameplay-01-english-creation-and-save-guard",
           "files": []
         },
@@ -1189,7 +1220,7 @@
           "sha": "2fead0d",
           "date": "2026-12-02 00:49",
           "source": "gemini",
-          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
           "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
           "files": [
             "src/data/islandManagementData.js",
@@ -1220,7 +1251,7 @@
           "sha": "122113e",
           "date": "2026-12-01 23:57",
           "source": "gemini",
-          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
           "title": "chore(sw): include seaMonsterFishingAdapter.js from merged PR #61 in sw.js",
           "files": []
         },
@@ -1236,7 +1267,7 @@
           "sha": "4fdc3cb",
           "date": "2026-12-01 23:47",
           "source": "gemini",
-          "branch": "gemini/gameplay-02-and-l4-fixes",
+          "branch": "gemini/gameplay-03-sea-monster-adventure",
           "title": "feat(fx): SPEED_LINES_AND_BOOST_FEEDBACK_V1 滑板与船只满速轻量速度线、动态FOV与冲刺反馈",
           "files": [
             "docs/engineering/speed_feedback_acceptance.json",
@@ -1258,29 +1289,6 @@
             "src/world/npcTraffic.js",
             "src/world/oceanFish.js",
             "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "33e7a43",
-          "date": "2026-12-01 22:32",
-          "source": "gemini",
-          "branch": "tag: mobile-33e7a43",
-          "title": "Merge pull request #61 from yehe0401-dot/gemini/p0-sea-monster-fishing-refactor",
-          "files": []
-        },
-        {
-          "sha": "792b63a",
-          "date": "2026-12-01 23:27",
-          "source": "gemini",
-          "branch": "origin/gemini/p0-sea-monster-fishing-refactor",
-          "title": "refactor(sea-monster): SEA_MONSTER_FISHING_REFACTOR_V1 海怪复用统一捕鱼核心、3D锚点同步与守岛权威事件接线 (ISSUE-61)",
-          "files": [
-            "GAME_DESIGN_MASTER.md",
-            "docs/engineering/sea_monster_acceptance.json",
-            "docs/engineering/sea_monster_refactor_report.md",
-            "docs/engineering/sea_monster_source_audit.md",
-            "docs/engineering/system_status.json",
-            "scripts/test-sea-monster-refactor.mjs"
           ]
         }
       ];

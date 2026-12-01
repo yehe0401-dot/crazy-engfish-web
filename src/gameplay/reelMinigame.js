@@ -112,8 +112,8 @@ export class ReelFight {
   }
 
   tryJump() {
-    if (this.fish.isDragonBoss || this.fish.sizeCm < 30 || Math.random() > 0.75) {
-      this.effects.splash(this.fishPoint, this.fish.isDragonBoss ? 2.1 : 0.9);
+    if (this.fish.isDragonBoss || this.fish.isSeaMonster || this.fish.useExternalVisual || this.fish.sizeCm < 30 || Math.random() > 0.75) {
+      this.effects.splash(this.fishPoint, (this.fish.isDragonBoss || this.fish.isSeaMonster) ? 2.1 : 0.9);
       return;
     }
     this.jump = { t: 0, dur: 0.85, from: this.fishPoint.clone() };
@@ -206,6 +206,12 @@ export class ReelFight {
         const fish = this.fish;
         this.end();
         events.emit("fight:dragonPhase1Done", { fish });
+        return;
+      }
+      if (this.fish.isSeaMonster || this.fish.useExternalVisual || !this.fishMesh) {
+        const fish = this.fish;
+        this.end();
+        events.emit("fight:landed", { fish });
         return;
       }
       this.beginLanding();

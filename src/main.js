@@ -39,7 +39,7 @@ import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
 import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems/characterAppearance.js";
 import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
 import { startOrJoinIslandTour, stepIslandTour } from "./systems/islandGuideTour.js";
-import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh } from "./systems/islandGuardianChallenge.js";
+import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh, completeGuardianChallenge } from "./systems/islandGuardianChallenge.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -56,7 +56,13 @@ import {
   harvestIslandCrops,
   sellHarvestedCrops,
 } from "./systems/islandEconomy.js";
-import { WordBossChallengeUI } from "./systems/wordBossChallenge.js";
+import {
+  createSeaMonsterFishProfile,
+  createCommittedCatchEvent,
+  dispatchCommittedCatchToGuardians,
+  settleSeaMonsterFishingCatch,
+  settleSeaMonsterFishingFailure,
+} from "./systems/seaMonsterFishingAdapter.js";
 import { ensureFishKnowledgeState, getTrackedKnowledgeInfo, setTrackedKnowledgeWord, getSpeciesKnowledgeProgress, getGlobalKnowledgeSummary } from "./systems/fishKnowledge.js";
 import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseActive } from "./systems/chartFog.js";
 import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reserveAvailableSchoolFish } from "./systems/fishSchools.js";
@@ -394,7 +400,33 @@ const bite = new BiteSystem(
 const fight = new ReelFight(scene, effects, audio);
 
 const hud = new HUD();
-const wordBossUI = new WordBossChallengeUI({ S, audio, hud, events, saveGame, seaMonsters: seaMonsterWorld });
+// GAMEPLAY_03 (GP-GAP-003): Single unified fishing engine — sea monsters reuse Phase.REELING + ReelFight (no duplicate WordBossChallengeUI!)
+const wordBossUI = {
+  get active() { return Boolean(machine.is(Phase.REELING) && fight.fish?.isSeaMonster); },
+  get activeBossId() { return (machine.is(Phase.REELING) && fight.fish?.isSeaMonster) ? (fight.fish.monsterId || fight.fish.creatureId) : null; },
+  start(spec) {
+    if (!spec || !spec.id) return false;
+    const anchorPos = seaMonsterWorld.getVisualAnchorPos(spec.id, new THREE.Vector3());
+    const monsterFish = createSeaMonsterFishProfile(spec, { anchorPos });
+    if (!monsterFish) return false;
+    if (anchorPos) lastBobberPos.copy(anchorPos);
+    audio.init();
+    hud.toast(`🌊 海怪【${spec.name}】咬钩！使用统一收线系统迎战！`, "gold");
+    machine.set(Phase.REELING, { fish: monsterFish });
+    return true;
+  },
+  cancel() {
+    if (machine.is(Phase.REELING) && fight.fish?.isSeaMonster) {
+      settleSeaMonsterFishingFailure(fight.fish, "CANCELLED", { seaMonsterWorld });
+      fight.end();
+      machine.set(Phase.IDLE);
+      return true;
+    }
+    return false;
+  },
+  triggerStop() { return false; },
+  update() {},
+};
 const catchCard = new CatchCard();
 const mobileControls = new MobileControls({
   container,
@@ -2355,6 +2387,13 @@ events.on("fight:snap", ({ fish } = {}) => {
     failFinalStage("恶龙挣断了鱼线！");
     return;
   }
+  if (fish?.isSeaMonster) {
+    settleSeaMonsterFishingFailure(fish, "LINE_SNAPPED", { seaMonsterWorld });
+    zoneCombo.reset();
+    hud.toast(`💥 ${fish.name}挣断了鱼线！已恢复海域巡游，随时可再次挑战。`, "warn");
+    machine.set(Phase.IDLE);
+    return;
+  }
   zoneCombo.reset();
   fleetFishing.markPlayerFinished();
   hud.toast("啪！鱼线张力过高断开了，大鱼逃走了！", "warn");
@@ -2365,6 +2404,13 @@ events.on("fight:escape", ({ fish, reason }) => {
   audio.play("escape");
   if (fish?.isDragonBoss) {
     failFinalStage(reason || "恶龙挣脱逃走了！");
+    return;
+  }
+  if (fish?.isSeaMonster) {
+    settleSeaMonsterFishingFailure(fish, "ESCAPED", { seaMonsterWorld });
+    zoneCombo.reset();
+    hud.toast(`🌊 ${fish.name}甩钩逃脱，已恢复正常巡游状态。`, "warn");
+    machine.set(Phase.IDLE);
     return;
   }
   zoneCombo.reset();
@@ -2378,6 +2424,21 @@ events.on("fight:dragonPhase1Done", () => {
 });
 
 events.on("fight:landed", ({ fish }) => {
+  if (fish?.isSeaMonster) {
+    const mRes = settleSeaMonsterFishingCatch(S, fish, worldRuntime, {
+      eventId: `mcatch_${fish.encounterId || Date.now()}`,
+      seaMonsterWorld,
+    });
+    player.setStrain(0);
+    player.celebrate();
+    if (mRes?.ok && !mRes.duplicate) {
+      const rw = mRes.result?.reward || mRes.reward || {};
+      hud.toast(`🏆 征服海怪【${fish.name}】！获得石料 +${rw.stone || 0}、基岩 +${rw.bedrock || 0}、金币 +${rw.gold || 0}`, "gold");
+      saveGame();
+    }
+    machine.set(Phase.IDLE);
+    return;
+  }
   const source = fish.reefCatch;
   let readyToReturn = false;
   if (source) {
@@ -2455,6 +2516,28 @@ events.on("fight:landed", ({ fish }) => {
     knowledgeResult: result?.knowledge,
     eventId: `catch_${fish.speciesId}_${fish.letter || "X"}_${Date.now()}`,
   });
+  // GAMEPLAY_03 (GP-GAP-003): Bridge real authoritative fishing catch into Island Guardian WORD_FISHING
+  const committedCatchEvt = createCommittedCatchEvent(fish, { actorId: "local_player" });
+  const localAuth = { getAuthenticatedActor: () => ({ id: "local_player" }) };
+  const gResults = dispatchCommittedCatchToGuardians(committedCatchEvt, worldRuntime, localAuth);
+  for (const gr of gResults) {
+    if (gr?.ok && !gr.duplicate && gr.matched) {
+      if (gr.allWordsDone) {
+        const comp = completeGuardianChallenge(
+          { guardianId: gr.guardianId, eventId: `gwin_${committedCatchEvt.eventId}` },
+          localAuth,
+          worldRuntime,
+          S
+        );
+        if (comp?.ok) {
+          hud.toast("🏝️ 守岛海怪挑战全部完成！已获得岛屿开发权与最终恶龙线索！", "gold");
+          saveGame();
+          continue;
+        }
+      }
+      hud.toast(`🔤 守岛单词捕鱼进度推进（字母 ${committedCatchEvt.letter}）！`, "gold");
+    }
+  }
   if (ckCatch.granted.length > 0) {
     hud.toast(`📖 拼词完成，习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
   }
@@ -4920,6 +5003,12 @@ function tick() {
         bobber.update(dt, water.time, waveScale);
         break;
       case Phase.REELING:
+        if (fight.fish?.isSeaMonster) {
+          const mid = fight.fish.monsterId || fight.fish.creatureId;
+          seaMonsterWorld.setFishingFightState(mid, { active: true, surge: fight.surgeState, tension: fight.tension });
+          const anchor = seaMonsterWorld.getVisualAnchorPos(mid, new THREE.Vector3());
+          if (anchor) fight.fishPoint.copy(anchor);
+        }
         fight.update(dt);
         audio.reelTick(dt, fight.reeling, economy.getStats().reelSpeed);
         if (fight.active && fight.phase === "fight") {
