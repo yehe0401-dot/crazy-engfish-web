@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-48",
+          "title": "BATCH_03 ENGLISH_CREATION_ENGINE_V1 英语造物引擎（词典/权限/语义解析/共享3D渲染/原子事务）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/batch03-english-creation-engine",
+          "summary": "实现本地零 LLM 英语造物引擎 6 大核心模块（creationDictionary / creationKnowledge / semanticParser / creationEngine / creationRenderer / creationUI），接入 main.js（快捷键 C，严格隔离内部 BOSS 秘籍）与 saveLoad.js 持久化；通过 51 项验收（48 PASS / 0 FAIL / 2 NOT_RUN / 1 BLOCKED）与 8 项演示场景，产出 4 份工程报告。"
+        },
+        {
           "id": "ISSUE-47",
           "title": "修复岛屿外侧穿入中空、B 键抢位置/日志栏、沙滩螃蟹横行、NPC 实体碰撞与外沿礁石钓鱼水线",
           "status": "done",
@@ -989,10 +997,58 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "4644873",
+          "date": "2026-12-01 06:13",
+          "source": "gemini",
+          "branch": "gemini/batch03-english-creation-engine",
+          "title": "feat(creation): BATCH_03 ENGLISH_CREATION_ENGINE_V1 英语造物引擎与51项行为验收 (ISSUE-48)",
+          "files": [
+            "docs/engineering/batch03_acceptance.json",
+            "docs/engineering/batch03_creation_report.md",
+            "docs/engineering/batch03_dictionary.json",
+            "docs/engineering/batch03_performance.json",
+            "index.html",
+            "src/data/creationDictionary.js"
+          ]
+        },
+        {
+          "sha": "c340ac5",
+          "date": "2026-12-01 13:32",
+          "source": "codex_main",
+          "branch": "tag: mobile-c340ac5",
+          "title": "Merge pull request #47 from yehe0401-dot/gemini/fix-island-npc-fauna-polish",
+          "files": []
+        },
+        {
+          "sha": "fb3bab8",
+          "date": "2026-12-01 05:26",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-island-npc-fauna-polish",
+          "title": "fix(portLife): 补全 sampleShoreRadius 与 L1_Y 顶层导入",
+          "files": [
+            "src/world/portLife.js"
+          ]
+        },
+        {
+          "sha": "a47652e",
+          "date": "2026-12-01 05:24",
+          "source": "gemini",
+          "branch": "gemini/batch03-english-creation-engine",
+          "title": "fix(island): 封堵中空岛屿外侧、日志栏B键分工、沙滩螃蟹横行、NPC实体碰撞与外沿礁石水线钓鱼 (ISSUE-47)",
+          "files": [
+            "index.html",
+            "src/data/islandAssetRegistry.js",
+            "src/data/islandManagementData.js",
+            "src/data/sunlightIslandConfig.js",
+            "src/main.js",
+            "src/world/oceanFish.js"
+          ]
+        },
+        {
           "sha": "3f57ac1",
           "date": "2026-12-01 13:09",
-          "source": "codex_main",
-          "branch": "gemini/fix-island-npc-fauna-polish",
+          "source": "gemini",
+          "branch": "tag: mobile-3f57ac1",
           "title": "Merge pull request #46 from yehe0401-dot/gemini/batch02-procedural-world-runtime",
           "files": []
         },
@@ -1108,52 +1164,6 @@
           "source": "gemini",
           "branch": "tag: mobile-1b38e9b",
           "title": "Merge pull request #41 from yehe0401-dot/gemini/ocean-ecology-v1",
-          "files": []
-        },
-        {
-          "sha": "d557da5",
-          "date": "2026-11-30 17:50",
-          "source": "gemini",
-          "branch": "origin/gemini/ocean-ecology-v1",
-          "title": "feat: OCEAN_ECOLOGY_V1 自治海洋生物、伴生资源、真实见闻与茶馆情报交易 (ISSUE-41)",
-          "files": [
-            "index.html",
-            "src/economy/economy.js",
-            "src/fish/spawning.js",
-            "src/main.js",
-            "src/state/saveLoad.js",
-            "src/systems/fishSchools.js"
-          ]
-        },
-        {
-          "sha": "d5250cf",
-          "date": "2026-12-01 01:37",
-          "source": "gemini",
-          "branch": "tag: mobile-d5250cf",
-          "title": "Merge pull request #40 from yehe0401-dot/gemini/stylized-ocean-v5",
-          "files": []
-        },
-        {
-          "sha": "53a2411",
-          "date": "2026-11-30 17:36",
-          "source": "gemini",
-          "branch": "origin/gemini/stylized-ocean-v5",
-          "title": "feat: OCEAN_RENDERER_V5 风格化卡通海洋渲染（风之杖 HD + 旷野之息）(ISSUE-40)",
-          "files": [
-            "index.html",
-            "src/world/sky.js",
-            "src/world/water.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "dbf1753",
-          "date": "2026-12-01 01:20",
-          "source": "gemini",
-          "branch": "tag: mobile-dbf1753",
-          "title": "Merge pull request #39 from yehe0401-dot/gemini/ocean-liquid-water-hotfix",
           "files": []
         }
       ];

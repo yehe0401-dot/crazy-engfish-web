@@ -26,6 +26,10 @@ import { TeahouseModal } from "./ui/teahouseModal.js";
 import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInteraction } from "./systems/interactionRouter.js";
 import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { WorldRuntime } from "./systems/worldRuntime.js";
+import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
+import { commitCreation, DEFAULT_CREATION_COST_POLICY } from "./systems/creationEngine.js";
+import { CreationRenderer } from "./world/creationRenderer.js";
+import { CreationUI } from "./ui/creationUI.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -160,6 +164,72 @@ const teahouseModal = new TeahouseModal();
 const perfMonitor = new PerformanceMonitor();
 const worldRuntime = new WorldRuntime();
 worldRuntime.bindSaveState(S);
+ensureCreationKnowledgeState(S);
+const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
+creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+const creationUI = new CreationUI({
+  getContext: () => ({
+    playerKnowledge: ensureCreationKnowledgeState(S),
+    worldRuntime,
+    islandId: activeIslandZone?.id || "harbor_0",
+    costPolicy: DEFAULT_CREATION_COST_POLICY,
+    inventoryAdapter: {
+      count: (rid) => Number(S.materials?.[rid] || 0),
+      deduct: (rid, q) => {
+        if ((S.materials?.[rid] || 0) < q) return false;
+        S.materials[rid] -= q;
+        return true;
+      },
+      refund: (rid, q) => { S.materials[rid] = (S.materials[rid] || 0) + q; },
+    },
+    getPlacement: () => ({
+      x: onIsland ? player.position.x + 1.8 : 0,
+      y: onIsland ? player.position.y : 2.8,
+      z: onIsland ? player.position.z - 1.8 : -40,
+      yaw: 0,
+    }),
+  }),
+  onPreviewChange: (planned) => creationRenderer.showPreview(planned),
+  onConfirmCommit: (preview) => {
+    const res = commitCreation(
+      {
+        commandId: `ui_${Date.now()}`,
+        rawExpression: preview.normalizedExpression,
+        islandId: activeIslandZone?.id || "harbor_0",
+        expectedWorldRevision: preview.worldRevision,
+      },
+      { getAuthenticatedActor: () => ({ id: "local_player" }) },
+      {
+        worldRuntime,
+        playerKnowledge: ensureCreationKnowledgeState(S),
+        costPolicy: DEFAULT_CREATION_COST_POLICY,
+        inventoryAdapter: {
+          count: (rid) => Number(S.materials?.[rid] || 0),
+          deduct: (rid, q) => {
+            if ((S.materials?.[rid] || 0) < q) return false;
+            S.materials[rid] -= q;
+            return true;
+          },
+          refund: (rid, q) => { S.materials[rid] = (S.materials[rid] || 0) + q; },
+        },
+        equipmentAdapter: {
+          grantRod: (gt) => {
+            if (!S.gear.owned.rods.includes(gt.gearIndex)) S.gear.owned.rods.push(gt.gearIndex);
+            events.emit("gear");
+            return { ok: true, gearId: gt.gearId };
+          },
+        },
+      }
+    );
+    if (res.ok) {
+      creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+      saveGame();
+      hud.toast(`✨ 英语造物成功：${res.result.canonicalExpression}`, "gold");
+    } else {
+      hud.toast(`提示：${res.reason}`, "warn");
+    }
+  },
+});
 let worldRuntimeAccum = 0;
 let nearAutonomyTarget = null;
 let autonomySimAccum = 0;
@@ -554,6 +624,8 @@ const screens = new Screens({
     saveGame(); // save current slot first before switching
     loadGame(slotIdx);
     worldRuntime.bindSaveState(S);
+    ensureCreationKnowledgeState(S);
+    creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
     dragonBoss.stopFinalStage();
     hydrateCustomIslands();
 scene.updateMatrixWorld(true);
@@ -2473,7 +2545,7 @@ function requestGamePointerLock() {
   if (mobileControls.enabled || paused || vessel.capsized) return;
   if (
     harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
-    teahouseModal.active || miningModal.active || residentBoard.isOpen || wordBossUI.active
+    creationUI.active || teahouseModal.active || miningModal.active || residentBoard.isOpen || wordBossUI.active
   ) {
     return;
   }
@@ -2619,6 +2691,9 @@ window.addEventListener("keydown", (e) => {
     case "KeyR":
       if (vessel.capsized) rescueFromCapsize();
       else cancelFishing();
+      break;
+    case "KeyC":
+      if (!paused) creationUI.toggle();
       break;
     case "KeyM":
       toggleScreen(Phase.MAP);
@@ -3009,6 +3084,7 @@ function toggleScreen(phase) {
 
 function handleEscape() {
   if (catchCard.active) return;
+  if (creationUI.active) { creationUI.close(); return; }
   if (teahouseModal.active) { teahouseModal.close(); return; }
   if (miningModal.active) { miningModal.close(); return; }
   if (wordBossUI.active) { wordBossUI.cancel(); return; }
@@ -4695,4 +4771,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime };
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer };

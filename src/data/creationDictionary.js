@@ -1,0 +1,559 @@
+// BATCH_03: ENGLISH_CREATION_ENGINE_V1 — Compact Authoritative Creation Dictionary,
+// Morphology/Compound Registry, Reserved Deep-Sea Expressions (RESERVED_BATCH05),
+// and Prefabricated Model & Capability Registry.
+
+export const KNOWLEDGE_TYPES = Object.freeze({
+  NOUN: "NOUN",
+  ADJECTIVE: "ADJECTIVE",
+  RELATION: "RELATION",
+  FUNCTION_WORD: "FUNCTION_WORD",
+  AFFIX: "AFFIX",
+  ROOT: "ROOT",
+  COMPOUND: "COMPOUND",
+  BEHAVIOR_PHRASE: "BEHAVIOR_PHRASE",
+  CONDITIONAL_EXPRESSION: "CONDITIONAL_EXPRESSION",
+  PERMANENT_EXPRESSION: "PERMANENT_EXPRESSION",
+});
+
+export const FUNCTION_WORDS = Object.freeze(["A", "AN", "THE", "IS", "ARE"]);
+
+export const NUMBER_WORDS = Object.freeze({
+  ONE: 1,
+  TWO: 2,
+  THREE: 3,
+  FOUR: 4,
+  FIVE: 5,
+  SIX: 6,
+  SEVEN: 7,
+  EIGHT: 8,
+  NINE: 9,
+  TEN: 10,
+});
+
+export const WORD_ALIASES = Object.freeze({
+  CITYS: "CITIES",
+  APPLEES: "APPLES",
+  FISHES: "FISH",
+  CATTS: "CATS",
+  TEACHOR: "TEACHER",
+  FLOWERES: "FLOWERS",
+  HOUSSES: "HOUSES",
+});
+
+// Registered plural -> canonical singular noun mapping (avoids blind trailing-S stripping!)
+export const PLURAL_TO_SINGULAR = Object.freeze({
+  APPLES: "APPLE",
+  CATS: "CAT",
+  DOGS: "DOG",
+  TREES: "TREE",
+  FLOWERS: "FLOWER",
+  HOUSES: "HOUSE",
+  TABLES: "TABLE",
+  CHAIRS: "CHAIR",
+  ROCKS: "ROCK",
+  FISH: "FISH",
+  RODS: "ROD",
+  BOATS: "BOAT",
+  CLOUDS: "CLOUD",
+  BALLS: "BALL",
+  GARDENS: "GARDEN",
+  PONDS: "POND",
+  BRIDGES: "BRIDGE",
+  HATS: "HAT",
+  CITIES: "CITY",
+  SUNS: "SUN",
+  LIGHTS: "LIGHT",
+  SUNFLOWERS: "SUNFLOWER",
+  LIGHTHOUSES: "LIGHTHOUSE",
+  RAINCOATS: "RAINCOAT",
+  SEABIRDS: "SEABIRD",
+  SURFBOARDS: "SURFBOARD",
+  FARMERS: "FARMER",
+  FISHERS: "FISHER",
+  BUILDERS: "BUILDER",
+});
+
+export const MORPHOLOGY_RULES = Object.freeze([
+  { id: "PLURAL_S", operation: "PLURAL", suffix: "S", examples: ["APPLE + S", "CAT + S", "DOG + S"] },
+  { id: "AGENT_ER", operation: "DERIVATION", suffix: "ER", examples: ["FARM + ER", "FISH + ER", "BUILD + ER"] },
+  { id: "ACTION_ING", operation: "DERIVATION", suffix: "ING", examples: ["FISH + ING", "BUILD + ING", "DANCE + ING"] },
+  { id: "NOUN_ION", operation: "DERIVATION", suffix: "ION", examples: ["PROTECT + ION", "CONNECT + ION"] },
+]);
+
+export const REGISTERED_DERIVATIONS = Object.freeze({
+  "FARM+ER": { canonical: "FARMER", semanticId: "farmer", meaningZh: "农夫", abstractOrUnimplemented: true },
+  "FISH+ER": { canonical: "FISHER", semanticId: "fisher", meaningZh: "渔夫", abstractOrUnimplemented: true },
+  "BUILD+ER": { canonical: "BUILDER", semanticId: "builder", meaningZh: "建造者", abstractOrUnimplemented: true },
+  "FISH+ING": { canonical: "FISHING", semanticId: "fishing", meaningZh: "钓鱼", abstractOrUnimplemented: true },
+  "DANCE+ING": { canonical: "DANCING", semanticId: "dancing", meaningZh: "跳舞", abstractOrUnimplemented: true },
+  "PROTECT+ION": { canonical: "PROTECTION", semanticId: "protection", meaningZh: "保护", abstractOrUnimplemented: true },
+  "CONNECT+ION": { canonical: "CONNECTION", semanticId: "connection", meaningZh: "连接", abstractOrUnimplemented: true },
+});
+
+export const REGISTERED_COMPOUNDS = Object.freeze({
+  "FISH+ROD": { id: "FISHING_ROD", canonical: "FISHING ROD", semanticId: "fishing_rod", meaningZh: "钓鱼竿", modelId: "fishing_rod", gameplayAdapterId: "EXISTING_ROD_SYSTEM" },
+  "SUN+FLOWER": { id: "SUNFLOWER", canonical: "SUNFLOWER", semanticId: "sunflower", meaningZh: "向日葵", modelId: "sunflower", gameplayAdapterId: "DECORATION" },
+  "LIGHT+HOUSE": { id: "LIGHTHOUSE", canonical: "LIGHTHOUSE", semanticId: "lighthouse", meaningZh: "灯塔", modelId: "lighthouse", gameplayAdapterId: "EXISTING_ISLAND_BUILDING_SYSTEM" },
+  "RAIN+COAT": { id: "RAINCOAT", canonical: "RAINCOAT", semanticId: "raincoat", meaningZh: "雨衣", modelId: null, gameplayAdapterId: "FUTURE_APPEARANCE_SYSTEM" },
+  "SEA+BIRD": { id: "SEABIRD", canonical: "SEABIRD", semanticId: "seabird", meaningZh: "海鸟", modelId: "seabird", gameplayAdapterId: "DECORATION" },
+  "SURF+BOARD": { id: "SURFBOARD", canonical: "SURFBOARD", semanticId: "surfboard", meaningZh: "冲浪板", modelId: "surfboard", gameplayAdapterId: "EXISTING_VESSEL_SYSTEM" },
+});
+
+export const ATTRIBUTE_COMPONENTS = Object.freeze({
+  COLOR: Object.freeze({
+    allowedValues: ["RED", "BLUE", "GREEN", "YELLOW"],
+    hexMap: Object.freeze({ RED: 0xe64a45, BLUE: 0x3b96e8, GREEN: 0x46b868, YELLOW: 0xf4cf45 }),
+    applyMode: "SHARED_MATERIAL_PARAMETER",
+  }),
+  SIZE: Object.freeze({
+    allowedValues: ["BIG", "SMALL"],
+    scaleMap: Object.freeze({ BIG: 1.55, SMALL: 0.65 }),
+    applyMode: "BOUNDED_SCALE",
+  }),
+});
+
+export const RELATION_RULES = Object.freeze({
+  ON: { id: "ON", meaningZh: "在……上面", operation: "PLACE_ON_SURFACE", requiresSupportSurface: true, example: "APPLE ON TABLE" },
+  IN: { id: "IN", meaningZh: "在……里面", operation: "PLACE_INSIDE", requiresContainer: true, example: "FISH IN POND" },
+  UNDER: { id: "UNDER", meaningZh: "在……下面", operation: "PLACE_UNDER", requiresClearance: true, example: "CAT UNDER TABLE" },
+  NEAR: { id: "NEAR", meaningZh: "在……附近", operation: "PLACE_NEAR", requiresValidNearbySpace: true, example: "TREE NEAR HOUSE" },
+  WITH: { id: "WITH", meaningZh: "带有 / 和……一起", operation: "COMPOSE_GROUP", requiresValidGroupLayout: true, example: "HOUSE WITH GARDEN" },
+  TO: { id: "TO", meaningZh: "通向 / 到……", operation: "CREATE_DIRECTIONAL_RELATION", example: "CAT TO DOG" },
+  FROM: { id: "FROM", meaningZh: "来自 / 从……", operation: "DEFINE_RELATION_ORIGIN", example: "BOAT FROM CAT TO DOG" },
+});
+
+// Reserved deep-sea expression components (parsed & permission-checked in BATCH_03; runtime animations in BATCH_05)
+export const EXPRESSION_REGISTRY = Object.freeze([
+  {
+    id: "PHRASE_DANCING",
+    display: "A DANCING ...",
+    meaningZh: "一个会跳舞的……",
+    type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE,
+    matchPrefix: ["A", "DANCING"],
+    optionalArticle: true,
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "DANCE",
+    runtimeMode: "INTERACTION",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+  {
+    id: "PHRASE_FLYING",
+    display: "A FLYING ...",
+    meaningZh: "一个会飞的……",
+    type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE,
+    matchPrefix: ["A", "FLYING"],
+    optionalArticle: true,
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "FLY",
+    runtimeMode: "INTERACTION",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+  {
+    id: "PHRASE_TALKING",
+    display: "A TALKING ...",
+    meaningZh: "一个会说话的……",
+    type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE,
+    matchPrefix: ["A", "TALKING"],
+    optionalArticle: true,
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "TALK",
+    runtimeMode: "INTERACTION",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+  {
+    id: "PHRASE_CAN_FLY",
+    display: "... THAT CAN FLY",
+    meaningZh: "能够飞行的……",
+    type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE,
+    matchSuffix: ["THAT", "CAN", "FLY"],
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "FLY",
+    runtimeMode: "INTERACTION",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+  {
+    id: "EXPRESSION_NIGHT_GLOW",
+    display: "... THAT GLOWS AT NIGHT",
+    meaningZh: "在夜晚发光的……",
+    type: KNOWLEDGE_TYPES.CONDITIONAL_EXPRESSION,
+    matchSuffix: ["THAT", "GLOWS", "AT", "NIGHT"],
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "GLOW",
+    runtimeMode: "CONDITIONAL",
+    conditionId: "NIGHT",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+  {
+    id: "EXPRESSION_PERMANENT_DANCE",
+    display: "... THAT NEVER STOPS DANCING",
+    meaningZh: "永远跳舞的……",
+    type: KNOWLEDGE_TYPES.PERMANENT_EXPRESSION,
+    matchSuffix: ["THAT", "NEVER", "STOPS", "DANCING"],
+    slot: "TARGET_ENTITY",
+    behaviorModuleId: "DANCE",
+    runtimeMode: "PERMANENT",
+    implementationStatus: "RESERVED_BATCH05",
+  },
+]);
+
+export const EXPRESSION_BY_ID = Object.freeze(
+  Object.fromEntries(EXPRESSION_REGISTRY.map((e) => [e.id, e]))
+);
+
+// Prefabricated Model & Semantic Capability Registry
+export const CREATION_MODEL_REGISTRY = Object.freeze({
+  apple: {
+    modelId: "apple", semanticId: "apple", generatorId: "proc_apple",
+    bounds: { width: 0.48, height: 0.50, depth: 0.48 },
+    defaultColor: 0xe64a45, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, edible: true, portable: true, giftable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  cat: {
+    modelId: "cat", semanticId: "cat", generatorId: "proc_cat",
+    bounds: { width: 0.72, height: 0.85, depth: 0.90 },
+    defaultColor: 0xf4a852, complexityScore: 3,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  dog: {
+    modelId: "dog", semanticId: "dog", generatorId: "proc_dog",
+    bounds: { width: 0.78, height: 0.92, depth: 0.98 },
+    defaultColor: 0xd99b62, complexityScore: 3,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW", "TALK"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  tree: {
+    modelId: "tree", semanticId: "tree", generatorId: "proc_tree",
+    bounds: { width: 2.4, height: 4.2, depth: 2.4 },
+    defaultColor: 0x4ca85c, complexityScore: 2,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  flower: {
+    modelId: "flower", semanticId: "flower", generatorId: "proc_flower",
+    bounds: { width: 0.55, height: 0.65, depth: 0.55 },
+    defaultColor: 0xff7da8, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  sunflower: {
+    modelId: "sunflower", semanticId: "sunflower", generatorId: "proc_sunflower",
+    bounds: { width: 0.75, height: 1.45, depth: 0.75 },
+    defaultColor: 0xf5c838, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  house: {
+    modelId: "house", semanticId: "house", generatorId: "proc_house",
+    bounds: { width: 4.2, height: 3.4, depth: 4.0 },
+    defaultColor: 0xf0e4cf, complexityScore: 6,
+    supportSurfaces: [{ id: "roof", y: 3.4, halfW: 1.8, halfD: 1.7 }],
+    containerVolumes: [{ id: "interior", minY: 0.1, maxY: 2.6, halfW: 1.6, halfD: 1.5 }],
+    capabilities: { recolorable: true, scalable: true, enterable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  table: {
+    modelId: "table", semanticId: "table", generatorId: "proc_table",
+    bounds: { width: 1.8, height: 0.92, depth: 1.2 },
+    defaultColor: 0x9c6b3f, complexityScore: 2,
+    supportSurfaces: [{ id: "tabletop", y: 0.92, halfW: 0.85, halfD: 0.55 }],
+    underClearance: { minY: 0, maxY: 0.80, halfW: 0.75, halfD: 0.48 },
+    containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, supportsPlacementOnSurface: true, touchable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  chair: {
+    modelId: "chair", semanticId: "chair", generatorId: "proc_chair",
+    bounds: { width: 0.72, height: 1.05, depth: 0.72 },
+    defaultColor: 0x8f5d34, complexityScore: 1,
+    supportSurfaces: [{ id: "seat", y: 0.52, halfW: 0.34, halfD: 0.34 }],
+    containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  rock: {
+    modelId: "rock", semanticId: "rock", generatorId: "proc_rock",
+    bounds: { width: 1.5, height: 1.1, depth: 1.4 },
+    defaultColor: 0x8a959e, complexityScore: 1,
+    supportSurfaces: [{ id: "top", y: 1.05, halfW: 0.5, halfD: 0.5 }],
+    containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  fish: {
+    modelId: "fish", semanticId: "fish", generatorId: "proc_fish",
+    bounds: { width: 0.42, height: 0.32, depth: 0.72 },
+    defaultColor: 0x52c4e8, complexityScore: 2,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, portable: true, discussable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  rod: {
+    modelId: "rod", semanticId: "rod", generatorId: "proc_rod",
+    bounds: { width: 0.12, height: 2.2, depth: 0.12 },
+    defaultColor: 0xa47442, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: false, portable: true, behaviorCompatible: [] },
+    gameplayAdapterId: "DECORATION",
+  },
+  fishing_rod: {
+    modelId: "fishing_rod", semanticId: "fishing_rod", generatorId: "proc_fishing_rod",
+    bounds: { width: 0.15, height: 2.4, depth: 0.15 },
+    defaultColor: 0x8a5e34, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { equippable: true, portable: true, behaviorCompatible: [] },
+    gameplayAdapterId: "EXISTING_ROD_SYSTEM",
+    gearTarget: { category: "rods", gearIndex: 0, gearId: "rod_0" },
+  },
+  boat: {
+    modelId: "boat", semanticId: "boat", generatorId: "proc_boat",
+    bounds: { width: 1.8, height: 0.9, depth: 3.4 },
+    defaultColor: 0xc97b42, complexityScore: 3,
+    supportSurfaces: [{ id: "deck", y: 0.55, halfW: 0.75, halfD: 1.3 }],
+    containerVolumes: [{ id: "hull", minY: 0.2, maxY: 0.8, halfW: 0.7, halfD: 1.2 }],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["FLY", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  surfboard: {
+    modelId: "surfboard", semanticId: "surfboard", generatorId: "proc_surfboard",
+    bounds: { width: 0.9, height: 0.16, depth: 2.4 },
+    defaultColor: 0x3ec8e8, complexityScore: 2,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: false, equippable: true, behaviorCompatible: ["DANCE", "GLOW"] },
+    gameplayAdapterId: "EXISTING_VESSEL_SYSTEM",
+  },
+  cloud: {
+    modelId: "cloud", semanticId: "cloud", generatorId: "proc_cloud",
+    bounds: { width: 2.2, height: 1.1, depth: 1.6 },
+    defaultColor: 0xf4f9ff, complexityScore: 2,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  ball: {
+    modelId: "ball", semanticId: "ball", generatorId: "proc_ball",
+    bounds: { width: 0.6, height: 0.6, depth: 0.6 },
+    defaultColor: 0xf25c54, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, portable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  garden: {
+    modelId: "garden", semanticId: "garden", generatorId: "proc_garden",
+    bounds: { width: 3.4, height: 0.6, depth: 3.4 },
+    defaultColor: 0x56bd68, complexityScore: 3,
+    supportSurfaces: [{ id: "soil", y: 0.25, halfW: 1.5, halfD: 1.5 }],
+    containerVolumes: [{ id: "bed", minY: 0.1, maxY: 1.8, halfW: 1.5, halfD: 1.5 }],
+    capabilities: { recolorable: true, scalable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  pond: {
+    modelId: "pond", semanticId: "pond", generatorId: "proc_pond",
+    bounds: { width: 3.6, height: 0.35, depth: 3.6 },
+    defaultColor: 0x2fb7d6, complexityScore: 3,
+    supportSurfaces: [],
+    containerVolumes: [{ id: "water", minY: 0.05, maxY: 0.45, halfW: 1.55, halfD: 1.55 }],
+    capabilities: { recolorable: true, scalable: true, discussable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  bridge: {
+    modelId: "bridge", semanticId: "bridge", generatorId: "proc_bridge",
+    bounds: { width: 2.4, height: 1.1, depth: 5.2 },
+    defaultColor: 0xa66e3c, complexityScore: 3,
+    supportSurfaces: [{ id: "walkway", y: 0.75, halfW: 1.0, halfD: 2.4 }],
+    underClearance: { minY: 0, maxY: 0.65, halfW: 1.0, halfD: 1.8 },
+    containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: [] },
+    gameplayAdapterId: "DECORATION",
+  },
+  hat: {
+    modelId: "hat", semanticId: "hat", generatorId: "proc_hat",
+    bounds: { width: 0.62, height: 0.36, depth: 0.62 },
+    defaultColor: 0xe8b954, complexityScore: 1,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, portable: true, giftable: true, behaviorCompatible: ["DANCE", "FLY"] },
+    gameplayAdapterId: "DECORATION",
+  },
+  lighthouse: {
+    modelId: "lighthouse", semanticId: "lighthouse", generatorId: "proc_lighthouse",
+    bounds: { width: 3.0, height: 8.5, depth: 3.0 },
+    defaultColor: 0xf4f7fb, complexityScore: 6,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: false, discussable: true, behaviorCompatible: ["GLOW"] },
+    gameplayAdapterId: "EXISTING_ISLAND_BUILDING_SYSTEM",
+  },
+  seabird: {
+    modelId: "seabird", semanticId: "seabird", generatorId: "proc_seabird",
+    bounds: { width: 0.9, height: 0.45, depth: 0.7 },
+    defaultColor: 0xf7fbff, complexityScore: 2,
+    supportSurfaces: [], containerVolumes: [],
+    capabilities: { recolorable: true, scalable: true, touchable: true, behaviorCompatible: ["DANCE", "FLY", "TALK"] },
+    gameplayAdapterId: "DECORATION",
+  },
+});
+
+const NOUN_SPECS = [
+  ["APPLE", "苹果", "/ˈæp.əl/", "apple", "AVAILABLE"],
+  ["CAT", "猫", "/kæt/", "cat", "AVAILABLE"],
+  ["DOG", "狗", "/dɒɡ/", "dog", "AVAILABLE"],
+  ["TREE", "树", "/triː/", "tree", "AVAILABLE"],
+  ["FLOWER", "花", "/ˈflaʊ.ər/", "flower", "AVAILABLE"],
+  ["HOUSE", "房屋", "/haʊs/", "house", "AVAILABLE"],
+  ["TABLE", "桌子", "/ˈteɪ.bəl/", "table", "AVAILABLE"],
+  ["CHAIR", "椅子", "/tʃeər/", "chair", "AVAILABLE"],
+  ["ROCK", "石头", "/rɒk/", "rock", "AVAILABLE"],
+  ["FISH", "鱼", "/fɪʃ/", "fish", "AVAILABLE"],
+  ["ROD", "竿", "/rɒd/", "rod", "AVAILABLE"],
+  ["BOAT", "船", "/bəʊt/", "boat", "AVAILABLE"],
+  ["CLOUD", "云朵", "/klaʊd/", "cloud", "AVAILABLE"],
+  ["BALL", "球", "/bɔːl/", "ball", "AVAILABLE"],
+  ["GARDEN", "花园", "/ˈɡɑː.dən/", "garden", "AVAILABLE"],
+  ["POND", "池塘", "/pɒnd/", "pond", "AVAILABLE"],
+  ["BRIDGE", "桥", "/brɪdʒ/", "bridge", "AVAILABLE"],
+  ["HAT", "帽子", "/hæt/", "hat", "AVAILABLE"],
+  ["CITY", "城市", "/ˈsɪt.i/", null, "PLANNED"],
+  ["SUN", "太阳", "/sʌn/", null, "PLANNED"],
+  ["LIGHT", "灯光", "/laɪt/", null, "PLANNED"],
+];
+
+const ADJECTIVE_SPECS = [
+  ["BIG", "大的", "/bɪɡ/", "SIZE", "BIG"],
+  ["SMALL", "小的", "/smɔːl/", "SIZE", "SMALL"],
+  ["RED", "红色的", "/red/", "COLOR", "RED"],
+  ["BLUE", "蓝色的", "/bluː/", "COLOR", "BLUE"],
+  ["GREEN", "绿色的", "/ɡriːn/", "COLOR", "GREEN"],
+  ["YELLOW", "黄色的", "/ˈjel.əʊ/", "COLOR", "YELLOW"],
+];
+
+const BUILT_ENTRIES = [
+  ...NOUN_SPECS.map(([id, meaningZh, pronunciation, modelId, availability]) => ({
+    id,
+    spelling: id,
+    meaningZh,
+    pronunciation,
+    pronunciationAssetId: null,
+    type: KNOWLEDGE_TYPES.NOUN,
+    aliases: [],
+    semanticId: id.toLowerCase(),
+    unlockRequirements: [],
+    sourceFishIds: [], // Explicitly unpopulated until BATCH_04 fish-knowledge assignment!
+    sourceRegionIds: ["SUNLIGHT_SHALLOWS"],
+    modelId,
+    behaviorModuleId: null,
+    previewSupported: Boolean(modelId),
+    enabled: true,
+    availability,
+  })),
+  ...ADJECTIVE_SPECS.map(([id, meaningZh, pronunciation, attribute, value]) => ({
+    id,
+    spelling: id,
+    meaningZh,
+    pronunciation,
+    pronunciationAssetId: null,
+    type: KNOWLEDGE_TYPES.ADJECTIVE,
+    attribute,
+    value,
+    aliases: [],
+    semanticId: id.toLowerCase(),
+    unlockRequirements: [],
+    sourceFishIds: [],
+    sourceRegionIds: ["EMERALD_CORAL_SEA"],
+    modelId: null,
+    behaviorModuleId: null,
+    previewSupported: true,
+    enabled: true,
+    availability: "AVAILABLE",
+  })),
+  ...Object.values(RELATION_RULES).map((r) => ({
+    id: r.id,
+    spelling: r.id,
+    meaningZh: r.meaningZh,
+    pronunciation: null,
+    pronunciationAssetId: null,
+    type: KNOWLEDGE_TYPES.RELATION,
+    operation: r.operation,
+    aliases: [],
+    semanticId: r.id.toLowerCase(),
+    unlockRequirements: [],
+    sourceFishIds: [],
+    sourceRegionIds: ["EMERALD_CORAL_SEA"],
+    modelId: null,
+    behaviorModuleId: null,
+    previewSupported: true,
+    enabled: true,
+    availability: "AVAILABLE",
+  })),
+  ...Object.values(REGISTERED_COMPOUNDS).map((c) => ({
+    id: c.id,
+    spelling: c.canonical,
+    meaningZh: c.meaningZh,
+    pronunciation: null,
+    pronunciationAssetId: null,
+    type: KNOWLEDGE_TYPES.COMPOUND,
+    aliases: [c.canonical.replace(/\s+/g, "")],
+    semanticId: c.semanticId,
+    unlockRequirements: [],
+    sourceFishIds: [],
+    sourceRegionIds: ["SUNLIGHT_SHALLOWS"],
+    modelId: c.modelId,
+    behaviorModuleId: null,
+    previewSupported: Boolean(c.modelId),
+    enabled: true,
+    availability: c.modelId ? "AVAILABLE" : "PLANNED",
+  })),
+  ...EXPRESSION_REGISTRY.map((ex) => ({
+    id: ex.id,
+    spelling: ex.display,
+    meaningZh: ex.meaningZh,
+    pronunciation: null,
+    pronunciationAssetId: null,
+    type: ex.type,
+    aliases: [],
+    semanticId: ex.id.toLowerCase(),
+    unlockRequirements: [],
+    sourceFishIds: [],
+    sourceRegionIds: ["STORM_OCEAN", "MOON_ABYSS"],
+    modelId: null,
+    behaviorModuleId: ex.behaviorModuleId,
+    previewSupported: false,
+    enabled: true,
+    availability: "PLANNED", // RESERVED_BATCH05: never counted as formally craftable in BATCH_03
+    implementationStatus: ex.implementationStatus,
+  })),
+];
+
+export const CREATION_DICTIONARY = Object.freeze(BUILT_ENTRIES);
+export const DICTIONARY_BY_ID = Object.freeze(
+  Object.fromEntries(BUILT_ENTRIES.map((e) => [e.id, e]))
+);
+
+export function getAvailableDictionaryEntries() {
+  return CREATION_DICTIONARY.filter((e) => e.availability === "AVAILABLE");
+}
+
+export function resolveNounEntry(token) {
+  if (!token) return null;
+  const upper = String(token).toUpperCase();
+  const direct = DICTIONARY_BY_ID[upper];
+  if (direct && (direct.type === KNOWLEDGE_TYPES.NOUN || direct.type === KNOWLEDGE_TYPES.COMPOUND)) {
+    return { entry: direct, plural: false };
+  }
+  const singular = PLURAL_TO_SINGULAR[upper];
+  if (singular && DICTIONARY_BY_ID[singular]) {
+    return { entry: DICTIONARY_BY_ID[singular], plural: upper !== "FISH" };
+  }
+  return null;
+}
+
+export function resolveAttributeEntry(token) {
+  const entry = DICTIONARY_BY_ID[String(token || "").toUpperCase()];
+  if (entry && entry.type === KNOWLEDGE_TYPES.ADJECTIVE) return entry;
+  return null;
+}

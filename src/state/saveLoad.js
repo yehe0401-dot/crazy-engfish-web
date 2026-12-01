@@ -11,6 +11,7 @@ import { ensureManagementState, catchUpWorldSimulation } from "../systems/island
 import { ensureFishSchoolsState } from "../systems/fishSchools.js";
 import { ensureOceanEcologyState, catchUpOceanEcology } from "../systems/oceanEcology.js";
 import { classifyWorldSaveMode, createWorldRuntimeState, WORLD_MODE } from "../systems/worldRuntime.js";
+import { ensureCreationKnowledgeState } from "../systems/creationKnowledge.js";
 
 export const SAVE_SLOT_COUNT = 3;
 export const CURRENT_SAVE_SCHEMA_VERSION = 1;
@@ -246,6 +247,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
   if (raw === null || raw === "") {
     const fresh = createDefaultState();
     fresh.worldRuntime = createWorldRuntimeState({ mode: classifyWorldSaveMode(null) });
+    ensureCreationKnowledgeState(fresh);
     assignState(fresh);
     SaveRuntime.status = "EMPTY";
     SaveRuntime.allowWrite = true;
@@ -314,6 +316,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
       state.surfRescue.pending = true;
     }
     ensureOceanEcologyState(state);
+    ensureCreationKnowledgeState(state);
     ensureManagementState(state);
     ensureFishSchoolsState(state);
     catchUpOceanEcology(state);

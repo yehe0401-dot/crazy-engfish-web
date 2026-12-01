@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx495h1m";
+const CACHE_NAME = "crazy-fishing-world-mx4b1dsr";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   "./src/core/time.js",
   "./src/data/adventure.js",
   "./src/data/config.js",
+  "./src/data/creationDictionary.js",
   "./src/data/englishHub.js",
   "./src/data/fishData.js",
   "./src/data/fishKnowledgeVocab.js",
@@ -43,6 +44,8 @@ const CORE_ASSETS = [
   "./src/systems/budgetedScheduler.js",
   "./src/systems/buildingColliderRegistry.js",
   "./src/systems/chartFog.js",
+  "./src/systems/creationEngine.js",
+  "./src/systems/creationKnowledge.js",
   "./src/systems/fishKnowledge.js",
   "./src/systems/fishSchools.js",
   "./src/systems/fleetFishing.js",
@@ -52,11 +55,13 @@ const CORE_ASSETS = [
   "./src/systems/oceanEcology.js",
   "./src/systems/openingCampaign.js",
   "./src/systems/perfMonitor.js",
+  "./src/systems/semanticParser.js",
   "./src/systems/surfPhysics.js",
   "./src/systems/wordBossChallenge.js",
   "./src/systems/worldRuntime.js",
   "./src/ui/adventure.js",
   "./src/ui/catchCard.js",
+  "./src/ui/creationUI.js",
   "./src/ui/crewUI.js",
   "./src/ui/fishSvg.js",
   "./src/ui/harborBoard.js",
@@ -74,6 +79,7 @@ const CORE_ASSETS = [
   "./src/utils/utils.js",
   "./src/world/assetLoader.js",
   "./src/world/chunkManager.js",
+  "./src/world/creationRenderer.js",
   "./src/world/dragonBoss.js",
   "./src/world/duelStage.js",
   "./src/world/effects.js",
