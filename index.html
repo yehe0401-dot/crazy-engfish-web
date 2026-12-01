@@ -192,6 +192,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>岛屿外侧实体、日志栏 B 键分工、沙滩螃蟹横行与外沿礁石钓鱼修复（PR #47）</b>：封堵阳光岛外侧悬崖防走入中空岛屿；将公告栏改名为「日志栏」并限定仅靠近日志栏按 B 打开（靠近 NPC 按 B 仅触发该 NPC）；螃蟹改为仅在沙滩横着走、海虾严格朝前不倒退；为全部岛民/钓客补齐真实地形贴地与玩家碰撞实体；禁止 NPC 钓岛内养殖鱼，统一迁至外沿安全礁石且鱼线实时落至水面。</li>
           <li><b>BATCH_02 程序化循环世界与观察驱动运行时（PR #46）</b>：上线 12288×12288 环面循环拓扑（96×96 整除区块）、7 层周期梯度噪声生态、四大海域与恶龙深海合法锚点、按需流式区块与航向预测预加载、观察驱动分级调度、引用计数共享资产注册表、4 人观察并集及旧存档 LEGACY_WORLD 无损兼容保护；完成 38 项验收与 7 项压力测试并输出 4 份工程报告。</li>
           <li><b>恢复初版海洋视觉（PR #45）</b>：将海洋渲染器 <code>water.js</code> 与天空地平线配色完整回退至海洋改版前（<code>09865e9</code> / Surf V3 原版风格），同时完整保留 V3 冲浪物理、V4 建筑防穿模、V1 海洋生态茶馆情报网与 BATCH_01 稳定性修复。</li>
           <li><b>紧急修复：进入游戏黑屏卡初始页（PR #44）</b>：修复 <code>seaMonsterWorld.js</code> 缺失 <code>CREATURE_ECOLOGY</code> 导入、未初始化 <code>ecoMeshes</code>/<code>_ecoSharedGeo</code> 及误用 <code>this.root</code> 导致主循环每帧抛出异常阻断 3D 渲染的问题。</li>
@@ -208,7 +209,7 @@
           <li><b>物理碰撞、鼠标交互与深海海怪修复（PR #33）</b>：修复海岸浮空 NPC、新增海岸巨石物理碰撞与防掉海、将海怪迁至深海海域并开放全部弹窗鼠标点击与 B 键快捷关闭。</li>
           <li><b>英语 BOSS 挑战稳定性修复（PR #32）</b>：修复 <code>LETTERS.join</code> 类型异常及字母大小写匹配问题。</li>
           <li><b>启动时序异常保护（PR #31）</b>：修复 <code>wordBossUI</code> 初始化顺序导致的启动报错并新增启动错误兜底提示。</li>
-          <li><b>V1 海岛经营与岛民自治（PR #30）</b>：阳光岛上线 5 名完全自主生活的岛民（散步/喝茶/垂钓/出海探险），新增 B 键右侧公告栏（动态/档案/来信）、拟声语音与气泡、5 种英语拼写采矿及自动繁育试验渔场。</li>
+          <li><b>V1 海岛经营与岛民自治（PR #30）</b>：阳光岛上线 5 名完全自主生活的岛民（散步/喝茶/垂钓/出海探险），新增 B 键右侧日志栏（动态/档案/来信）、拟声语音与气泡、5 种英语拼写采矿及自动繁育试验渔场。</li>
           <li><b>全鱼种知识图鉴 V1（PR #28）</b>：全部 100 种鱼接入 650 词英语词库，单鱼独立字母点亮拼图（如 a**le），船长首捕 F 鱼自动开启图鉴教学，支持完成发音与防泄密追踪。</li>
           <li><b>撞船修复 &amp; M 键秒传（PR #29）</b>：修复撞船后卡在原地的问题，按 M 打开海图后可一键秒传至已有安全岛并安全停泊。</li>
           <li><b>固定海怪与英语 BOSS V1（PR #27）</b>：新增苹果巨蟹/碧海巨蛇/深海章鱼固定领地，复用 A–Z 进度条连续命中字母并独立乱序拼写挑战。</li>
@@ -564,10 +565,10 @@
 
   <div id="resident-bubble-layer" class="rb-bubble-layer" aria-hidden="true"></div>
 
-  <aside id="resident-board" class="resident-board hidden" aria-label="岛民公告栏">
+  <aside id="resident-board" class="resident-board hidden" aria-label="岛民日志栏">
     <div class="rb-head">
       <div class="rb-title-wrap">
-        <h2 class="rb-title">📋 岛民公告栏</h2>
+        <h2 class="rb-title">📋 岛民日志栏</h2>
         <span class="rb-sub">B 键开关 · 背包请按 I 或右上角「背包」</span>
       </div>
       <button id="rb-close" class="btn btn-sm btn-close" type="button">关闭</button>

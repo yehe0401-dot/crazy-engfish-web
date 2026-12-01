@@ -272,7 +272,7 @@ export const ISLAND_ASSET_REGISTRY = Object.freeze({
   }),
   decor_notice_board: def({
     assetId: "decor_notice_board",
-    name: "阳光公告栏（榜单/委托）",
+    name: "阳光日志栏（榜单/委托）",
     category: "decor",
     footprint: { width: 2.8, depth: 0.8, height: 2.4, shape: "rect" },
     collider: { type: "aabb", halfW: 1.35, halfD: 0.4 },

@@ -802,29 +802,36 @@ export class OceanLifeManager {
     const x = Math.sin(angle);
     const z = Math.cos(angle);
     if (island.id === "harbor_0") {
-      // Sample actual Sunlight Island V3 shoreline so NPCs stand firmly on solid ground, NEVER over open water!
-      for (const r of [25.5, 22.0, 18.5]) {
-        const lx = x * r;
-        const lz = z * r;
-        const h = sampleSunlightTerrainHeight(lx, lz);
-        if (h.valid && h.surfaceType !== "water" && h.y >= 0.85) {
-          this.positionIslandAngler(npc, island, group, lx, (island.islandOffsetZ ?? -54) + lz, x, z, h.y);
-          return;
-        }
-      }
-      this.positionIslandAngler(npc, island, group, -8.5, (island.islandOffsetZ ?? -54) + 28.0, 0, 1, 1.85);
+      // Place all Sunlight Island NPC anglers strictly on outer perimeter safe seaside reefs/shoreline
+      // facing outward to open ocean (NEVER inland or at the inner farmed fish pond!)
+      const shoreAngle = Math.atan2(z, x);
+      const shoreR = sampleShoreRadius(shoreAngle, 42.0, 1.4);
+      const standR = shoreR * 0.92;
+      const lx = x * standR;
+      const lz = z * standR;
+      const h = sampleSunlightTerrainHeight(lx, lz);
+      const standY = h.valid ? h.y : L1_Y;
+      this.positionIslandAngler(npc, island, group, lx, (island.islandOffsetZ ?? -54) + lz, x, z, standY);
+      // Guarantee bobber lands cleanly on open ocean surface outside shoreline!
+      const waterR = shoreR + 7.5;
+      npc.waterX = island.x + x * waterR;
+      npc.waterZ = island.z + (island.islandOffsetZ ?? -54) + z * waterR;
       return;
     }
-    const shore = (island.islandR ?? 15) - 2.6;
+    const shore = (island.islandR ?? 15) - 1.4;
     this.positionIslandAngler(npc, island, group, x * shore, (island.islandOffsetZ ?? -28) + z * shore,
-      x, z, 1.85 + rise);
+      x, z, 1.45 + rise);
+    const waterR = (island.islandR ?? 15) + 6.5;
+    npc.waterX = island.x + x * waterR;
+    npc.waterZ = island.z + (island.islandOffsetZ ?? -28) + z * waterR;
   }
 
   animateIslandAngler(npc, dt, waveTime, waveScale) {
     if (!npc.root.visible) return;
     npc.phase += dt * 2.1;
     npc.rodPivot.rotation.x = Math.sin(npc.phase) * 0.045;
-    npc.waterPoint.set(npc.waterX, sampleWaveHeight(npc.waterX, npc.waterZ, waveTime, waveScale) + 0.11, npc.waterZ);
+    npc.rodPivot.updateMatrixWorld(true);
+    npc.waterPoint.set(npc.waterX, sampleWaveHeight(npc.waterX, npc.waterZ, waveTime, waveScale) + 0.06, npc.waterZ);
     npc.rodPivot.worldToLocal(npc.waterPoint);
     npc.bobber.position.copy(npc.waterPoint);
     const position = npc.line.geometry.attributes.position;

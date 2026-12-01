@@ -787,17 +787,27 @@ export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepD
     }
   }
 
-  // 5. L2 Village Plateau (matching perturbed contour)
+  // 5. L2 Village Plateau (matching perturbed contour) — SOLID outer cliff rim (prevents walking into hollow island!)
   const midAngle = Math.atan2(z - 2.0, x);
   const midR = 29.5 * (1 + 0.055 * Math.sin(midAngle * 3 + 2.0) + 0.03 * Math.cos(midAngle * 5 - 2.4));
-  if (Math.hypot(x, z - 2.0) <= midR) push(L2_Y, 1, true, "l2_plaza", "plaza");
+  const midDist = Math.hypot(x, z - 2.0);
+  const insideMidPlateau = midDist <= midR;
+  const insideAnyCliff = candidates.some((c) => c.tier === 2 && (c.surfaceType === "summit" || c.surfaceType === "steep_crag"));
+  // Only push L2 plateau if not hidden underneath a solid L3 cliff when player is below cliff top
+  if (insideMidPlateau && (!insideAnyCliff || typeof currentY !== "number" || currentY >= L3_Y - 0.8)) {
+    push(L2_Y, 1, true, "l2_plaza", "plaza");
+  }
 
   // 6. L1 Beach vs Ocean (matching exact sampleShoreRadius!)
+  // Strictly exclude L1 beach underneath the solid L2 mid-plateau so players/NPCs NEVER walk into the hollow island!
   const shoreAngle = Math.atan2(z, x);
   const shoreR = sampleShoreRadius(shoreAngle, 42.0, 1.4);
   const dist = Math.hypot(x, z);
-  if (dist <= shoreR * 0.96) push(L1_Y, 0, true, "l1_beach", "beach");
-  else if (dist <= shoreR * 1.03) push(lerp(L1_Y, 0.12, (dist - shoreR * 0.96) / (shoreR * 0.07)), 0, true, "l1_intertidal", "intertidal");
+  const onStairOrRamp = candidates.some((c) => c.surfaceType === "stairs" || c.surfaceType === "ramp");
+  if (!insideMidPlateau || onStairOrRamp) {
+    if (dist <= shoreR * 0.96) push(L1_Y, 0, true, "l1_beach", "beach");
+    else if (dist <= shoreR * 1.03) push(lerp(L1_Y, 0.12, (dist - shoreR * 0.96) / (shoreR * 0.07)), 0, true, "l1_intertidal", "intertidal");
+  }
 
   if (!candidates.length) {
     return { valid: false, y: 0.0, walkable: false, tier: -1, surfaceId: "ocean", surfaceType: "ocean" };

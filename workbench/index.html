@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-47",
+          "title": "修复岛屿外侧穿入中空、B 键抢位置/日志栏、沙滩螃蟹横行、NPC 实体碰撞与外沿礁石钓鱼水线",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/fix-island-npc-fauna-polish",
+          "summary": "1) 封堵阳光岛 L2 平台与 L3 悬崖外侧防止走入中空；2) 公告栏改名「日志栏」且仅靠近日志栏按 B 打开，靠近 NPC 按 B 仅触发该 NPC；3) 螃蟹限定沙滩横行、海虾严格前向不倒退；4) NPC 真实贴地、防穿悬崖并补齐玩家-NPC 实体碰撞；5) 禁止钓岛内养殖鱼，NPC 钓鱼统一迁至外沿安全礁石且鱼线实时落至海面。"
+        },
+        {
           "id": "ISSUE-46",
           "title": "BATCH_02 PROCEDURAL_WORLD_RUNTIME_V1 程序化循环世界、周期噪声生态与观察驱动运行时",
           "status": "done",
@@ -981,10 +989,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "3f57ac1",
+          "date": "2026-12-01 13:09",
+          "source": "codex_main",
+          "branch": "gemini/fix-island-npc-fauna-polish",
+          "title": "Merge pull request #46 from yehe0401-dot/gemini/batch02-procedural-world-runtime",
+          "files": []
+        },
+        {
+          "sha": "c12df46",
+          "date": "2026-12-01 05:09",
+          "source": "gemini",
+          "branch": "origin/gemini/batch02-procedural-world-runtime",
+          "title": "feat(world): BATCH_02 PROCEDURAL_WORLD_RUNTIME_V1 循环世界、周期噪声生态与观察驱动运行时 (ISSUE-46)",
+          "files": [
+            "docs/engineering/batch02_acceptance.json",
+            "docs/engineering/batch02_migration_report.md",
+            "docs/engineering/batch02_performance.json",
+            "docs/engineering/batch02_world_report.md",
+            "index.html",
+            "src/main.js"
+          ]
+        },
+        {
           "sha": "c783ecf",
           "date": "2026-12-01 13:01",
-          "source": "codex_main",
-          "branch": "gemini/batch02-procedural-world-runtime",
+          "source": "gemini",
+          "branch": "tag: mobile-c783ecf",
           "title": "Merge pull request #45 from yehe0401-dot/gemini/restore-original-ocean",
           "files": []
         },
@@ -1123,29 +1154,6 @@
           "source": "gemini",
           "branch": "tag: mobile-dbf1753",
           "title": "Merge pull request #39 from yehe0401-dot/gemini/ocean-liquid-water-hotfix",
-          "files": []
-        },
-        {
-          "sha": "aefb017",
-          "date": "2026-11-30 17:19",
-          "source": "gemini",
-          "branch": "origin/gemini/ocean-liquid-water-hotfix",
-          "title": "fix: OCEAN_RENDERER_V4_1 液态海水质感热修、真实泡沫贴图与色域输出修复 (ISSUE-39)",
-          "files": [
-            "assets/ocean/ocean_foam.png",
-            "index.html",
-            "src/main.js",
-            "src/world/water.js",
-            "sw.js",
-            "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "9152a4a",
-          "date": "2026-12-01 01:05",
-          "source": "gemini",
-          "branch": "tag: mobile-9152a4a",
-          "title": "Merge pull request #38 from yehe0401-dot/gemini/building-spatial-integrity-v4",
           "files": []
         }
       ];

@@ -158,10 +158,43 @@ export class ResidentWorldManager {
       boat.visible = false;
       this.root.add(boat);
 
+      // Lightweight fishing rod + dynamic water-surface line + bobber (visible only during outer-reef shore_fishing)
+      const rodPivot = new THREE.Group();
+      rodPivot.position.set(0.28, 0.85, -0.18);
+      const rodMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.024, 3.2, 6),
+        new THREE.MeshToonMaterial({ color: 0x8a5e34, gradientMap: grad })
+      );
+      rodMesh.position.set(0, 0.90, -1.18);
+      rodMesh.rotation.x = -0.95;
+      rodPivot.add(rodMesh);
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 1.85, -2.45),
+        new THREE.Vector3(0, -1.2, -5.5),
+      ]);
+      const lineMesh = new THREE.Line(
+        lineGeo,
+        new THREE.LineBasicMaterial({ color: 0xdff5ff, transparent: true, opacity: 0.65 })
+      );
+      lineMesh.frustumCulled = false;
+      rodPivot.add(lineMesh);
+      const bobberMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff5a5a })
+      );
+      bobberMesh.position.set(0, -1.2, -5.5);
+      rodPivot.add(bobberMesh);
+      rodPivot.visible = false;
+      rig.add(rodPivot);
+
       this.residents.set(def.id, {
         def,
         rig,
         boat,
+        rodPivot,
+        lineMesh,
+        bobberMesh,
+        waterPt: new THREE.Vector3(),
         currentNode: slot.node || "plaza_south",
         targetSlotId: slot.id,
         waypoints: [],
@@ -227,8 +260,27 @@ export class ResidentWorldManager {
         }
       }
       if (best) return best;
+
+      // 4. Check Sunlight Island 日志栏 (Notice Board at local -6.6, 22.8 -> world -6.6, -31.2)
+      const boardWorldX = -6.6;
+      const boardWorldZ = -54 + 22.8;
+      const boardDist = Math.hypot(actorPos.x - boardWorldX, actorPos.z - boardWorldZ);
+      if (boardDist <= 4.2) {
+        return { kind: "log_board", label: "阳光日志栏", dist: boardDist };
+      }
     }
     return null;
+  }
+
+  /** Returns solid world-space capsule colliders for all visible residents so player cannot clip through NPCs. */
+  getSolidNpcColliders() {
+    const out = [];
+    for (const rv of this.residents.values()) {
+      if (!rv.rig.visible) continue;
+      rv.rig.getWorldPosition(this._tmpVec);
+      out.push({ x: this._tmpVec.x, y: this._tmpVec.y, z: this._tmpVec.z, r: 0.55 });
+    }
+    return out;
   }
 
   update(dt, S, camera, waterHeightAt, playerPos) {
@@ -326,20 +378,46 @@ export class ResidentWorldManager {
             nz = npcRes.position.z + 54;
           }
           const g = sampleGround({ x: nx, z: nz, currentY: rv.rig.position.y, maxStepUp: 1.4, maxStepDown: 4.0 });
-          const ny = g.valid ? g.y : rv.rig.position.y;
-          rv.rig.position.set(nx, ny, nz);
-          rv.facingYaw = Math.atan2(-dx, -dz);
-          rv.walkPhase += dt * 9.0;
-          rv.rig.position.y += Math.abs(Math.sin(rv.walkPhase)) * 0.06;
+          if (g.valid) {
+            rv.rig.position.set(nx, g.y, nz);
+            rv.facingYaw = Math.atan2(-dx, -dz);
+            rv.walkPhase += dt * 9.0;
+            rv.rig.position.y += Math.abs(Math.sin(rv.walkPhase)) * 0.05;
+          } else {
+            // Solid terrain wall/cliff: never clip through hollow island or fly/sink; advance waypoint cleanly
+            const gStay = sampleGround({ x: rv.rig.position.x, z: rv.rig.position.z });
+            if (gStay.valid) rv.rig.position.y = gStay.y;
+            rv.waypoints.shift();
+          }
         }
         rv.rig.rotation.y = rv.facingYaw;
+        if (rv.rodPivot) rv.rodPivot.visible = false;
       } else {
-        // Gentle idle/activity animation at destination slot
+        // Always ground on real terrain height (never snap to stale V2 slot.position.y!)
         rv.walkPhase += dt * 2.4;
         const slot = SLOT_BY_ID[rv.targetSlotId];
-        if (slot) {
-          rv.rig.position.y = slot.position.y + Math.sin(rv.walkPhase) * 0.02;
-          rv.rig.rotation.y = slot.yaw || rv.facingYaw;
+        const gIdle = sampleGround({ x: rv.rig.position.x, z: rv.rig.position.z });
+        const baseY = gIdle.valid ? gIdle.y : (slot ? slot.position.y : rv.rig.position.y);
+        rv.rig.position.y = baseY + Math.sin(rv.walkPhase) * 0.015;
+        if (slot) rv.rig.rotation.y = slot.yaw ?? rv.facingYaw;
+
+        // Outer-reef shore_fishing rod + line strictly touching animated ocean surface
+        const isFishingHere = st.activity?.type === "shore_fishing" && slot?.waterTarget;
+        if (rv.rodPivot) {
+          rv.rodPivot.visible = Boolean(isFishingHere);
+          if (isFishingHere) {
+            rv.rodPivot.rotation.x = Math.sin(rv.walkPhase * 0.9) * 0.04;
+            rv.rig.updateMatrixWorld(true);
+            const wx = slot.waterTarget.x;
+            const wz = -54 + slot.waterTarget.z;
+            const wy = (waterHeightAt ? waterHeightAt(wx, wz) : 0) + 0.06;
+            rv.waterPt.set(wx, wy, wz);
+            rv.rodPivot.worldToLocal(rv.waterPt);
+            rv.bobberMesh.position.copy(rv.waterPt);
+            const posAttr = rv.lineMesh.geometry.attributes.position;
+            posAttr.setXYZ(1, rv.waterPt.x, rv.waterPt.y, rv.waterPt.z);
+            posAttr.needsUpdate = true;
+          }
         }
       }
     }

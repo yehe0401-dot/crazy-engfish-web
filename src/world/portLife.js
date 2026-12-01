@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { sampleShoreRadius } from "./stylizedGeometry.js";
+import { L1_Y } from "./sunlightTerrainV2.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { createSunlightTeahouse, createFishingShop, createSunlightLighthouse, createSummitPavilion, createLeapingFishFountain, registerBuildingFromRoot } from "./sunlightBuildingsV2.js";
 import { buildingColliders, BuildingPartType } from "../systems/buildingColliderRegistry.js";
@@ -465,18 +467,62 @@ export class PortFauna {
 
     // Skip shore-critter animation when player is far offshore
     const nearShore = Math.hypot(island.x - x, centerZ - z) < radius + 36;
-    this.crawlers.forEach(({ root, crab, claws, limbs }, i) => {
+    const isSunlight = island.id === "harbor_0";
+    this.crawlers.forEach((item, i) => {
+      const { root, crab, claws, limbs } = item;
       root.visible = nearShore;
       if (!nearShore) return;
-      const a = i * 2.399 + Math.sin(t * 0.42 + i) * 0.18;
-      const r = radius - (crab ? 1.55 : 0.42) + Math.sin(t * 0.85 + i) * 0.22;
-      root.position.set(island.x + Math.cos(a) * r, rise + (crab ? 1.5 : 1.44), centerZ + Math.sin(a) * r);
-      const near = Math.hypot(root.position.x - x, root.position.z - z) < 4.5;
-      if (near) {
-        root.position.x += Math.cos(a) * 0.65;
-        root.position.z += Math.sin(a) * 0.65;
+
+      // Crabs stay strictly on the sandy beach ring; shrimp stay along the wet intertidal edge
+      let a;
+      let r;
+      let groundY;
+      if (isSunlight) {
+        // Keep crabs strictly on east/west/south sandy beach bands away from front pier
+        const baseAngles = crab
+          ? [-0.55, -0.15, 0.35, 2.55, 3.05, 3.55]
+          : [-0.85, 0.15, 2.35, 3.35, 4.15];
+        const idx = crab ? i : (i - 6);
+        const baseA = baseAngles[idx % baseAngles.length];
+        a = baseA + Math.sin(t * 0.38 + i * 1.3) * 0.24;
+        const shoreR = sampleShoreRadius(a, 42.0, 1.4);
+        r = crab
+          ? Math.min(shoreR * 0.88, Math.max(33.2, shoreR - 4.4 + Math.sin(t * 0.52 + i) * 0.9))
+          : shoreR * 0.95 + Math.sin(t * 0.72 + i) * 0.35;
+        groundY = crab ? L1_Y + 0.04 : L1_Y * 0.65;
+      } else {
+        a = i * 2.399 + Math.sin(t * 0.42 + i) * 0.20;
+        r = Math.max(2.5, radius - (crab ? 1.85 : 0.55) + Math.sin(t * 0.75 + i) * 0.25);
+        groundY = rise + (crab ? 1.5 : 1.44);
       }
-      root.rotation.y = -a + (crab ? 0 : Math.PI * 0.5);
+
+      let nx = island.x + Math.cos(a) * r;
+      let nz = centerZ + Math.sin(a) * r;
+      const near = Math.hypot(nx - x, nz - z) < 4.5;
+      if (near) {
+        const awayX = nx - x;
+        const awayZ = nz - z;
+        const awayLen = Math.hypot(awayX, awayZ) || 1;
+        nx += (awayX / awayLen) * 0.55;
+        nz += (awayZ / awayLen) * 0.55;
+      }
+
+      const prevX = item._prevX ?? nx;
+      const prevZ = item._prevZ ?? nz;
+      const vx = nx - prevX;
+      const vz = nz - prevZ;
+      item._prevX = nx;
+      item._prevZ = nz;
+
+      root.position.set(nx, groundY, nz);
+      if (Math.hypot(vx, vz) > 1e-4) {
+        // Model forward is -Z:
+        // - Shrimp faces strictly forward along travel vector (never walks backward!)
+        // - Crab faces perpendicular (+PI/2) so it scuttles sideways along its +/-X legs!
+        const forwardYaw = Math.atan2(-vx, -vz);
+        root.rotation.y = crab ? forwardYaw + Math.PI * 0.5 : forwardYaw;
+      }
+
       const speed = near ? 20 : 10;
       limbs.forEach((limb, j) => {
         limb.rotation.y = Math.sin(t * speed + j * 1.1) * 0.36;

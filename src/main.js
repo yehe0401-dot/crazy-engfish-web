@@ -2899,7 +2899,7 @@ window.addEventListener("keydown", (e) => {
         },
         {
           type: INTERACTION_TYPES.AUTONOMY_RESIDENT,
-          priority: 480,
+          priority: 615,
           enabled: Boolean(nearAutonomyTarget?.kind === "resident" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
           run: () => {
             const dlg = pickResidentDialogue(S, nearAutonomyTarget.residentId);
@@ -2910,14 +2910,13 @@ window.addEventListener("keydown", (e) => {
               : nearAutonomyTarget.activity?.type === "shore_fishing" ? "shore_fishing" : "chat";
             recordPlayerResidentActivity(S, nearAutonomyTarget.residentId, actType);
             saveGame();
-            if (residentBoard.isOpen) residentBoard.render();
             return true;
           },
         },
         {
           type: INTERACTION_TYPES.RESIDENT_BOARD,
-          priority: 100,
-          enabled: Boolean(!miningModal.active),
+          priority: 610,
+          enabled: Boolean(nearAutonomyTarget?.kind === "log_board" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
           run: () => { residentBoard.toggle(); return true; },
         },
       ];
@@ -4289,6 +4288,30 @@ function tick() {
     }
     const actorPos = onIsland ? player.position : (swimming ? waterAvatar : vessel.root.position);
     residentWorld.update(dt, S, camera, waterHeightAt, actorPos);
+    if (onIsland) {
+      const solidNpcs = residentWorld.getSolidNpcColliders();
+      if (oceanLife?.npcAnglers) {
+        for (const a of oceanLife.npcAnglers) {
+          if (a?.root?.visible && a.islandId === activeIslandZone?.id) {
+            solidNpcs.push({ x: a.worldX, z: a.worldZ, r: 0.55 });
+          }
+        }
+      }
+      const playerR = 0.42;
+      for (const npc of solidNpcs) {
+        const dx = player.position.x - npc.x;
+        const dz = player.position.z - npc.z;
+        const minDist = playerR + npc.r;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 1e-4 && dist < minDist) {
+          const push = minDist - dist;
+          player.position.x += (dx / dist) * push;
+          player.position.z += (dz / dist) * push;
+          player.root.position.x = player.position.x;
+          player.root.position.z = player.position.z;
+        }
+      }
+    }
     residentWorld.updateBeachSurfers(
       dt,
       water.time,
@@ -4304,7 +4327,9 @@ function tick() {
       } else if (nearAutonomyTarget.kind === "fish_farm") {
         hud.setPrompt(`🐟 靠近【阳光试验培育渔场】· 按 <b>B</b> 查看繁育与收获`);
       } else if (nearAutonomyTarget.kind === "resident") {
-        hud.setPrompt(`💬 靠近岛民【${nearAutonomyTarget.def.name}】· 按 <b>B</b> 打招呼 / 一起活动`);
+        hud.setPrompt(`💬 靠近岛民【${nearAutonomyTarget.def.name}】· 按 <b>B</b> 与该岛民互动`);
+      } else if (nearAutonomyTarget.kind === "log_board") {
+        hud.setPrompt(`📋 靠近【阳光日志栏】· 按 <b>B</b> 查看全体岛民日志`);
       }
     }
   }

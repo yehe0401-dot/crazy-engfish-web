@@ -248,7 +248,7 @@ export const SUNLIGHT_ISLAND_V2_CONFIG = Object.freeze({
     { id: "anchor_island_owner", kind: "npc_talk", label: "拜访阳光岛主", position: { x: -1.85, y: 1.85, z: 33.5 }, radius: 4.5 },
     { id: "anchor_workshop", kind: "building_enter", targetId: "sunlight_workshop_01", label: "钓鱼工坊", position: { x: 17.5, y: 1.85, z: 14.6 }, radius: 5.5 },
     { id: "anchor_teahouse", kind: "building_enter", targetId: "sunlight_teahouse_01", label: "海边茶馆", position: { x: -17.5, y: 1.85, z: 14.8 }, radius: 5.5 },
-    { id: "anchor_notice_board", kind: "board", label: "阳光公告栏", position: { x: -7.5, y: 1.85, z: 20.6 }, radius: 3.8 },
+    { id: "anchor_notice_board", kind: "board", label: "阳光日志栏", position: { x: -7.5, y: 1.85, z: 20.6 }, radius: 3.8 },
     { id: "anchor_fish_vault", kind: "fish_vault", label: "保险鱼仓箱", position: { x: -5.4, y: 1.85, z: 36.2 }, radius: 4.2 },
     { id: "anchor_boarding_ramp", kind: "board_escort", label: "固定登船踏板", position: { x: 8.2, y: 1.53, z: 43.8 }, radius: 6.5 },
     { id: "anchor_quarry_reef", kind: "quarry", label: "东南采石礁", position: { x: 30.5, y: 1.10, z: 19.0 }, radius: 5.0 },
