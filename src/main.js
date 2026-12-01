@@ -38,7 +38,15 @@ import { getResidentHeldPlayerCreations, reclaimCreation, giftCreationToResident
 import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
 import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems/characterAppearance.js";
 import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
-import { startOrJoinIslandTour, stepIslandTour } from "./systems/islandGuideTour.js";
+import {
+  assignIslandGuide,
+  saveTourRoute,
+  startOrJoinIslandTour,
+  leaveIslandTour,
+  stepIslandTour,
+  inspectCreationForVisitor,
+  TOUR_STATES,
+} from "./systems/islandGuideTour.js";
 import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh, completeGuardianChallenge } from "./systems/islandGuardianChallenge.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
@@ -1277,6 +1285,26 @@ function improveFrontierIsland(island, type) {
       hud.showMoorTip("🌱 作物正在生长中，稍后再来收获吧！");
       return;
     }
+  } else if (type === "start_tour") {
+    const localAuth = { getAuthenticatedActor: () => ({ id: "local_player" }) };
+    const cx = island.x;
+    const cz = island.z + (island.islandOffsetZ || 0);
+    const routeId = `route_${island.id}`;
+    const waypoints = [
+      { position: { x: cx, y: 1.6, z: cz + 6.5 } },
+      { position: { x: cx + 6.2, y: 1.6, z: cz + 2.0 } },
+      { position: { x: cx + 4.0, y: 1.6, z: cz - 5.5 } },
+      { position: { x: cx - 4.5, y: 1.6, z: cz - 4.5 } },
+      { position: { x: cx - 6.0, y: 1.6, z: cz + 2.5 } },
+    ];
+    const rRes = saveTourRoute({ id: routeId, islandId: island.id, waypoints }, localAuth, worldRuntime);
+    const gRes = assignIslandGuide({ islandId: island.id, residentId: "resident_001", routeId: rRes.route?.id || routeId }, localAuth, worldRuntime);
+    if (gRes.ok) {
+      const tRes = startOrJoinIslandTour({ islandId: island.id, visitorId: "local_player" }, worldRuntime);
+      if (tRes.ok) {
+        hud.toast(`🧭 【${island.name}】岛主导览已开启！岛主将沿安全路线自动介绍沿途造物，你随时可自由走动。`, "gold");
+      }
+    }
   } else return;
   saveGame();
 }
@@ -1420,6 +1448,14 @@ for (const button of harborDialogue.querySelectorAll("[data-harbor-topic]")) {
   button.addEventListener("click", () => showHarborTopic(button.dataset.harborTopic));
 }
 harborDialogue.addEventListener("close", () => window.speechSynthesis?.cancel());
+document.getElementById("harbor-start-tour-btn")?.addEventListener("click", () => {
+  harborDialogue.close();
+  const res = startOrJoinIslandTour({ islandId: "harbor_0", visitorId: "local_player", useOfficialDemo: true }, worldRuntime);
+  if (res.ok) {
+    audio.play("click");
+    hud.toast("🧭 阳光岛自由导览已开始！岛主正沿环岛路线介绍风景与玩家造物，不锁控随时可自由探索。", "gold");
+  }
+});
 harborTalk.addEventListener("click", talkToHarborOwner);
 document.getElementById("btn-harbor-guide").addEventListener("click", () => openHarborDialogue("fish"));
 
@@ -4797,6 +4833,20 @@ function tick() {
         residentBoard.updateUnreadBadge();
         if (residentBoard.isOpen) residentBoard.render();
       }
+      const activeTours = worldRuntime.state.metadata?.islandGuideTour?.activeTours;
+      if (activeTours) {
+        for (const tid of Object.keys(activeTours)) {
+          const tourObj = activeTours[tid];
+          if (!tourObj || (tourObj.state !== TOUR_STATES.WALKING && tourObj.state !== TOUR_STATES.INTRODUCING)) continue;
+          const isObservedTour = Boolean(onIsland && activeIslandZone?.id === tid);
+          const stepRes = stepIslandTour(tid, 1.5, worldRuntime, { hasObservers: isObservedTour });
+          if (stepRes?.introduced && isObservedTour) {
+            hud.toast(`🎙️ 岛主导览：${stepRes.introduced.textZh || stepRes.introduced.displayName || ""}`, "gold");
+          } else if (stepRes?.completed && isObservedTour) {
+            hud.toast("🏁 本次岛主导览已圆满结束，岛主已恢复日常自治生活！", "info");
+          }
+        }
+      }
       const rcNow = Date.now();
       if (rcNow - _lastResidentCreationTickAt >= 15000) {
         _lastResidentCreationTickAt = rcNow;
@@ -5284,4 +5334,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };

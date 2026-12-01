@@ -192,6 +192,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>GAMEPLAY_05 岛主及导览闭环（PR #70 · 关闭 GP-GAP-004）</b>：在阳光岛主对话框新增完全可选的「开启阳光岛自由导览」入口，在自建安全岛面板新增「指定岛主并开启导览」入口，并在主循环接入 <code>stepIslandTour()</code> 自动播报沿途真实玩家造物介绍；严格坚持不锁控、不等待、不传送、4 游客共享单岛主与游客查词不白嫖永久知识，导览结束自动恢复岛民自治。</li>
           <li><b>GAMEPLAY_04 深海赋灵与岛民自主造物生活闭环（PR #69）</b>：在 <code>residentCreationLife.js</code> 新增 <code>tickResidentCreationAutonomy()</code> 并接入主循环 15 秒节流调度——岛民自主发现、触发、保管或食用玩家造物并同步推送真实事件双语来信至日志栏；无人观察岛屿自动降级纯数据模拟（零 3D 动画开销）；全链路核验深海表达整体授知、<code>DANCE/FLY/TALK/GLOW</code> 观察门禁、保管不转所有权/按 <code>B</code> 免费取回与明确确认才赠予。</li>
           <li><b>GAMEPLAY_03 海怪及海洋冒险闭环（PR #68 · 关闭 GP-GAP-003）</b>：移除主程序残余的独立 <code>WordBossChallengeUI</code> 挑战循环，将固定海怪正式统一接入 <code>Phase.REELING</code> 与 <code>ReelFight</code> 鱼线张力/输入/HUD 并同步 3D 海怪挂钩点与挣扎表现；修复海怪满进度收线空模型隐患；将真实捕鱼 <code>fight:landed</code> 权威事件接入守岛 3 波恶鱼 + 3 单词挑战，打通茶馆情报、和平巨兽、守岛开发权与恶龙线索门禁闭环。</li>
           <li><b>GAMEPLAY_02 岛屿建设与经营闭环 + 实机 3 项体验修复（PR #67）</b>：修复阳光岛前楼梯顶阶左侧草皮斜穿（A4）、统一座椅与岛民 NPC 的底部提示与 <code>B</code> 键优先级消除冲突（B5）、补齐新档未获 <code>FISH</code> 进工坊时的店主学 <code>ROD</code> 明确引导（B8a）；新增跨平台 <code>islandEconomy.js</code> 与 <code>APPLE</code> 主题岛配方，自建岛屿新增专属繁殖渔场、加固保护基岩（减伤 50% 且海怪绝不破坏英语知识）、建造灯塔驱散黑海迷雾，以及装饰造物与生产设施严格区分（作物收获创收反哺建设）。</li>
@@ -538,6 +539,7 @@
     </header>
     <p id="harbor-dialog-speech" aria-live="polite"></p>
     <button id="quest-hand-in" class="btn btn-primary hidden" type="button">交付 5 条 a 属性鱼</button>
+    <button id="harbor-start-tour-btn" class="btn btn-buy btn-sm" type="button" style="margin:6px 0">🧭 开启阳光岛自由导览（不锁控，可随时离开）</button>
     <nav class="harbor-topics" aria-label="请教岛主">
       <button class="btn btn-sm" type="button" data-harbor-topic="quest">建岛任务</button>
       <button class="btn btn-sm" type="button" data-harbor-topic="fish">钓鱼</button>

@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-70",
+          "title": "GAMEPLAY_05（岛主及导览闭环 · 关闭 GP-GAP-004）：补齐阳光岛/私人岛游戏内导览入口与主循环自动造物介绍",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-05-island-guide-tour",
+          "summary": "基于主干 113797a：1) 关闭 GP-GAP-004：在阳光岛主对话框新增可选自由导览按钮（不锁控、可忽略），在自建安全岛面板新增「指定岛主并开启导览」按钮；2) 在 main.js 接入环岛合法路线保存、岛主指定与主循环 stepIslandTour() 推进，自动播报沿途真实玩家造物介绍，结束后恢复自治；3) 验证 4 游客共享单岛主、随时离开不影响导览、游客查词追踪不白嫖永久知识；test:gp05 5/5 PASS + 全仓 regression 全绿。"
+        },
+        {
           "id": "ISSUE-69",
           "title": "GAMEPLAY_04（深海赋灵及岛民生活闭环）：岛民自主造物生活周期调度、无人观察纯数据降级与真实事件双语来信",
           "status": "done",
@@ -1133,10 +1141,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "113797a",
+          "date": "2026-12-02 01:36",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-05-island-guide-tour",
+          "title": "Merge pull request #69 from yehe0401-dot/gemini/gameplay-04-deep-sea-and-resident-life",
+          "files": []
+        },
+        {
+          "sha": "1f5c238",
+          "date": "2026-12-01 17:34",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-04-deep-sea-and-resident-life",
+          "title": "feat(gameplay-04): deep-sea empowerment & autonomous resident creation life loop (ISSUE-69)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_04_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-04.mjs"
+          ]
+        },
+        {
           "sha": "082453f",
           "date": "2026-12-02 01:24",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
+          "source": "gemini",
+          "branch": "gemini/gameplay-05-island-guide-tour",
           "title": "Merge pull request #68 from yehe0401-dot/gemini/gameplay-03-sea-monster-adventure",
           "files": []
         },
@@ -1251,7 +1282,7 @@
           "sha": "2fead0d",
           "date": "2026-12-02 00:49",
           "source": "gemini",
-          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
+          "branch": "gemini/gameplay-05-island-guide-tour",
           "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
           "files": [
             "src/data/islandManagementData.js",
@@ -1277,22 +1308,6 @@
           "files": [
             "sw.js"
           ]
-        },
-        {
-          "sha": "122113e",
-          "date": "2026-12-01 23:57",
-          "source": "gemini",
-          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
-          "title": "chore(sw): include seaMonsterFishingAdapter.js from merged PR #61 in sw.js",
-          "files": []
-        },
-        {
-          "sha": "f0126b1",
-          "date": "2026-12-01 22:54",
-          "source": "gemini",
-          "branch": "tag: mobile-f0126b1",
-          "title": "Merge pull request #62 from yehe0401-dot/antigravity/p0-platform-parity-audit",
-          "files": []
         }
       ];
 

@@ -601,6 +601,7 @@ export class HUD {
             ${safeZone.bedrockProtected ? "" : `<button id="bag-build-bedrock" class="btn btn-buy btn-sm" ${((S.materials.bedrock || 0) >= 1 || (S.materials.stone || 0) >= 12) ? "" : "disabled"}>🛡️ 加固基岩 · 1基岩/12石</button>`}
             ${safeZone.lighthouseBuilt ? "" : `<button id="bag-build-lighthouse" class="btn btn-buy btn-sm" ${(S.materials.stone || 0) >= 10 ? "" : "disabled"}>🗼 建灯塔驱雾 · 10 石料</button>`}
             <button id="bag-harvest-crops" class="btn btn-buy btn-sm">🍎 收获作物创收</button>
+            <button id="bag-start-island-tour" class="btn btn-buy btn-sm">🧭 指定岛主并开启导览</button>
           </div>
           <div class="bag-info-line">驻岛船员持续钓鱼为岛主创收，且外来访客钓鱼船靠泊时也会上缴靠泊分成！按 <b>H</b> 可派驻或召回船员。</div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
@@ -608,7 +609,7 @@ export class HUD {
             <button id="bag-claim-vault-btn" class="btn btn-buy btn-sm" ${vault > 0 ? "" : "disabled"}>💰 领取岛主收益</button>
           </div>
         `;
-        for (const [button, action] of [["bag-build-breakwater", "breakwater"], ["bag-stock-fry", "fry"], ["bag-build-bedrock", "bedrock"], ["bag-build-lighthouse", "lighthouse"], ["bag-harvest-crops", "harvest_crops"]]) {
+        for (const [button, action] of [["bag-build-breakwater", "breakwater"], ["bag-stock-fry", "fry"], ["bag-build-bedrock", "bedrock"], ["bag-build-lighthouse", "lighthouse"], ["bag-harvest-crops", "harvest_crops"], ["bag-start-island-tour", "start_tour"]]) {
           document.getElementById(button)?.addEventListener("click", () => {
             islandHooks?.onImproveIsland?.(safeZone, action);
             this.renderBag(safeZone, isSailing, onIsland, nearRock, islandHooks);
