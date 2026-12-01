@@ -1,65 +1,9 @@
-// OCEAN_RENDERER_V6 — Wind Waker Cartoon Wave Ocean
-// Five clean layers:
-// 1. Authoritative Physical Wave Geometry (100% Surf V3 frozen CPU/GPU parity)
-// 2. Clean Saturated Cartoon Blue Water Body (world-space depth palette)
-// 3. Independent Broad White Wave Network (assets/ocean/ocean_cartoon_wave.png, visible even in calm water!)
-// 4. Separate Shoreline Foam + Sparse Local Breaking Crest Foam
-// 5. Crisp Cartoon Vessel & Surfboard Wakes (in effects.js)
+// Towering Coastline-Wide Linear Wave Walls (Interstellar / Wind Waker Storm feel!)
+// Optimized zero-loop stylized fragment foam shader for silky-smooth WebGL FPS.
 
 import * as THREE from "three";
 
 export const WAVE_ORIGIN = Object.freeze({ x: 0, z: -54 });
-
-export const OCEAN_PALETTES = Object.freeze([
-  {
-    id: "emerald_shallows",
-    name: "Emerald Shallows",
-    shallowColor: 0x62d7c8,
-    middleColor: 0x13a8cb,
-    deepColor: 0x087bb9,
-    crestColor: 0x75cbe5,
-    foamColor: 0xe5faff,
-    horizonColor: 0x88d4e8,
-    nightTint: 0x185182,
-    crestFoamIntensity: 0.48,
-  },
-  {
-    id: "azure_ocean",
-    name: "Azure Ocean",
-    shallowColor: 0x219fce,
-    middleColor: 0x0878bc,
-    deepColor: 0x0868ad,
-    crestColor: 0x58b7e5,
-    foamColor: 0xe4faff,
-    horizonColor: 0x74b8dc,
-    nightTint: 0x163d78,
-    crestFoamIntensity: 0.55,
-  },
-  {
-    id: "far_ocean",
-    name: "Far Ocean",
-    shallowColor: 0x297fb7,
-    middleColor: 0x155caa,
-    deepColor: 0x10468e,
-    crestColor: 0x64b0dd,
-    foamColor: 0xd4eeff,
-    horizonColor: 0x6399c3,
-    nightTint: 0x142f68,
-    crestFoamIntensity: 0.62,
-  },
-  {
-    id: "abyss",
-    name: "Abyss",
-    shallowColor: 0x395caa,
-    middleColor: 0x24468d,
-    deepColor: 0x152e68,
-    crestColor: 0x81b1ed,
-    foamColor: 0xbad9ff,
-    horizonColor: 0x385a91,
-    nightTint: 0x142450,
-    crestFoamIntensity: 0.68,
-  },
-]);
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -67,7 +11,11 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Authoritative Shared CPU/GPU Wave Field Sampler (SURF_GAMEPLAY_V3 — FROZEN).
+ * Shared CPU/GPU Ocean Wave Field Sampler (SURF_GAMEPLAY_V3).
+ * Near Sunlight Island (r < 70m), coherent coastal linear waves propagate along (+0.02, +1.0)
+ * for natural beach practice; beyond r = 180m, primary swell smoothly transitions to an
+ * outward radial wave field centered at Sunlight Island (0, -54), blended with a secondary
+ * cross-swell so returning sailors always have usable diagonal faces.
  */
 export function sampleWaveField(wx, wz, t, waveScale) {
   const scale = Math.max(0, Number(waveScale) || 0);
@@ -79,6 +27,7 @@ export function sampleWaveField(wx, wz, t, waveScale) {
   const rdx = r > 0.001 ? rx * invR : 0.02;
   const rdz = r > 0.001 ? rz * invR : 1.0;
 
+  // Component 1 (dominant swell): linear coastal (+0.02, +1) blended with outward radial
   const k1 = 0.066;
   const omega1 = 0.62;
   const linProj1 = wz * 1.0 + wx * 0.02;
@@ -95,6 +44,7 @@ export function sampleWaveField(wx, wz, t, waveScale) {
   const dir1X = dir1RawX / dir1Len;
   const dir1Z = dir1RawZ / dir1Len;
 
+  // Component 2 (secondary cross-wave for carving & return routes)
   const k2 = 0.115;
   const omega2 = 0.82;
   const p2 = (wz * 0.996 - wx * 0.045) * k2 - t * omega2;
@@ -103,6 +53,7 @@ export function sampleWaveField(wx, wz, t, waveScale) {
   const wall2 = Math.pow(s2, 2.0) * 0.85 - 0.3;
   const dWall2dP = 2.0 * s2 * (0.5 * c2) * 0.85;
 
+  // Component 3 (surface chop)
   const p3 = wz * 0.28 + wx * 0.1 - t * 1.35;
   const chop = Math.sin(p3) * 0.09;
   const dChopdP = Math.cos(p3) * 0.09;
@@ -124,6 +75,8 @@ export function sampleWaveField(wx, wz, t, waveScale) {
 
   const amplitude = scale * 1.65;
   const phaseSpeed = omega1 / k1;
+
+  // Local crest & face quality indicators
   const slopeAlongDir = gradientX * dir1X + gradientZ * dir1Z;
   const crestScore = scale > 0.01
     ? Math.max(0, Math.min(1, s1 * s1 * (1 - Math.min(1, Math.abs(slopeAlongDir) / 0.22))))
@@ -159,30 +112,7 @@ export function createWaveFieldSampler(getWaveScaleFn) {
   };
 }
 
-function makeFallbackTexture(r, g, b, a = 255) {
-  const tex = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1, THREE.RGBAFormat);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function configureCartoonWaveTexture(tex) {
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  if ("colorSpace" in tex && THREE.NoColorSpace !== undefined) {
-    tex.colorSpace = THREE.NoColorSpace;
-  }
-  tex.generateMipmaps = true;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function buildVertexShader() {
-  return /* glsl */ `
+const VERT = /* glsl */ `
   uniform float uTime;
   uniform float uWaveScale;
   uniform vec2 uVesselPos;
@@ -190,7 +120,6 @@ function buildVertexShader() {
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
-  varying float vVisualCrestQuality;
   varying float vFogDepth;
 
   void main() {
@@ -198,7 +127,7 @@ function buildVertexShader() {
     float t = uTime;
 
     float d = length(wp.xz - uVesselPos);
-    float farFade = 1.0 - smoothstep(280.0, 520.0, d);
+    float mask = 1.0 - smoothstep(105.0, 145.0, d);
 
     vec2 waveRel = wp.xz - vec2(0.0, -54.0);
     float waveR = length(waveRel);
@@ -213,32 +142,30 @@ function buildVertexShader() {
     float c1 = cos(p1);
     float wall1 = pow(s1, 2.35) * 2.2 - 0.72;
     float dWall1dP = 2.35 * pow(max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2 * k1;
+    float dWall1dZ = dWall1dP * domDir.y;
+    float dWall1dX = dWall1dP * domDir.x;
 
     float k2 = 0.115;
     float p2 = (wp.z * 0.996 - wp.x * 0.045) * k2 - t * 0.82;
     float s2 = sin(p2) * 0.5 + 0.5;
     float c2 = cos(p2);
     float wall2 = pow(s2, 2.0) * 0.85 - 0.3;
-    float dWall2dP = 2.0 * s2 * (0.5 * c2) * 0.85 * k2;
+    float dWall2dZ = 2.0 * s2 * (0.5 * c2) * 0.85 * k2;
 
     float p3 = wp.z * 0.28 + wp.x * 0.1 - t * 1.35;
     float chop = sin(p3) * 0.09;
-    float dChop = cos(p3) * 0.09;
 
-    // Authoritative physical wave displacement (100% Surf V3 parity!)
     float rawY = (wall1 * 1.18 + wall2 * 0.5 + chop) * uWaveScale;
-    wp.y += rawY * farFade;
+    float curlZ = (c1 * 1.45 + c2 * 0.55) * uWaveScale * 0.52;
 
-    float slopeX = (dWall1dP * domDir.x * 1.18 + dWall2dP * (-0.045) * 0.5 + dChop * 0.1) * uWaveScale * farFade;
-    float slopeZ = (dWall1dP * domDir.y * 1.18 + dWall2dP * 0.996 * 0.5 + dChop * 0.28) * uWaveScale * farFade;
+    wp.y += rawY * mask;
+    wp.z += curlZ * mask;
+
+    float slopeZ = (dWall1dZ * 1.18 + dWall2dZ * 0.5) * uWaveScale * mask;
+    float slopeX = (dWall1dX * 1.18 - dWall2dZ * 0.045) * uWaveScale * mask;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
-    vCrest = clamp((rawY / max(0.35, uWaveScale * 1.75)) * 0.5 + 0.44, 0.0, 1.0);
-    float slopeAlongDir = abs(slopeX * domDir.x + slopeZ * domDir.y);
-    float nearFlatTop = 1.0 - smoothstep(0.05, 0.25, slopeAlongDir);
-    float convexPeak = smoothstep(0.70, 0.98, s1);
-    vVisualCrestQuality = clamp(nearFlatTop * convexPeak, 0.0, 1.0);
-
+    vCrest = clamp((rawY / max(0.4, uWaveScale * 1.65)) * 0.5 + 0.42, 0.0, 1.0);
     vWorldPos = wp.xyz;
 
     vec4 mvPos = viewMatrix * wp;
@@ -246,197 +173,109 @@ function buildVertexShader() {
     gl_Position = projectionMatrix * mvPos;
   }
 `;
-}
 
-function buildFragmentShader() {
-  return /* glsl */ `
+const FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uWaveScale;
-  uniform float uDebugMode;
   uniform vec3 uShallowColor;
-  uniform vec3 uMiddleColor;
   uniform vec3 uDeepColor;
-  uniform vec3 uCrestColor;
   uniform vec3 uFoamColor;
-  uniform vec3 uHorizonColor;
-  uniform vec3 uNightTint;
-  uniform float uCrestFoamIntensity;
   uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
   uniform float uDayFactor;
+  uniform float uFoamScale;
   uniform vec3 uHarborLight;
   uniform vec2 uVesselPos;
-
-  uniform sampler2D uCartoonWaveTexture;
-  uniform float uCartoonWaveTileSize;
-  uniform float uCartoonWaveReady;
-  uniform sampler2D uShoreMask;
-  uniform vec2 uShoreOrigin;
-  uniform float uShoreSize;
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
-  varying float vVisualCrestQuality;
   varying float vFogDepth;
 
-  // Independent broad white Wind Waker wave network (visible even when uWaveScale == 0!)
-  float cartoonWaveMask(vec2 worldXZ, float time) {
-    vec2 uv = worldXZ / max(1.0, uCartoonWaveTileSize);
-    uv += vec2(0.009, -0.013) * time;
-    vec2 warp = vec2(
-      sin(uv.y * 6.28318 + time * 0.65),
-      cos(uv.x * 6.28318 - time * 0.51)
-    ) * 0.018;
-
-    if (uCartoonWaveReady > 0.5) {
-      return texture2D(uCartoonWaveTexture, uv + warp).r;
-    }
-    // Crisp procedural fallback so sea is NEVER a blank blue plane while loading
-    vec2 p = (uv + warp) * 6.28318 * 2.0;
-    float w = abs(sin(p.x + sin(p.y * 0.8)) + cos(p.y - cos(p.x * 0.75)));
-    return 1.0 - smoothstep(0.08, 0.22, w);
-  }
-
-  vec3 cartoonWaterBody(
-    float depthM,
-    vec3 shallowCol,
-    vec3 middleCol,
-    vec3 deepCol,
-    vec3 geometricNormal,
-    vec3 lightDir
-  ) {
-    vec3 body = mix(shallowCol, middleCol, smoothstep(0.0, 5.0, depthM));
-    body = mix(body, deepCol, smoothstep(5.0, 18.0, depthM));
-
-    float facing = dot(normalize(geometricNormal), normalize(lightDir)) * 0.5 + 0.5;
-    float shade = mix(0.87, 1.06, facing);
-    return body * shade;
+  // Fast loop-free stylized Wind Waker foam interference pattern
+  float fastFoamWeb(vec2 p, float t) {
+    float a = sin(p.x * 2.1 + sin(p.y * 1.6 + t * 0.7));
+    float b = sin(p.y * 2.3 - cos(p.x * 1.5 - t * 0.55));
+    float c = sin((p.x + p.y) * 1.45 + t * 0.45);
+    return abs(a + b * 0.75 + c * 0.45);
   }
 
   void main() {
     vec2 wp = vWorldPos.xz;
+    vec2 rel = wp - uVesselPos;
+    float dist = length(rel);
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uSunDir);
+    vec3 V = normalize(cameraPosition - vWorldPos);
 
-    // 1. World-space coastline & seabed depth lookup (attached to real islands!)
-    vec2 maskUV = (wp - (uShoreOrigin - vec2(uShoreSize * 0.5))) / max(uShoreSize, 1.0);
-    float inMask = step(0.01, maskUV.x) * step(maskUV.x, 0.99) * step(0.01, maskUV.y) * step(maskUV.y, 0.99);
-    vec4 shoreData = texture2D(uShoreMask, clamp(maskUV, 0.0, 1.0));
-    float shoreDist = mix(28.0, shoreData.r * 28.0, inMask * shoreData.a);
-    float depthM = mix(24.0, shoreData.g * 24.0, inMask * shoreData.a);
+    float depthT = clamp((dist - 8.0) / 110.0, 0.0, 1.0);
+    vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.0, 1.0, depthT));
 
-    // 2. Clean saturated cartoon blue water body
-    vec3 col = cartoonWaterBody(depthM, uShallowColor, uMiddleColor, uDeepColor, vNormal, uSunDir);
+    vec3 waterCol = mix(baseCol * 0.42, baseCol * 1.28, smoothstep(0.12, 0.85, vCrest));
+    float sss = smoothstep(0.55, 0.92, vCrest) * clamp(uWaveScale * 0.35, 0.0, 0.85);
+    waterCol += vec3(0.08, 0.48, 0.58) * sss;
 
-    // Nighttime stays distinctly deep cartoon blue (never brown/gray!)
-    vec3 nightCol = mix(col * 0.38, uNightTint, 0.45);
-    col = mix(nightCol, col, uDayFactor);
+    float ndotl = clamp(dot(N, L) * 0.6 + 0.48, 0.32, 1.18);
+    waterCol *= ndotl;
 
-    // 3. Independent broad white surface wave pattern (NOT multiplied by vCrest or uWaveScale!)
-    float whiteWave = cartoonWaveMask(wp, uTime);
-    vec3 lineColor = mix(uFoamColor * 0.42, uFoamColor, uDayFactor);
-    col = mix(col, lineColor, whiteWave * 0.94);
+    // Stylized Wind Waker foam webbing (zero-loop, ~10x faster than dual Voronoi)
+    vec2 uv1 = wp * (0.28 * uFoamScale) + vec2(0.0, uTime * 0.32);
+    float edge1 = fastFoamWeb(uv1, uTime);
+    float web = (1.0 - smoothstep(0.04, 0.18, edge1)) * (1.0 - smoothstep(35.0, 165.0, dist)) * 0.34;
 
-    // 4. Separate real shoreline foam (animated soft white coastal rim)
-    float shoreWave = 0.72 + 0.28 * sin(uTime * 1.45 + wp.x * 0.09 + wp.y * 0.07);
-    float shoreW = mix(0.45, 2.0, shoreWave);
-    float shoreFoam = (1.0 - smoothstep(0.08, shoreW, shoreDist)) * inMask * shoreData.a;
-    col = mix(col, lineColor, clamp(shoreFoam * 0.95, 0.0, 1.0));
+    float foamNoise = sin(wp.x * 0.45 + uTime * 0.9) * cos(wp.y * 0.42 - uTime * 1.1) * 0.5 + 0.5;
+    float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
+    float foam = clamp(web + ridgeFoam, 0.0, 0.96);
 
-    // 5. Separate sparse local breaking crest foam on large waves
-    float crestGate = smoothstep(0.86, 0.98, vCrest) * vVisualCrestQuality * smoothstep(0.45, 1.5, uWaveScale);
-    float crestFoam = crestGate * uCrestFoamIntensity * (0.45 + 0.55 * whiteWave);
-    col = mix(col, lineColor, clamp(crestFoam, 0.0, 0.80));
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 46.0);
+    float sparkle = step(0.45, spec) * 0.55 + step(0.78, spec) * 0.65;
 
-    // Subtle local harbor lantern glow
+    float fresnel = pow(1.0 - max(dot(V, N), 0.0), 3.0);
+    waterCol = mix(waterCol, mix(uFogColor, uShallowColor, 0.25), fresnel * 0.35);
+
+    float nightFactor = 1.0 - uDayFactor;
+    float lanternPool = 1.0 - smoothstep(18.0, 82.0, dist);
+    float nightVis = mix(0.38, 1.04, lanternPool);
+
+    float lightMod = mix(nightVis, 1.08, uDayFactor);
+    vec3 col = waterCol * lightMod;
+    col += vec3(0.22, 0.18, 0.09) * lanternPool * nightFactor * (0.65 + vCrest * 0.6);
+    col = mix(col, uFoamColor * mix(mix(0.45, 0.98, lanternPool), 1.0, uDayFactor), foam);
     float harborLight = uHarborLight.z > 0.01
-      ? 1.0 - smoothstep(6.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
-    col += vec3(0.05, 0.11, 0.10) * harborLight * mix(1.0, 0.18, uDayFactor);
+      ? 1.0 - smoothstep(8.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
+    col += vec3(0.18, 0.28, 0.25) * harborLight * mix(1.0, 0.32, uDayFactor);
+    col += uSunColor * sparkle * mix(0.38 + lanternPool * 0.45, 0.95, uDayFactor);
 
-    // Gentle distant blue atmosphere matching sky horizon
-    float fogT = smoothstep(250.0, 1800.0, max(vFogDepth, 0.0));
-    vec3 horizonCol = mix(uNightTint * 0.85, uHorizonColor, uDayFactor);
-    col = mix(col, horizonCol, fogT * 0.75);
+    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+    col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
-    // Diagnostic render modes (0=FINAL, 1=BODY, 2=GEO_N, 4=CREST_FOAM, 5=WHITE_WAVE, 8=DEPTH)
-    if (uDebugMode > 0.5) {
-      int dm = int(uDebugMode + 0.5);
-      if (dm == 1) col = cartoonWaterBody(depthM, uShallowColor, uMiddleColor, uDeepColor, vNormal, uSunDir);
-      else if (dm == 2) col = normalize(vNormal) * 0.5 + 0.5;
-      else if (dm == 4) col = vec3(crestFoam);
-      else if (dm == 5) col = vec3(whiteWave);
-      else if (dm == 8) col = vec3(depthM / 24.0, shoreDist / 28.0, 1.0 - smoothstep(0.0, 5.0, depthM));
-    }
-
-    gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
-    #include <colorspace_fragment>
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
-}
 
 export class WaterSurface {
-  constructor(scene, quality = "standard") {
+  constructor(scene, quality = "high") {
     this.scene = scene;
-    this.quality = quality === "high" ? "standard" : quality;
+    this.quality = quality;
     this.time = 0;
-    this.waveScale = 0.25;
-    this.regionIndex = 0;
-    this.debugMode = 0;
-    this.cartoonWaveTileSize = 48.0;
-    this.cartoonWaveReady = 0.0;
+    this.waveScale = 0.2;
     this.params = {
-      color: OCEAN_PALETTES[0].shallowColor,
-      deepColor: OCEAN_PALETTES[0].deepColor,
-      foamColor: OCEAN_PALETTES[0].foamColor,
+      color: 0x24bdd1,
+      deepColor: 0x0b639c,
+      foamColor: 0xf4ffff,
+      distortion: 1.4,
+      foamScale: 1.0,
       timeScale: 0.95,
     };
-
     this.group = new THREE.Group();
     scene.add(this.group);
     this.material = null;
+    this.paletteTargets = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
     this.paletteTimeLeft = 0;
-    this.targetPalette = { ...OCEAN_PALETTES[0] };
-    this.currentPalette = {
-      shallow: new THREE.Color(OCEAN_PALETTES[0].shallowColor),
-      middle: new THREE.Color(OCEAN_PALETTES[0].middleColor),
-      deep: new THREE.Color(OCEAN_PALETTES[0].deepColor),
-      crest: new THREE.Color(OCEAN_PALETTES[0].crestColor),
-      foam: new THREE.Color(OCEAN_PALETTES[0].foamColor),
-      horizon: new THREE.Color(OCEAN_PALETTES[0].horizonColor),
-      nightTint: new THREE.Color(OCEAN_PALETTES[0].nightTint),
-      crestFoamIntensity: OCEAN_PALETTES[0].crestFoamIntensity,
-    };
-
-    this.cartoonWaveTex = makeFallbackTexture(0, 0, 0, 255);
-    this.shoreMaskTex = makeFallbackTexture(255, 255, 255, 0);
-    this.shoreOrigin = new THREE.Vector2(0, -54);
-    this.shoreSize = 440;
-
-    this._loadOceanTextures();
     this.build();
-  }
-
-  _loadOceanTextures() {
-    if (typeof THREE.TextureLoader !== "function") return;
-    const loader = new THREE.TextureLoader();
-    try {
-      loader.load(
-        "assets/ocean/ocean_cartoon_wave.png",
-        (tex) => {
-          configureCartoonWaveTexture(tex);
-          this.cartoonWaveTex = tex;
-          this.cartoonWaveReady = 1.0;
-          if (this.material?.uniforms) {
-            this.material.uniforms.uCartoonWaveTexture.value = tex;
-            this.material.uniforms.uCartoonWaveReady.value = 1.0;
-          }
-        },
-        undefined,
-        (err) => {
-          console.error("[WaterSurface] Failed to load assets/ocean/ocean_cartoon_wave.png:", err);
-        }
-      );
-    } catch (err) {
-      console.error("[WaterSurface] TextureLoader error:", err);
-    }
   }
 
   build() {
@@ -447,126 +286,72 @@ export class WaterSurface {
     }
     this.material?.dispose();
 
-    const cp = this.currentPalette;
     const material = new THREE.ShaderMaterial({
-      vertexShader: buildVertexShader(),
-      fragmentShader: buildFragmentShader(),
-      // toneMapped: false preserves vibrant Wind Waker cartoon blues cleanly under ACES global renderer!
-      toneMapped: false,
+      vertexShader: VERT,
+      fragmentShader: FRAG,
       uniforms: {
         uTime: { value: this.time },
         uWaveScale: { value: this.waveScale },
-        uDebugMode: { value: this.debugMode },
-        uShallowColor: { value: cp.shallow.clone() },
-        uMiddleColor: { value: cp.middle.clone() },
-        uDeepColor: { value: cp.deep.clone() },
-        uCrestColor: { value: cp.crest.clone() },
-        uFoamColor: { value: cp.foam.clone() },
-        uHorizonColor: { value: cp.horizon.clone() },
-        uNightTint: { value: cp.nightTint.clone() },
-        uCrestFoamIntensity: { value: cp.crestFoamIntensity },
+        uShallowColor: { value: new THREE.Color(this.params.color) },
+        uDeepColor: { value: new THREE.Color(this.params.deepColor) },
+        uFoamColor: { value: new THREE.Color(this.params.foamColor) },
         uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.2).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff5dc) },
+        uFogColor: { value: new THREE.Color(0x9be2ea) },
+        uFogDensity: { value: 0.0012 },
         uDayFactor: { value: 1.0 },
         uHarborLight: { value: new THREE.Vector3() },
+        uFoamScale: { value: 1.0 },
         uVesselPos: { value: new THREE.Vector2(0, 0) },
-        uCartoonWaveTexture: { value: this.cartoonWaveTex },
-        uCartoonWaveTileSize: { value: this.cartoonWaveTileSize },
-        uCartoonWaveReady: { value: this.cartoonWaveReady },
-        uShoreMask: { value: this.shoreMaskTex },
-        uShoreOrigin: { value: this.shoreOrigin.clone() },
-        uShoreSize: { value: this.shoreSize },
       },
     });
     this.material = material;
 
-    // Seamless nested water LOD meshes with identical Y=0 plane & clean overlap
-    const nearSegs = this.quality === "ultra" ? 96 : this.quality === "low" ? 56 : 80;
-    const nearGeo = new THREE.PlaneGeometry(180, 180, nearSegs, nearSegs);
-    const nearMesh = new THREE.Mesh(nearGeo, material);
-    nearMesh.rotation.x = -Math.PI / 2;
-    this.group.add(nearMesh);
+    // Optimized grid density: smooth wave walls with ~60% fewer vertices
+    const segs = this.quality === "high" ? 84 : 60;
+    const innerGeo = new THREE.PlaneGeometry(300, 300, segs, segs);
+    const innerMesh = new THREE.Mesh(innerGeo, material);
+    innerMesh.rotation.x = -Math.PI / 2;
+    this.group.add(innerMesh);
 
-    const midGeo = new THREE.RingGeometry(89, 520, 64, 16);
-    const midMesh = new THREE.Mesh(midGeo, material);
-    midMesh.rotation.x = -Math.PI / 2;
-    midMesh.position.y = -0.02;
-    this.group.add(midMesh);
-
-    const farGeo = new THREE.RingGeometry(518, 2400, 48, 4);
-    const farMesh = new THREE.Mesh(farGeo, material);
-    farMesh.rotation.x = -Math.PI / 2;
-    farMesh.position.y = -0.04;
-    this.group.add(farMesh);
-  }
-
-  setDebugMode(mode = 0) {
-    this.debugMode = Number(mode) || 0;
-    if (this.material?.uniforms?.uDebugMode) {
-      this.material.uniforms.uDebugMode.value = this.debugMode;
-    }
-  }
-
-  setShorelineMask(texture, originX, originZ, size) {
-    this.shoreMaskTex = texture;
-    this.shoreOrigin.set(originX, originZ);
-    this.shoreSize = size;
-    if (this.material) {
-      this.material.uniforms.uShoreMask.value = texture;
-      this.material.uniforms.uShoreOrigin.value.set(originX, originZ);
-      this.material.uniforms.uShoreSize.value = size;
-    }
-  }
-
-  setRegionPalette(index, blend = true) {
-    const idx = Math.max(0, Math.min(OCEAN_PALETTES.length - 1, index | 0));
-    this.regionIndex = idx;
-    this.targetPalette = OCEAN_PALETTES[idx];
-    this.paletteTimeLeft = blend ? 2.5 : 0;
-    if (!blend) this.blendPalette(1);
+    const outerGeo = new THREE.RingGeometry(142, 2400, 48, 3);
+    const outerMesh = new THREE.Mesh(outerGeo, material);
+    outerMesh.rotation.x = -Math.PI / 2;
+    outerMesh.position.y = -0.02;
+    this.group.add(outerMesh);
   }
 
   setParams(p, blendPalette = false) {
     this.params = { ...this.params, ...p };
-    const base = OCEAN_PALETTES[this.regionIndex] || OCEAN_PALETTES[0];
-    this.targetPalette = { ...base };
-    this.paletteTimeLeft = blendPalette ? 2.5 : 0;
+    const [shallow, deep, foam] = this.paletteTargets;
+    shallow.setHex(this.params.color);
+    if (this.params.deepColor == null) {
+      deep.copy(shallow).multiplyScalar(0.45);
+    } else {
+      deep.setHex(this.params.deepColor);
+    }
+    foam.setHex(this.params.foamColor ?? 0xf4ffff);
+
+    this.paletteTimeLeft = blendPalette ? 1.8 : 0;
     if (!blendPalette) this.blendPalette(1);
+    this.material.uniforms.uFoamScale.value = this.params.foamScale ?? 1.0;
   }
 
   blendPalette(alpha) {
-    const u = this.material?.uniforms;
-    if (!u) return;
-    const t = this.targetPalette;
-    const cp = this.currentPalette;
-    const tmp = new THREE.Color();
-
-    cp.shallow.lerp(tmp.setHex(t.shallowColor), alpha);
-    cp.middle.lerp(tmp.setHex(t.middleColor), alpha);
-    cp.deep.lerp(tmp.setHex(t.deepColor), alpha);
-    cp.crest.lerp(tmp.setHex(t.crestColor), alpha);
-    cp.foam.lerp(tmp.setHex(t.foamColor), alpha);
-    cp.horizon.lerp(tmp.setHex(t.horizonColor), alpha);
-    cp.nightTint.lerp(tmp.setHex(t.nightTint), alpha);
-    cp.crestFoamIntensity += (t.crestFoamIntensity - cp.crestFoamIntensity) * alpha;
-
-    u.uShallowColor.value.copy(cp.shallow);
-    u.uMiddleColor.value.copy(cp.middle);
-    u.uDeepColor.value.copy(cp.deep);
-    u.uCrestColor.value.copy(cp.crest);
-    u.uFoamColor.value.copy(cp.foam);
-    u.uHorizonColor.value.copy(cp.horizon);
-    u.uNightTint.value.copy(cp.nightTint);
-    u.uCrestFoamIntensity.value = cp.crestFoamIntensity;
+    const u = this.material.uniforms;
+    u.uShallowColor.value.lerp(this.paletteTargets[0], alpha);
+    u.uDeepColor.value.lerp(this.paletteTargets[1], alpha);
+    u.uFoamColor.value.lerp(this.paletteTargets[2], alpha);
   }
 
-  setSkyColors(horizonColor) {
-    if (!this.material || !horizonColor) return;
-    this.material.uniforms.uHorizonColor.value.copy(this.currentPalette.horizon).lerp(horizonColor, 0.2);
-  }
-
-  setSun(direction) {
-    if (!this.material) return;
-    this.material.uniforms.uSunDir.value.copy(direction).normalize();
+  setSun(direction, color) {
+    const u = this.material.uniforms;
+    u.uSunDir.value.copy(direction).normalize();
+    u.uSunColor.value.copy(color);
+    if (this.scene.fog) {
+      u.uFogColor.value.copy(this.scene.fog.color);
+      u.uFogDensity.value = this.scene.fog.density;
+    }
   }
 
   setDayFactor(f) {
@@ -583,9 +368,8 @@ export class WaterSurface {
   }
 
   setVesselCenter(x, z) {
-    const snap = 2.25;
-    this.group.position.x = Math.round(x / snap) * snap;
-    this.group.position.z = Math.round(z / snap) * snap;
+    this.group.position.x = x;
+    this.group.position.z = z;
     if (this.material) this.material.uniforms.uVesselPos.value.set(x, z);
   }
 
@@ -594,16 +378,21 @@ export class WaterSurface {
     this.material.uniforms.uTime.value = this.time;
     if (this.paletteTimeLeft > 0) {
       this.paletteTimeLeft = Math.max(0, this.paletteTimeLeft - paletteDt);
-      this.blendPalette(this.paletteTimeLeft > 0 ? 1 - Math.exp(-2.4 * paletteDt) : 1);
+      this.blendPalette(this.paletteTimeLeft > 0 ? 1 - Math.exp(-3.7 * paletteDt) : 1);
     }
   }
 
+  // Compatibility shims for callers introduced after SURF_GAMEPLAY_V3 (no-op on original ocean shader)
+  setDebugMode() {}
+  setRegionPalette() {}
+  setShorelineMask() {}
+  setSkyColors() {}
+
   setQuality(quality) {
-    const mapped = quality === "high" ? "standard" : quality === "low" || quality === "ultra" ? quality : "standard";
-    if (mapped === this.quality) return;
-    this.quality = mapped;
+    if (quality === this.quality) return;
+    this.quality = quality;
     this.build();
-    this.blendPalette(1);
+    this.setParams(this.params);
     this.setWaveHeight(this.waveScale);
   }
 }

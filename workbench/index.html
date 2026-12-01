@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-45",
+          "title": "恢复海洋改版前原版海洋渲染（09865e9）",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/restore-original-ocean",
+          "summary": "按项目负责人要求，将 src/world/water.js 与 src/world/sky.js 恢复至 OCEAN_RENDERER_V4 改版前的原版海洋（09865e9），补齐 setDebugMode/setRegionPalette/setShorelineMask/setSkyColors 兼容接口，100% 保留 Surf V3 共享波浪场、Building V4、Ocean Ecology V1、BATCH_01 稳定性与 PR #44 热修。"
+        },
+        {
           "id": "ISSUE-44",
           "title": "紧急热修：seaMonsterWorld 缺失 CREATURE_ECOLOGY 导入导致进入游戏黑屏",
           "status": "done",
@@ -965,10 +973,32 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "a4890e2",
+          "date": "2026-12-01 12:54",
+          "source": "codex_main",
+          "branch": "gemini/restore-original-ocean",
+          "title": "Merge pull request #44 from yehe0401-dot/gemini/hotfix-seamonster-boot",
+          "files": []
+        },
+        {
+          "sha": "2138ab4",
+          "date": "2026-12-01 04:51",
+          "source": "gemini",
+          "branch": "origin/gemini/hotfix-seamonster-boot",
+          "title": "fix(boot): 修复 seaMonsterWorld 缺失 CREATURE_ECOLOGY 导入导致黑屏卡初始页 (ISSUE-44)",
+          "files": [
+            "index.html",
+            "src/world/seaMonsterWorld.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "ff0c80c",
           "date": "2026-12-01 12:41",
-          "source": "codex_main",
-          "branch": "gemini/hotfix-seamonster-boot",
+          "source": "gemini",
+          "branch": "tag: mobile-ff0c80c",
           "title": "Merge pull request #43 from yehe0401-dot/gemini/batch01-baseline-stability",
           "files": []
         },
@@ -1109,26 +1139,6 @@
           "branch": "tag: mobile-a45e99d",
           "title": "Merge pull request #37 from yehe0401-dot/gemini/ocean-renderer-v4",
           "files": []
-        },
-        {
-          "sha": "f3c57fa",
-          "date": "2026-11-30 16:51",
-          "source": "gemini",
-          "branch": "origin/gemini/ocean-renderer-v4",
-          "title": "fix: read sampleSunlightTerrainHeight().y/.valid for true Sunlight coastline mask",
-          "files": [
-            "src/world/shorelineMask.js"
-          ]
-        },
-        {
-          "sha": "a7d49f9",
-          "date": "2026-11-30 16:49",
-          "source": "gemini",
-          "branch": "gemini/hotfix-seamonster-boot",
-          "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
-          "files": [
-            "src/world/shorelineMask.js"
-          ]
         }
       ];
 

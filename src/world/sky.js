@@ -75,7 +75,7 @@ export class SkySystem {
       uniforms: {
         uTopColor: { value: new THREE.Color(0x2d8be8) },
         uMidColor: { value: new THREE.Color(0x6ec7f7) },
-        uHorizonColor: { value: new THREE.Color(0x95d4e6) },
+        uHorizonColor: { value: new THREE.Color(0xcff6f5) },
         uSunDir: { value: new THREE.Vector3(0.25, 0.52, -0.82).normalize() },
         uSunColor: { value: new THREE.Color(0xfff4d2) },
         uMoonDir: { value: new THREE.Vector3(-0.22, 0.44, -0.87).normalize() },
@@ -120,7 +120,7 @@ export class SkySystem {
     this._topNight = new THREE.Color(0x09132b);
     this._midDay = new THREE.Color(0x6dc7f7);
     this._midNight = new THREE.Color(0x13244a);
-    this._horDay = new THREE.Color(0x95d4e6);
+    this._horDay = new THREE.Color(0xcbf4f2);
     this._horDusk = new THREE.Color(0xffba78);
     this._horNight = new THREE.Color(0x1b3054);
     this._cloudDay = new THREE.Color(0xfffcf5);
@@ -165,7 +165,7 @@ export class SkySystem {
       opacity: 0.88,
       fog: false,
     });
-    const puffGeo = new THREE.SphereGeometry(1, 14, 10);
+    const puffGeo = new THREE.IcosahedronGeometry(1, 1);
 
     for (let i = 0; i < 24; i++) {
       const cluster = new THREE.Group();
@@ -292,6 +292,5 @@ export class SkySystem {
     // Sync water specular reflections to active Sun or Full Moon!
     this.water.setDayFactor?.(df);
     this.water.setSun(df > 0.5 ? this.sunDir : this.moonDir, this.sunColor);
-    this.water.setSkyColors?.(u.uHorizonColor.value, u.uTopColor?.value || u.uZenithColor?.value);
   }
 }
