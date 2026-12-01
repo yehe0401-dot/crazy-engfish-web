@@ -24,6 +24,9 @@ export const INTERACTION_TYPES = Object.freeze({
   // Reserved for future batches (not implemented in BATCH_01)
   CREATION: "creation",
   TOUR_GUIDE: "tour_guide",
+  CRAB: "crab",
+  SEAT: "seat",
+  FALLBACK_MENU: "fallback_menu",
 });
 
 export function isEditableInput(target) {

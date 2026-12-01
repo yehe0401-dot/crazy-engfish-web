@@ -53,6 +53,7 @@ import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reser
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
+import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
@@ -1919,6 +1920,63 @@ function travelTo(locId, silent = false) {
 // pause (an overlay flag, not a phase — resuming never re-enters a phase)
 // ---------------------------------------------------------------------------
 
+// Interactive Sunlight Island seats: Tavern interior stools, Tavern terrace chairs, Plaza outdoor benches & Pier edges
+function getSunlightSeats(islandZone) {
+  if (!islandZone || islandZone.id !== "harbor_0") return [];
+  const ix = islandZone.x ?? 0;
+  const iz = (islandZone.z ?? 0) + (islandZone.islandOffsetZ ?? -54);
+  const seats = [];
+
+  // Helper to transform Tavern local coordinates (origin -14.6, 2.80, 12.8; rotY = 0.19) to world space
+  const thX = -14.6, thY = 2.80, thZ = 12.8, thRot = 0.19;
+  const cosT = Math.cos(thRot), sinT = Math.sin(thRot);
+  const addTavernSeat = (id, label, lx, ly, lz, localYaw) => {
+    const rx = lx * cosT + lz * sinT;
+    const rz = -lx * sinT + lz * cosT;
+    seats.push({
+      id,
+      label,
+      x: ix + thX + rx,
+      y: thY + ly,
+      z: iz + thZ + rz,
+      yaw: localYaw - thRot,
+    });
+  };
+
+  // 1. Tavern interior stools
+  addTavernSeat("tavern_in_1", "海边小馆室内木凳", 2.0, 0.56, 1.4, -Math.PI * 0.5);
+  addTavernSeat("tavern_in_2", "海边小馆室内木凳", 3.6, 0.56, 0.8, Math.PI * 0.5);
+  // 2. Tavern outdoor terrace chairs
+  addTavernSeat("tavern_out_1", "海边小馆露台木椅", 5.4, 0.52, 1.6, -Math.PI * 0.5);
+  addTavernSeat("tavern_out_2", "海边小馆露台木椅", 7.4, 0.52, 1.6, Math.PI * 0.5);
+
+  // 3. Plaza outdoor benches (local x = ±6.6, z = 13.5, L2_Y = 2.80)
+  seats.push({ id: "plaza_bench_east", label: "广场东侧长椅", x: ix + 6.6, y: 2.80 + 0.50, z: iz + 13.5, yaw: Math.PI * 0.5 });
+  seats.push({ id: "plaza_bench_west", label: "广场西侧长椅", x: ix - 6.6, y: 2.80 + 0.50, z: iz + 13.5, yaw: -Math.PI * 0.5 });
+
+  // 4. Pier edge sitting spots (PIER_Y = 1.30, main south pier z = 46.5..49.0)
+  seats.push({ id: "pier_west", label: "码头西侧看海坐位", x: ix - 2.35, y: 1.30 + 0.18, z: iz + 46.2, yaw: Math.PI * 0.5 });
+  seats.push({ id: "pier_east", label: "码头东侧看海坐位", x: ix + 2.35, y: 1.30 + 0.18, z: iz + 46.2, yaw: -Math.PI * 0.5 });
+  seats.push({ id: "pier_tip", label: "码头尽头赏海坐位", x: ix + 0.0, y: 1.30 + 0.18, z: iz + 49.0, yaw: Math.PI });
+
+  return seats;
+}
+
+function findNearestSeat(px, py, pz, islandZone, maxDist = 2.6) {
+  const seats = getSunlightSeats(islandZone);
+  let best = null;
+  let bestD = maxDist;
+  for (const s of seats) {
+    const d = Math.hypot(s.x - px, s.z - pz);
+    const dy = Math.abs(s.y - py);
+    if (d < bestD && dy < 2.2) {
+      bestD = d;
+      best = { ...s, dist: d };
+    }
+  }
+  return best;
+}
+
 let paused = false;
 
 function setPaused(on) {
@@ -3079,6 +3137,58 @@ window.addEventListener("keydown", (e) => {
           enabled: Boolean(nearAutonomyTarget?.kind === "log_board" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
           run: () => { residentBoard.toggle(); return true; },
         },
+        {
+          type: INTERACTION_TYPES.CRAB,
+          priority: 618,
+          enabled: Boolean(
+            onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
+            !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
+            portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4)
+          ),
+          run: () => {
+            const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4);
+            if (!nearCrab) return false;
+            audio.playNpcVoice("crab", 2);
+            portFauna.scareCrab(nearCrab.item, playerWorldPos.x, playerWorldPos.z);
+            hud.toast("🦀 比波比波！沙滩小螃蟹吓得飞快横着跑开啦！", "gold");
+            return true;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.SEAT,
+          priority: 605,
+          enabled: Boolean(
+            onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
+            !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
+            (player.isSitting || findNearestSeat(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, 2.6))
+          ),
+          run: () => {
+            if (player.isSitting) {
+              player.standUp();
+              hud.toast("🧍 已起身", "info");
+              return true;
+            }
+            const seat = findNearestSeat(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, 2.6);
+            if (!seat) return false;
+            player.sitDown(seat);
+            audio.play("click");
+            hud.toast(`🪑 已坐下（${seat.label}）· 按 B 或移动起身`, "gold");
+            return true;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.FALLBACK_MENU,
+          priority: 10,
+          enabled: Boolean(
+            machine.is(Phase.IDLE) && !miningModal.active &&
+            !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
+            !wordBossUI.active && !creationUI.active && !characterCustomUI.active && !residentBoard.open
+          ),
+          run: () => {
+            setPaused(!paused);
+            return true;
+          },
+        },
       ];
       dispatchInteraction(bCandidates);
       break;
@@ -3526,20 +3636,18 @@ function tick() {
     if (surfState.collisionCooldown > 0) {
       surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
     }
-    const sweptHit = !inDragonArena && S.vessel.stage === 0
-      ? sweepObstacleCollision({
+    const colRes = !inDragonArena
+      ? resolveUnifiedVesselCollision({
           prevX: previousX,
           prevZ: previousZ,
           nextX: S.vessel.x,
           nextZ: S.vessel.z,
-          boardBottomY: waterHeightAt(S.vessel.x, S.vessel.z),
-          boardRadius: shipColRadius,
+          waterY: waterHeightAt(S.vessel.x, S.vessel.z),
+          hullRadius: shipColRadius,
           obstacles: oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z),
+          resolveIslandCollision: (x, z, r) => oceanLife.resolveIslandCollision(x, z, r),
         })
       : null;
-    const colRes = sweptHit
-      ? { x: sweptHit.x, z: sweptHit.z, hitIsland: { label: sweptHit.obstacle.label, nx: sweptHit.nx, nz: sweptHit.nz } }
-      : (!inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, shipColRadius));
     if (colRes?.hitIsland) {
       const impactSpeed = Math.abs(shipSpeed);
       S.vessel.x = colRes.x;
@@ -4580,15 +4688,12 @@ function tick() {
       // W ALWAYS walks straight forward along the current 360° character/camera facing direction!
       moveYaw: isSailing ? 0 : localAimYaw,
       reeling: phase === Phase.REELING && fight.reeling,
-      sampleDeck: onIsland
-        ? (activeIslandZone?.id === "harbor_0"
-            ? (wx, wz, cy) => sampleSunlightTerrainHeight(
-                wx - activeIslandZone.x,
-                wz - (activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54)),
-                cy
-              )
-            : null)
-        : (lx, lz, cy) => vessel.sampleDeckSurface(lx, lz, cy),
+      sampleDeck: resolveTerrainProvider({
+        onIsland,
+        activeIslandZone,
+        vessel,
+        sampleSunlightTerrainHeight,
+      }),
       sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
     });
     if (phase !== Phase.REELING) player.setStrain(0);
@@ -4606,8 +4711,18 @@ function tick() {
         hud.setPrompt(mobileControls.enabled
           ? `🧑‍✈️ ${r.name} Lv.${r.level}`
           : `🧑‍✈️ ${r.name} Lv.${r.level} · <b>B</b> 互动（招募/PK）`);
+      } else if (player.isSitting) {
+        hud.setPrompt(mobileControls.enabled ? "🪑 已坐下 · 点 B 起身" : "🪑 已坐下 · <b>B</b> / 移动 起身");
       } else {
-        hud.setPrompt("");
+        const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4);
+        const nearSeat = nearCrab ? null : findNearestSeat(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, 2.6);
+        if (nearCrab) {
+          hud.setPrompt(mobileControls.enabled ? "🦀 沙滩螃蟹 · 点 B 逗一下" : "🦀 沙滩螃蟹 · <b>B</b> 逗一下");
+        } else if (nearSeat) {
+          hud.setPrompt(mobileControls.enabled ? `🪑 ${nearSeat.label} · 点 B 坐下` : `🪑 ${nearSeat.label} · <b>B</b> 坐下`);
+        } else {
+          hud.setPrompt("");
+        }
       }
     } else if (phase === Phase.IDLE) {
       nearIslandNpc = null;

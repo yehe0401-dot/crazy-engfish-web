@@ -301,6 +301,10 @@ export class PlayerController {
     this.squash = 1;
     this.strain = 0; // 0..1 lean-back while fighting a fish
     this.celebrateT = 0;
+    this.isSitting = false;
+    this.sitSeat = null;
+    this.sitStandPos = null;
+    this.sitT = 0;
 
     // Anchor where the fishing rod handle attaches in character's right paw
     this.handAnchor = new THREE.Object3D();
@@ -334,7 +338,43 @@ export class PlayerController {
     });
   }
 
+  sitDown(seat) {
+    if (!seat) return false;
+    this.sitStandPos = this.position.clone();
+    this.isSitting = true;
+    this.sitSeat = seat;
+    this.sitT = 0;
+    this.vel.set(0, 0, 0);
+    this.jumpY = 0;
+    this.jumpVel = 0;
+    this.position.set(seat.x, seat.y, seat.z);
+    if (typeof seat.yaw === "number") {
+      this.facingYaw = seat.yaw;
+      this.targetFacingYaw = seat.yaw;
+    }
+    this.root.position.copy(this.position);
+    this.root.rotation.y = -this.facingYaw;
+    return true;
+  }
+
+  standUp() {
+    if (!this.isSitting) return false;
+    const restore = this.sitStandPos;
+    this.isSitting = false;
+    this.sitSeat = null;
+    this.sitStandPos = null;
+    if (restore) {
+      this.position.copy(restore);
+      this.root.position.copy(this.position);
+    }
+    this.squash = 0.88;
+    return true;
+  }
+
   hop() {
+    if (this.isSitting) {
+      this.standUp();
+    }
     if (this.jumpY <= 0.01 && this.jumpVel <= 0) {
       this.jumpVel = 7.5;
       this.squash = 0.78;
@@ -875,6 +915,37 @@ export class PlayerController {
       if (this.keys.s) iz += 1;
       if (this.keys.a) ix -= 1;
       if (this.keys.d) ix += 1;
+    }
+
+    if (this.isSitting) {
+      if (ix !== 0 || iz !== 0 || opts.sailingSpot || !canMove) {
+        this.standUp();
+      } else {
+        // Adorable seated pose: legs bent forward & gently dangling, torso lowered cleanly on seat!
+        this.sitT += dt;
+        const swing = Math.sin(this.sitT * 2.8) * 0.14;
+        const breath = Math.sin(this.sitT * 2.2) * 0.015;
+        this.vel.set(0, 0, 0);
+        this.root.position.copy(this.position);
+        this.root.rotation.y = -this.facingYaw;
+        this.bodyPivot.position.y = -0.14;
+        this.bodyPivot.scale.set(1, 1, 1);
+        const baseTorsoY = this.currentSkin.glb ? 0 : 0.52;
+        this.torso.position.y = baseTorsoY + breath;
+        this.torso.rotation.set(0.06, 0, 0);
+        this.head.rotation.set(Math.sin(this.sitT * 1.4) * 0.04, Math.sin(this.sitT * 0.8) * 0.12, 0);
+        this.leftLeg.rotation.x = -1.25 + swing;
+        this.rightLeg.rotation.x = -1.25 - swing;
+        this.leftArm.rotation.x = -0.45;
+        this.rightArm.rotation.x = -0.45;
+        this.tail.rotation.y = Math.sin(this.sitT * 4.2) * 0.3;
+        if (this.contactShadow) this.contactShadow.visible = false;
+        if (this.mixer) {
+          this._playGlbAction("idle");
+          this.mixer.update(dt);
+        }
+        return;
+      }
     }
 
     const moving = !opts.sailingSpot && (ix !== 0 || iz !== 0);

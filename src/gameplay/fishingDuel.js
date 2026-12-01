@@ -6,7 +6,7 @@ import { getBagCapacity } from "../economy/economy.js";
 import { recordDuel, recordFishingReport } from "../ui/harborBoard.js";
 import { audio } from "../audio/audioManager.js";
 
-const LIMIT = 10;
+const LIMIT = 3;
 const NPC_FAIL_CHANCE = 0.28;
 const NPC_FAIL_LINES = [
   "哎呀，鱼钩一滑，大鱼跑掉啦！",
@@ -78,8 +78,9 @@ export class FishingDuel {
     if (this.action.textContent !== actionText) this.action.textContent = actionText;
     this.status.classList.toggle("hidden", !here);
     const failNote = here && (round.npcFails ?? 0) > 0 ? "（脱钩 " + round.npcFails + "）" : "";
-    const text = here ? "你 " + round.count + "/10 · " + fishLabel(round.best) +
-      "　｜　" + round.opponent + " " + (round.npcCount ?? 0) + "/10" + failNote + " · " + fishLabel(round.npcBest) : "";
+    const lim = round?.limit || LIMIT;
+    const text = here ? "你 " + round.count + "/" + lim + " · " + fishLabel(round.best) +
+      "　｜　" + round.opponent + " " + (round.npcCount ?? 0) + "/" + lim + failNote + " · " + fishLabel(round.npcBest) : "";
     if (this.status.textContent !== text) this.status.textContent = text;
   }
 
@@ -244,12 +245,13 @@ export class FishingDuel {
       this.body.append(control);
     };
     if (active) {
-      text("对手：" + active.opponent + " · 你 " + active.count + "/10 · 对手 " + (active.npcCount ?? active.count) + "/10" +
+      const activeLim = active.limit || LIMIT;
+      text("对手：" + active.opponent + " · 你 " + active.count + "/" + activeLim + " · 对手 " + (active.npcCount ?? active.count) + "/" + activeLim +
         ((active.npcFails ?? 0) > 0 ? "（对手已脱钩 " + active.npcFails + " 次）" : ""));
       text("你最重：" + fishLabel(active.best));
       text("对手最重：" + fishLabel(active.npcBest));
       if (active.islandId !== context.island?.id) text("回到" + active.islandName + "继续比赛。");
-      else text("第一人称钓鱼视角同台竞技，对手也会抛竿、拉鱼或脱钩跑鱼。双方钓满 10 条后称重。");
+      else text("第一人称钓鱼视角同台竞技，双方各 " + activeLim + " 次机会，只比最重一条，谁重谁赢！");
       button("结束本场挑战", () => {
         if (active.best) this.retain(active.best);
         S.fishingDuel.active = null;
@@ -265,7 +267,7 @@ export class FishingDuel {
         text(result.opponent + "：" + fishLabel(result.npcBest));
       }
       if (context.npc && context.island) {
-        text("双方各钓 10 条，只比最重一条。输家把自己的最重鱼交给赢家。");
+        text("双方各 " + LIMIT + " 次机会，谁钓到最重的鱼谁赢！输家把自己的最重鱼交给赢家。");
         button("挑战 " + context.npc.recruit.name, () => {
           const now = this.getSnapshot();
           if (!now.npc?.recruit || !now.island || S.fishingDuel.active) return;

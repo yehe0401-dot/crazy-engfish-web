@@ -442,9 +442,43 @@ export class PortFauna {
 
     this.crawlers = Array.from({ length: 11 }, (_, i) => {
       const item = i < 6 ? buildCuteCrab() : buildCuteShrimp();
+      item.id = item.crab ? `crab_${i}` : `shrimp_${i - 6}`;
+      item.scurryTimer = 0;
+      item.scurryDirX = 0;
+      item.scurryDirZ = 0;
+      item.scurryOffX = 0;
+      item.scurryOffZ = 0;
       this.group.add(item.root);
       return item;
     });
+  }
+
+  /** Finds nearest visible interactive beach crab within `maxDist` meters of (x, z). */
+  getNearestInteractiveCrab(x, z, maxDist = 3.4) {
+    if (!this.group.visible) return null;
+    let best = null;
+    let bestD = maxDist;
+    for (const item of this.crawlers) {
+      if (!item.crab || !item.root.visible) continue;
+      const d = Math.hypot(item.root.position.x - x, item.root.position.z - z);
+      if (d < bestD) {
+        bestD = d;
+        best = { item, dist: d, x: item.root.position.x, z: item.root.position.z };
+      }
+    }
+    return best;
+  }
+
+  /** Triggers a lively sideways burst scurry away from the player after B-key interaction. */
+  scareCrab(crabItem, fromX, fromZ) {
+    if (!crabItem || !crabItem.crab) return false;
+    const dx = crabItem.root.position.x - fromX;
+    const dz = crabItem.root.position.z - fromZ;
+    const len = Math.hypot(dx, dz) || 1;
+    crabItem.scurryDirX = dx / len;
+    crabItem.scurryDirZ = dz / len;
+    crabItem.scurryTimer = 3.2;
+    return true;
   }
 
   update(island, t, x, z, rise) {
@@ -499,8 +533,38 @@ export class PortFauna {
 
       let nx = island.x + Math.cos(a) * r;
       let nz = centerZ + Math.sin(a) * r;
-      const near = Math.hypot(nx - x, nz - z) < 4.5;
-      if (near) {
+      const dtApprox = 1 / 60;
+      if (crab && item.scurryTimer > 0) {
+        item.scurryTimer = Math.max(0, item.scurryTimer - dtApprox);
+        // Fast initial sideways dart away from player, then smoothly ease back to beach patrol
+        const burst = item.scurryTimer > 2.2 ? 9.5 : 3.2;
+        item.scurryOffX = Math.max(-6.5, Math.min(6.5, item.scurryOffX + item.scurryDirX * burst * dtApprox));
+        item.scurryOffZ = Math.max(-6.5, Math.min(6.5, item.scurryOffZ + item.scurryDirZ * burst * dtApprox));
+      } else if (crab && (Math.abs(item.scurryOffX) > 0.01 || Math.abs(item.scurryOffZ) > 0.01)) {
+        item.scurryOffX *= 0.96;
+        item.scurryOffZ *= 0.96;
+      }
+      nx += item.scurryOffX || 0;
+      nz += item.scurryOffZ || 0;
+      // Keep fleeing crab safely inside beach ring on Sunlight Island
+      if (isSunlight && crab) {
+        const relX = nx - island.x;
+        const relZ = nz - centerZ;
+        const curR = Math.hypot(relX, relZ) || 1;
+        const curA = Math.atan2(relZ, relX);
+        const maxSafeR = sampleShoreRadius(curA, 42.0, 1.4) * 0.92;
+        const minSafeR = 32.5;
+        if (curR > maxSafeR) {
+          nx = island.x + (relX / curR) * maxSafeR;
+          nz = centerZ + (relZ / curR) * maxSafeR;
+        } else if (curR < minSafeR) {
+          nx = island.x + (relX / curR) * minSafeR;
+          nz = centerZ + (relZ / curR) * minSafeR;
+        }
+      }
+      const scurrying = Boolean(crab && item.scurryTimer > 0);
+      const near = scurrying || Math.hypot(nx - x, nz - z) < 4.5;
+      if (!scurrying && near) {
         const awayX = nx - x;
         const awayZ = nz - z;
         const awayLen = Math.hypot(awayX, awayZ) || 1;
@@ -524,7 +588,7 @@ export class PortFauna {
         root.rotation.y = crab ? forwardYaw + Math.PI * 0.5 : forwardYaw;
       }
 
-      const speed = near ? 20 : 10;
+      const speed = scurrying ? 36 : (near ? 20 : 10);
       limbs.forEach((limb, j) => {
         limb.rotation.y = Math.sin(t * speed + j * 1.1) * 0.36;
       });
