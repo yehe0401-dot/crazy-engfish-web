@@ -453,6 +453,8 @@ export const KNOWLEDGE_SOURCE_MAP = Object.freeze({
   POND: { sourceType: "FISHING", fishIds: ["ancient_golden_koi", "luminous_catfish"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
   BRIDGE: { sourceType: "FISHING", fishIds: ["zora_crown_sturgeon", "mighty_porgy"], regions: ["EMERALD_CORAL_SEA"] },
   HAT: { sourceType: "FISHING", fishIds: ["lurelin_porgy", "sizzlefin_trout"], regions: ["EMERALD_CORAL_SEA"] },
+  SUN: { sourceType: "FISHING", fishIds: ["sunshine_perch", "sizzlefin_trout"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
+  LIGHT: { sourceType: "FISHING", fishIds: ["luminous_catfish", "abyss_lantern"], regions: ["EMERALD_CORAL_SEA", "MOON_ABYSS"] },
 
   BIG: { sourceType: "FISHING", fishIds: ["hyrule_tuna", "zora_crown_sturgeon"], regions: ["EMERALD_CORAL_SEA", "STORM_OCEAN"] },
   SMALL: { sourceType: "FISHING", fishIds: ["sunlit_sardine", "coral_butterfly"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },

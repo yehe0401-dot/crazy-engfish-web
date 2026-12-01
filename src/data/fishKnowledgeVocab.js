@@ -2,6 +2,18 @@
 // Data-driven single entry point: expanding vocabulary only requires adding entries here.
 // Format per species: [word, meaningZh, category] -> expanded into { id, word, meaningZh, category }.
 
+import {
+  DICTIONARY_BY_ID,
+  FISH_TO_KNOWLEDGE_INDEX,
+  KNOWLEDGE_TYPES,
+} from "./creationDictionary.js";
+
+const SINGLE_WORD_CREATION_TYPES = new Set([
+  KNOWLEDGE_TYPES.NOUN,
+  KNOWLEDGE_TYPES.ADJECTIVE,
+  KNOWLEDGE_TYPES.RELATION,
+]);
+
 const RAW_SPECIES_VOCAB = {
   // === 1. 阳光浅滩湾 (lake) — 常见浅海鱼：基础生活词汇 & 新手 F 词组 ===
   hyrule_bass: [
@@ -462,22 +474,58 @@ const RAW_SPECIES_VOCAB = {
   ],
 };
 
-/** Expanded dictionary: speciesId -> { speciesId, vocabulary: [{ id, word, meaningZh, category }] } */
+/** Expanded dictionary: speciesId -> { speciesId, vocabulary: [{ id, word, meaningZh, category, creationKnowledgeId? }] } */
+const ALL_VOCAB_SPECIES_IDS = new Set([
+  ...Object.keys(RAW_SPECIES_VOCAB),
+  ...Object.keys(FISH_TO_KNOWLEDGE_INDEX),
+]);
+
 export const FISH_KNOWLEDGE_VOCAB = Object.freeze(
   Object.fromEntries(
-    Object.entries(RAW_SPECIES_VOCAB).map(([speciesId, rows]) => {
+    [...ALL_VOCAB_SPECIES_IDS].map((speciesId) => {
+      const rows = RAW_SPECIES_VOCAB[speciesId] || [];
       const seen = new Map();
       const vocabulary = rows.map(([word, meaningZh, category]) => {
         const clean = String(word).trim().toLowerCase();
         const count = (seen.get(clean) || 0) + 1;
         seen.set(clean, count);
+        const upper = clean.toUpperCase();
+        const dictEntry = DICTIONARY_BY_ID[upper];
+        const creationKnowledgeId =
+          dictEntry && SINGLE_WORD_CREATION_TYPES.has(dictEntry.type) ? dictEntry.id : null;
         return Object.freeze({
           id: count > 1 ? `${clean}_${count}` : clean,
           word: clean,
           meaningZh: String(meaningZh).trim(),
           category: String(category || "general"),
+          ...(creationKnowledgeId ? { creationKnowledgeId } : {}),
         });
       });
+
+      // Single-source unification (GP-GAP-002): ensure every single-word fishing creation entry
+      // mapped to this species in KNOWLEDGE_SOURCE_MAP is present in its letter puzzle.
+      const mappedIds = FISH_TO_KNOWLEDGE_INDEX[speciesId] || [];
+      for (const kid of mappedIds) {
+        const entry = DICTIONARY_BY_ID[kid];
+        if (!entry || !SINGLE_WORD_CREATION_TYPES.has(entry.type)) continue;
+        const clean = entry.id.toLowerCase();
+        if (seen.has(clean)) continue;
+        seen.set(clean, 1);
+        vocabulary.push(
+          Object.freeze({
+            id: clean,
+            word: clean,
+            meaningZh: entry.meaningZh,
+            category: entry.type === KNOWLEDGE_TYPES.RELATION
+              ? "relation"
+              : entry.type === KNOWLEDGE_TYPES.ADJECTIVE
+                ? "adjective"
+                : "creation",
+            creationKnowledgeId: entry.id,
+          })
+        );
+      }
+
       return [speciesId, Object.freeze({ speciesId, vocabulary: Object.freeze(vocabulary) })];
     })
   )

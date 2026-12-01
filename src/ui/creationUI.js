@@ -85,11 +85,20 @@ export class CreationUI {
              缺失造物知识：${p.missingKnowledgeIds.map((id) => `<span style="margin-right:6px;"><b>${id}</b>（${DICTIONARY_BY_ID[id]?.meaningZh || id}）<button class="ce-track" data-id="${id}" style="margin-left:4px;padding:2px 6px;border-radius:6px;border:1px solid #ffd166;background:transparent;color:#ffd166;cursor:pointer;font-size:11px;">追踪词汇</button></span>`).join("")}
            </div>`
         : "";
+      const reqResText = p?.requiredResources?.length
+        ? p.requiredResources.map((r) => `${r.resourceId} ×${r.quantity}`).join("，")
+        : "无";
+      const policyNote = p?.status === PREVIEW_STATUSES.READY
+        ? (p.costPolicyApproved
+            ? (ctx.costPolicy?.isPlaytestCandidate ? "（试玩候选成本 · 正式经济待负责人批准）" : "")
+            : "（正式成本待策划确认，当前仅预览）")
+        : "";
       const previewCard = p
         ? `<div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(16,42,68,0.75);border:1px solid rgba(110,205,255,0.28);">
              <div><b>系统理解</b>：${p.feedbackZh || ""}</div>
              ${p.canonicalExpression ? `<div><b>标准英语</b>：<code>${p.canonicalExpression}</code></div>` : ""}
-             <div><b>预览状态</b>：<code>${p.status}</code>${p.status === PREVIEW_STATUSES.READY && !p.costPolicyApproved ? "（正式成本待策划确认，当前仅预览）" : ""}</div>
+             <div><b>所需材料</b>：${reqResText}</div>
+             <div><b>预览状态</b>：<code>${p.status}</code>${policyNote}</div>
              ${missingHtml}
              <div style="margin-top:10px;display:flex;gap:8px;">
                ${p.status === PREVIEW_STATUSES.READY && p.costPolicyApproved ? `<button id="ce-confirm" style="padding:6px 14px;border-radius:8px;border:none;background:#2bb673;color:#fff;font-weight:700;cursor:pointer;">确认造物</button>` : ""}

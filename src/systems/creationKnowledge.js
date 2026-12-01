@@ -3,7 +3,21 @@
 // Strictly separate from physical fish inventory: selling a fish NEVER erases learned knowledge,
 // and viewing the dictionary or typing a word NEVER grants knowledge!
 
-import { DICTIONARY_BY_ID, getKnowledgeRewardsForFish } from "../data/creationDictionary.js";
+import {
+  DICTIONARY_BY_ID,
+  KNOWLEDGE_TYPES,
+  getKnowledgeRewardsForFish,
+} from "../data/creationDictionary.js";
+import {
+  recordFishKnowledgeDiscovery,
+  getSpeciesKnowledgeProgress,
+} from "./fishKnowledge.js";
+
+const SINGLE_WORD_CREATION_TYPES = new Set([
+  KNOWLEDGE_TYPES.NOUN,
+  KNOWLEDGE_TYPES.ADJECTIVE,
+  KNOWLEDGE_TYPES.RELATION,
+]);
 
 export const KNOWLEDGE_SOURCE = Object.freeze({
   FISHING: "FISHING",
@@ -146,23 +160,65 @@ export function recordDiscoveredComposition(knowledge, {
   return rec;
 }
 
-export function grantCreationKnowledgeFromCatch(S, speciesId, { eventId = null, now = Date.now() } = {}) {
-  if (!S || !speciesId) return { granted: [], alreadyKnown: [] };
+/**
+ * Unified Fishing -> Letter Puzzle -> Permanent Creation Knowledge bridge (GP-GAP-002).
+ * - Single-word knowledge (NOUN / ADJECTIVE / RELATION) MUST be earned by lighting up
+ *   real caught letters on that fish species until the word puzzle is 100% completed
+ *   (same letter reveals all matching positions simultaneously, e.g. both 'P's in APPLE).
+ * - Deep-sea expressions (PHRASE_* / EXPRESSION_*) are acquired whole on real catch of
+ *   their designated deep-sea fish species (never split into single letters).
+ */
+export function grantCreationKnowledgeFromCatch(
+  S,
+  speciesId,
+  { letter = null, knowledgeResult = null, eventId = null, now = Date.now() } = {}
+) {
+  if (!S || !speciesId) {
+    return { granted: [], alreadyKnown: [], completedWords: [], discovery: null };
+  }
   const ck = ensureCreationKnowledgeState(S);
-  const rewardIds = getKnowledgeRewardsForFish(speciesId);
-  if (!rewardIds.includes("FISH")) rewardIds.unshift("FISH");
+  const discovery =
+    knowledgeResult ||
+    (letter ? recordFishKnowledgeDiscovery(S, speciesId, letter) : null);
+
+  const progress = getSpeciesKnowledgeProgress(S, speciesId);
+  const completedWordIds = [];
+  const eligibleIds = [];
+
+  for (const w of progress.words || []) {
+    if (!w.isComplete) continue;
+    completedWordIds.push(w.word);
+    const upper = String(w.word || "").toUpperCase();
+    const entry = DICTIONARY_BY_ID[upper];
+    if (entry && SINGLE_WORD_CREATION_TYPES.has(entry.type)) {
+      if (!eligibleIds.includes(entry.id)) eligibleIds.push(entry.id);
+    }
+  }
+
+  // Deep-sea expressions are granted whole on catching their designated deep-sea fish.
+  for (const kid of getKnowledgeRewardsForFish(speciesId)) {
+    if (kid.startsWith("PHRASE_") || kid.startsWith("EXPRESSION_")) {
+      if (!eligibleIds.includes(kid)) eligibleIds.push(kid);
+    }
+  }
+
   const granted = [];
   const alreadyKnown = [];
-  for (const kid of rewardIds) {
+  for (const kid of eligibleIds) {
     const res = grantKnowledge(ck, kid, {
       source: KNOWLEDGE_SOURCE.FISHING,
-      eventId: eventId || `catch_${speciesId}_${now}`,
+      eventId: eventId || `catch_${speciesId}_${letter || "expr"}_${now}`,
       now,
     });
-    if (res.ok && !res.alreadyOwned) granted.push(kid);
-    else if (res.alreadyOwned) alreadyKnown.push(kid);
+    if (res.ok && !res.alreadyUnlocked) granted.push(kid);
+    else if (res.alreadyUnlocked) alreadyKnown.push(kid);
   }
-  return { granted, alreadyKnown };
+  return {
+    granted,
+    alreadyKnown,
+    completedWords: completedWordIds,
+    discovery,
+  };
 }
 
 export function grantWorkshopRodKnowledge(S, { eventId = null, now = Date.now() } = {}) {

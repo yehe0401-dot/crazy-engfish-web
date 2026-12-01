@@ -28,7 +28,7 @@ import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime } from "./systems/worldRuntime.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
-import { commitCreation, DEFAULT_CREATION_COST_POLICY } from "./systems/creationEngine.js";
+import { commitCreation, DEFAULT_CREATION_COST_POLICY, PLAYTEST_CANDIDATE_COST_POLICY } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
@@ -199,7 +199,9 @@ const creationUI = new CreationUI({
     playerKnowledge: ensureCreationKnowledgeState(S),
     worldRuntime,
     islandId: activeIslandZone?.id || "harbor_0",
-    costPolicy: DEFAULT_CREATION_COST_POLICY,
+    // GP-GAP-001: DEFAULT_CREATION_COST_POLICY.approved remains false (PENDING owner approval);
+    // live playtest UI uses the explicitly isolated PLAYTEST_CANDIDATE_COST_POLICY.
+    costPolicy: PLAYTEST_CANDIDATE_COST_POLICY,
     inventoryAdapter: {
       count: (rid) => Number(S.materials?.[rid] || 0),
       deduct: (rid, q) => {
@@ -229,7 +231,7 @@ const creationUI = new CreationUI({
       {
         worldRuntime,
         playerKnowledge: ensureCreationKnowledgeState(S),
-        costPolicy: DEFAULT_CREATION_COST_POLICY,
+        costPolicy: PLAYTEST_CANDIDATE_COST_POLICY,
         inventoryAdapter: {
           count: (rid) => Number(S.materials?.[rid] || 0),
           deduct: (rid, q) => {
@@ -559,6 +561,14 @@ function enterPort(type) {
     if (machine.is(Phase.BAG)) machine.set(Phase.IDLE);
     harborBoard.show(activeIslandZone);
   } else {
+    if (type === "shop") {
+      const rodGift = grantWorkshopRodKnowledge(S);
+      if (rodGift.ok && !rodGift.alreadyUnlocked) {
+        audio.play("buy");
+        hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
+        saveGame();
+      }
+    }
     machine.set(type === "shop" ? Phase.SHOP : Phase.VESSEL, { tab: "sell" });
   }
   return true;
@@ -651,7 +661,7 @@ const screens = new Screens({
   },
   onSelectSlot: (slotIdx) => {
     leaveDragonArena();
-    saveGame(); // save current slot first before switching
+    if (!machine.is(Phase.MENU)) saveGame(); // save current slot first before switching (never persist empty menu state)
     loadGame(slotIdx);
     worldRuntime.bindSaveState(S);
     ensureCreationKnowledgeState(S);
@@ -674,6 +684,9 @@ syncSurfRescueFromSave();
   onResetSave: () => {
     leaveDragonArena();
     resetSave();
+    worldRuntime.bindSaveState(S);
+    ensureCreationKnowledgeState(S);
+    creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
     hydrateCustomIslands();
     dragonBoss.stopFinalStage();
     player.setSkinIndex(S.profile.skinIndex ?? 0);
@@ -2351,6 +2364,11 @@ events.on("fight:landed", ({ fish }) => {
       if (landedSchool) consumeFishSchoolStock(landedSchool, extraFish.length);
       for (const ef of extraFish) {
         const er = economy.registerFleetFish(ef, { skipSave: true });
+        grantCreationKnowledgeFromCatch(S, ef.speciesId, {
+          letter: ef.letter,
+          knowledgeResult: er?.knowledge,
+          eventId: `catch_multi_${ef.speciesId}_${ef.letter || "X"}_${Date.now()}`,
+        });
         extraRes.push(er);
       }
       events.emit("inventory");
@@ -2377,10 +2395,15 @@ events.on("fight:landed", ({ fish }) => {
   player.setStrain(0);
   player.celebrate();
   rig.addShake(0.25);
-  // GAP-002: Grant permanent creation knowledge permissions directly from real catch
-  const ckCatch = grantCreationKnowledgeFromCatch(S, fish.speciesId, { eventId: `catch_${fish.speciesId}_${Date.now()}` });
+  // GP-GAP-002: Grant permanent creation knowledge ONLY when real caught letters complete
+  // species vocabulary words (or whole deep-sea expression on deep-sea catch).
+  const ckCatch = grantCreationKnowledgeFromCatch(S, fish.speciesId, {
+    letter: fish.letter,
+    knowledgeResult: result?.knowledge,
+    eventId: `catch_${fish.speciesId}_${fish.letter || "X"}_${Date.now()}`,
+  });
   if (ckCatch.granted.length > 0) {
-    hud.toast(`📖 捕鱼习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
+    hud.toast(`📖 拼词完成，习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
   }
   if (S.openingQuest?.step === "f_fish" && !S.openingQuest.fCaught) {
     fish.letter = "F";
@@ -2923,9 +2946,9 @@ window.addEventListener("keydown", (e) => {
               const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
               if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
                 const rodGift = grantWorkshopRodKnowledge(S);
-                if (rodGift.ok && !rodGift.alreadyOwned) {
+                if (rodGift.ok && !rodGift.alreadyUnlocked) {
                   audio.play("buy");
-                  hud.toast("🪄 店主传授了永久英语知识【ROD】！打开造物台输入 FISH + ROD 试试吧！", "gold");
+                  hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
                   saveGame();
                   return true;
                 }
@@ -5068,11 +5091,11 @@ travelTo(S.world.current, true);
 machine.set(Phase.MENU);
 
 window.addEventListener("beforeunload", () => {
-  if (dragonBoss.finalMode === "none") saveGame();
+  if (dragonBoss.finalMode === "none" && !machine.is(Phase.MENU)) saveGame();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    if (dragonBoss.finalMode === "none") saveGame();
+    if (dragonBoss.finalMode === "none" && !machine.is(Phase.MENU)) saveGame();
     perfMonitor.resetFrameClock();
   } else {
     perfMonitor.resetFrameClock();

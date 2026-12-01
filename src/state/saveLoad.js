@@ -22,6 +22,7 @@ const backupKey = (idx) => `${CONFIG.saveKey}_backup_slot_${idx}`;
 export const SaveRuntime = {
   status: "UNINITIALIZED", // "UNINITIALIZED" | "EMPTY" | "READY" | "RECOVERY_REQUIRED"
   activeSlot: 0,
+  loadedSlot: null, // GP-GAP-006: strict binding to the slot currently loaded in memory S
   allowWrite: false,
   lastError: null,
   backupKey: null,
@@ -81,6 +82,14 @@ export function setActiveSlot(idx) {
   const clamped = Math.max(0, Math.min(SAVE_SLOT_COUNT - 1, idx | 0));
   activeSlot = clamped;
   SaveRuntime.activeSlot = clamped;
+  // GP-GAP-006: switching activeSlot without loading it MUST revoke write permission
+  // so autosave can never overwrite the new slot with the previous slot's in-memory S.
+  if (SaveRuntime.loadedSlot !== clamped) {
+    SaveRuntime.allowWrite = false;
+    if (SaveRuntime.status !== "RECOVERY_REQUIRED") {
+      SaveRuntime.status = "UNINITIALIZED";
+    }
+  }
   const st = getStorage();
   if (st && probeStorage(st)) {
     try {
@@ -113,6 +122,7 @@ export function getBackupForSlot(slotIdx = activeSlot, customStorage = null) {
 /** Explicitly clears recovery write-lock ONLY when user chooses to reset/overwrite a corrupt slot. */
 export function clearRecoveryLock() {
   SaveRuntime.status = "EMPTY";
+  SaveRuntime.loadedSlot = SaveRuntime.activeSlot;
   SaveRuntime.allowWrite = true;
   SaveRuntime.lastError = null;
 }
@@ -161,10 +171,15 @@ export function setVesselSavePosition(position) {
 }
 
 /**
- * Safe write with SaveRuntime write-protection gate & post-write readback verification.
- * Strictly blocks autosave/manual write when active slot is in RECOVERY_REQUIRED state.
+ * Safe write with SaveRuntime loaded-slot binding, write-protection gate,
+ * pre-write snapshot rollback, and post-write readback verification (GP-GAP-006).
+ * Strictly blocks autosave/manual write when active slot is in RECOVERY_REQUIRED state
+ * or when target slot does not match the currently loaded slot in memory.
  */
 export function safeWriteSlot(slotIdx = activeSlot, stateOverride = null, customStorage = null) {
+  if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= SAVE_SLOT_COUNT) {
+    return { ok: false, reason: "INVALID_SLOT", slot: slotIdx };
+  }
   const st = getStorage(customStorage);
   if (!st || (!customStorage && !storageOk && !probeStorage(st))) {
     return { ok: false, reason: "STORAGE_UNAVAILABLE" };
@@ -174,9 +189,37 @@ export function safeWriteSlot(slotIdx = activeSlot, stateOverride = null, custom
   if (SaveRuntime.status === "RECOVERY_REQUIRED" && slotIdx === SaveRuntime.activeSlot) {
     return { ok: false, reason: "RECOVERY_REQUIRED", error: SaveRuntime.lastError };
   }
-  if (!SaveRuntime.allowWrite && slotIdx === SaveRuntime.activeSlot) {
+  if (!stateOverride) {
+    if (SaveRuntime.loadedSlot === null || slotIdx !== SaveRuntime.loadedSlot) {
+      return {
+        ok: false,
+        reason: "CROSS_SLOT_WRITE_BLOCKED",
+        targetSlot: slotIdx,
+        loadedSlot: SaveRuntime.loadedSlot,
+        activeSlot: SaveRuntime.activeSlot,
+      };
+    }
+    if (!SaveRuntime.allowWrite) {
+      return { ok: false, reason: "WRITE_LOCKED" };
+    }
+  } else if (!SaveRuntime.allowWrite && slotIdx === SaveRuntime.activeSlot) {
     return { ok: false, reason: "WRITE_LOCKED" };
   }
+
+  const key = slotKey(slotIdx);
+  let prevRaw = null;
+  try {
+    prevRaw = st.getItem(key);
+  } catch {
+    prevRaw = null;
+  }
+
+  const restorePrev = () => {
+    if (prevRaw === null) return;
+    try {
+      st.setItem(key, prevRaw);
+    } catch {}
+  };
 
   try {
     const baseState = stateOverride || (
@@ -189,23 +232,30 @@ export function safeWriteSlot(slotIdx = activeSlot, stateOverride = null, custom
       saveSchemaVersion: baseState.saveSchemaVersion ?? CURRENT_SAVE_SCHEMA_VERSION,
     };
     const serialized = JSON.stringify(payloadObj);
-    const key = slotKey(slotIdx);
     st.setItem(key, serialized);
 
     // Post-write readback verification
     const readback = st.getItem(key);
     if (readback !== serialized) {
+      restorePrev();
+      SaveRuntime.lastError = "POST_WRITE_MISMATCH";
+      events.emit("save:write_failed", { slot: slotIdx, reason: "POST_WRITE_MISMATCH" });
       return { ok: false, reason: "POST_WRITE_MISMATCH" };
     }
     JSON.parse(readback);
 
-    if (slotIdx === SaveRuntime.activeSlot && SaveRuntime.status === "EMPTY") {
+    if (slotIdx === SaveRuntime.loadedSlot && SaveRuntime.status === "EMPTY") {
       SaveRuntime.status = "READY";
     }
+    SaveRuntime.lastError = null;
     events.emit("save:done", { slot: slotIdx });
     return { ok: true, slot: slotIdx, bytes: serialized.length };
   } catch (err) {
-    return { ok: false, reason: "WRITE_ERROR", error: String(err?.message || err) };
+    restorePrev();
+    const errMsg = String(err?.message || err);
+    SaveRuntime.lastError = `WRITE_ERROR: ${errMsg}`;
+    events.emit("save:write_failed", { slot: slotIdx, reason: "WRITE_ERROR", error: errMsg });
+    return { ok: false, reason: "WRITE_ERROR", error: errMsg };
   }
 }
 
@@ -223,6 +273,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
   if (!st || (!customStorage && !storageOk && !probeStorage(st))) {
     assignState(createDefaultState());
     SaveRuntime.status = "EMPTY";
+    SaveRuntime.loadedSlot = null;
     SaveRuntime.allowWrite = false;
     SaveRuntime.lastError = "STORAGE_UNAVAILABLE";
     SaveRuntime.backupKey = null;
@@ -238,6 +289,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
   } catch (err) {
     assignState(createDefaultState());
     SaveRuntime.status = "RECOVERY_REQUIRED";
+    SaveRuntime.loadedSlot = null;
     SaveRuntime.allowWrite = false;
     SaveRuntime.lastError = String(err?.message || err);
     SaveRuntime.backupKey = null;
@@ -250,6 +302,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
     ensureCreationKnowledgeState(fresh);
     assignState(fresh);
     SaveRuntime.status = "EMPTY";
+    SaveRuntime.loadedSlot = activeSlot;
     SaveRuntime.allowWrite = true;
     SaveRuntime.lastError = null;
     SaveRuntime.backupKey = null;
@@ -264,6 +317,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
     try { st.setItem(bKey, raw); } catch {}
     assignState(createDefaultState());
     SaveRuntime.status = "RECOVERY_REQUIRED";
+    SaveRuntime.loadedSlot = null;
     SaveRuntime.allowWrite = false;
     SaveRuntime.lastError = `JSON_PARSE_ERROR: ${err?.message || err}`;
     SaveRuntime.backupKey = bKey;
@@ -275,6 +329,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
     try { st.setItem(bKey, raw); } catch {}
     assignState(createDefaultState());
     SaveRuntime.status = "RECOVERY_REQUIRED";
+    SaveRuntime.loadedSlot = null;
     SaveRuntime.allowWrite = false;
     SaveRuntime.lastError = "INVALID_SAVE_ROOT";
     SaveRuntime.backupKey = bKey;
@@ -332,6 +387,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
 
     assignState(state);
     SaveRuntime.status = "READY";
+    SaveRuntime.loadedSlot = activeSlot;
     SaveRuntime.allowWrite = true;
     SaveRuntime.lastError = null;
     SaveRuntime.backupKey = wroteBackup ? bKey : null;
@@ -342,6 +398,7 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
     try { st.setItem(bKey, raw); } catch {}
     assignState(createDefaultState());
     SaveRuntime.status = "RECOVERY_REQUIRED";
+    SaveRuntime.loadedSlot = null;
     SaveRuntime.allowWrite = false;
     SaveRuntime.lastError = `MIGRATION_ERROR: ${err?.message || err}`;
     SaveRuntime.backupKey = bKey;
@@ -366,6 +423,7 @@ export function deleteSaveSlot(slotIdx, customStorage = null) {
   if (slotIdx === activeSlot) {
     assignState(createDefaultState());
     SaveRuntime.status = "EMPTY";
+    SaveRuntime.loadedSlot = activeSlot;
     SaveRuntime.allowWrite = true;
     SaveRuntime.lastError = null;
     SaveRuntime.backupKey = null;
