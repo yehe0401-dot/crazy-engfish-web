@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-59",
+          "title": "修复 L4 实机检出的弹窗输入穿透、空地 B 键呼出菜单失效、自由开场旧横幅与前楼梯草皮穿插",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "summary": "1) 修复 #creation-engine-modal 等弹窗打开时 WASD/C/E 穿透触发背后角色移动与抛竿（P0）；2) 修复 FALLBACK_MENU 误用 !residentBoard.open（应为 !residentBoard.isOpen）导致空地按 B 不开菜单；3) free_explore 隐藏旧开场主线横幅；4) FRONT_STAIRS y1+0.025 消除顶阶草皮穿插；5) 修复 check-game.mjs 在 Windows 下 eslint 参数引号问题。"
+        },
+        {
           "id": "ISSUE-58",
           "title": "P0_CORE_VERTICAL_SLICE_V1：新版自由开场、捕鱼知识单源闭环、FISH+ROD 隔离试玩闭环与 14 项纵向验收",
           "status": "done",
@@ -1061,10 +1069,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "595fb5b",
+          "date": "2026-12-01 21:25",
+          "source": "codex_main",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
+          "title": "Merge pull request #58 from yehe0401-dot/gemini/p0-core-vertical-slice",
+          "files": []
+        },
+        {
+          "sha": "5cdf04b",
+          "date": "2026-12-01 13:24",
+          "source": "gemini",
+          "branch": "origin/gemini/p0-core-vertical-slice",
+          "title": "feat(vertical-slice): free opening, single-source fish->knowledge loop, isolated FISH+ROD crafted rod, coopMaxPlayers=4, and 14-item slice tests",
+          "files": [
+            "docs/engineering/content_registry.md",
+            "docs/engineering/knowledge_source_registry.json",
+            "docs/engineering/p0_art_acceptance.json",
+            "docs/engineering/p0_physics_acceptance.json",
+            "docs/engineering/system_status.json",
+            "docs/engineering/vertical_slice_acceptance.json"
+          ]
+        },
+        {
           "sha": "34686a0",
           "date": "2026-12-01 21:04",
-          "source": "codex_main",
-          "branch": "gemini/p0-core-vertical-slice",
+          "source": "gemini",
+          "branch": "tag: mobile-34686a0",
           "title": "Merge pull request #57 from yehe0401-dot/gemini/sunlight-interaction-duel-3",
           "files": []
         },
@@ -1080,7 +1111,7 @@
           "sha": "f50afa3",
           "date": "2026-12-01 13:00",
           "source": "gemini",
-          "branch": "gemini/p0-core-vertical-slice",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
           "title": "fix(spatial): restore resolveUnifiedVesselCollision and resolveTerrainProvider wiring in main.js (PHY-038)",
           "files": [
             "docs/engineering/p0_art_acceptance.json",
@@ -1092,7 +1123,7 @@
           "sha": "e872383",
           "date": "2026-12-01 12:59",
           "source": "gemini",
-          "branch": "gemini/p0-core-vertical-slice",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
           "title": "feat(gameplay): 3-cast heaviest-wins fishing duel, interactive crabs with bibobibo scurry, sit-down action on tavern/benches/pier, and B-key fallback menu",
           "files": [
             "00_GEMINI_HANDOFF.md",
@@ -1138,7 +1169,7 @@
           "sha": "f874cc5",
           "date": "2026-12-01 21:26",
           "source": "gemini",
-          "branch": "gemini/p0-core-vertical-slice",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
           "title": "fix(collision): 补齐阳光岛栅栏/路灯/树木/灌木/楼梯实心碰撞与 NPC 喷泉/建筑防穿模",
           "files": [
             "src/data/islandManagementData.js",
@@ -1161,7 +1192,7 @@
           "sha": "e00c224",
           "date": "2026-12-01 21:14",
           "source": "gemini",
-          "branch": "gemini/p0-core-vertical-slice",
+          "branch": "gemini/fix-l4-modal-input-and-ui",
           "title": "fix(boot): move player initialization before setCustomSkin to fix TDZ ReferenceError",
           "files": [
             "src/main.js"
@@ -1202,29 +1233,6 @@
             "docs/engineering/batch07_performance.json",
             "docs/engineering/batch07_persistence_report.md",
             "docs/engineering/core_release_readiness.json",
-            "index.html"
-          ]
-        },
-        {
-          "sha": "0625170",
-          "date": "2026-12-01 16:21",
-          "source": "codex_main",
-          "branch": "tag: mobile-0625170",
-          "title": "Merge pull request #51 from yehe0401-dot/gemini/batch06-character-tour-guardian",
-          "files": []
-        },
-        {
-          "sha": "0f79fb6",
-          "date": "2026-12-01 08:11",
-          "source": "gemini",
-          "branch": "origin/gemini/batch06-character-tour-guardian",
-          "title": "feat(batch06): 模块化角色装扮、自定义岛主导览与守岛海怪/恶龙门禁 (ISSUE-51)",
-          "files": [
-            "docs/engineering/batch06_acceptance.json",
-            "docs/engineering/batch06_character_report.md",
-            "docs/engineering/batch06_guardian_report.md",
-            "docs/engineering/batch06_performance.json",
-            "docs/engineering/batch06_tour_report.md",
             "index.html"
           ]
         }

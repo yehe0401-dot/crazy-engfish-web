@@ -1984,6 +1984,19 @@ function findNearestSeat(px, py, pz, islandZone, maxDist = 2.6) {
 }
 
 let paused = false;
+window.__isWorldInputBlocked = () => Boolean(
+  paused ||
+  (typeof harborDialogue !== "undefined" && harborDialogue?.open) ||
+  (typeof adventure !== "undefined" && adventure?.open) ||
+  (typeof duel !== "undefined" && duel?.open) ||
+  (typeof harborBoard !== "undefined" && harborBoard?.open) ||
+  (typeof creationUI !== "undefined" && creationUI?.active) ||
+  (typeof characterCustomUI !== "undefined" && characterCustomUI?.active) ||
+  (typeof teahouseModal !== "undefined" && teahouseModal?.active) ||
+  (typeof miningModal !== "undefined" && miningModal?.active) ||
+  (typeof residentBoard !== "undefined" && residentBoard?.isOpen) ||
+  (typeof wordBossUI !== "undefined" && wordBossUI?.active)
+);
 
 function setPaused(on) {
   if (paused === on) return;
@@ -2750,11 +2763,17 @@ window.addEventListener("keydown", (e) => {
     if (e.code === "Escape" && typeof e.target.blur === "function") e.target.blur();
     return;
   }
+  const anyModalOrMenuOpen = Boolean(
+    paused ||
+    harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
+    creationUI.active || characterCustomUI.active || teahouseModal.active ||
+    miningModal.active || residentBoard.isOpen || wordBossUI.active
+  );
   if (!shouldHandleWorldInput(e, {
     dialogueOpen: Boolean(harborDialogue.open || adventure.open || duel.open || harborBoard.open),
-    modalOpen: false,
+    modalOpen: anyModalOrMenuOpen && !paused,
     menuOpen: false,
-    paused: false,
+    paused: Boolean(paused && e.code !== "KeyB" && e.code !== "Escape"),
   })) {
     return;
   }
@@ -3205,7 +3224,7 @@ window.addEventListener("keydown", (e) => {
           enabled: Boolean(
             machine.is(Phase.IDLE) && !miningModal.active &&
             !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
-            !wordBossUI.active && !creationUI.active && !characterCustomUI.active && !residentBoard.open
+            !wordBossUI.active && !creationUI.active && !characterCustomUI.active && !residentBoard.isOpen
           ),
           run: () => {
             setPaused(!paused);

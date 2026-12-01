@@ -239,7 +239,7 @@ export class OpeningCampaign {
   _updateTracker(S) {
     if (!this.barEl) return;
     const oq = S.openingQuest;
-    if (!oq || oq.step === "complete") {
+    if (!oq || oq.step === "complete" || oq.step === "free_explore" || S.freeOpeningMode) {
       this.barEl.classList.add("hidden");
       return;
     }

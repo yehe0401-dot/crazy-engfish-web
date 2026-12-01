@@ -39,7 +39,7 @@ export const L3_Y = 6.60;
 export const PEAK_Y = 8.40;
 export const CRAG_Y = 9.20;
 
-const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.8, y1: L2_Y };
+const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.8, y1: L2_Y + 0.025 };
 const REAR_STAIRS = { x: 0, w: 5.2, z0: 5.2, y0: L2_Y, z1: -4.6, y1: L3_Y };
 const PEAK_RAMP_WIDTH = 3.2;
 const PEAK_RAMP = [

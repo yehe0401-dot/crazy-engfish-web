@@ -326,7 +326,7 @@ export class PlayerController {
       if (code === "ShiftLeft" || code === "ShiftRight") this.keys.shift = down;
     };
     window.addEventListener("keydown", (e) => {
-      if (isEditableInput(e.target)) {
+      if (isEditableInput(e.target) || (typeof window !== "undefined" && window.__isWorldInputBlocked?.())) {
         this.keys.w = this.keys.a = this.keys.s = this.keys.d = this.keys.shift = false;
         return;
       }
