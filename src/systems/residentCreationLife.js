@@ -458,3 +458,80 @@ export function getResidentHeldPlayerCreations(worldRuntime, residentId, ownerId
     (c) => c && c.ownerId === ownerId && c.custody?.holderId === residentId && c.custody?.custodyState === CUSTODY_STATES.HELD_BY_RESIDENT
   );
 }
+
+
+/**
+ * GAMEPLAY_04: Lightweight autonomous resident creation-life tick.
+ * Runs VISUAL_WHEN_LOCAL when an observer is on the same island, and degrades to pure DATA_ONLY
+ * simulation (zero 3D animation) when unobserved. Appends real-event bilingual letters without faking logs.
+ */
+export function tickResidentCreationAutonomy(
+  S,
+  worldRuntime,
+  { activeIslandId = null, hasLocalObserver = false, now = Date.now(), rng = Math.random, maxEventsPerTick = 1 } = {}
+) {
+  if (!S || !worldRuntime?.state?.entities?.creations) {
+    return { ok: true, executed: [], presentationMode: "DATA_ONLY" };
+  }
+  const creations = Object.values(worldRuntime.state.entities.creations).filter((c) => {
+    if (!c || !c.id) return false;
+    const st = c.custody?.custodyState || CUSTODY_STATES.PLACED;
+    return st === CUSTODY_STATES.PLACED;
+  });
+  if (creations.length === 0) {
+    return { ok: true, executed: [], presentationMode: hasLocalObserver ? "VISUAL_WHEN_LOCAL" : "DATA_ONLY" };
+  }
+
+  const auStore = S.autonomy || S.islandAutonomy || null;
+  const residentsMap = auStore?.residents || {};
+  const residents = Object.values(residentsMap).filter((r) => r && r.id);
+  if (residents.length === 0) {
+    return { ok: true, executed: [], presentationMode: hasLocalObserver ? "VISUAL_WHEN_LOCAL" : "DATA_ONLY" };
+  }
+
+  const executed = [];
+  for (const creation of creations) {
+    if (executed.length >= maxEventsPerTick) break;
+    const islandId = creation.islandId || "harbor_0";
+    const candidates = residents.filter((r) => (r.homeIslandId || r.islandId || "harbor_0") === islandId);
+    if (candidates.length === 0) continue;
+    const resident = candidates[Math.floor(rng() * candidates.length) % candidates.length];
+    const rCtx = { id: resident.id, islandId, homeIslandId: resident.homeIslandId || islandId };
+    if (!canResidentAccessCreation(rCtx, creation)) continue;
+    const eligible = getEligibleResidentActions(rCtx, creation).filter((a) => a !== RESIDENT_CREATION_ACTIONS.IGNORE);
+    if (eligible.length === 0) continue;
+    const action = pickWeightedResidentAction(eligible, rng());
+    const observedHere = Boolean(hasLocalObserver && activeIslandId && activeIslandId === islandId);
+    const eventId = `auto_rescr_${islandId}_${resident.id}_${creation.id}_${Math.floor(now / 15000)}`;
+    const res = executeResidentCreationEvent(
+      { eventId, creationId: creation.id, action, timestamp: now },
+      worldRuntime,
+      { resident: rCtx, hasObservers: observedHere }
+    );
+    if (res.ok && !res.duplicate) {
+      executed.push({ eventId, residentId: resident.id, creationId: creation.id, action, result: res.result });
+      if (res.result?.log && auStore && Array.isArray(auStore.letters)) {
+        const letterId = `ltr_${eventId}`;
+        if (!auStore.letters.some((l) => l && l.id === letterId)) {
+          auStore.letters.unshift({
+            id: letterId,
+            fromResidentId: resident.id,
+            createdAt: now,
+            read: false,
+            template: "creation_life_real_event",
+            sourceEventId: eventId,
+            title: `岛民造物来信 · ${res.result.log.englishText || action}`,
+            body: `${res.result.log.chineseText || ""}
+(${res.result.log.englishText || ""})`,
+          });
+          if (auStore.letters.length > 40) auStore.letters.length = 40;
+        }
+      }
+    }
+  }
+  return {
+    ok: true,
+    executed,
+    presentationMode: executed[0]?.result?.presentationMode || (hasLocalObserver ? "VISUAL_WHEN_LOCAL" : "DATA_ONLY"),
+  };
+}

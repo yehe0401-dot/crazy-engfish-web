@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-69",
+          "title": "GAMEPLAY_04（深海赋灵及岛民生活闭环）：岛民自主造物生活周期调度、无人观察纯数据降级与真实事件双语来信",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
+          "summary": "基于主干 082453f：1) 在 residentCreationLife.js 新增 tickResidentCreationAutonomy()，有本地观察者时执行 VISUAL_WHEN_LOCAL，无人观察自动降级 DATA_ONLY 纯数据模拟，并按真实 sourceEventId 去重生成岛民双语来信；2) 在 main.js 接入 15 秒节流自主造物调度，联动 creationRenderer.syncFromWorld() 与 residentBoard 未读角标刷新，并接线 giftCreationToResident；3) 全链路自动化验证深海完整表达整体授知、DANCE/FLY/TALK/GLOW 行为模组与观察门禁、保管不转所有权/免费取回/明确确认赠予与真实食用消耗；test:gp04 6/6 PASS + 全仓 regression 全绿。"
+        },
+        {
           "id": "ISSUE-68",
           "title": "GAMEPLAY_03（海怪及海洋冒险闭环 · 关闭 GP-GAP-003）：主程序恢复海怪统一捕鱼核心、3D锚点同步与守岛权威事件接线",
           "status": "done",
@@ -1125,10 +1133,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "082453f",
+          "date": "2026-12-02 01:24",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
+          "title": "Merge pull request #68 from yehe0401-dot/gemini/gameplay-03-sea-monster-adventure",
+          "files": []
+        },
+        {
+          "sha": "5e1bf60",
+          "date": "2026-12-01 17:22",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-03-sea-monster-adventure",
+          "title": "feat(gameplay-03): close GP-GAP-003 sea monster unified ReelFight wiring & guardian catch bridge (ISSUE-68)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_03_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-03.mjs"
+          ]
+        },
+        {
           "sha": "029fad5",
           "date": "2026-12-02 01:14",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "source": "gemini",
+          "branch": "tag: mobile-029fad5",
           "title": "Merge pull request #67 from yehe0401-dot/gemini/gameplay-02-and-l4-fixes",
           "files": []
         },
@@ -1151,7 +1182,7 @@
           "sha": "31cefcc",
           "date": "2026-12-02 01:02",
           "source": "gemini",
-          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "branch": "tag: mobile-31cefcc",
           "title": "Merge pull request #66 from yehe0401-dot/gemini/permanent-dev-rules-v1",
           "files": []
         },
@@ -1220,7 +1251,7 @@
           "sha": "2fead0d",
           "date": "2026-12-02 00:49",
           "source": "gemini",
-          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
           "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
           "files": [
             "src/data/islandManagementData.js",
@@ -1251,7 +1282,7 @@
           "sha": "122113e",
           "date": "2026-12-01 23:57",
           "source": "gemini",
-          "branch": "gemini/gameplay-03-sea-monster-adventure",
+          "branch": "gemini/gameplay-04-deep-sea-and-resident-life",
           "title": "chore(sw): include seaMonsterFishingAdapter.js from merged PR #61 in sw.js",
           "files": []
         },
@@ -1262,34 +1293,6 @@
           "branch": "tag: mobile-f0126b1",
           "title": "Merge pull request #62 from yehe0401-dot/antigravity/p0-platform-parity-audit",
           "files": []
-        },
-        {
-          "sha": "4fdc3cb",
-          "date": "2026-12-01 23:47",
-          "source": "gemini",
-          "branch": "gemini/gameplay-03-sea-monster-adventure",
-          "title": "feat(fx): SPEED_LINES_AND_BOOST_FEEDBACK_V1 滑板与船只满速轻量速度线、动态FOV与冲刺反馈",
-          "files": [
-            "docs/engineering/speed_feedback_acceptance.json",
-            "scripts/test-speed-feedback.mjs",
-            "src/main.js",
-            "src/systems/speedFeedback.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "6d2f946",
-          "date": "2026-12-01 23:42",
-          "source": "gemini",
-          "branch": "origin/antigravity/p0-platform-parity-audit",
-          "title": "fix(parity): P0_PLATFORM_PARITY_AUDIT 补齐真实雷达接口并提交双端架构差异审计 (ISSUE-62)",
-          "files": [
-            "docs/engineering/p0_platform_parity_audit.md",
-            "docs/engineering/p0_platform_parity_matrix.json",
-            "src/world/npcTraffic.js",
-            "src/world/oceanFish.js",
-            "workbench/handoffs.json"
-          ]
         }
       ];
 

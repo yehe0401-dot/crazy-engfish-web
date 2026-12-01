@@ -34,7 +34,7 @@ import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
 import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge } from "./systems/creationKnowledge.js";
 import { activateCreationBehavior } from "./systems/creationBehavior.js";
-import { getResidentHeldPlayerCreations, reclaimCreation } from "./systems/residentCreationLife.js";
+import { getResidentHeldPlayerCreations, reclaimCreation, giftCreationToResident, tickResidentCreationAutonomy } from "./systems/residentCreationLife.js";
 import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
 import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems/characterAppearance.js";
 import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
@@ -279,6 +279,7 @@ const creationUI = new CreationUI({
 });
 let worldRuntimeAccum = 0;
 let nearAutonomyTarget = null;
+let _lastResidentCreationTickAt = 0;
 let autonomySimAccum = 0;
 ensureManagementState(S);
 catchUpWorldSimulation(S);
@@ -4796,6 +4797,20 @@ function tick() {
         residentBoard.updateUnreadBadge();
         if (residentBoard.isOpen) residentBoard.render();
       }
+      const rcNow = Date.now();
+      if (rcNow - _lastResidentCreationTickAt >= 15000) {
+        _lastResidentCreationTickAt = rcNow;
+        const rcRes = tickResidentCreationAutonomy(S, worldRuntime, {
+          activeIslandId: activeIslandZone?.id || null,
+          hasLocalObserver: Boolean(onIsland),
+          now: rcNow,
+        });
+        if (rcRes.executed.length > 0) {
+          if (onIsland) creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+          residentBoard.updateUnreadBadge();
+          if (residentBoard.isOpen) residentBoard.render();
+        }
+      }
     }
     const actorPos = onIsland ? player.position : (swimming ? waterAvatar : vessel.root.position);
     residentWorld.update(dt, S, camera, waterHeightAt, actorPos);
@@ -5269,4 +5284,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, startOrJoinIslandTour, stepIslandTour, canEnterFinalDragonChallenge };
