@@ -53,8 +53,8 @@ export class ReelFight {
     this.surgeT = 0;
     this.splashTimer = 0;
 
-    // a real mesh of the actual rolled fish, revealed during jumps + landing (hidden for giant 3D Sea Dragon boss!)
-    if (fish.isDragonBoss) {
+    // a real mesh of the actual rolled fish, revealed during jumps + landing (hidden for giant 3D Sea Dragon / Sea Monster visuals!)
+    if (fish.isDragonBoss || fish.isSeaMonster || fish.useExternalVisual) {
       this.fishMesh = null;
     } else {
       this.fishMesh = createFishMesh(FISH_BY_ID[fish.speciesId], fish.sizeCm);

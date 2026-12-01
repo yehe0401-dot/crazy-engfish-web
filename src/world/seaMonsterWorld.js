@@ -328,8 +328,8 @@ export class SeaMonsterWorld {
       if (inTrigger && !activeChallengeBossId) {
         nearEntry = e;
         promptText = cleared
-          ? `🏆 【${spec.name} · ${spec.word}（已征服）】按 <b>B</b> 再次发起单词挑战`
-          : `🦀 【${spec.name} · 固定海怪领地】按 <b>B</b> 发起英语单词挑战（${spec.word.length} 字母）`;
+          ? `🏆 【${spec.name} · ${spec.word}（已征服）】按 <b>B</b> 再次使用统一捕鱼系统挑战`
+          : `🦀 【${spec.name} · 固定海怪领地】按 <b>B</b> 使用鱼竿拉线捕获海怪`;
       }
     }
     // Distance-culled procedural visuals for autonomous ocean ecology creatures (zero distant animation!)
@@ -361,5 +361,42 @@ export class SeaMonsterWorld {
       }
     }
     return { nearEntry, promptText };
+  }
+
+  getEntryById(bossId) {
+    return this.entries.find((e) => e.spec?.id === bossId) || null;
+  }
+
+  /** Returns the world-space fishing line attachment point on the actual 3D sea monster model. */
+  getVisualAnchorPos(bossId, out = new THREE.Vector3()) {
+    const e = this.getEntryById(bossId);
+    if (!e || !e.mesh) return null;
+    out.set(e.mesh.position.x, e.mesh.position.y + 1.25, e.mesh.position.z);
+    return out;
+  }
+
+  /** Synchronizes 3D sea monster struggle visuals with the shared ReelFight state. */
+  setFishingFightState(bossId, { active = false, surge = "calm", tension = 0 } = {}) {
+    const e = this.getEntryById(bossId);
+    if (!e) return false;
+    e.fishingActive = Boolean(active);
+    if (active && surge === "active") {
+      e.recoilTimer = Math.max(e.recoilTimer || 0, 0.28);
+      e.shakeAmp = Math.max(e.shakeAmp || 0, 0.14 + (tension / 100) * 0.18);
+    } else if (!active) {
+      e.shakeAmp = 0;
+    }
+    return true;
+  }
+
+  /** Restores legal ecology state after line snap or monster escape without hiding the monster. */
+  restoreEcologyState(bossId) {
+    const e = this.getEntryById(bossId);
+    if (!e) return false;
+    e.fishingActive = false;
+    e.recoilTimer = 0;
+    e.shakeAmp = 0;
+    if (e.mesh) e.mesh.visible = true;
+    return true;
   }
 }

@@ -159,6 +159,13 @@ export function settleGuardianLetterCatch(guardianId, catchEvent, worldRuntime) 
   const cfg = getGuardianConfig(guardianId);
   const progress = ensureGuardianProgress(guardianId, worldRuntime);
   if (!cfg || !progress) return { ok: false, reason: "UNKNOWN_GUARDIAN" };
+
+  // Early eventId deduplication so replayed catch events never double-advance or fail after state transitions
+  const dedupKey = catchEvent?.eventId ? `gword:${catchEvent.eventId}` : null;
+  if (dedupKey && worldRuntime?.state?.eventLedger?.[dedupKey]) {
+    return { ok: true, duplicate: true, progress };
+  }
+
   if (progress.state !== GUARDIAN_STATES.WORD_FISHING) {
     return { ok: false, reason: "INVALID_WORD_PHASE" };
   }
@@ -170,11 +177,6 @@ export function settleGuardianLetterCatch(guardianId, catchEvent, worldRuntime) 
   }
   if (!catchEvent.fromRealFishingCatch) {
     return { ok: false, reason: "REAL_FISHING_CATCH_REQUIRED" };
-  }
-
-  const dedupKey = catchEvent.eventId ? `gword:${catchEvent.eventId}` : null;
-  if (dedupKey && worldRuntime.state.eventLedger[dedupKey]) {
-    return { ok: true, duplicate: true, progress };
   }
 
   const wDef = cfg.wordChallenges.find((w) => w.id === catchEvent.wordChallengeId);
@@ -201,6 +203,46 @@ export function settleGuardianLetterCatch(guardianId, catchEvent, worldRuntime) 
   worldRuntime.state.revision += 1;
   if (dedupKey) worldRuntime.state.eventLedger[dedupKey] = { wordId: wDef.id, nextIndex: progress.wordProgress[wDef.id], wordCompleted };
   return { ok: true, duplicate: false, wordCompleted, progress };
+}
+
+/**
+ * Authoritative bridge invoked by unified fishing settlement (fight:landed).
+ * Rejects unverified client-forged payloads; advances the current uncompleted word challenge in order.
+ */
+export function consumeRealCatchEvent(guardianId, committedEvent, worldRuntime, authority = null) {
+  if (!committedEvent || committedEvent.committed !== true) {
+    return { ok: false, reason: "UNVERIFIED_CATCH" };
+  }
+  if (authority && typeof authority.isVerifiedCommittedCatch === "function" && !authority.isVerifiedCommittedCatch(committedEvent)) {
+    return { ok: false, reason: "UNVERIFIED_CATCH" };
+  }
+  const cfg = getGuardianConfig(guardianId);
+  const progress = ensureGuardianProgress(guardianId, worldRuntime);
+  if (!cfg || !progress) return { ok: false, reason: "UNKNOWN_GUARDIAN" };
+
+  const dedupKey = committedEvent.eventId ? `gword:${committedEvent.eventId}` : null;
+  if (dedupKey && worldRuntime?.state?.eventLedger?.[dedupKey]) {
+    return { ok: true, duplicate: true, progress };
+  }
+
+  const activeWord = committedEvent.wordChallengeId
+    ? cfg.wordChallenges.find((w) => w.id === committedEvent.wordChallengeId)
+    : cfg.wordChallenges.find((w) => !progress.completedWordChallengeIds.includes(w.id));
+  if (!activeWord) {
+    return { ok: false, reason: "ALL_WORDS_ALREADY_COMPLETED" };
+  }
+
+  return settleGuardianLetterCatch(
+    guardianId,
+    {
+      eventId: committedEvent.eventId,
+      attemptId: committedEvent.guardianAttemptId || committedEvent.attemptId || progress.attemptId,
+      wordChallengeId: activeWord.id,
+      letter: committedEvent.letter,
+      fromRealFishingCatch: true,
+    },
+    worldRuntime
+  );
 }
 
 /** Exact victory predicate: 3 surf waves + 3 distinct registered word challenges (NO extra attack!). */

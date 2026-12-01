@@ -39,6 +39,13 @@ import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems
 import { CharacterCustomizationUI } from "./ui/characterCustomization.js";
 import { startOrJoinIslandTour, stepIslandTour } from "./systems/islandGuideTour.js";
 import { canEnterFinalDragonChallenge, buildCoiledGuardianMesh } from "./systems/islandGuardianChallenge.js";
+import {
+  createSeaMonsterFishProfile,
+  createCommittedCatchEvent,
+  dispatchCommittedCatchToGuardians,
+  settleSeaMonsterFishingCatch,
+  settleSeaMonsterFishingFailure,
+} from "./systems/seaMonsterFishingAdapter.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -285,9 +292,25 @@ if (typeof window !== "undefined") {
 }
 let nearSeaMonster = null;
 const sunlightV2Validation = validateIslandConfig(SUNLIGHT_ISLAND_V2_CONFIG);
+function startSeaMonsterFishingEncounter(spec) {
+  if (!spec || !machine.is(Phase.IDLE)) return false;
+  const anchor = seaMonsterWorld.getVisualAnchorPos(spec.id, lastBobberPos);
+  if (!anchor && spec.position) {
+    lastBobberPos.set(spec.position.x, 1.25, spec.position.z);
+  }
+  const monsterFish = createSeaMonsterFishProfile(spec, {
+    anchorPos: { x: lastBobberPos.x, y: lastBobberPos.y, z: lastBobberPos.z },
+  });
+  if (!monsterFish) return false;
+  seaMonsterWorld.setFishingFightState(spec.id, { active: true, surge: "calm", tension: 35 });
+  hud.toast(`🎣 已钩住【${spec.name}】！按住左键/E 收线，注意鱼线张力！`, "gold");
+  machine.set(Phase.REELING, { fish: monsterFish });
+  return true;
+}
+
 if (typeof window !== "undefined") {
   window.__WORD_BOSS_V1__ = {
-    startById: (id) => { const e = seaMonsterWorld.entries.find((x) => x.spec.id === id); return e ? wordBossUI.start(e.spec) : false; },
+    startById: (id) => { const e = seaMonsterWorld.entries.find((x) => x.spec.id === id); return e ? startSeaMonsterFishingEncounter(e.spec) : false; },
     getRecords: () => S.seaMonsterRecords,
   };
   window.__CHART_V1__ = {
@@ -2275,6 +2298,10 @@ events.on("fight:update", (data) => {
   casting.setLineTension(data.tension / 100);
   casting.setBend(0.25 + (data.tension / 100) * 0.75);
   player.setStrain(data.tension / 100);
+  if (fight.fish?.isSeaMonster && fight.fish.creatureId) {
+    seaMonsterWorld.setFishingFightState(fight.fish.creatureId, { active: true, surge: data.surge, tension: data.tension });
+    seaMonsterWorld.getVisualAnchorPos(fight.fish.creatureId, fight.fishPoint);
+  }
   if (data.surge === "active") rig.addShake(0.018);
 });
 
@@ -2285,6 +2312,14 @@ events.on("fight:snap", ({ fish } = {}) => {
   rig.addShake(0.5);
   if (fish?.isDragonBoss) {
     failFinalStage("恶龙挣断了鱼线！");
+    return;
+  }
+  if (fish?.isSeaMonster) {
+    settleSeaMonsterFishingFailure(fish, "LINE_SNAP", { seaMonsterWorld });
+    zoneCombo.reset();
+    fleetFishing.markPlayerFinished();
+    hud.toast(`啪！【${fish.name}】挣断了鱼线，退回了深海领地！`, "warn");
+    machine.set(Phase.IDLE);
     return;
   }
   zoneCombo.reset();
@@ -2299,6 +2334,14 @@ events.on("fight:escape", ({ fish, reason }) => {
     failFinalStage(reason || "恶龙挣脱逃走了！");
     return;
   }
+  if (fish?.isSeaMonster) {
+    settleSeaMonsterFishingFailure(fish, reason || "ESCAPED", { seaMonsterWorld });
+    zoneCombo.reset();
+    fleetFishing.markPlayerFinished();
+    hud.toast(reason || `【${fish.name}】挣脱逃回了领地！`, "warn");
+    machine.set(Phase.IDLE);
+    return;
+  }
   zoneCombo.reset();
   fleetFishing.markPlayerFinished();
   hud.toast(reason, "warn");
@@ -2310,6 +2353,20 @@ events.on("fight:dragonPhase1Done", () => {
 });
 
 events.on("fight:landed", ({ fish }) => {
+  if (fish?.isSeaMonster) {
+    const smRes = settleSeaMonsterFishingCatch(S, fish, worldRuntime, { seaMonsterWorld });
+    player.setStrain(0);
+    player.celebrate();
+    rig.addShake(0.3);
+    fleetFishing.markPlayerFinished();
+    saveGame();
+    if (smRes.ok && !smRes.duplicate) {
+      const rw = smRes.result.reward || {};
+      hud.toast(`🏆 成功捕获海怪【${fish.name}】！奖励：🪙${rw.gold || 0} / 石料+${rw.stone || 0} / 基岩+${rw.bedrock || 0}`, "gold");
+    }
+    machine.set(Phase.IDLE);
+    return;
+  }
   const source = fish.reefCatch;
   let readyToReturn = false;
   if (source) {
@@ -2379,6 +2436,18 @@ events.on("fight:landed", ({ fish }) => {
   const ckCatch = grantCreationKnowledgeFromCatch(S, fish.speciesId, { eventId: `catch_${fish.speciesId}_${Date.now()}` });
   if (ckCatch.granted.length > 0) {
     hud.toast(`📖 捕鱼习得永久英语造物知识：${ckCatch.granted.join(" / ")}`, "gold");
+  }
+  // SEA_MONSTER_FISHING_REFACTOR_V1: Route authoritative real fishing catch into active Island Guardian word challenge
+  const committedCatch = createCommittedCatchEvent(fish, { actorId: "local_player" });
+  const guardianStep = dispatchCommittedCatchToGuardians(committedCatch, worldRuntime);
+  if (guardianStep.consumed) {
+    hud.toast(
+      guardianStep.wordCompleted
+        ? `🛡️ 守岛单词挑战完成 1 词！进度 ${guardianStep.progress.completedWordChallengeIds.length}/3`
+        : `🛡️ 守岛真实捕鱼字母推进：${committedCatch.letter}`,
+      "gold"
+    );
+    saveGame();
   }
   if (S.openingQuest?.step === "f_fish" && !S.openingQuest.fCaught) {
     fish.letter = "F";
@@ -2841,7 +2910,7 @@ window.addEventListener("keydown", (e) => {
           type: INTERACTION_TYPES.WORD_BOSS,
           priority: 900,
           enabled: Boolean(nearSeaMonster && !paused && machine.is(Phase.IDLE)),
-          run: () => { wordBossUI.start(nearSeaMonster.spec); return true; },
+          run: () => startSeaMonsterFishingEncounter(nearSeaMonster.spec),
         },
         {
           type: INTERACTION_TYPES.OPENING_CAMPAIGN,

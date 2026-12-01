@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx4rkx9d";
+const CACHE_NAME = "crazy-fishing-world-mx4sgypq";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -66,6 +66,7 @@ const CORE_ASSETS = [
   "./src/systems/openingCampaign.js",
   "./src/systems/perfMonitor.js",
   "./src/systems/residentCreationLife.js",
+  "./src/systems/seaMonsterFishingAdapter.js",
   "./src/systems/semanticParser.js",
   "./src/systems/spatialRuntime.js",
   "./src/systems/surfPhysics.js",
@@ -124,17 +125,17 @@ const CORE_ASSETS = [
   "./assets/icons/apple-touch-icon.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./assets/models/README.md",
-  "./assets/models/kenney/pirate/Textures/colormap.png",
   "./assets/models/kenney/pirate/barrel.glb",
   "./assets/models/kenney/pirate/chest.glb",
   "./assets/models/kenney/pirate/crate.glb",
   "./assets/models/kenney/pirate/palm-detailed-bend.glb",
   "./assets/models/kenney/pirate/rocks-sand-a.glb",
-  "./assets/models/kenney/watercraft/Textures/colormap.png",
+  "./assets/models/kenney/pirate/Textures/colormap.png",
   "./assets/models/kenney/watercraft/boat-fishing-small.glb",
   "./assets/models/kenney/watercraft/boat-sail-a.glb",
+  "./assets/models/kenney/watercraft/Textures/colormap.png",
   "./assets/models/manifest.json",
+  "./assets/models/README.md",
   "./assets/ocean/ocean_cartoon_wave.png",
   "./assets/ocean/ocean_caustics.png",
   "./assets/ocean/ocean_foam.png",
