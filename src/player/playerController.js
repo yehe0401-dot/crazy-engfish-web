@@ -3,6 +3,7 @@
 // and 3 switchable cute animal skins (柴犬勇者 / 软萌垂耳兔 / 橘猫水手).
 
 import * as THREE from "three";
+import { isEditableInput } from "../systems/interactionRouter.js";
 import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
@@ -320,7 +321,13 @@ export class PlayerController {
       if (code === "KeyD" || code === "ArrowRight") this.keys.d = down;
       if (code === "ShiftLeft" || code === "ShiftRight") this.keys.shift = down;
     };
-    window.addEventListener("keydown", (e) => mapKey(e.code, true));
+    window.addEventListener("keydown", (e) => {
+      if (isEditableInput(e.target)) {
+        this.keys.w = this.keys.a = this.keys.s = this.keys.d = this.keys.shift = false;
+        return;
+      }
+      mapKey(e.code, true);
+    });
     window.addEventListener("keyup", (e) => mapKey(e.code, false));
     window.addEventListener("blur", () => {
       this.keys.w = this.keys.a = this.keys.s = this.keys.d = this.keys.shift = false;

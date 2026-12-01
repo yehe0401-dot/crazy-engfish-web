@@ -21,6 +21,7 @@ import { FISH_BY_ID, getSizeCrown } from "../data/fishData.js";
 import { SEA_MONSTERS } from "../data/seaMonsters.js";
 import { getAllSafeZones } from "../data/vesselData.js";
 import { isChartRevealed, ensureChartState } from "./chartFog.js";
+import { detectResidentRouteObservations, CREATURE_ECOLOGY_BY_ID, getActiveDynamicMines } from "./oceanEcology.js";
 
 const MAX_NORMAL_LOGS = 30;
 const MAX_CATCHUP_MS = 72 * 3600 * 1000;

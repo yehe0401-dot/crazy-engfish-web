@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-43",
+          "title": "BATCH_01 BASELINE_STABILITY_V1 稳定性、存档保护与性能基线整改",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/batch01-baseline-stability",
+          "summary": "修复 islandAutonomy.js 缺失 oceanEcology.js 导入与 main.js requestGamePointerLock 未定义 e 报错；新增 interactionRouter.js 统一输入门禁与单次 KeyB 调度并阻断输入框 WASD 移动泄漏；升级 saveLoad.js 实装 SaveRuntime 写保护锁、迁移前备份、写后校验与未来字段透传；新增零分配 PerformanceMonitor 与 F9 浮窗及 visibilitychange 防跳帧；输出 batch01 验收/性能/基线三份工程报告（18 PASS / 0 FAIL / 1 NOT_RUN / 1 BLOCKED）。"
+        },
+        {
           "id": "ISSUE-42",
           "title": "OCEAN_RENDERER_V6 风之杖卡通宽白浪纹海洋与柔和绘风云朵",
           "status": "done",
@@ -949,10 +957,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "a91bc87",
+          "date": "2026-12-01 12:18",
+          "source": "codex_main",
+          "branch": "gemini/batch01-baseline-stability",
+          "title": "Merge pull request #42 from yehe0401-dot/gemini/cartoon-wave-ocean-v6",
+          "files": []
+        },
+        {
+          "sha": "80e9525",
+          "date": "2026-12-01 04:17",
+          "source": "gemini",
+          "branch": "origin/gemini/cartoon-wave-ocean-v6",
+          "title": "feat: OCEAN_RENDERER_V6 风之杖卡通宽白浪纹海洋与柔和绘风云朵 (ISSUE-42)",
+          "files": [
+            "assets/ocean/ocean_cartoon_wave.png",
+            "index.html",
+            "src/world/effects.js",
+            "src/world/sky.js",
+            "src/world/water.js",
+            "sw.js"
+          ]
+        },
+        {
           "sha": "1b38e9b",
           "date": "2026-12-01 01:50",
-          "source": "codex_main",
-          "branch": "gemini/cartoon-wave-ocean-v6",
+          "source": "gemini",
+          "branch": "tag: mobile-1b38e9b",
           "title": "Merge pull request #41 from yehe0401-dot/gemini/ocean-ecology-v1",
           "files": []
         },
@@ -1062,7 +1093,7 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/cartoon-wave-ocean-v6",
+          "branch": "gemini/batch01-baseline-stability",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
@@ -1072,7 +1103,7 @@
           "sha": "b190900",
           "date": "2026-11-30 16:47",
           "source": "gemini",
-          "branch": "gemini/cartoon-wave-ocean-v6",
+          "branch": "gemini/batch01-baseline-stability",
           "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
           "files": [
             "assets/ocean/ocean_caustics.png",
@@ -1089,29 +1120,6 @@
           "source": "gemini",
           "branch": "tag: mobile-a447a70",
           "title": "Merge pull request #36 from yehe0401-dot/gemini/fix-resident-facing-and-surf-spin",
-          "files": []
-        },
-        {
-          "sha": "c1a237c",
-          "date": "2026-11-30 16:34",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-resident-facing-and-surf-spin",
-          "title": "fix: 修复岛民倒退行走、海滩冲浪手朝向扭曲与回调冲浪慢转手感 (ISSUE-36)",
-          "files": [
-            "index.html",
-            "src/systems/surfPhysics.js",
-            "src/world/residentWorld.js",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "a801583",
-          "date": "2026-12-01 00:25",
-          "source": "gemini",
-          "branch": "tag: mobile-a801583",
-          "title": "Merge pull request #35 from yehe0401-dot/gemini/surf-gameplay-v3",
           "files": []
         }
       ];

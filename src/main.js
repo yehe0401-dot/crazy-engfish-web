@@ -23,6 +23,8 @@ import { ResidentWorldManager } from "./world/residentWorld.js";
 import { ResidentBoardUI } from "./ui/residentBoard.js";
 import { MiningAndFarmModal } from "./ui/miningModal.js";
 import { TeahouseModal } from "./ui/teahouseModal.js";
+import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInteraction } from "./systems/interactionRouter.js";
+import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -154,6 +156,7 @@ const residentWorld = new ResidentWorldManager(scene);
 const residentBoard = new ResidentBoardUI();
 const miningModal = new MiningAndFarmModal();
 const teahouseModal = new TeahouseModal();
+const perfMonitor = new PerformanceMonitor();
 let nearAutonomyTarget = null;
 let autonomySimAccum = 0;
 ensureManagementState(S);
@@ -2463,14 +2466,10 @@ updateCamLockHint();
 
 function requestGamePointerLock() {
   if (mobileControls.enabled || paused || vessel.capsized) return;
-  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) {
-    if (e.code === "KeyB" || e.code === "Escape") {
-      e.preventDefault();
-      if (harborDialogue.open) harborDialogue.close();
-      if (adventure.open) adventure.dialog.close();
-      if (duel.open) duel.dialog.close();
-      if (harborBoard.open) harborBoard.dialog.close();
-    }
+  if (
+    harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
+    teahouseModal.active || miningModal.active || residentBoard.isOpen || wordBossUI.active
+  ) {
     return;
   }
   if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
@@ -2574,10 +2573,16 @@ window.addEventListener("contextmenu", (e) => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (harborDialogue.open || adventure.open || duel.open || harborBoard.open) return;
-  // Don't hijack typing when focused inside the hidden console text input!
-  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
-    if (e.code === "Escape") e.target.blur();
+  if (isEditableInput(e.target)) {
+    if (e.code === "Escape" && typeof e.target.blur === "function") e.target.blur();
+    return;
+  }
+  if (!shouldHandleWorldInput(e, {
+    dialogueOpen: Boolean(harborDialogue.open || adventure.open || duel.open || harborBoard.open),
+    modalOpen: false,
+    menuOpen: false,
+    paused: false,
+  })) {
     return;
   }
   const code = e.key === " " || e.key === "Spacebar" ? "Space" : e.code;
@@ -2600,6 +2605,12 @@ window.addEventListener("keydown", (e) => {
       hud.toast(on ? "🧱 已开启建筑碰撞体线框调试 (F8 关闭)" : "🧱 已关闭建筑碰撞体线框调试", "success");
       break;
     }
+    case "F9": {
+      e.preventDefault();
+      const on = perfMonitor.toggleHud();
+      hud.toast(on ? "📊 已开启性能基线调试浮窗 (F9 关闭)" : "📊 已关闭性能基线调试浮窗", "success");
+      break;
+    }
     case "KeyR":
       if (vessel.capsized) rescueFromCapsize();
       else cancelFishing();
@@ -2613,200 +2624,301 @@ window.addEventListener("keydown", (e) => {
     case "KeyT":
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
-    case "KeyB":
-      if (miningModal.active) { miningModal.close(); break; }
-      if (wordBossUI.active) { wordBossUI.cancel(); break; }
-      if (residentBoard.isOpen) { residentBoard.close(); break; }
-      if (machine.is(Phase.BAG, Phase.SHOP, Phase.JOURNAL, Phase.MAP, Phase.VESSEL, Phase.CREW, Phase.RECRUIT)) {
-        machine.set(Phase.IDLE);
-        break;
-      }
-      if (nearSeaMonster && !paused && machine.is(Phase.IDLE)) { wordBossUI.start(nearSeaMonster.spec); break; }
-      if (machine.is(Phase.RECRUIT)) { machine.set(Phase.IDLE); break; }
-      if (!localDuel() && machine.is(Phase.IDLE) && !paused && openingCampaign.tryInteractB({
-        S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
-        onBoardEscort: () => {
-          onIsland = false;
-          swimming = false;
-          crossing = null;
-          surfAirborne = null;
-          runawayBoard = null;
-          isSailing = false;
-          shipSpeed = 0;
-          S.world.onIsland = false;
-          vessel.root.visible = false;
-          // Parent player directly onto the escort boat deck so they stand like an NPC in 100% lockstep!
-          openingCampaign.escortBoat.add(player.root);
-          player.root.position.set(0.62, 1.30, 1.85);
-          player.root.rotation.set(0, 0, 0);
-          player.position.set(0.62, 1.30, 1.85);
-          if (player.bodyPivot) {
-            player.bodyPivot.rotation.set(0, 0, 0);
-            player.bodyPivot.position.y = 0;
-          }
-          if (player.leftLeg) player.leftLeg.rotation.set(0, 0, 0);
-          if (player.rightLeg) player.rightLeg.rotation.set(0, 0, 0);
-          player.setObstacles([]);
-          charLookYaw = 0;
+    case "KeyB": {
+      const bCandidates = [
+        {
+          type: INTERACTION_TYPES.CLOSE_MODAL,
+          priority: 1000,
+          enabled: Boolean(
+            teahouseModal.active || miningModal.active || wordBossUI.active || residentBoard.isOpen ||
+            machine.is(Phase.BAG, Phase.SHOP, Phase.JOURNAL, Phase.MAP, Phase.VESSEL, Phase.CREW, Phase.RECRUIT)
+          ),
+          run: () => {
+            if (teahouseModal.active) { teahouseModal.close(); return true; }
+            if (miningModal.active) { miningModal.close(); return true; }
+            if (wordBossUI.active) { wordBossUI.cancel(); return true; }
+            if (residentBoard.isOpen) { residentBoard.close(); return true; }
+            machine.set(Phase.IDLE);
+            return true;
+          },
         },
-        onCompleteAppleIsland: (sitePos) => {
-          if (!Array.isArray(S.customIslands)) S.customIslands = [];
-          if (!S.customIslands.some((ci) => ci.id === "custom_apple_island")) {
-            const appleIsland = {
-              id: "custom_apple_island",
-              locId: "lake",
-              name: "Apple 岛 · 苹果岛",
-              word: "apple",
-              sourceReef: "apple_site",
-              zoneName: "阳光浅滩湾",
-              x: sitePos.x,
-              z: sitePos.z + 25,
-              radius: 46,
-              islandOffsetZ: -25,
-              islandR: 13.5,
-              isCustom: true,
-              breakwater: false,
-              guardFryReadyAt: 0,
-              shipStage: S.vessel.stage,
-              crewLv: [2, 4],
-              hireBase: 900,
-              stationedCrew: [],
-              vaultMoney: 0,
-            };
-            S.customIslands.push(appleIsland);
-            setCustomSafeZones(S.customIslands);
-            oceanLife.addCustomSafeIsland(appleIsland);
-            oceanLife.syncFixedFishingReefs(S.customIslands);
-          }
+        {
+          type: INTERACTION_TYPES.WORD_BOSS,
+          priority: 900,
+          enabled: Boolean(nearSeaMonster && !paused && machine.is(Phase.IDLE)),
+          run: () => { wordBossUI.start(nearSeaMonster.spec); return true; },
         },
-      })) break;
-      if (!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused) {
-        const oq = S.openingQuest;
-        const lm = oceanLife.harborLandmarks;
-        const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
-        if (window.__lastInsideBuildingId === "tavern" && onIsland) {
-          teahouseModal.open("harbor_0");
-          break;
-        }
-        if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
-          const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
-          if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
-            oq.hasRod = true;
-            oq.workshopUpgraded = true;
-            oq.fTalked = true;
-            oq.step = "f_fish";
-            S.gear.equipped.rods = Math.max(0, S.gear.equipped.rods || 0);
-            S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
-            events.emit("gear");
-            audio.play("buy");
-            hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
+        {
+          type: INTERACTION_TYPES.OPENING_CAMPAIGN,
+          priority: 850,
+          enabled: Boolean(!localDuel() && machine.is(Phase.IDLE) && !paused),
+          run: () => openingCampaign.tryInteractB({
+            S, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position, onIsland, swimming, audio, effects, hud, saveGame, events,
+            onBoardEscort: () => {
+              onIsland = false;
+              swimming = false;
+              crossing = null;
+              surfAirborne = null;
+              runawayBoard = null;
+              isSailing = false;
+              shipSpeed = 0;
+              S.world.onIsland = false;
+              vessel.root.visible = false;
+              openingCampaign.escortBoat.add(player.root);
+              player.root.position.set(0.62, 1.30, 1.85);
+              player.root.rotation.set(0, 0, 0);
+              player.position.set(0.62, 1.30, 1.85);
+              if (player.bodyPivot) {
+                player.bodyPivot.rotation.set(0, 0, 0);
+                player.bodyPivot.position.y = 0;
+              }
+              if (player.leftLeg) player.leftLeg.rotation.set(0, 0, 0);
+              if (player.rightLeg) player.rightLeg.rotation.set(0, 0, 0);
+              player.setObstacles([]);
+              charLookYaw = 0;
+            },
+            onCompleteAppleIsland: (sitePos) => {
+              if (!Array.isArray(S.customIslands)) S.customIslands = [];
+              if (!S.customIslands.some((ci) => ci.id === "custom_apple_island")) {
+                const appleIsland = {
+                  id: "custom_apple_island",
+                  locId: "lake",
+                  name: "Apple 岛 · 苹果岛",
+                  word: "apple",
+                  sourceReef: "apple_site",
+                  zoneName: "阳光浅滩湾",
+                  x: sitePos.x,
+                  z: sitePos.z + 25,
+                  radius: 46,
+                  islandOffsetZ: -25,
+                  islandR: 13.5,
+                  isCustom: true,
+                  breakwater: false,
+                  guardFryReadyAt: 0,
+                  shipStage: S.vessel.stage,
+                  crewLv: [2, 4],
+                  hireBase: 900,
+                  stationedCrew: [],
+                  vaultMoney: 0,
+                };
+                S.customIslands.push(appleIsland);
+                setCustomSafeZones(S.customIslands);
+                oceanLife.addCustomSafeIsland(appleIsland);
+                oceanLife.syncFixedFishingReefs(S.customIslands);
+              }
+            },
+          }) || false,
+        },
+        {
+          type: INTERACTION_TYPES.TEAHOUSE,
+          priority: 800,
+          enabled: Boolean(!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused && window.__lastInsideBuildingId === "tavern"),
+          run: () => { teahouseModal.open("harbor_0"); return true; },
+        },
+        {
+          type: INTERACTION_TYPES.WORKSHOP_QUEST,
+          priority: 760,
+          enabled: Boolean(!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused),
+          run: () => {
+            const oq = S.openingQuest;
+            const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+            if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
+              const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
+              if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
+                oq.hasRod = true;
+                oq.workshopUpgraded = true;
+                oq.fTalked = true;
+                oq.step = "f_fish";
+                S.gear.equipped.rods = Math.max(0, S.gear.equipped.rods || 0);
+                S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
+                events.emit("gear");
+                audio.play("buy");
+                hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
+                saveGame();
+                return true;
+              }
+            }
+            return false;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.TAVERN_QUEST,
+          priority: 740,
+          enabled: Boolean(!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused),
+          run: () => {
+            const oq = S.openingQuest;
+            const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
+            if (tvRoom && oq?.step === "tavern_pk") {
+              const tp = tvRoom.group.getWorldPosition(new THREE.Vector3());
+              if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW + 2.2 && Math.abs(player.position.z - tp.z) <= tvRoom.halfD + 2.5) {
+                const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
+                if (oq.tavernWon && trophyIdx >= 0) {
+                  const prize = S.inventory.splice(trophyIdx, 1)[0];
+                  oq.step = "stone";
+                  S.profile.money += 120;
+                  S.stats.earned += 120;
+                  events.emit("money", { money: S.profile.money, delta: 120 });
+                  events.emit("inventory");
+                  audio.play("catch");
+                  hud.toast(`🏆 战利品鱼（${(prize.weightKg || 1).toFixed(2)}kg）已称重登上小黑板！奖 +🪙120，快去沙滩教学礁采 3 块石料帮岛主修码头！`, "gold");
+                  saveGame();
+                  return true;
+                }
+                if (!S.fishingDuel.active) {
+                  S.fishingDuel.active = {
+                    islandId: "harbor_0",
+                    opponent: oq.tutorialDuelLosses >= 2 ? "新手见习钓手" : "海边小馆挑战者",
+                    opponentSkin: 2,
+                    limit: 5,
+                    isTutorial: true,
+                    count: 0,
+                    npcCount: 0,
+                    best: null,
+                    npcBest: null,
+                  };
+                  audio.play("click");
+                  hud.toast("🎣 已接下【5 条鱼教学 PK】！到后码头抛竿钓 5 条，最重者胜出！", "gold");
+                  saveGame();
+                  return true;
+                }
+              }
+            }
+            return false;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.QUARRY_QUEST,
+          priority: 720,
+          enabled: Boolean(!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused),
+          run: () => {
+            const oq = S.openingQuest;
+            const lm = oceanLife.harborLandmarks;
+            if (lm?.quarryReef && oq?.step === "stone") {
+              const qp = lm.quarryReef.getWorldPosition(new THREE.Vector3());
+              if (Math.hypot(player.position.x - qp.x, player.position.z - qp.z) <= 5.2) {
+                oq.stoneCount = Math.min(3, (oq.stoneCount || 0) + 1);
+                S.materials.stone = (S.materials.stone || 0) + 1;
+                audio.play("hook");
+                effects.splash(qp, 0.7);
+                if (oq.stoneCount >= 3) {
+                  oq.step = "wood";
+                  hud.toast("🪨 3 块石料采齐！码头石墩已打好，快从沙滩沙坡下水捞回 2 截漂木装护栏！", "gold");
+                } else {
+                  hud.toast(`🪨 采到教学石料 (${oq.stoneCount}/3)！继续按 B 采集`, "success");
+                }
+                saveGame();
+                return true;
+              }
+            }
+            return false;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.FISH_VAULT,
+          priority: 700,
+          enabled: Boolean(!localDuel() && onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused),
+          run: () => {
+            const lm = oceanLife.harborLandmarks;
+            if (lm?.fishVaultBox) {
+              const vp = lm.fishVaultBox.getWorldPosition(new THREE.Vector3());
+              if (Math.hypot(player.position.x - vp.x, player.position.z - vp.z) <= 3.6) {
+                if (S.inventory.length > 0) {
+                  const f = S.inventory.pop();
+                  S.fishVault.push(f);
+                  events.emit("inventory");
+                  audio.play("buy");
+                  hud.toast(`📦 已将 1 条鱼存入岸边鱼仓（当前存仓 ${S.fishVault.length} 条，出海翻船不丢失）！`, "success");
+                  saveGame();
+                  return true;
+                } else if (S.fishVault.length > 0) {
+                  const f = S.fishVault.pop();
+                  S.inventory.push(f);
+                  events.emit("inventory");
+                  audio.play("click");
+                  hud.toast(`📦 已从鱼仓取出 1 条鱼回随身鱼篓（剩余存仓 ${S.fishVault.length} 条）！`, "success");
+                  saveGame();
+                  return true;
+                }
+              }
+            }
+            return false;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.ADVENTURE,
+          priority: 640,
+          enabled: true,
+          run: () => Boolean(adventure.show()),
+        },
+        {
+          type: INTERACTION_TYPES.BEACH_TREASURE,
+          priority: 620,
+          enabled: Boolean(onIsland && activeIslandZone),
+          run: () => Boolean(beachTreasure.tryDig(activeIslandZone)),
+        },
+        {
+          type: INTERACTION_TYPES.PORT_ENTRY,
+          priority: 600,
+          enabled: Boolean(onIsland),
+          run: () => Boolean(enterPort("shop") || enterPort("yard") || enterPort("board")),
+        },
+        {
+          type: INTERACTION_TYPES.HARBOR_OWNER,
+          priority: 580,
+          enabled: Boolean(onIsland && canTalkToHarborOwner()),
+          run: () => { talkToHarborOwner(); return true; },
+        },
+        {
+          type: INTERACTION_TYPES.RECRUIT,
+          priority: 560,
+          enabled: Boolean(onIsland),
+          run: () => Boolean(openNearbyRecruit()),
+        },
+        {
+          type: INTERACTION_TYPES.LOCAL_DUEL,
+          priority: 540,
+          enabled: Boolean(onIsland && localDuel()),
+          run: () => Boolean(duel.show()),
+        },
+        {
+          type: INTERACTION_TYPES.AUTONOMY_MINE,
+          priority: 500,
+          enabled: Boolean(nearAutonomyTarget?.kind === "mine" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
+          run: () => { miningModal.openMine(nearAutonomyTarget.mine.id); return true; },
+        },
+        {
+          type: INTERACTION_TYPES.AUTONOMY_FISH_FARM,
+          priority: 490,
+          enabled: Boolean(nearAutonomyTarget?.kind === "fish_farm" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
+          run: () => { miningModal.openFishFarm(nearAutonomyTarget.islandId); return true; },
+        },
+        {
+          type: INTERACTION_TYPES.AUTONOMY_RESIDENT,
+          priority: 480,
+          enabled: Boolean(nearAutonomyTarget?.kind === "resident" && machine.is(Phase.IDLE) && !paused && !miningModal.active),
+          run: () => {
+            const dlg = pickResidentDialogue(S, nearAutonomyTarget.residentId);
+            audio.speakAnimalese(nearAutonomyTarget.def.voiceProfile, 5);
+            residentWorld.showBubble(nearAutonomyTarget.residentId, dlg.text);
+            const actType = nearAutonomyTarget.activity?.type === "drink_tea" ? "drink_tea"
+              : nearAutonomyTarget.activity?.type === "eat" ? "eat"
+              : nearAutonomyTarget.activity?.type === "shore_fishing" ? "shore_fishing" : "chat";
+            recordPlayerResidentActivity(S, nearAutonomyTarget.residentId, actType);
             saveGame();
-            break;
-          }
-        }
-        const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
-        if (tvRoom && oq?.step === "tavern_pk") {
-          const tp = tvRoom.group.getWorldPosition(new THREE.Vector3());
-          if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW + 2.2 && Math.abs(player.position.z - tp.z) <= tvRoom.halfD + 2.5) {
-            const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
-            if (oq.tavernWon && trophyIdx >= 0) {
-              const prize = S.inventory.splice(trophyIdx, 1)[0];
-              oq.step = "stone";
-              S.profile.money += 120;
-              S.stats.earned += 120;
-              events.emit("money", { money: S.profile.money, delta: 120 });
-              events.emit("inventory");
-              audio.play("catch");
-              hud.toast(`🏆 战利品鱼（${(prize.weightKg || 1).toFixed(2)}kg）已称重登上小黑板！奖 +🪙120，快去沙滩教学礁采 3 块石料帮岛主修码头！`, "gold");
-              saveGame();
-              break;
-            }
-            if (!S.fishingDuel.active) {
-              S.fishingDuel.active = {
-                islandId: "harbor_0",
-                opponent: oq.tutorialDuelLosses >= 2 ? "新手见习钓手" : "海边小馆挑战者",
-                opponentSkin: 2,
-                limit: 5,
-                isTutorial: true,
-                count: 0,
-                npcCount: 0,
-                best: null,
-                npcBest: null,
-              };
-              audio.play("click");
-              hud.toast("🎣 已接下【5 条鱼教学 PK】！到后码头抛竿钓 5 条，最重者胜出！", "gold");
-              saveGame();
-              break;
-            }
-          }
-        }
-        if (lm?.quarryReef && oq?.step === "stone") {
-          const qp = lm.quarryReef.getWorldPosition(new THREE.Vector3());
-          if (Math.hypot(player.position.x - qp.x, player.position.z - qp.z) <= 5.2) {
-            oq.stoneCount = Math.min(3, (oq.stoneCount || 0) + 1);
-            S.materials.stone = (S.materials.stone || 0) + 1;
-            audio.play("hook");
-            effects.splash(qp, 0.7);
-            if (oq.stoneCount >= 3) {
-              oq.step = "wood";
-              hud.toast("🪨 3 块石料采齐！码头石墩已打好，快从沙滩沙坡下水捞回 2 截漂木装护栏！", "gold");
-            } else {
-              hud.toast(`🪨 采到教学石料 (${oq.stoneCount}/3)！继续按 B 采集`, "success");
-            }
-            saveGame();
-            break;
-          }
-        }
-        if (lm?.fishVaultBox) {
-          const vp = lm.fishVaultBox.getWorldPosition(new THREE.Vector3());
-          if (Math.hypot(player.position.x - vp.x, player.position.z - vp.z) <= 3.6) {
-            if (S.inventory.length > 0) {
-              const f = S.inventory.pop();
-              S.fishVault.push(f);
-              events.emit("inventory");
-              audio.play("buy");
-              hud.toast(`📦 已将 1 条鱼存入岸边鱼仓（当前存仓 ${S.fishVault.length} 条，出海翻船不丢失）！`, "success");
-              saveGame();
-              break;
-            } else if (S.fishVault.length > 0) {
-              const f = S.fishVault.pop();
-              S.inventory.push(f);
-              events.emit("inventory");
-              audio.play("click");
-              hud.toast(`📦 已从鱼仓取出 1 条鱼回随身鱼篓（剩余存仓 ${S.fishVault.length} 条）！`, "success");
-              saveGame();
-              break;
-            }
-          }
-        }
-      }
-      if (false) ;
-      else if (adventure.show()) break;
-      else if (onIsland && activeIslandZone && beachTreasure.tryDig(activeIslandZone)) break;
-      else if (onIsland && (enterPort("shop") || enterPort("yard") || enterPort("board"))) break;
-      else if (onIsland && canTalkToHarborOwner()) talkToHarborOwner();
-      else if (onIsland && openNearbyRecruit()) break;
-      else if (onIsland && localDuel() && duel.show()) break;
-      else if (nearAutonomyTarget && machine.is(Phase.IDLE) && !paused && !miningModal.active) {
-        if (nearAutonomyTarget.kind === "mine") {
-          miningModal.openMine(nearAutonomyTarget.mine.id);
-        } else if (nearAutonomyTarget.kind === "fish_farm") {
-          miningModal.openFishFarm(nearAutonomyTarget.islandId);
-        } else if (nearAutonomyTarget.kind === "resident") {
-          const dlg = pickResidentDialogue(S, nearAutonomyTarget.residentId);
-          audio.speakAnimalese(nearAutonomyTarget.def.voiceProfile, 5);
-          residentWorld.showBubble(nearAutonomyTarget.residentId, dlg.text);
-          const actType = nearAutonomyTarget.activity?.type === "drink_tea" ? "drink_tea"
-            : nearAutonomyTarget.activity?.type === "eat" ? "eat"
-            : nearAutonomyTarget.activity?.type === "shore_fishing" ? "shore_fishing" : "chat";
-          recordPlayerResidentActivity(S, nearAutonomyTarget.residentId, actType);
-          saveGame();
-          if (residentBoard.isOpen) residentBoard.render();
-        }
-      } else if (!miningModal.active) {
-        residentBoard.toggle();
-      }
+            if (residentBoard.isOpen) residentBoard.render();
+            return true;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.RESIDENT_BOARD,
+          priority: 100,
+          enabled: Boolean(!miningModal.active),
+          run: () => { residentBoard.toggle(); return true; },
+        },
+      ];
+      dispatchInteraction(bCandidates);
       break;
+    }
     case "KeyI":
       toggleScreen(Phase.BAG);
       break;
@@ -2893,6 +3005,10 @@ function toggleScreen(phase) {
 
 function handleEscape() {
   if (catchCard.active) return;
+  if (teahouseModal.active) { teahouseModal.close(); return; }
+  if (miningModal.active) { miningModal.close(); return; }
+  if (wordBossUI.active) { wordBossUI.cancel(); return; }
+  if (residentBoard.isOpen) { residentBoard.close(); return; }
   if (paused) {
     setPaused(false);
     return;
@@ -3012,6 +3128,8 @@ const biteScreenPos = { x: 0, y: 0 };
 
 function tick() {
   requestAnimationFrame(tick);
+  const nowPerf = performance.now();
+  perfMonitor.recordFrame(nowPerf);
   const elapsed = Math.min(clock3.getDelta(), 0.25);
   if (!_autoPerfScaled && elapsed > 0.036 && elapsed < 0.24 && document.visibilityState === "visible") {
     _slowFrameAccum += elapsed;
@@ -4476,6 +4594,14 @@ function tick() {
   hud.updateWaterTravel(swimming, onIsland, S.vessel.moored);
 
   renderer.render(scene, camera);
+  if (perfMonitor.hudEnabled) {
+    perfMonitor.updateHud(nowPerf, core.renderer, {
+      activeResidents: Object.keys(S.autonomy?.residents || {}).length,
+      activeFishSchools: (S.fishSchools || []).length,
+      activeSeaMonsters: seaMonsterWorld.entries.length,
+      activeBuildingColliders: buildingColliders.colliders.length,
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -4505,7 +4631,13 @@ window.addEventListener("beforeunload", () => {
   if (dragonBoss.finalMode === "none") saveGame();
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && dragonBoss.finalMode === "none") saveGame();
+  if (document.hidden) {
+    if (dragonBoss.finalMode === "none") saveGame();
+    perfMonitor.resetFrameClock();
+  } else {
+    perfMonitor.resetFrameClock();
+    clock3.getDelta();
+  }
 });
 
 tick();
@@ -4521,4 +4653,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 // small debug handle (used by automated smoke tests; harmless in production)
-window.TIDELINE = { S, machine, version: 1 };
+events.on("save:recovery_required", ({ slot }) => {
+  hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
+});
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime };
