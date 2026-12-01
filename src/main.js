@@ -25,6 +25,7 @@ import { MiningAndFarmModal } from "./ui/miningModal.js";
 import { TeahouseModal } from "./ui/teahouseModal.js";
 import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInteraction } from "./systems/interactionRouter.js";
 import { PerformanceMonitor } from "./systems/perfMonitor.js";
+import { WorldRuntime } from "./systems/worldRuntime.js";
 import { tickOceanEcology, detectPlayerObservations, hasNewValidTeahouseIntel } from "./systems/oceanEcology.js";
 import {
   ensureManagementState,
@@ -157,6 +158,9 @@ const residentBoard = new ResidentBoardUI();
 const miningModal = new MiningAndFarmModal();
 const teahouseModal = new TeahouseModal();
 const perfMonitor = new PerformanceMonitor();
+const worldRuntime = new WorldRuntime();
+worldRuntime.bindSaveState(S);
+let worldRuntimeAccum = 0;
 let nearAutonomyTarget = null;
 let autonomySimAccum = 0;
 ensureManagementState(S);
@@ -549,6 +553,7 @@ const screens = new Screens({
     leaveDragonArena();
     saveGame(); // save current slot first before switching
     loadGame(slotIdx);
+    worldRuntime.bindSaveState(S);
     dragonBoss.stopFinalStage();
     hydrateCustomIslands();
 scene.updateMatrixWorld(true);
@@ -4303,6 +4308,14 @@ function tick() {
       }
     }
   }
+  worldRuntimeAccum += dt;
+  if (worldRuntimeAccum >= 0.25) {
+    const wrDt = worldRuntimeAccum;
+    worldRuntimeAccum = 0;
+    const vx = isSailing ? Math.sin(S.vessel.heading) * shipSpeed : 0;
+    const vz = isSailing ? -Math.cos(S.vessel.heading) * shipSpeed : 0;
+    worldRuntime.stepFrame({ x: viewX, z: viewZ }, { x: vx, z: vz }, wrDt, Date.now(), 2);
+  }
   if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
   sky.setCenter(viewX, viewZ);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
@@ -4596,6 +4609,7 @@ function tick() {
   renderer.render(scene, camera);
   if (perfMonitor.hudEnabled) {
     perfMonitor.updateHud(nowPerf, core.renderer, {
+      ...worldRuntime.getPerfCounters(),
       activeResidents: Object.keys(S.autonomy?.residents || {}).length,
       activeFishSchools: (S.fishSchools || []).length,
       activeSeaMonsters: seaMonsterWorld.entries.length,
@@ -4656,4 +4670,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime };
+window.TIDELINE = { S, machine, version: 1, perfMonitor, getSaveRuntime, worldRuntime };

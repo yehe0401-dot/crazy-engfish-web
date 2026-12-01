@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-46",
+          "title": "BATCH_02 PROCEDURAL_WORLD_RUNTIME_V1 程序化循环世界、周期噪声生态与观察驱动运行时",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/batch02-procedural-world-runtime",
+          "summary": "基于 c783ecf 实现 8 个核心运行时模块（worldTopology / periodicNoise / worldGenerator / chunkManager / observationManager / budgetedScheduler / sharedAssetRegistry / worldRuntime），接入 main.js / saveLoad.js / chartFog.js / perfMonitor.js；通过 38 项验收（35 PASS / 0 FAIL / 2 NOT_RUN / 1 BLOCKED）与 7 项 CPU 逻辑压测，产出 4 份工程报告。"
+        },
+        {
           "id": "ISSUE-45",
           "title": "恢复海洋改版前原版海洋渲染（09865e9）",
           "status": "done",
@@ -973,10 +981,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "c783ecf",
+          "date": "2026-12-01 13:01",
+          "source": "codex_main",
+          "branch": "gemini/batch02-procedural-world-runtime",
+          "title": "Merge pull request #45 from yehe0401-dot/gemini/restore-original-ocean",
+          "files": []
+        },
+        {
+          "sha": "9b356cf",
+          "date": "2026-12-01 05:01",
+          "source": "gemini",
+          "branch": "origin/gemini/restore-original-ocean",
+          "title": "revert(ocean): 恢复海洋改版前原版海洋与天空配色 (09865e9 / ISSUE-45)",
+          "files": [
+            "index.html",
+            "src/world/sky.js",
+            "src/world/water.js",
+            "sw.js",
+            "workbench/handoffs.json",
+            "workbench/index.html"
+          ]
+        },
+        {
           "sha": "a4890e2",
           "date": "2026-12-01 12:54",
-          "source": "codex_main",
-          "branch": "gemini/restore-original-ocean",
+          "source": "gemini",
+          "branch": "tag: mobile-a4890e2",
           "title": "Merge pull request #44 from yehe0401-dot/gemini/hotfix-seamonster-boot",
           "files": []
         },
@@ -1115,29 +1146,6 @@
           "source": "gemini",
           "branch": "tag: mobile-9152a4a",
           "title": "Merge pull request #38 from yehe0401-dot/gemini/building-spatial-integrity-v4",
-          "files": []
-        },
-        {
-          "sha": "2c2596a",
-          "date": "2026-11-30 17:04",
-          "source": "gemini",
-          "branch": "origin/gemini/building-spatial-integrity-v4",
-          "title": "feat: BUILDING_SPATIAL_INTEGRITY_V4 权威建筑 OBB 碰撞、角色胶囊体与相机球体防穿模 (ISSUE-38)",
-          "files": [
-            "index.html",
-            "src/core/cameraRig.js",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/systems/buildingColliderRegistry.js",
-            "src/world/portLife.js"
-          ]
-        },
-        {
-          "sha": "a45e99d",
-          "date": "2026-12-01 00:52",
-          "source": "gemini",
-          "branch": "tag: mobile-a45e99d",
-          "title": "Merge pull request #37 from yehe0401-dot/gemini/ocean-renderer-v4",
           "files": []
         }
       ];

@@ -1,9 +1,10 @@
-// BATCH_01 BASELINE_STABILITY_V1 — Lightweight Zero-Allocation Performance Monitor.
+// BATCH_01 + BATCH_02 — Unified Lightweight Zero-Allocation Performance Monitor.
 // Uses a fixed Float32Array(600) ring buffer (zero per-frame heap allocations).
+// Counts real foreground long frames (>50ms, >100ms, >500ms) honestly without hiding stutters.
 // Unavailable browser/GPU metrics strictly return null (never fabricated).
 
 const BUFFER_SIZE = 600;
-const MAX_VALID_FRAME_MS = 500;
+const TAB_SLEEP_GUARD_MS = 10_000;
 
 export class PerformanceMonitor {
   constructor(bufferSize = BUFFER_SIZE) {
@@ -13,19 +14,22 @@ export class PerformanceMonitor {
     this.writeIndex = 0;
     this.sampleCount = 0;
     this.lastTimestamp = null;
+    this.slowFramesOver50Ms = 0;
+    this.slowFramesOver100Ms = 0;
+    this.slowFramesOver500Ms = 0;
     this.hudEnabled = false;
     this._hudEl = null;
     this._lastHudRenderMs = 0;
   }
 
-  /** Resets frame delta baseline (call on visibilitychange resume to prevent tab-switch spikes). */
+  /** Resets frame delta baseline on visibilitychange so background tab sleep never poisons stats. */
   resetFrameClock() {
     this.lastTimestamp = null;
   }
 
   /**
-   * Records a frame timestamp (ms). Zero heap allocations per call.
-   * Returns the recorded frame delta in ms, or null if skipped (first frame / post-reset / tab gap).
+   * Records a real foreground frame timestamp (ms). Zero heap allocations per call.
+   * Real foreground long frames (>50ms / >100ms / >500ms) are recorded & counted honestly.
    */
   recordFrame(now) {
     const ts = typeof now === "number" ? now : (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -35,9 +39,13 @@ export class PerformanceMonitor {
     }
     const delta = ts - this.lastTimestamp;
     this.lastTimestamp = ts;
-    if (!(delta > 0) || delta > MAX_VALID_FRAME_MS) {
+    if (!(delta > 0) || delta > TAB_SLEEP_GUARD_MS) {
       return null;
     }
+    if (delta > 50) this.slowFramesOver50Ms += 1;
+    if (delta > 100) this.slowFramesOver100Ms += 1;
+    if (delta > 500) this.slowFramesOver500Ms += 1;
+
     this.frameTimes[this.writeIndex] = delta;
     this.writeIndex = (this.writeIndex + 1) % this.bufferSize;
     if (this.sampleCount < this.bufferSize) {
@@ -47,7 +55,7 @@ export class PerformanceMonitor {
   }
 
   /**
-   * Computes real metrics from recorded samples + Three.js renderer.info + runtime counters.
+   * Computes real metrics from recorded samples + Three.js renderer.info + runtime/world counters.
    * Unavailable metrics strictly return null.
    */
   getReport(renderer = null, runtimeCounters = null) {
@@ -87,13 +95,21 @@ export class PerformanceMonitor {
       jsHeapUsedMB = +(performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(2);
     }
 
+    const num = (v) => (typeof v === "number" ? v : null);
+    const rc = runtimeCounters || {};
+
     return {
       sampleCount: n,
       avgFps,
       avgFrameMs,
       p95FrameMs,
       p99FrameMs,
+      frameTimeP95: p95FrameMs,
+      frameTimeP99: p99FrameMs,
       maxFrameMs,
+      slowFramesOver50Ms: this.slowFramesOver50Ms,
+      slowFramesOver100Ms: this.slowFramesOver100Ms,
+      slowFramesOver500Ms: this.slowFramesOver500Ms,
       drawCalls,
       triangles,
       geometries,
@@ -101,10 +117,23 @@ export class PerformanceMonitor {
       jsHeapUsedMB,
       counters: runtimeCounters
         ? {
-            activeResidents: typeof runtimeCounters.activeResidents === "number" ? runtimeCounters.activeResidents : null,
-            activeFishSchools: typeof runtimeCounters.activeFishSchools === "number" ? runtimeCounters.activeFishSchools : null,
-            activeSeaMonsters: typeof runtimeCounters.activeSeaMonsters === "number" ? runtimeCounters.activeSeaMonsters : null,
-            activeBuildingColliders: typeof runtimeCounters.activeBuildingColliders === "number" ? runtimeCounters.activeBuildingColliders : null,
+            loadedChunks: num(rc.loadedChunks),
+            cachedDataChunks: num(rc.cachedDataChunks),
+            pendingChunkTasks: num(rc.pendingChunkTasks),
+            activeWorldEntities: num(rc.activeWorldEntities),
+            simplifiedEntities: num(rc.simplifiedEntities),
+            dataOnlyEntities: num(rc.dataOnlyEntities),
+            activeAnimations: num(rc.activeAnimations),
+            sharedGeometryCount: num(rc.sharedGeometryCount),
+            sharedMaterialCount: num(rc.sharedMaterialCount),
+            activeResidents: num(rc.activeResidents),
+            dataOnlyResidents: num(rc.dataOnlyResidents),
+            activeFishSchools: num(rc.activeFishSchools),
+            activeSeaMonsters: num(rc.activeSeaMonsters),
+            activeBuildingColliders: num(rc.activeBuildingColliders),
+            backgroundSimulationMs: num(rc.backgroundSimulationMs),
+            chunkGenerationMs: num(rc.chunkGenerationMs),
+            chunkUploadMs: num(rc.chunkUploadMs),
           }
         : null,
     };
@@ -150,8 +179,9 @@ export class PerformanceMonitor {
     const fmt = (v, suffix = "") => (v === null || v === undefined ? "N/A" : `${v}${suffix}`);
     const c = r.counters;
     this._hudEl.textContent =
-      `PERF (F9) | FPS: ${fmt(r.avgFps)} | Avg: ${fmt(r.avgFrameMs, "ms")} | P95: ${fmt(r.p95FrameMs, "ms")} | P99: ${fmt(r.p99FrameMs, "ms")}\n` +
+      `PERF (F9) | FPS: ${fmt(r.avgFps)} | Avg: ${fmt(r.avgFrameMs, "ms")} | P95: ${fmt(r.p95FrameMs, "ms")} | P99: ${fmt(r.p99FrameMs, "ms")} | >50/100/500ms: ${r.slowFramesOver50Ms}/${r.slowFramesOver100Ms}/${r.slowFramesOver500Ms}\n` +
       `Draws: ${fmt(r.drawCalls)} | Tris: ${fmt(r.triangles)} | Geo: ${fmt(r.geometries)} | Tex: ${fmt(r.textures)} | Heap: ${fmt(r.jsHeapUsedMB, "MB")}\n` +
+      `Chunks: Load=${fmt(c?.loadedChunks)} Cache=${fmt(c?.cachedDataChunks)} Queue=${fmt(c?.pendingChunkTasks)} Gen=${fmt(c?.chunkGenerationMs, "ms")} | Anim=${fmt(c?.activeAnimations)}\n` +
       `Entities: Res=${fmt(c?.activeResidents)} Schools=${fmt(c?.activeFishSchools)} Boss=${fmt(c?.activeSeaMonsters)} Colliders=${fmt(c?.activeBuildingColliders)}`;
   }
 }

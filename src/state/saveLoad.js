@@ -10,6 +10,7 @@ import { ensureFishKnowledgeState } from "../systems/fishKnowledge.js";
 import { ensureManagementState, catchUpWorldSimulation } from "../systems/islandAutonomy.js";
 import { ensureFishSchoolsState } from "../systems/fishSchools.js";
 import { ensureOceanEcologyState, catchUpOceanEcology } from "../systems/oceanEcology.js";
+import { classifyWorldSaveMode, createWorldRuntimeState, WORLD_MODE } from "../systems/worldRuntime.js";
 
 export const SAVE_SLOT_COUNT = 3;
 export const CURRENT_SAVE_SCHEMA_VERSION = 1;
@@ -243,7 +244,9 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
   }
 
   if (raw === null || raw === "") {
-    assignState(createDefaultState());
+    const fresh = createDefaultState();
+    fresh.worldRuntime = createWorldRuntimeState({ mode: classifyWorldSaveMode(null) });
+    assignState(fresh);
     SaveRuntime.status = "EMPTY";
     SaveRuntime.allowWrite = true;
     SaveRuntime.lastError = null;
@@ -315,6 +318,13 @@ export function safeLoadSlot(slotIdx = activeSlot, customStorage = null) {
     ensureFishSchoolsState(state);
     catchUpOceanEcology(state);
     catchUpWorldSimulation(state);
+    if (!state.worldRuntime || typeof state.worldRuntime !== "object") {
+      const detectedMode = classifyWorldSaveMode(parsed);
+      state.worldRuntime = createWorldRuntimeState({
+        worldSeed: typeof state.worldSeed === "number" ? state.worldSeed : 133742,
+        mode: detectedMode,
+      });
+    }
     state.saveSchemaVersion = Math.max(CURRENT_SAVE_SCHEMA_VERSION, prevVersion);
 
     assignState(state);
