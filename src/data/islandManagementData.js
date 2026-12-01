@@ -220,35 +220,36 @@ export const SUNLIGHT_BUILDINGS = Object.freeze([
 
 // Activity slots along real walkable surfaces of Sunlight Island (never inside walls or cliffs!)
 export const SUNLIGHT_ACTIVITY_SLOTS = Object.freeze([
-  { id: "cafe_seat_01", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -15.6, y: 2.80, z: 12.2 }, yaw: 0.4, allowedActivities: ["eat", "drink_tea", "socialize"] },
-  { id: "cafe_seat_02", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -17.4, y: 2.80, z: 12.4 }, yaw: -0.3, allowedActivities: ["eat", "drink_tea", "socialize"] },
-  { id: "cafe_seat_03", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_inside", position: { x: -17.5, y: 2.80, z: 8.6 }, yaw: 0, allowedActivities: ["eat", "drink_tea", "rest"] },
+  { id: "cafe_seat_01", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -11.8, y: 2.80, z: 18.8 }, yaw: 0.35, allowedActivities: ["eat", "drink_tea", "socialize"] },
+  { id: "cafe_seat_02", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -15.2, y: 2.80, z: 19.2 }, yaw: -0.25, allowedActivities: ["eat", "drink_tea", "socialize"] },
+  { id: "cafe_seat_03", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_inside", position: { x: -13.6, y: 2.80, z: 19.8 }, yaw: 0.1, allowedActivities: ["eat", "drink_tea", "rest"] },
   // Outer perimeter safe seaside reef & pier-tip fishing spots (facing open sea, NEVER inside inner fish farm!)
   { id: "pier_fish_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: -2.2, y: 1.45, z: 49.4 }, yaw: Math.PI, waterTarget: { x: -2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
   { id: "pier_fish_02", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 2.2, y: 1.45, z: 49.4 }, yaw: Math.PI, waterTarget: { x: 2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
   { id: "outer_reef_fish_se", islandId: "harbor_0", buildingId: "pier_001", node: "pier_entry", position: { x: 25.0, y: 0.95, z: 32.0 }, yaw: -2.45, waterTarget: { x: 31.5, z: 39.5 }, allowedActivities: ["shore_fishing"] },
   { id: "outer_reef_fish_sw", islandId: "harbor_0", buildingId: "pier_001", node: "pier_entry", position: { x: -24.5, y: 0.95, z: 32.5 }, yaw: 2.45, waterTarget: { x: -31.0, z: 40.0 }, allowedActivities: ["shore_fishing"] },
   { id: "pier_depart_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 0.0, y: 1.45, z: 49.0 }, yaw: Math.PI, allowedActivities: ["sea_fishing", "sea_exploration", "visit_island"] },
-  { id: "plaza_bench_e", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_east", position: { x: 5.2, y: 2.80, z: 11.2 }, yaw: -Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
-  { id: "plaza_bench_w", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_west", position: { x: -5.2, y: 2.80, z: 11.2 }, yaw: Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
+  { id: "plaza_bench_e", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_east", position: { x: 5.0, y: 2.80, z: 13.5 }, yaw: -Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
+  { id: "plaza_bench_w", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_west", position: { x: -5.0, y: 2.80, z: 13.5 }, yaw: Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
   { id: "pavilion_view_01", islandId: "harbor_0", buildingId: "pavilion_001", node: "summit_pav", position: { x: 11.6, y: 8.40, z: -13.5 }, yaw: 0.2, allowedActivities: ["rest", "socialize"] },
-  { id: "house_rest_01", islandId: "harbor_0", buildingId: "house_001", node: "cafe_porch", position: { x: -13.2, y: 2.80, z: 15.8 }, yaw: 0.6, allowedActivities: ["sleep", "rest", "visit_friend"] },
-  { id: "warehouse_rest_01", islandId: "harbor_0", buildingId: "warehouse_001", node: "workshop_front", position: { x: 16.2, y: 2.80, z: 12.6 }, yaw: -0.2, allowedActivities: ["rest", "socialize"] },
+  { id: "house_rest_01", islandId: "harbor_0", buildingId: "house_001", node: "cafe_porch", position: { x: -10.2, y: 2.80, z: 19.6 }, yaw: 0.5, allowedActivities: ["sleep", "rest", "visit_friend"] },
+  { id: "warehouse_rest_01", islandId: "harbor_0", buildingId: "warehouse_001", node: "workshop_front", position: { x: 12.6, y: 2.80, z: 18.8 }, yaw: -0.25, allowedActivities: ["rest", "socialize"] },
   // Inner fish farm is protected farmed fish — strictly rest/viewing only, NO fishing allowed!
   { id: "farm_spot_01", islandId: "harbor_0", buildingId: "fishfarm_001", node: "pier_entry", position: { x: -8.6, y: 0.95, z: 36.2 }, yaw: 0.8, allowedActivities: ["rest"] },
 ]);
 
-// Lightweight navigation graph connecting Sunlight Island areas along real roads & stairs
+// Lightweight navigation graph connecting Sunlight Island areas along real roads & stairs (routes cleanly around fountain & buildings!)
 export const SUNLIGHT_WALK_NODES = Object.freeze({
   pier_tip: { x: 0, y: 1.27, z: 47.5, neighbors: ["pier_entry"] },
-  pier_entry: { x: 0, y: 1.85, z: 33.5, neighbors: ["pier_tip", "plaza_south"] },
-  plaza_south: { x: 0, y: 1.85, z: 17.5, neighbors: ["pier_entry", "plaza_west", "plaza_east"] },
-  plaza_west: { x: -5.2, y: 1.85, z: 12.2, neighbors: ["plaza_south", "cafe_porch", "plaza_east"] },
-  plaza_east: { x: 5.2, y: 1.85, z: 12.2, neighbors: ["plaza_south", "plaza_west", "workshop_front"] },
-  cafe_porch: { x: -16.2, y: 1.85, z: 13.8, neighbors: ["plaza_west", "cafe_inside"] },
-  cafe_inside: { x: -17.5, y: 2.11, z: 8.6, neighbors: ["cafe_porch"] },
-  workshop_front: { x: 16.5, y: 1.85, z: 13.8, neighbors: ["plaza_east", "east_trail_base"] },
-  east_trail_base: { x: 11.8, y: 1.85, z: -2.0, neighbors: ["workshop_front", "summit_mid"] },
+  pier_entry: { x: 0, y: 2.80, z: 30.2, neighbors: ["pier_tip", "plaza_south"] },
+  plaza_south: { x: 0, y: 2.80, z: 18.8, neighbors: ["pier_entry", "plaza_west", "plaza_east", "cafe_porch", "workshop_front"] },
+  plaza_west: { x: -5.0, y: 2.80, z: 13.5, neighbors: ["plaza_south", "plaza_north", "cafe_porch"] },
+  plaza_east: { x: 5.0, y: 2.80, z: 13.5, neighbors: ["plaza_south", "plaza_north", "workshop_front"] },
+  plaza_north: { x: 0, y: 2.80, z: 7.8, neighbors: ["plaza_west", "plaza_east", "east_trail_base"] },
+  cafe_porch: { x: -13.4, y: 2.80, z: 18.8, neighbors: ["plaza_south", "plaza_west", "cafe_inside"] },
+  cafe_inside: { x: -13.6, y: 2.80, z: 19.8, neighbors: ["cafe_porch"] },
+  workshop_front: { x: 13.2, y: 2.80, z: 18.8, neighbors: ["plaza_south", "plaza_east", "east_trail_base"] },
+  east_trail_base: { x: 11.8, y: 2.80, z: -2.0, neighbors: ["plaza_north", "workshop_front", "summit_mid"] },
   summit_mid: { x: 9.2, y: 4.1, z: -16.8, neighbors: ["east_trail_base", "summit_pav"] },
   summit_pav: { x: 3.5, y: 5.2, z: -21.5, neighbors: ["summit_mid"] },
 });

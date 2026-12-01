@@ -537,16 +537,22 @@ export class OceanLifeManager {
       const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
       const rawTerrainCols = v2Root?.userData?.colliders || [];
       this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || []), ...(port.v2Props?.occluderRoots || [])];
-      this.harborColliders = [...(port.colliders || []), ...rawTerrainCols].map((c) => c.rotY ? ({
-        ...c,
-        ox: c.ox + sz.x,
-        oz: c.oz + sz.z + iz,
-      }) : ({
-        minX: c.minX + sz.x,
-        maxX: c.maxX + sz.x,
-        minZ: c.minZ + sz.z + iz,
-        maxZ: c.maxZ + sz.z + iz,
-      }));
+      this.harborColliders = [...(port.colliders || []), ...rawTerrainCols].map((c) => {
+        if ((typeof c.r === "number" && typeof c.ox === "number") || c.rotY) {
+          return {
+            ...c,
+            ox: c.ox + sz.x,
+            oz: c.oz + sz.z + iz,
+          };
+        }
+        return {
+          ...c,
+          minX: c.minX + sz.x,
+          maxX: c.maxX + sz.x,
+          minZ: c.minZ + sz.z + iz,
+          maxZ: c.maxZ + sz.z + iz,
+        };
+      });
     }
 
     // If Player-Built Custom Safe Island: permanently anchor the converted Tier 4/5 Grand Flagship beside the pier as the fixed harbor fortress!

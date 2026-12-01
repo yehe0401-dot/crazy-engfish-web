@@ -276,6 +276,7 @@ export function addPortBuildings(parent, island, radius) {
   const fountain = createLeapingFishFountain();
   fountain.position.set(0, 2.80, 13.5); fountain.scale.setScalar(1.12);
   parent.add(fountain);
+  buildingColliders.registerSolidBox(fountain, parent, { id: 'sunlight_fountain', buildingId: 'sunlight_fountain', type: BuildingPartType.WALL });
   const fountainCollider = { minY: 2.2, maxY: 6.5, minX: -3.15, maxX: 3.15, minZ: 13.5 - 3.15, maxZ: 13.5 + 3.15 };
 
   // A03 阳光灯塔 (High Layer Northwest Summit, y = 6.60m — Y-bounded so L2 below is never blocked!)

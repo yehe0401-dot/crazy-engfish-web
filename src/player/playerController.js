@@ -727,6 +727,23 @@ export class PlayerController {
           // TASK 09: Respect Y-axis height intervals so L3 Lighthouse/Pavilion never block L2 ground underneath!
           if (typeof o.minY === "number" && this.position.y < o.minY - 0.8) continue;
           if (typeof o.maxY === "number" && this.position.y > o.maxY + 0.2) continue;
+          // Support solid cylindrical/circular colliders (rocks, trees, lamps, shrubs, posts)
+          if (typeof o.r === "number" && typeof o.ox === "number" && typeof o.oz === "number") {
+            const cdx = best.x - o.ox;
+            const cdz = best.z - o.oz;
+            const minD = o.r + rad;
+            const cd2 = cdx * cdx + cdz * cdz;
+            if (cd2 < minD * minD) {
+              const cd = Math.sqrt(cd2);
+              if (cd > 1e-5) {
+                best.x = o.ox + (cdx / cd) * minD;
+                best.z = o.oz + (cdz / cd) * minD;
+              } else {
+                best.z = o.oz + minD;
+              }
+            }
+            continue;
+          }
           // Support rotated local-space OBB colliders (e.g. angled Teahouse/Fishing Shop walls & counters!)
           let px = best.x, pz = best.z;
           let cosR = 1, sinR = 0;

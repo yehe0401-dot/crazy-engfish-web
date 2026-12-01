@@ -462,8 +462,9 @@ export class ResidentWorldManager {
         rv.rig.position.y = baseY + Math.sin(rv.walkPhase) * 0.015;
         if (slot) rv.rig.rotation.y = slot.yaw ?? rv.facingYaw;
 
-        // Outer-reef shore_fishing rod + line strictly touching animated ocean surface
-        const isFishingHere = st.activity?.type === "shore_fishing" && slot?.waterTarget;
+        // Outer-reef shore_fishing rod + line strictly touching animated ocean surface (only when actually at coastal slot!)
+        const atSlot = slot ? Math.hypot(rv.rig.position.x - slot.position.x, rv.rig.position.z - slot.position.z) < 2.2 : false;
+        const isFishingHere = atSlot && st.activity?.type === "shore_fishing" && slot?.waterTarget;
         if (rv.rodPivot) {
           rv.rodPivot.visible = Boolean(isFishingHere);
           if (isFishingHere) {

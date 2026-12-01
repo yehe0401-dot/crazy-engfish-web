@@ -720,6 +720,84 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     }
   });
 
+  // Solid colliders for fences, rope fence, notice board, mailbox, lamps, benches, trees, shrubs & stair walls
+  for (let i = 0; i < ropePosts.length - 1; i++) {
+    const a = ropePosts[i], b = ropePosts[i + 1];
+    const rLen = Math.hypot(b.x - a.x, b.z - a.z);
+    const rYaw = Math.atan2(b.x - a.x, b.z - a.z);
+    terrainColliders.push({
+      ox: (a.x + b.x) * 0.5,
+      oz: (a.z + b.z) * 0.5,
+      rotY: Math.abs(rYaw) < 1e-4 ? 1e-4 : rYaw,
+      minX: -0.22,
+      maxX: 0.22,
+      minZ: -rLen * 0.5 - 0.14,
+      maxZ: rLen * 0.5 + 0.14,
+      minY: L1_Y - 0.5,
+      maxY: L1_Y + 1.8,
+    });
+  }
+  for (const [x1, z1, x2, z2] of fenceRuns) {
+    const fLen = Math.hypot(x2 - x1, z2 - z1);
+    const fYaw = Math.atan2(x2 - x1, z2 - z1);
+    if (Math.abs(z2 - z1) < 0.05) {
+      terrainColliders.push({
+        minX: Math.min(x1, x2) - 0.18,
+        maxX: Math.max(x1, x2) + 0.18,
+        minZ: z1 - 0.22,
+        maxZ: z1 + 0.22,
+        minY: L2_Y - 0.4,
+        maxY: L2_Y + 1.6,
+      });
+    } else {
+      terrainColliders.push({
+        ox: (x1 + x2) * 0.5,
+        oz: (z1 + z2) * 0.5,
+        rotY: Math.abs(fYaw) < 1e-4 ? 1e-4 : fYaw,
+        minX: -0.22,
+        maxX: 0.22,
+        minZ: -fLen * 0.5 - 0.16,
+        maxZ: fLen * 0.5 + 0.16,
+        minY: L2_Y - 0.4,
+        maxY: L2_Y + 1.6,
+      });
+    }
+  }
+  // Notice board & mailbox
+  terrainColliders.push({ ox: -6.6, oz: 22.8, rotY: 0.26, minX: -1.15, maxX: 1.15, minZ: -0.35, maxZ: 0.35, minY: L2_Y - 0.4, maxY: L2_Y + 2.8 });
+  terrainColliders.push({ ox: 7.4, oz: 19.5, r: 0.38, minY: L2_Y - 0.4, maxY: L2_Y + 1.8 });
+  // Bracket lamps
+  for (const [lx, lz] of [[-4.4, 25.5], [4.4, 25.5], [-6.5, 8.6], [6.5, 8.6]]) {
+    terrainColliders.push({ ox: lx, oz: lz, r: 0.32, minY: L2_Y - 0.4, maxY: L2_Y + 3.6 });
+  }
+  // Plaza benches
+  for (const [bx, bz] of [[6.6, 13.5], [-6.6, 13.5]]) {
+    terrainColliders.push({ minX: bx - 0.45, maxX: bx + 0.45, minZ: bz - 1.15, maxZ: bz + 1.15, minY: L2_Y - 0.4, maxY: L2_Y + 1.5 });
+  }
+  // Palm trunks & round tree trunks
+  for (const [px, py, pz] of palmSpots) {
+    terrainColliders.push({ ox: px, oz: pz, r: 0.48, minY: py - 0.6, maxY: py + 5.0 });
+  }
+  for (const [tx, ty, tz, ts] of roundTrees) {
+    terrainColliders.push({ ox: tx, oz: tz, r: 0.46 * ts, minY: ty - 0.6, maxY: ty + 4.0 });
+  }
+  // Shrubs
+  for (const [cx, cz, shrub] of clusters) {
+    if (!shrub) continue;
+    const sh = sampleSunlightTerrainHeight(cx, cz);
+    terrainColliders.push({ ox: cx, oz: cz, r: 0.68, minY: sh.y - 0.4, maxY: sh.y + 1.3 });
+  }
+  // Staircase side retaining walls (prevent sideways clipping into/under stairs)
+  for (const st of [FRONT_STAIRS, REAR_STAIRS]) {
+    const zMin = Math.min(st.z0, st.z1);
+    const zMax = Math.max(st.z0, st.z1);
+    const yMin = Math.min(st.y0, st.y1) - 0.4;
+    const yMax = Math.max(st.y0, st.y1) + 1.5;
+    const hw = st.w * 0.5;
+    terrainColliders.push({ minX: st.x - hw - 0.38, maxX: st.x - hw + 0.04, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
+    terrainColliders.push({ minX: st.x + hw - 0.04, maxX: st.x + hw + 0.38, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
+  }
+
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
   batch.flush(root);
   root.userData.occluders = occluders;
