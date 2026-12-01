@@ -223,12 +223,12 @@ export const SUNLIGHT_ACTIVITY_SLOTS = Object.freeze([
   { id: "cafe_seat_01", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -11.8, y: 2.80, z: 18.8 }, yaw: 0.35, allowedActivities: ["eat", "drink_tea", "socialize"] },
   { id: "cafe_seat_02", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_porch", position: { x: -15.2, y: 2.80, z: 19.2 }, yaw: -0.25, allowedActivities: ["eat", "drink_tea", "socialize"] },
   { id: "cafe_seat_03", islandId: "harbor_0", buildingId: "cafe_001", node: "cafe_inside", position: { x: -13.6, y: 2.80, z: 19.8 }, yaw: 0.1, allowedActivities: ["eat", "drink_tea", "rest"] },
-  // Outer perimeter safe seaside reef & pier-tip fishing spots (facing open sea, NEVER inside inner fish farm!)
-  { id: "pier_fish_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: -2.2, y: 1.45, z: 49.4 }, yaw: Math.PI, waterTarget: { x: -2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
-  { id: "pier_fish_02", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 2.2, y: 1.45, z: 49.4 }, yaw: Math.PI, waterTarget: { x: 2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
+  // Outer perimeter safe seaside reef & pier-tip fishing spots (strictly on solid pier planks z<=47.2, NEVER floating over water!)
+  { id: "pier_fish_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: -1.95, y: 1.45, z: 47.2 }, yaw: Math.PI, waterTarget: { x: -2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
+  { id: "pier_fish_02", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 1.95, y: 1.45, z: 47.2 }, yaw: Math.PI, waterTarget: { x: 2.4, z: 57.5 }, allowedActivities: ["shore_fishing", "socialize"] },
   { id: "outer_reef_fish_se", islandId: "harbor_0", buildingId: "pier_001", node: "pier_entry", position: { x: 25.0, y: 0.95, z: 32.0 }, yaw: -2.45, waterTarget: { x: 31.5, z: 39.5 }, allowedActivities: ["shore_fishing"] },
   { id: "outer_reef_fish_sw", islandId: "harbor_0", buildingId: "pier_001", node: "pier_entry", position: { x: -24.5, y: 0.95, z: 32.5 }, yaw: 2.45, waterTarget: { x: -31.0, z: 40.0 }, allowedActivities: ["shore_fishing"] },
-  { id: "pier_depart_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 0.0, y: 1.45, z: 49.0 }, yaw: Math.PI, allowedActivities: ["sea_fishing", "sea_exploration", "visit_island"] },
+  { id: "pier_depart_01", islandId: "harbor_0", buildingId: "pier_001", node: "pier_tip", position: { x: 0.0, y: 1.45, z: 46.0 }, yaw: Math.PI, allowedActivities: ["sea_fishing", "sea_exploration", "visit_island"] },
   { id: "plaza_bench_e", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_east", position: { x: 5.0, y: 2.80, z: 13.5 }, yaw: -Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
   { id: "plaza_bench_w", islandId: "harbor_0", buildingId: "garden_001", node: "plaza_west", position: { x: -5.0, y: 2.80, z: 13.5 }, yaw: Math.PI / 2, allowedActivities: ["rest", "socialize", "walk"] },
   { id: "pavilion_view_01", islandId: "harbor_0", buildingId: "pavilion_001", node: "summit_pav", position: { x: 11.6, y: 8.40, z: -13.5 }, yaw: 0.2, allowedActivities: ["rest", "socialize"] },
@@ -240,7 +240,7 @@ export const SUNLIGHT_ACTIVITY_SLOTS = Object.freeze([
 
 // Lightweight navigation graph connecting Sunlight Island areas along real roads & stairs (routes cleanly around fountain & buildings!)
 export const SUNLIGHT_WALK_NODES = Object.freeze({
-  pier_tip: { x: 0, y: 1.27, z: 47.5, neighbors: ["pier_entry"] },
+  pier_tip: { x: 0, y: 1.45, z: 46.2, neighbors: ["pier_entry"] },
   pier_entry: { x: 0, y: 2.80, z: 30.2, neighbors: ["pier_tip", "plaza_south"] },
   plaza_south: { x: 0, y: 2.80, z: 18.8, neighbors: ["pier_entry", "plaza_west", "plaza_east", "cafe_porch", "workshop_front"] },
   plaza_west: { x: -5.0, y: 2.80, z: 13.5, neighbors: ["plaza_south", "plaza_north", "cafe_porch"] },

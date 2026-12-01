@@ -341,14 +341,17 @@ export class ResidentWorldManager {
             rv.boat.visible = false;
           } else {
             const outRatio = prog <= 0.25 ? prog / 0.25 : (1 - prog) / 0.25;
-            const bx = 4.5 + outRatio * 55;
-            const bz = -2 + outRatio * 48;
+            const resIdx = Math.max(0, RESIDENT_DEFINITIONS.findIndex((d) => d.id === st.id));
+            const laneX = (resIdx - 2) * 3.8;
+            const laneZ = (resIdx % 2) * 4.5;
+            const bx = 12.0 + laneX + outRatio * 55;
+            const bz = 6.0 + laneZ + outRatio * 48;
             const by = waterHeightAt ? waterHeightAt(bx, bz) : 0;
             rv.boat.visible = true;
             rv.boat.position.set(bx, by, bz);
             rv.boat.rotation.y = prog <= 0.25 ? -0.7 : Math.PI - 0.7;
             rv.rig.visible = true;
-            const locBoat = this.worldToIsland(bx, by + 0.55, bz);
+            const locBoat = this.worldToIsland(bx, by + 0.35, bz);
             rv.rig.position.set(locBoat.x, locBoat.y, locBoat.z);
             rv.rig.rotation.y = rv.boat.rotation.y;
           }
@@ -480,6 +483,31 @@ export class ResidentWorldManager {
             posAttr.setXYZ(1, rv.waterPt.x, rv.waterPt.y, rv.waterPt.z);
             posAttr.needsUpdate = true;
           }
+        }
+      }
+    }
+
+    // Prevent any two visible on-island residents from overlapping/stacking at the same spot
+    const activeLandRvs = [];
+    for (const rv of this.residents.values()) {
+      if (rv.rig.visible && !rv.boat.visible) activeLandRvs.push(rv);
+    }
+    const minSep = 1.15;
+    for (let i = 0; i < activeLandRvs.length; i++) {
+      for (let j = i + 1; j < activeLandRvs.length; j++) {
+        const a = activeLandRvs[i].rig.position;
+        const b = activeLandRvs[j].rig.position;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minSep) {
+          const push = (minSep - d) * 0.52;
+          const nx = d > 1e-4 ? dx / d : (j % 2 === 0 ? 1 : -1);
+          const nz = d > 1e-4 ? dz / d : 0;
+          const ga = sampleGround({ x: a.x - nx * push, z: a.z - nz * push, currentY: a.y, maxStepUp: 0.6, maxStepDown: 0.8 });
+          if (ga.valid) { a.x -= nx * push; a.z -= nz * push; a.y = ga.y; }
+          const gb = sampleGround({ x: b.x + nx * push, z: b.z + nz * push, currentY: b.y, maxStepUp: 0.6, maxStepDown: 0.8 });
+          if (gb.valid) { b.x += nx * push; b.z += nz * push; b.y = gb.y; }
         }
       }
     }

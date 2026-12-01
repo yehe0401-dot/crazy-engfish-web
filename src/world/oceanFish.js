@@ -647,7 +647,7 @@ export class OceanLifeManager {
       const randSkinIdx = Math.floor(Math.random() * ANIMAL_SKINS.length);
       const npc = buildNpcAngler(randSkinIdx);
       if (n === 0) {
-        const z = iz + ir + 5;
+        const z = sz.id === "harbor_0" ? iz + ir + 3.2 : iz + ir + 5;
         this.positionIslandAngler(npc, sz, g, -1.85, z, 0, 1, rise + 1.45);
         if (sz.id === "harbor_0") {
           const exMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });

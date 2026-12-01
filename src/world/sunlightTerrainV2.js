@@ -819,8 +819,8 @@ export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepD
   const candidates = [];
   const push = (y, tier, walkable, surfaceId, surfaceType) => candidates.push({ y, tier, walkable, surfaceId, surfaceType });
 
-  // 1. Front Pier + T-Boardwalk + Boarding Ramp + Back Pier
-  if (Math.abs(x) <= 3.6 && z >= 39.0 && z <= 51.0) push(PIER_Y + 0.15, 0, true, "front_pier", "pier");
+  // 1. Front Pier + T-Boardwalk + Boarding Ramp + Back Pier (strictly matches visual planks: |x|<=2.75, z<=49.1!)
+  if (Math.abs(x) <= 2.75 && z >= 39.0 && z <= 49.1) push(PIER_Y + 0.15, 0, true, "front_pier", "pier");
   if (x >= -7.2 && x <= 10.2 && z >= 38.8 && z <= 43.4) push(PIER_Y + 0.04, 0, true, "t_boardwalk", "pier");
   if (x >= 5.0 && x <= 11.4 && z >= 38.2 && z <= 48.0) push(1.53, 0, true, "boarding_ramp", "pier");
   if (x >= -19.6 && x <= -9.4 && z <= -37.5 && z >= -49.5) push(1.60, 0, true, "back_pier", "pier");
