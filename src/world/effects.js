@@ -196,7 +196,7 @@ export class Effects {
     }
     this.wakes = Array.from({ length: 48 }, () => {
       const mat = new THREE.MeshBasicMaterial({
-        color: 0xf3fff9,
+        color: 0xffffff,
         alphaMap: wakeFoamTex,
         transparent: true,
         opacity: 0,

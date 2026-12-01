@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-42",
+          "title": "OCEAN_RENDERER_V6 风之杖卡通宽白浪纹海洋与柔和绘风云朵",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/cartoon-wave-ocean-v6",
+          "summary": "离线生成原创无缝 ocean_cartoon_wave.png（33.6 KiB，4 胞大尺度流动白浪纹，白覆盖率 20.1%），重构 water.js 为独立宽白浪纹层 + 高饱和卡通蓝水体（toneMapped=false），将 sky.js 云朵由多面体改为平滑柔和球面并强化卡通白色尾迹。"
+        },
+        {
           "id": "ISSUE-41",
           "title": "OCEAN_ECOLOGY_V1 海怪自治、伴生资源、真实见闻与茶馆情报交易",
           "status": "done",
@@ -941,10 +949,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "1b38e9b",
+          "date": "2026-12-01 01:50",
+          "source": "codex_main",
+          "branch": "gemini/cartoon-wave-ocean-v6",
+          "title": "Merge pull request #41 from yehe0401-dot/gemini/ocean-ecology-v1",
+          "files": []
+        },
+        {
+          "sha": "d557da5",
+          "date": "2026-11-30 17:50",
+          "source": "gemini",
+          "branch": "origin/gemini/ocean-ecology-v1",
+          "title": "feat: OCEAN_ECOLOGY_V1 自治海洋生物、伴生资源、真实见闻与茶馆情报交易 (ISSUE-41)",
+          "files": [
+            "index.html",
+            "src/economy/economy.js",
+            "src/fish/spawning.js",
+            "src/main.js",
+            "src/state/saveLoad.js",
+            "src/systems/fishSchools.js"
+          ]
+        },
+        {
           "sha": "d5250cf",
           "date": "2026-12-01 01:37",
-          "source": "codex_main",
-          "branch": "gemini/ocean-ecology-v1",
+          "source": "gemini",
+          "branch": "tag: mobile-d5250cf",
           "title": "Merge pull request #40 from yehe0401-dot/gemini/stylized-ocean-v5",
           "files": []
         },
@@ -1031,7 +1062,7 @@
           "sha": "a7d49f9",
           "date": "2026-11-30 16:49",
           "source": "gemini",
-          "branch": "gemini/ocean-ecology-v1",
+          "branch": "gemini/cartoon-wave-ocean-v6",
           "title": "fix: align Sunlight Island local Z+54 coordinate in ShorelineMaskManager",
           "files": [
             "src/world/shorelineMask.js"
@@ -1041,7 +1072,7 @@
           "sha": "b190900",
           "date": "2026-11-30 16:47",
           "source": "gemini",
-          "branch": "gemini/ocean-ecology-v1",
+          "branch": "gemini/cartoon-wave-ocean-v6",
           "title": "feat: OCEAN_RENDERER_V4 物理感海洋渲染管线、世界海岸水深与三贴图升级 (ISSUE-37)",
           "files": [
             "assets/ocean/ocean_caustics.png",
@@ -1081,29 +1112,6 @@
           "source": "gemini",
           "branch": "tag: mobile-a801583",
           "title": "Merge pull request #35 from yehe0401-dot/gemini/surf-gameplay-v3",
-          "files": []
-        },
-        {
-          "sha": "09865e9",
-          "date": "2026-11-30 16:23",
-          "source": "gemini",
-          "branch": "origin/gemini/surf-gameplay-v3",
-          "title": "feat: SURF_GAMEPLAY_V3 共享波浪场、白转红落水环、无限旋转与海滩冲浪手 (ISSUE-35)",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "src/state/gameState.js",
-            "src/state/saveLoad.js",
-            "src/systems/surfPhysics.js",
-            "src/world/oceanFish.js"
-          ]
-        },
-        {
-          "sha": "c39f40e",
-          "date": "2026-12-01 00:12",
-          "source": "gemini",
-          "branch": "tag: mobile-c39f40e",
-          "title": "Merge pull request #34 from yehe0401-dot/gemini/v2-fleet-fishing-ecology",
           "files": []
         }
       ];

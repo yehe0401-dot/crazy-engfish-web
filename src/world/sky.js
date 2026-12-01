@@ -165,7 +165,7 @@ export class SkySystem {
       opacity: 0.88,
       fog: false,
     });
-    const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+    const puffGeo = new THREE.SphereGeometry(1, 14, 10);
 
     for (let i = 0; i < 24; i++) {
       const cluster = new THREE.Group();
