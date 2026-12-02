@@ -9,6 +9,7 @@ import { ObservationManager } from "./observationManager.js";
 import { BudgetedTaskQueue } from "./budgetedScheduler.js";
 import { SharedAssetRegistry } from "../world/sharedAssetRegistry.js";
 import { registerLighthouse } from "./chartFog.js";
+import { createWorldCalendarState } from "./worldCalendarV3.js";
 
 export const WORLD_MODE = Object.freeze({
   LEGACY_WORLD: "LEGACY_WORLD",
@@ -45,6 +46,7 @@ export function createWorldRuntimeState({
     generatedOverrides: {},
     removedGeneratedEntities: {},
     eventLedger: {},
+    worldCalendar: createWorldCalendarState({ worldId, worldSeed: worldSeed | 0 }),
     metadata: {
       dragonAnchor: mode === WORLD_MODE.PROCEDURAL_TORUS_V1
         ? { x: PROCEDURAL_DRAGON_ANCHOR.x, z: PROCEDURAL_DRAGON_ANCHOR.z, regionId: PROCEDURAL_DRAGON_ANCHOR.regionId }

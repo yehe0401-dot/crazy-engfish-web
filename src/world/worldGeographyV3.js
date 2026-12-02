@@ -165,7 +165,7 @@ const STARTER_CARDINAL_SPECS = Object.freeze([
   // East: Surf arch & coral strait
   { id: "isl_v3_starter_e_arch", x: 740, z: -260, rx: 138, rz: 102, rot: -0.45, peak: 14, archetype: ARCHETYPES.ARCH, tier: "L", seaId: "shallow_cove", biomeHint: "CORAL_LAGOON", cardinal: "E" },
   // North: Shallow forest & animal habitat
-  { id: "isl_v3_starter_n_forest", x: 60, z: -1180, rx: 165, rz: 130, rot: 0.2, peak: 18, archetype: ARCHETYPES.FOREST, tier: "L", seaId: "shallow_cove", biomeHint: "COASTAL_PLAIN", cardinal: "N" },
+  { id: "isl_v3_starter_n_forest", x: 360, z: -1420, rx: 165, rz: 130, rot: 0.2, peak: 18, archetype: ARCHETYPES.FOREST, tier: "L", seaId: "shallow_cove", biomeHint: "COASTAL_PLAIN", cardinal: "N" },
   // South: Crescent bay & buildable plain
   { id: "isl_v3_starter_s_bay", x: -180, z: 1120, rx: 175, rz: 145, rot: 1.05, peak: 16, archetype: ARCHETYPES.CRESCENT, tier: "L", seaId: "shallow_cove", biomeHint: "CRESCENT_BAY", cardinal: "S" },
   // Close S-tier reef/sandbar stepping stones for 5-15s golden 5 min discoveries
