@@ -22,7 +22,13 @@ import {
   chunkOverlapsAnyIsland,
   getArchIslandsNear,
   sampleArchPillarObstacles,
+  getCachedWorldGeography,
 } from "./worldGeographyV3.js";
+import {
+  computePredictiveStreamingWindow,
+  isInsideProtectedClearance,
+  queryHorizonLandmarks,
+} from "./worldEcologyV3.js";
 import { hash01 } from "./periodicNoise.js";
 import { getSunlightMaterials } from "./stylizedGeometry.js";
 
@@ -186,6 +192,10 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
       const wx = center.x + rx;
       const wz = center.z + rz;
       const info = sampleTerrainInfo(wx, wz, seed, config);
+      if (info.islandId) {
+        const isl = getCachedWorldGeography(seed).index.byId.get(info.islandId);
+        if (isl && isInsideProtectedClearance(wx, wz, isl, config)) continue;
+      }
 
       if (info.height >= 2.2 && info.height <= 36 && info.slope < 0.55) {
         const isPalm = info.height < 6.5 || info.biome === TERRAIN_BIOMES.MANGROVE_COAST;
@@ -247,7 +257,12 @@ export class ProceduralTerrainRenderer {
     this.group.name = "procedural_ocean_terrain";
     this.scene?.add?.(this.group);
     this.sharedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.horizonMaterial = new THREE.MeshLambertMaterial({ color: 0x5c8a72, transparent: true, opacity: 0.78 });
+    this.horizonGroup = new THREE.Group();
+    this.horizonGroup.name = "procedural_horizon_silhouettes";
+    this.group.add(this.horizonGroup);
     this.chunks = new Map(); // key -> { mesh, cx, cz, lod, claimSig, center }
+    this.horizonMeshes = new Map(); // islandId -> { mesh, center }
     this._lastUpdateX = null;
     this._lastUpdateZ = null;
     this.lastGenMs = 0;
@@ -263,6 +278,36 @@ export class ProceduralTerrainRenderer {
   clear() {
     for (const entry of this.chunks.values()) this._disposeEntry(entry);
     this.chunks.clear();
+    for (const entry of this.horizonMeshes.values()) {
+      if (entry?.mesh) this.horizonGroup.remove(entry.mesh);
+    }
+    this.horizonMeshes.clear();
+  }
+
+  _syncHorizonSilhouettes(anchor, seed, config) {
+    const landmarks = queryHorizonLandmarks(anchor.x, anchor.z, seed, { minDist: 880, maxDist: 5000, config });
+    const wanted = new Set();
+    for (let i = 0; i < landmarks.length; i++) {
+      const lm = landmarks[i];
+      wanted.add(lm.islandId);
+      let entry = this.horizonMeshes.get(lm.islandId);
+      if (!entry) {
+        const mesh = new THREE.Mesh(CONE, this.horizonMaterial);
+        mesh.scale.set(Math.max(40, lm.rx * 1.15), Math.max(12, lm.peak * 1.1), Math.max(40, lm.rz * 1.15));
+        mesh.rotation.y = -lm.rot;
+        this.horizonGroup.add(mesh);
+        entry = { mesh, center: { x: lm.x, z: lm.z }, peak: lm.peak };
+        this.horizonMeshes.set(lm.islandId, entry);
+      }
+      const near = nearestWorldPosition(anchor, entry.center, {}, config);
+      entry.mesh.position.set(near.x, Math.max(4, entry.peak * 0.42), near.z);
+    }
+    for (const [id, entry] of this.horizonMeshes.entries()) {
+      if (!wanted.has(id)) {
+        this.horizonGroup.remove(entry.mesh);
+        this.horizonMeshes.delete(id);
+      }
+    }
   }
 
   syncAround(playerX, playerZ, force = false, forwardX = 0, forwardZ = 0, speed = 0) {
@@ -272,9 +317,9 @@ export class ProceduralTerrainRenderer {
     const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
     const islandClaims = this.worldRuntime?.state?.entities?.islands || {};
 
-    const lead = Math.min(280, Math.max(0, speed * 1.2));
-    const predX = wrapCoord(playerX + forwardX * lead);
-    const predZ = wrapCoord(playerZ + forwardZ * lead);
+    const predWin = computePredictiveStreamingWindow(playerX, playerZ, forwardX, forwardZ, speed);
+    const predX = predWin.centerX;
+    const predZ = predWin.centerZ;
 
     if (
       !force
@@ -362,6 +407,7 @@ export class ProceduralTerrainRenderer {
       this.chunks.set(k, { mesh, cx: spec.cx, cz: spec.cz, lod: spec.lod, claimSig, center: spec.center });
       builtThisPass++;
     }
+    this._syncHorizonSilhouettes(anchor, seed, config);
     this.lastBuiltCount = builtThisPass;
     const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
     this.lastGenMs = +(t1 - t0).toFixed(2);
