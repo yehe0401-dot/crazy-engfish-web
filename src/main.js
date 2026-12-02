@@ -286,13 +286,21 @@ const creationUI = new CreationUI({
     // CORE-COMPLETION-02 (APPROVED): Formal FISH_CREATION_ECONOMY_V1 (3 physical fish per entity)
     costPolicy: DEFAULT_CREATION_COST_POLICY,
     onHiddenCommand: (raw) => {
-      const cmd = String(raw || "").trim().toLowerCase();
+      const trimmed = String(raw || "").trim();
+      const cmd = trimmed.toLowerCase();
       if (cmd === "#preview") {
         enterFullContentPreviewSession();
         return true;
       }
       if (cmd === "#preview-exit") {
         exitFullContentPreviewSession();
+        return true;
+      }
+      if (trimmed.startsWith("#")) {
+        const res = runDeveloperCheatCommand(trimmed);
+        if (!res.ok) {
+          hud.toast(`⚠️ 未知指令：${trimmed}`, "warn");
+        }
         return true;
       }
       return false;
@@ -4074,11 +4082,7 @@ document.getElementById("bag-close")?.addEventListener("click", () => {
   audio.play("click");
   machine.set(Phase.IDLE);
 });
-const submitCheatInput = () => {
-  const inp = document.getElementById("bag-cheat-input");
-  if (!inp) return;
-  const rawVal = inp.value || "";
-  inp.value = "";
+function runDeveloperCheatCommand(rawVal) {
   const res = submitSpellInput(
     rawVal,
     {
@@ -4108,6 +4112,14 @@ const submitCheatInput = () => {
   } else if (res.ok && res.type === "ENABLE_BOSS_FLY") {
     hud.toast(res.enabled ? "🕊️ 已开启测试飞行指令 (#boss+fly)：航行时按住【空格】即可以 200 m/s 海鸥高度飞行！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
   }
+  return res;
+}
+const submitCheatInput = () => {
+  const inp = document.getElementById("bag-cheat-input");
+  if (!inp) return;
+  const rawVal = inp.value || "";
+  inp.value = "";
+  runDeveloperCheatCommand(rawVal);
 };
 document.getElementById("bag-cheat-submit")?.addEventListener("click", submitCheatInput);
 document.getElementById("bag-cheat-input")?.addEventListener("keydown", (e) => {
