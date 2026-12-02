@@ -149,8 +149,8 @@ export class ProceduralTerrainRenderer {
     this.group.name = "procedural_ocean_terrain";
     this.scene?.add?.(this.group);
     this.meshes = new Map(); // id -> { group, entity, claimSig }
-    this._lastUpdateX = Infinity;
-    this._lastUpdateZ = Infinity;
+    this._lastUpdateX = null;
+    this._lastUpdateZ = null;
   }
 
   _disposeEntry(entry) {
@@ -168,7 +168,8 @@ export class ProceduralTerrainRenderer {
   syncAround(playerX, playerZ, force = false) {
     if (!this.worldRuntime?.chunks) return;
     const anchor = { x: playerX, z: playerZ };
-    if (!force && worldDistance(anchor, { x: this._lastUpdateX, z: this._lastUpdateZ }) < 18 && this.meshes.size > 0) {
+    if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.z)) return;
+    if (!force && this._lastUpdateX != null && this._lastUpdateZ != null && this.meshes.size > 0 && worldDistance(anchor, { x: this._lastUpdateX, z: this._lastUpdateZ }) < 18) {
       // Still update nearest render positions smoothly
       for (const entry of this.meshes.values()) {
         const near = nearestWorldPosition(anchor, entry.entity.position);

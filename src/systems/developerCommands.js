@@ -41,6 +41,8 @@ export function resolveDeveloperCommand(rawInput) {
       return "GRANT_EXISTING_BOSS_GOLD";
     case DEV_COMMANDS.UNLOCK_ALL_COLLECTIONS:
       return "UNLOCK_ALL_COLLECTIONS";
+    case "#boss+fly":
+      return "ENABLE_BOSS_FLY";
     default:
       return null;
   }
@@ -210,6 +212,17 @@ export function submitSpellInput(rawInput, authority, adapters) {
     }
     if (devCommand === "UNLOCK_ALL_COLLECTIONS") {
       return unlockAllCollections(authority, adapters);
+    }
+    if (devCommand === "ENABLE_BOSS_FLY") {
+      if (typeof adapters?.enableBossFly === "function") {
+        const r = adapters.enableBossFly();
+        return r && typeof r === "object" ? { ok: true, type: "ENABLE_BOSS_FLY", ...r } : { ok: true, type: "ENABLE_BOSS_FLY" };
+      }
+      if (adapters?.state) {
+        adapters.state.devBossFly = true;
+        return { ok: true, type: "ENABLE_BOSS_FLY", enabled: true };
+      }
+      return { ok: false, reason: "MISSING_FLY_ADAPTER" };
     }
   }
 

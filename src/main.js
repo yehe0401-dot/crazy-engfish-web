@@ -2985,6 +2985,10 @@ let lastMouseY = null;
 
 let waveBoostT = 0;
 let waveBoostCd = 0;
+let _lastMaxFwdSpeed = 48;
+let _bossFlyActive = false;
+let _bossFlyAlt = 0;
+let _spaceHeld = false;
 let islandHitCd = 0;
 let boatHitCd = 0;
 let surfboardHitCd = 0;
@@ -3392,8 +3396,9 @@ window.addEventListener("keydown", (e) => {
 
   switch (code) {
     case "Space":
+      _spaceHeld = true;
       if (wordBossUI.active) { e.preventDefault(); wordBossUI.triggerStop(); break; }
-      if (!catchCard.active) jumpPlayer({ isNewPress: !e.repeat, repeat: Boolean(e.repeat) });
+      if (!catchCard.active && !(S.devBossFly && isSailing)) jumpPlayer({ isNewPress: !e.repeat, repeat: Boolean(e.repeat) });
       break;
     case "ShiftLeft":
     case "ShiftRight":
@@ -3965,6 +3970,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
+  if (e.code === "Space" || e.key === " ") _spaceHeld = false;
   if (e.code === "KeyE" && eHeld) {
     eHeld = false;
     inputHeld = false;
@@ -4085,6 +4091,11 @@ const submitCheatInput = () => {
         grantCheatBossGold();
         return { ok: true, type: "GRANT_EXISTING_BOSS_GOLD" };
       },
+      enableBossFly: () => {
+        S.devBossFly = !S.devBossFly;
+        if (!S.devBossFly) { _bossFlyActive = false; _bossFlyAlt = 0; }
+        return { ok: true, type: "ENABLE_BOSS_FLY", enabled: Boolean(S.devBossFly) };
+      },
       saveGame,
       onRefreshUI: () => {
         events.emit("journal");
@@ -4094,6 +4105,8 @@ const submitCheatInput = () => {
   );
   if (res.ok && res.type === "DEV_UNLOCK_ALL_COLLECTIONS") {
     hud.toast(`🔓 已解锁全图鉴与造物词库（鱼类 ${res.totalRegisteredFish ?? 100} 种 / 词条 ${(res.totalKnowledgeUnlocked ?? 0) + (res.totalExpressionsUnlocked ?? 0)} 项）`, "gold");
+  } else if (res.ok && res.type === "ENABLE_BOSS_FLY") {
+    hud.toast(res.enabled ? "🕊️ 已开启测试飞行指令 (#boss+fly)：航行时按住【空格】即可以 200 m/s 海鸥高度飞行！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
   }
 };
 document.getElementById("bag-cheat-submit")?.addEventListener("click", submitCheatInput);
@@ -4295,20 +4308,30 @@ function tick() {
 
     const accel = ((curStage.accel ?? 10) + (S.vessel.stage === 0 ? surfBonusSpeed * 0.25 : 0)) * sailingSpeedMult;
     const drag = curStage.drag ?? 1.5;
-    const boostMult = waveBoostT > 0 ? 1.35 : 1.0;
+    const boostMult = waveBoostT > 0 ? 1.20 : 1.0;
     const straightPenalty = S.vessel.stage === 0 && waveRel.headOnOpposing && liveWaveScale > 0.2 && waveBoostT <= 0 ? 0.78 : 1.0;
-    const maxFwd = S.vessel.stage === 0
-      ? Math.min(maxSurfCap, (baseSpeed * boostMult + surfBonusSpeed) * straightPenalty)
-      : baseSpeed * boostMult;
+    const normalMaxFwd = S.vessel.stage === 0
+      ? Math.min(maxSurfCap, (baseSpeed + surfBonusSpeed) * straightPenalty)
+      : baseSpeed;
+    const flyMode = Boolean(S.devBossFly && _spaceHeld);
+    _bossFlyActive = flyMode;
+    const maxFwd = flyMode ? 200 : normalMaxFwd * boostMult;
+    _lastMaxFwdSpeed = Math.max(8, normalMaxFwd);
     const maxRev = -baseSpeed * 0.42;
 
-    if (player.keys.w || waveBoostT > 0) {
-      shipSpeed = Math.min(maxFwd, shipSpeed + accel * (waveBoostT > 0 ? 1.9 : 1.0) * dt);
-    } else if (player.keys.s) {
-      shipSpeed = Math.max(maxRev, shipSpeed - accel * 1.25 * dt);
+    if (flyMode) {
+      shipSpeed = 200;
+      _bossFlyAlt = lerp(_bossFlyAlt, 10.5, Math.min(1, dt * 6));
     } else {
-      shipSpeed *= Math.exp(-drag * dt);
-      if (Math.abs(shipSpeed) < 0.08) shipSpeed = 0;
+      if (_bossFlyAlt > 0.01) _bossFlyAlt = Math.max(0, _bossFlyAlt - dt * 18);
+      if (player.keys.w || waveBoostT > 0) {
+        shipSpeed = Math.min(maxFwd, shipSpeed + accel * (waveBoostT > 0 ? 2.1 : 1.0) * dt);
+      } else if (player.keys.s) {
+        shipSpeed = Math.max(maxRev, shipSpeed - accel * 1.25 * dt);
+      } else {
+        shipSpeed *= Math.exp(-drag * dt);
+        if (Math.abs(shipSpeed) < 0.08) shipSpeed = 0;
+      }
     }
 
     const previousX = S.vessel.x;
@@ -4356,7 +4379,7 @@ function tick() {
     if (surfState.collisionCooldown > 0) {
       surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
     }
-    const colRes = !inDragonArena
+    const colRes = (!inDragonArena && !_bossFlyActive && _bossFlyAlt < 1.5)
       ? resolveUnifiedVesselCollision({
           prevX: previousX,
           prevZ: previousZ,
@@ -5892,14 +5915,17 @@ function tick() {
   };
   const speedActive = !paused && !onIsland && !swimming && !vessel.capsized && isSailing;
   const isSurfMode = S.vessel.stage === 0;
-  const speedMaxRef = isSurfMode ? Math.max(12, curStage.speed * 1.45) : Math.max(12, curStage.speed * 1.25);
+  const speedMaxRef = Math.max(12, _lastMaxFwdSpeed || curStage.speed);
+  const absSpeed = speedActive ? Math.abs(shipSpeed) : 0;
+  const atMaxSpeed = speedActive && (absSpeed >= speedMaxRef * 0.94 || _bossFlyActive);
+  const effectiveSpeedForLines = atMaxSpeed ? Math.max(absSpeed, speedMaxRef) : 0;
   const speedFeedbackState = isSurfMode
     ? updateSurfSpeedFeedback({
-        currentSpeed: speedActive ? Math.abs(shipSpeed) : 0,
+        currentSpeed: effectiveSpeedForLines,
         maxSpeed: speedMaxRef,
-        perfectJumpBurst: waveBoostT > 0 ? 0.25 : 0,
-        comboBurst: surfCombo >= 2 ? 0.15 : 0,
-        stalled: !speedActive,
+        perfectJumpBurst: atMaxSpeed && waveBoostT > 0 ? 0.25 : 0,
+        comboBurst: atMaxSpeed && surfCombo >= 2 ? 0.15 : 0,
+        stalled: !atMaxSpeed,
         capsized: vessel.capsized,
         highDetail: true,
         speedLines,
@@ -5907,10 +5933,10 @@ function tick() {
         audio,
       })
     : updateBoatSpeedFeedback({
-        currentSpeed: speedActive ? Math.abs(shipSpeed) : 0,
+        currentSpeed: effectiveSpeedForLines,
         maxSpeed: speedMaxRef,
-        dashBurst: waveBoostT > 0 ? 0.2 : 0,
-        stalled: !speedActive,
+        dashBurst: atMaxSpeed && waveBoostT > 0 ? 0.2 : 0,
+        stalled: !atMaxSpeed,
         capsized: vessel.capsized,
         highDetail: true,
         speedLines,
