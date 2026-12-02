@@ -229,10 +229,11 @@ function computeCreationPlacement() {
   player.getWorldPos(playerWorldPos);
   const yaw = Number.isFinite(player.facingYaw) ? player.facingYaw : 0;
   const dist = 2.2;
+  // playerController.js: facingYaw = 0 faces -Z (forward vector = [sin(yaw), -cos(yaw)])
   return {
     x: Number((playerWorldPos.x + Math.sin(yaw) * dist).toFixed(2)),
     y: Number((onIsland ? playerWorldPos.y : 2.8).toFixed(2)),
-    z: Number((playerWorldPos.z + Math.cos(yaw) * dist).toFixed(2)),
+    z: Number((playerWorldPos.z - Math.cos(yaw) * dist).toFixed(2)),
     yaw,
   };
 }
