@@ -2,53 +2,380 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>《疯狂捉英鱼》独立玩法体验中心 · GAMEPLAY_SHOWCASE_V1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《疯狂捉英鱼》可交互游戏系统说明书 · GAMEPLAY_SHOWCASE_V2</title>
   <style>
     :root {
-      --bg: #081826;
-      --panel: #0f273c;
-      --card: #14324d;
-      --border: rgba(122, 210, 255, 0.22);
-      --accent: #38bdf8;
-      --gold: #ffd859;
-      --green: #4ade80;
+      --bg: #071928;
+      --panel: #0e2a42;
+      --panel-2: #0a2033;
+      --border: rgba(125, 211, 252, 0.24);
       --text: #eaf6ff;
-      --muted: #98bcd8;
+      --muted: #9bc3de;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --warn: #fb7185;
+      --purple: #a78bfa;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { margin: 0; font-size: 1.15rem; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
-    .badge-safe { background: rgba(74,222,128,0.14); color: var(--green); border-color: rgba(74,222,128,0.35); }
-    .badge-warn { background: rgba(255,216,89,0.14); color: var(--gold); border-color: rgba(255,216,89,0.35); }
-    main { flex: 1; padding: 18px 20px; max-width: 1320px; width: 100%; margin: 0 auto; }
-    .section-title { margin: 18px 0 10px; font-size: 0.98rem; color: var(--gold); letter-spacing: 0.5px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; transition: border-color 0.15s, transform 0.15s; }
-    .card:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .card.priority { border-color: rgba(255,216,89,0.55); background: linear-gradient(155deg, #173a59, #102a42); }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .card-title { font-weight: 700; font-size: 1.02rem; }
-    .card-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.45; margin: 0; }
-    .card-ctrl { font-size: 0.78rem; color: #bfe5ff; background: rgba(0,0,0,0.22); padding: 6px 8px; border-radius: 6px; }
-    .card-note { font-size: 0.76rem; color: var(--gold); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #123b5e 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      background: rgba(6, 20, 33, 0.9);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.4px; }
+    .brand small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: rgba(14, 42, 66, 0.85);
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .badge.ok { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .badge.warn { color: var(--gold); border-color: rgba(251, 191, 36, 0.35); }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 64px; }
+    .notice {
+      background: rgba(14, 42, 66, 0.78);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .notice b { color: var(--text); }
+    .section-title {
+      margin: 22px 0 12px;
+      font-size: 1rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card.priority {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: linear-gradient(160deg, rgba(251, 191, 36, 0.08), var(--panel));
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-size: 1.02rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .tag.gold { background: rgba(251, 191, 36, 0.2); color: var(--gold); }
+    .card-desc { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+    .unimpl {
+      font-size: 0.77rem;
+      color: var(--warn);
+      background: rgba(251, 113, 133, 0.1);
+      border: 1px dashed rgba(251, 113, 133, 0.35);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
     .selectors { display: flex; flex-wrap: wrap; gap: 6px; }
-    .selectors select { background: #0a1f31; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; font-size: 0.8rem; }
-    .btn { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 0.86rem; cursor: pointer; background: var(--accent); color: #041624; }
-    .btn:hover { filter: brightness(1.08); }
-    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .selectors select {
+      flex: 1;
+      min-width: 120px;
+      background: #081c2e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+    .btn {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: filter 0.12s ease;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; width: 100%; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.1); color: var(--text); border: 1px solid var(--border); }
     .btn-gold { background: var(--gold); color: #1d1400; }
-    /* Stage Overlay */
-    #stage { position: fixed; inset: 0; background: #050f18; z-index: 999; display: none; flex-direction: column; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    /* ===== V2 Detail Stage (Split Left Game + Right Interactive Manual) ===== */
+    #stage {
+      position: fixed;
+      inset: 0;
+      background: #050f18;
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+    }
     #stage.active { display: flex; }
-    .stage-bar { padding: 8px 14px; background: #0b2135; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .stage-bar {
+      padding: 8px 14px;
+      background: #0b2135;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .stage-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.88rem; }
-    .stage-actions { display: flex; gap: 8px; }
-    #frame-host { flex: 1; position: relative; width: 100%; height: 100%; }
-    #frame-host iframe { width: 100%; height: 100%; border: 0; display: block; background: #061421; }
+    .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stage-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+    }
+    #frame-host {
+      flex: 1 1 58%;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: #040d16;
+      border-right: 1px solid var(--border);
+    }
+    #frame-host iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #061421;
+    }
+    #manual-panel {
+      flex: 0 0 42%;
+      max-width: 560px;
+      min-width: 340px;
+      height: 100%;
+      overflow-y: auto;
+      background: #071928;
+      padding: 14px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #stage.fullscreen-game #manual-panel { display: none; }
+    #stage.fullscreen-game #frame-host { flex: 1 1 100%; border-right: 0; }
+
+    /* Live Telemetry Box */
+    .live-box {
+      background: linear-gradient(180deg, rgba(14, 42, 66, 0.95), rgba(8, 25, 40, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .live-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      margin-right: 6px;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .res-pill {
+      background: rgba(6, 20, 33, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .res-pill span { color: var(--muted); }
+    .res-pill strong { color: var(--text); font-family: ui-monospace, monospace; }
+    .delta-pos { color: var(--green) !important; font-size: 0.72rem; }
+    .delta-neg { color: var(--warn) !important; font-size: 0.72rem; }
+    .event-feed {
+      background: rgba(4, 14, 24, 0.9);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.77rem;
+      max-height: 76px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ev-item { line-height: 1.35; color: var(--muted); }
+    .ev-item.success { color: var(--green); }
+    .ev-item.warn, .ev-item.error, .ev-item.fail { color: var(--warn); }
+
+    /* Manual 12 Sections */
+    .spec-sec {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .spec-sec h3 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spec-sec p { margin: 0; font-size: 0.82rem; line-height: 1.55; color: var(--text); }
+    .spec-list { margin: 0; padding-left: 18px; font-size: 0.81rem; line-height: 1.55; color: var(--muted); }
+    .spec-list li { margin-bottom: 4px; }
+    .spec-list li b { color: var(--text); }
+
+    /* Interactive Steps (03) */
+    .step-list { display: flex; flex-direction: column; gap: 7px; }
+    .step-item {
+      background: rgba(14, 42, 66, 0.55);
+      border: 1px solid var(--border);
+      border-left: 3px solid rgba(125, 211, 252, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      transition: all 0.2s ease;
+    }
+    .step-item.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      border-left-color: var(--green);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+    }
+    .step-title { font-size: 0.83rem; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; gap: 6px; }
+    .step-badge { font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(52, 211, 153, 0.2); color: var(--green); display: none; }
+    .step-item.active .step-badge { display: inline-block; }
+    .step-detail { font-size: 0.78rem; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .step-hint { font-size: 0.72rem; color: var(--accent); margin-top: 3px; font-family: ui-monospace, monospace; }
+
+    /* Flowchart (04) */
+    .flow-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .flow-node {
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.79rem;
+      border: 1px solid var(--border);
+      background: rgba(14, 42, 66, 0.75);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .flow-node.type-start { border-left: 4px solid var(--accent); }
+    .flow-node.type-action { border-left: 4px solid #60a5fa; }
+    .flow-node.type-decision { border-left: 4px solid var(--gold); }
+    .flow-node.type-success { border-left: 4px solid var(--green); background: rgba(52, 211, 153, 0.08); }
+    .flow-node.type-fail { border-left: 4px solid var(--warn); background: rgba(251, 113, 133, 0.08); color: #fecdd3; }
+    .flow-node.active {
+      outline: 2px solid var(--green);
+      background: rgba(52, 211, 153, 0.18);
+      transform: translateX(3px);
+    }
+    .flow-next { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+
+    /* QA Checklist (10) */
+    .qa-note { font-size: 0.75rem; color: var(--gold); margin-bottom: 6px; }
+    .qa-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .qa-item:hover { background: rgba(255, 255, 255, 0.04); }
+    .qa-item input { margin-top: 3px; accent-color: var(--green); }
+    .qa-item.checked span { text-decoration: line-through; color: var(--green); }
+
+    .bug-box {
+      background: rgba(251, 113, 133, 0.09);
+      border: 1px dashed rgba(251, 113, 133, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      color: #fecdd3;
+      line-height: 1.5;
+    }
+
+    /* Mobile Vertical Stacked Layout */
+    @media (max-width: 960px) {
+      .stage-body { flex-direction: column; }
+      #frame-host { flex: 0 0 54vh; border-right: 0; border-bottom: 1px solid var(--border); }
+      #manual-panel { flex: 1 1 auto; max-width: none; min-width: 0; }
+      #stage.fullscreen-game #frame-host { flex: 1 1 100%; border-bottom: 0; }
+    }
   </style>
 </head>
 <body>
@@ -56,43 +383,84 @@
     <div class="brand">
       <span style="font-size:1.5rem">🐟</span>
       <div>
-        <h1>《疯狂捉英鱼 / Crazy EngFish》独立玩法体验中心</h1>
-        <div style="font-size:0.8rem;color:var(--muted)">一套正式源码 · 单场景按需运行 · 退出自动释放资源 · 真实游戏规则</div>
+        <h1>《疯狂捉英鱼 / Crazy EngFish》可交互游戏系统说明书</h1>
+        <small>GAMEPLAY_SHOWCASE_V2 · 左侧真引擎游玩 + 右侧 12 项完整策划流程与实时状态联动 · 零污染 3 正式存档槽</small>
       </div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <span class="badge badge-safe">🔒 独立临时内存存档（绝不污染正式 3 槽）</span>
-      <span class="badge" id="build-sha-badge">SHA: 1237eb9</span>
-      <a href="../workbench/" class="btn btn-ghost" style="text-decoration:none;padding:5px 10px;font-size:0.8rem">📋 开发工作台</a>
+    <div class="meta-badges">
+      <span class="badge" id="build-sha-badge">SHA: 7ba49fd</span>
+      <span class="badge ok">独立临时隔离存档</span>
+      <span class="badge warn">每次仅运行 1 个场景</span>
     </div>
   </header>
 
-  <main id="catalog"></main>
+  <main>
+    <div class="notice">
+      <b>使用说明：</b>点击任意系统进入<b>可交互详情页</b>——左侧直接运行正式游戏引擎（自动配齐该系统全部已实现装备、资源与交互对象），右侧同步展示<b>01–12 完整策划规则、交互流程图、实时步骤高亮、资源增减变化与负责人手工验收清单</b>。手机端自动切换为上下布局；退出场景立即释放 WebGL 与内存资源，绝不污染正式游戏 3 个离线存档槽。
+    </div>
 
-  <section id="stage" aria-label="玩法体验运行舞台">
+    <div class="section-title">⭐ 优先验收核心系统（钓鱼 · 英语造物 · 冲浪）</div>
+    <div id="priority-grid" class="grid"></div>
+
+    <div class="section-title">🗺️ 全部已确定游戏策划系统（18 项全覆盖）</div>
+    <div id="catalog" class="grid"></div>
+  </main>
+
+  <div id="stage" aria-hidden="true">
     <div class="stage-bar">
       <div class="stage-info">
-        <b id="stage-title"></b>
-        <span class="badge badge-safe">临时隔离存档</span>
-        <span id="stage-controls" style="color:var(--muted);font-size:0.8rem"></span>
+        <strong id="stage-title">场景运行中</strong>
+        <span class="badge ok" id="stage-isolation-badge">临时隔离存档</span>
+        <span class="badge" id="stage-phase-badge">等待遥测...</span>
       </div>
       <div class="stage-actions">
-        <button id="btn-restart" class="btn btn-gold" type="button">🔄 重新体验</button>
-        <button id="btn-exit" class="btn btn-ghost" type="button">🏠 返回体验中心（释放资源）</button>
+        <button class="btn btn-secondary btn-sm" id="btn-fullscreen">⛶ 全屏</button>
+        <button class="btn btn-gold btn-sm" id="btn-restart">🔄 重新体验</button>
+        <button class="btn btn-secondary btn-sm" id="btn-exit">🏠 返回首页（释放资源）</button>
       </div>
     </div>
-    <div id="frame-host"></div>
-  </section>
+    <div class="stage-body">
+      <div id="frame-host"></div>
+      <aside id="manual-panel" aria-label="可交互系统说明书"></aside>
+    </div>
+  </div>
 
   <script type="module">
     import { SHOWCASE_SCENES, SELECTOR_OPTIONS } from "./scenes.js";
 
+    const BUILD_SHA = (document.getElementById("build-sha-badge")?.textContent || "").replace(/^SHA:\s*/i, "").trim();
+    const priorityEl = document.getElementById("priority-grid");
     const catalogEl = document.getElementById("catalog");
     const stageEl = document.getElementById("stage");
     const stageTitle = document.getElementById("stage-title");
-    const stageControls = document.getElementById("stage-controls");
+    const stageIsolationBadge = document.getElementById("stage-isolation-badge");
+    const stagePhaseBadge = document.getElementById("stage-phase-badge");
     const frameHost = document.getElementById("frame-host");
+    const manualPanel = document.getElementById("manual-panel");
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+
+    let specsData = { systems: {} };
     let activeLaunch = null;
+    let activeEventLog = [];
+    let lastEventTs = 0;
+
+    async function loadSpecs() {
+      try {
+        const res = await fetch(`./systemSpecs.json?v=${encodeURIComponent(BUILD_SHA || Date.now())}`);
+        if (res.ok) specsData = await res.json();
+      } catch (e) {
+        console.warn("Failed to load systemSpecs.json", e);
+      }
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function formatDelta(n) {
+      if (!n) return "";
+      return n > 0 ? `<em class="delta-pos">+${n}</em>` : `<em class="delta-neg">${n}</em>`;
+    }
 
     function releaseStageFrame() {
       const old = frameHost.querySelector("iframe");
@@ -102,81 +470,318 @@
       }
     }
 
-    function launchScene(scene, params = {}) {
-      if (scene.id === "full_game") {
-        window.location.href = "../index.html";
+    function getQaStateKey(sceneId) {
+      return `showcase_v2_qa_${sceneId}`;
+    }
+
+    function loadQaChecks(sceneId) {
+      try {
+        return JSON.parse(sessionStorage.getItem(getQaStateKey(sceneId)) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveQaChecks(sceneId, map) {
+      try {
+        sessionStorage.setItem(getQaStateKey(sceneId), JSON.stringify(map));
+      } catch {}
+    }
+
+    function renderManual(scene) {
+      const spec = specsData.systems?.[scene.id];
+      if (!spec) {
+        manualPanel.innerHTML = `<div class="spec-sec"><h3>说明书加载中</h3><p>未能读取 ${esc(scene.id)} 策划配置，请刷新重试。</p></div>`;
         return;
       }
-      releaseStageFrame();
-      const qs = new URLSearchParams({ showcase: scene.id, ts: String(Date.now()) });
-      for (const [k, v] of Object.entries(params)) {
-        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      const qaState = loadQaChecks(scene.id);
+      const stepMap = new Map(spec.steps.map((s) => [s.id, s.title]));
+
+      const stepsHtml = spec.steps.map((st) => `
+        <div class="step-item" data-step-id="${esc(st.id)}">
+          <div class="step-title">
+            <span>${esc(st.title)}</span>
+            <span class="step-badge">● 当前步骤</span>
+          </div>
+          <div class="step-detail">${esc(st.detail)}</div>
+          <div class="step-hint">${esc(st.triggerHint || "")}</div>
+        </div>
+      `).join("");
+
+      const flowHtml = spec.flowchart.map((node) => {
+        const nextNames = (node.next || []).map((nid) => {
+          const target = spec.flowchart.find((x) => x.id === nid);
+          return target ? target.label.slice(0, 14) : nid;
+        }).join(" / ");
+        return `
+          <div class="flow-node type-${esc(node.type || "action")}" data-flow-id="${esc(node.id)}">
+            <span>${esc(node.label)}</span>
+            ${nextNames ? `<span class="flow-next">→ ${esc(nextNames)}</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const qaHtml = (spec.qaChecklist || []).map((item, idx) => {
+        const checked = Boolean(qaState[idx]);
+        return `
+          <label class="qa-item ${checked ? "checked" : ""}" data-qa-idx="${idx}">
+            <input type="checkbox" ${checked ? "checked" : ""} />
+            <span>${esc(item)}</span>
+          </label>
+        `;
+      }).join("");
+
+      manualPanel.innerHTML = `
+        <div class="live-box" id="live-telemetry-box">
+          <div class="live-head">
+            <span><span class="live-dot"></span>实时游戏状态联动（只读遥测 · 不代操）</span>
+            <span id="live-vessel-info">等待进入...</span>
+          </div>
+          <div class="res-grid">
+            <div class="res-pill"><span>🐟 鱼获</span><strong id="res-fish">-</strong></div>
+            <div class="res-pill"><span>🪙 金币</span><strong id="res-money">-</strong></div>
+            <div class="res-pill"><span>🪵 木料</span><strong id="res-wood">-</strong></div>
+            <div class="res-pill"><span>🪨 石料</span><strong id="res-stone">-</strong></div>
+            <div class="res-pill"><span>📖 词条</span><strong id="res-know">-</strong></div>
+            <div class="res-pill"><span>🪄 造物</span><strong id="res-cre">-</strong></div>
+          </div>
+          <div class="event-feed" id="live-event-feed">
+            <div class="ev-item">已连接实时事件监听，游玩时将自动高亮当前交互步骤并记录真实结果/失败原因。</div>
+          </div>
+        </div>
+
+        <section class="spec-sec">
+          <h3>01 系统设计目的 <span class="tag">${esc(spec.statusTag || "")}</span></h3>
+          <p>${esc(spec.purpose)}</p>
+        </section>
+
+        <section class="spec-sec">
+          <h3>02 初始体验资源</h3>
+          <p>${esc(spec.initialResources)}</p>
+        </section>
+
+        <section class="spec-sec">
+          <h3>03 完整交互步骤（游玩时自动高亮当前步）</h3>
+          <div class="step-list">${stepsHtml}</div>
+        </section>
+
+        <section class="spec-sec">
+          <h3>04 交互流程图（含正常闭环与失败分支）</h3>
+          <div class="flow-wrap">${flowHtml}</div>
+        </section>
+
+        <section class="spec-sec">
+          <h3>05 触发条件</h3>
+          <ul class="spec-list">${(spec.triggers || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </section>
+
+        <section class="spec-sec">
+          <h3>06 正常结果</h3>
+          <ul class="spec-list">${(spec.normalResults || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </section>
+
+        <section class="spec-sec">
+          <h3>07 失败及特殊分支</h3>
+          <ul class="spec-list">${(spec.failureBranches || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </section>
+
+        <section class="spec-sec">
+          <h3>08 资源消耗与奖励</h3>
+          <ul class="spec-list">
+            <li><b>资源消耗：</b>${esc((spec.economy?.cost || []).join("；"))}</li>
+            <li><b>产出奖励：</b>${esc((spec.economy?.reward || []).join("；"))}</li>
+          </ul>
+        </section>
+
+        <section class="spec-sec">
+          <h3>09 与其他系统的关联</h3>
+          <ul class="spec-list">${(spec.relatedSystems || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </section>
+
+        <section class="spec-sec">
+          <h3>10 人工验收清单</h3>
+          <div class="qa-note">⚠️ 人工验收结果仅由项目负责人实机手工勾选确认（仅存于当前会话，绝不写入正式游戏 3 存档槽）。</div>
+          <div id="qa-checklist-wrap">${qaHtml}</div>
+        </section>
+
+        <section class="spec-sec">
+          <h3>11 未实现及已知BUG / 策划实现差异</h3>
+          <div class="bug-box">
+            <ul class="spec-list" style="color:#fecdd3">${(spec.unimplementedAndBugs || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          </div>
+        </section>
+
+        <section class="spec-sec">
+          <h3>12 当前源码版本SHA</h3>
+          <p><code>${esc(BUILD_SHA || "unknown")}</code>（与正式源码仓 <code>main</code> 同步，未修改任何正式游戏规则）</p>
+        </section>
+      `;
+
+      manualPanel.querySelectorAll(".qa-item").forEach((label) => {
+        const idx = label.dataset.qaIdx;
+        const cb = label.querySelector("input");
+        cb.addEventListener("change", () => {
+          const next = loadQaChecks(scene.id);
+          next[idx] = cb.checked;
+          saveQaChecks(scene.id, next);
+          label.classList.toggle("checked", cb.checked);
+        });
+      });
+    }
+
+    function applyTelemetry(msg) {
+      if (!activeLaunch || msg.sceneId !== activeLaunch.scene.id) return;
+      const s = msg.snapshot || {};
+      stagePhaseBadge.textContent = `阶段: ${s.phase || "IDLE"}${s.activePanel && s.activePanel !== "none" ? ` · 面板:${s.activePanel}` : ""}`;
+      const vesselEl = document.getElementById("live-vessel-info");
+      if (vesselEl) {
+        const loc = s.onIsland ? "岛上" : (s.swimming ? "游泳中" : (s.isSailing ? "航行/冲浪中" : "停泊中"));
+        vesselEl.textContent = `${loc} · 船阶${s.vesselStage ?? 0} · HP ${s.vesselHp ?? 0}/${s.vesselMaxHp ?? 0}`;
       }
-      const url = `../index.html?${qs.toString()}`;
+      const setRes = (id, val, delta) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = `${val}${formatDelta(delta)}`;
+      };
+      setRes("res-fish", s.fishCount ?? 0, s.fishDelta);
+      setRes("res-money", s.money ?? 0, s.moneyDelta);
+      setRes("res-wood", s.wood ?? 0, s.woodDelta);
+      setRes("res-stone", s.stone ?? 0, s.stoneDelta);
+      setRes("res-know", s.knowledgeCount ?? 0, s.knowledgeDelta);
+      setRes("res-cre", s.creationCount ?? 0, s.creationDelta);
+
+      // Highlight active step in 03 and flowchart node in 04
+      if (msg.activeStepId) {
+        manualPanel.querySelectorAll(".step-item").forEach((el) => {
+          el.classList.toggle("active", el.dataset.stepId === msg.activeStepId);
+        });
+        manualPanel.querySelectorAll(".flow-node").forEach((el) => {
+          el.classList.toggle("active", el.dataset.flowId === msg.activeStepId);
+        });
+      }
+
+      // Append new real toast/event message
+      if (msg.lastEvent && msg.lastEvent.ts && msg.lastEvent.ts !== lastEventTs) {
+        lastEventTs = msg.lastEvent.ts;
+        activeEventLog.unshift(msg.lastEvent);
+        if (activeEventLog.length > 8) activeEventLog.length = 8;
+        const feed = document.getElementById("live-event-feed");
+        if (feed) {
+          feed.innerHTML = activeEventLog.map((ev) => {
+            const t = new Date(ev.ts).toTimeString().slice(0, 8);
+            return `<div class="ev-item ${esc(ev.kind || "info")}">[${t}] ${esc(ev.text)}</div>`;
+          }).join("");
+        }
+      }
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.data && ev.data.type === "ENGFISH_SHOWCASE_TELEMETRY") {
+        applyTelemetry(ev.data);
+      }
+    });
+
+    function launchScene(scene, params = {}) {
+      releaseStageFrame();
+      activeEventLog = [];
+      lastEventTs = 0;
       activeLaunch = { scene, params };
+
+      const isFull = scene.id === "full_game";
+      const url = isFull
+        ? `../index.html?ts=${Date.now()}`
+        : (() => {
+            const qs = new URLSearchParams({ showcase: scene.id, ts: String(Date.now()) });
+            for (const [k, v] of Object.entries(params)) {
+              if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+            }
+            return `../index.html?${qs.toString()}`;
+          })();
+
       stageTitle.textContent = `${scene.icon} ${scene.title}`;
-      stageControls.textContent = scene.controls || "";
+      stageIsolationBadge.textContent = isFull ? "正式 3 槽存档" : "临时隔离存档";
+      stageIsolationBadge.className = isFull ? "badge warn" : "badge ok";
+      stagePhaseBadge.textContent = isFull ? "正式模式（无隔离）" : "加载中...";
+
+      renderManual(scene);
+
       const iframe = document.createElement("iframe");
       iframe.src = url;
       iframe.title = scene.title;
       iframe.allow = "pointer-lock; fullscreen; autoplay";
       frameHost.appendChild(iframe);
+      stageEl.classList.remove("fullscreen-game");
+      btnFullscreen.textContent = "⛶ 全屏";
       stageEl.classList.add("active");
+      stageEl.setAttribute("aria-hidden", "false");
     }
+
+    btnFullscreen.addEventListener("click", () => {
+      const nextFull = !stageEl.classList.contains("fullscreen-game");
+      stageEl.classList.toggle("fullscreen-game", nextFull);
+      btnFullscreen.textContent = nextFull ? "◫ 显示说明书" : "⛶ 全屏";
+    });
 
     document.getElementById("btn-restart").addEventListener("click", () => {
       if (activeLaunch) launchScene(activeLaunch.scene, activeLaunch.params);
     });
+
     document.getElementById("btn-exit").addEventListener("click", () => {
       releaseStageFrame();
       activeLaunch = null;
-      stageEl.classList.remove("active");
+      stageEl.classList.remove("active", "fullscreen-game");
+      stageEl.setAttribute("aria-hidden", "true");
     });
 
-    const categories = [...new Set(SHOWCASE_SCENES.map((s) => s.category))];
-    for (const cat of categories) {
-      const h = document.createElement("h2");
-      h.className = "section-title";
-      h.textContent = cat;
-      catalogEl.appendChild(h);
+    function renderCard(scene) {
+      const card = document.createElement("div");
+      card.className = "card" + (scene.priority ? " priority" : "");
+      const spec = specsData.systems?.[scene.id];
+      const statusLabel = spec?.statusTag || scene.tag;
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-title"><span>${scene.icon}</span><span>${esc(scene.title)}</span></div>
+          <span class="tag ${scene.priority ? "gold" : ""}">${esc(statusLabel)}</span>
+        </div>
+        <p class="card-desc">${esc(scene.desc)}</p>
+        ${scene.unimplemented ? `<div class="unimpl">⚠️ ${esc(scene.unimplemented)}</div>` : ""}
+      `;
 
-      const grid = document.createElement("div");
-      grid.className = "grid";
-      for (const scene of SHOWCASE_SCENES.filter((s) => s.category === cat)) {
-        const card = document.createElement("article");
-        card.className = `card${scene.priority ? " priority" : ""}`;
-
-        const selHtml = (scene.selectors || []).map((key) => {
-          const opts = (SELECTOR_OPTIONS[key] || []).map((o) => `<option value="${o.value}">${o.label}</option>`).join("");
-          return `<select data-param="${key}" aria-label="${key}">${opts}</select>`;
-        }).join("");
-
-        const statusBadge = scene.status === "PLAYABLE"
-          ? '<span class="badge badge-safe">真实可玩</span>'
-          : '<span class="badge badge-warn">部分待开发</span>';
-
-        card.innerHTML = `
-          <div class="card-head">
-            <span class="card-title">${scene.icon} ${scene.title}</span>
-            ${statusBadge}
-          </div>
-          <p class="card-desc">${scene.summary}</p>
-          <div class="card-ctrl">${scene.controls}</div>
-          ${scene.unimplementedNotes ? `<div class="card-note">⚠️ ${scene.unimplementedNotes}</div>` : ""}
-          ${selHtml ? `<div class="selectors">${selHtml}</div>` : ""}
-          <button type="button" class="btn ${scene.priority ? "btn-gold" : ""}" style="margin-top:auto">${scene.id === "full_game" ? "🌊 进入完整正式游戏" : "▶ 立即体验该系统"}</button>
-        `;
-
-        card.querySelector("button").addEventListener("click", () => {
-          const params = {};
-          card.querySelectorAll("select[data-param]").forEach((el) => {
-            params[el.dataset.param] = el.value;
-          });
-          launchScene(scene, params);
-        });
-        grid.appendChild(card);
+      const selValues = {};
+      if (scene.selectors && scene.selectors.length > 0) {
+        const selWrap = document.createElement("div");
+        selWrap.className = "selectors";
+        for (const key of scene.selectors) {
+          const opts = SELECTOR_OPTIONS[key] || [];
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", key);
+          for (const opt of opts) {
+            const o = document.createElement("option");
+            o.value = opt.value;
+            o.textContent = opt.label;
+            select.appendChild(o);
+          }
+          if (scene.defaults && scene.defaults[key] !== undefined) {
+            select.value = String(scene.defaults[key]);
+          }
+          selValues[key] = select.value;
+          select.addEventListener("change", () => { selValues[key] = select.value; });
+          selWrap.appendChild(select);
+        }
+        card.appendChild(selWrap);
       }
-      catalogEl.appendChild(grid);
+
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary";
+      btn.textContent = scene.id === "full_game" ? "打开正式游戏 + 说明书 →" : "进入体验 + 交互说明书 →";
+      btn.addEventListener("click", () => launchScene(scene, selValues));
+      card.appendChild(btn);
+      return card;
+    }
+
+    await loadSpecs();
+    for (const scene of SHOWCASE_SCENES) {
+      if (scene.priority) priorityEl.appendChild(renderCard(scene));
+      catalogEl.appendChild(renderCard(scene));
     }
   </script>
 </body>
