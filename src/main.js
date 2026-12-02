@@ -3138,20 +3138,51 @@ window.addEventListener("keydown", (e) => {
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
     case "KeyB": {
+      const nowB = performance.now();
+      const isDoubleTapB = (nowB - (window.__lastKeyBTime || 0)) <= 480;
+      window.__lastKeyBTime = nowB;
+      if (isDoubleTapB && !paused && machine.is(Phase.IDLE) && !creationUI.active && !wordBossUI.active) {
+        if (harborDialogue.open) harborDialogue.close?.();
+        if (player.sittingSeat) player.standUp?.();
+        if (magicBookModal.isOpen) {
+          magicBookModal.close();
+        } else {
+          player.setHoldingBook(true);
+          magicBookModal.open();
+          if (document.pointerLockElement) document.exitPointerLock?.();
+          audio.play("click");
+        }
+        break;
+      }
       const bCandidates = [
         {
           type: INTERACTION_TYPES.CLOSE_MODAL,
           priority: 1000,
           enabled: Boolean(
-            teahouseModal.active || miningModal.active || wordBossUI.active || residentBoard.isOpen ||
+            magicBookModal.isOpen || teahouseModal.active || miningModal.active || wordBossUI.active || residentBoard.isOpen ||
             machine.is(Phase.BAG, Phase.SHOP, Phase.JOURNAL, Phase.MAP, Phase.VESSEL, Phase.CREW, Phase.RECRUIT)
           ),
           run: () => {
+            if (magicBookModal.isOpen) { magicBookModal.close(); return true; }
             if (teahouseModal.active) { teahouseModal.close(); return true; }
             if (miningModal.active) { miningModal.close(); return true; }
             if (wordBossUI.active) { wordBossUI.cancel(); return true; }
             if (residentBoard.isOpen) { residentBoard.close(); return true; }
             machine.set(Phase.IDLE);
+            return true;
+          },
+        },
+        {
+          type: INTERACTION_TYPES.FALLBACK_MENU,
+          priority: 950,
+          enabled: Boolean(
+            player.isHoldingBook && !magicBookModal.isOpen && machine.is(Phase.IDLE) && !paused &&
+            !creationUI.active && !wordBossUI.active
+          ),
+          run: () => {
+            magicBookModal.open();
+            if (document.pointerLockElement) document.exitPointerLock?.();
+            audio.play("click");
             return true;
           },
         },
