@@ -712,15 +712,20 @@ export class HUD {
     this.powerWrap.classList.toggle("hidden", !visible);
   }
 
-  setPower({ ratio, distance, depth, index, goal }) {
-    this.powerFill.style.width = (ratio * 100) + "%";
+  setPower({ ratio, distance, depth, index, goal, layerLabel, layerColor, powerRatio }) {
+    const fillRatio = typeof powerRatio === "number" ? powerRatio : ratio;
+    this.powerFill.style.width = (fillRatio * 100) + "%";
+    if (layerColor) {
+      this.powerFill.style.background = layerColor;
+    }
     if (goal !== this.meterGoal) {
       const goalIndex = goal ? LETTERS.indexOf(goal) : -1;
       this.powerGoal.classList.toggle("hidden", goalIndex < 0);
       if (goalIndex >= 0) this.powerGoal.style.left = (goalIndex / LETTERS.length * 100) + "%";
       this.meterGoal = goal;
     }
-    const text = LETTERS[index].toUpperCase() + " · 抛钩 " + Math.round(distance) + " 米 · 下潜 " + depth + " 米";
+    const layerTag = layerLabel ? ` · 【${layerLabel}】` : "";
+    const text = LETTERS[index].toUpperCase() + layerTag + " · 抛钩 " + Math.round(distance) + " 米 · 下潜 " + depth + " 米";
     if (this.powerLabel.textContent !== text) this.powerLabel.textContent = text;
   }
 

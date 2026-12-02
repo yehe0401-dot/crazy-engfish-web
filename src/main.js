@@ -420,6 +420,14 @@ const casting = new CastingSystem(scene);
 const bobber = new Bobber(scene, effects);
 let castReef = null;
 let castLetterIndex = 0;
+let castDepthLayer = "upper";
+let _castPressAt = 0;
+function resolveCastDepthLayer(ratio) {
+  const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+  if (r < 0.34) return { id: "upper", label: "上层", color: "linear-gradient(90deg, #34d399, #38bdf8)" };
+  if (r < 0.68) return { id: "mid", label: "中层", color: "linear-gradient(90deg, #38bdf8, #3b82f6)" };
+  return { id: "deep", label: "下层", color: "linear-gradient(90deg, #6366f1, #a855f7)" };
+}
 const fleetFishing = new FleetFishingManager();
 const zoneCombo = new ZoneComboTracker();
 
@@ -457,6 +465,7 @@ const bite = new BiteSystem(
     seaTier: castReef?.tier ?? getVoyageZone(S.vessel.distance).maxFishSizeTier,
     reef: castReef,
     letterIndex: castLetterIndex,
+    depthLayer: castDepthLayer,
     comboStreak: zoneCombo.streak,
     schoolBonus: findNearestActiveSchool(S, S.vessel.x, S.vessel.z) ? 1 : 0,
     schoolSpeciesPool: findNearestActiveSchool(S, S.vessel.x, S.vessel.z)?.speciesPool ?? null,
@@ -2495,6 +2504,7 @@ machine.register(Phase.IDLE, {
 
 machine.register(Phase.CHARGING, {
   enter() {
+    _castPressAt = performance.now();
     casting.beginCharge();
     audio.startFishingAbcSession({ combo: zoneCombo.streak });
     hud.showPower(true);
@@ -2817,7 +2827,11 @@ events.on("fight:landed", ({ fish }) => {
   const result = economy.registerCatch(fish, { hold: duelResult.hold });
   result.hold = duelResult.hold;
   if (!duelResult.hold) {
-    const multiN = rollMultiFishCount(streak, 0);
+    const schoolMult = landedSchool ? 2 : 1;
+    const multiN = rollMultiFishCount(streak, 0) * schoolMult;
+    if (landedSchool && multiN >= 2) {
+      hud.toast(`🐟 活跃鱼群双倍加成！捕获数量再 ×2（本次共 ${multiN} 条）`, "gold");
+    }
     if (multiN > 1) {
       const extraFish = rollIndependentRodCatches(bite.getEnv(), multiN - 1);
       const extraRes = [result];
@@ -3093,7 +3107,7 @@ function pressDown(source = "mouse") {
   switch (machine.current) {
     case Phase.IDLE: {
       if (vessel.capsized) return;
-      if (isSailing || source !== "e") return;
+      if (isSailing || (source !== "e" && source !== "mouse")) return;
       const zone = getSafeZoneAt(S.vessel.x, S.vessel.z);
       if (onIsland && activeIslandZone) {
         if (localDuel() && (duel.finishTime > 0 || S.fishingDuel.active?.count >= 10)) {
@@ -3171,11 +3185,17 @@ function pressUp() {
   if (paused) return;
   switch (machine.current) {
     case Phase.CHARGING: {
-      const power = casting.endCharge();
-      // G03: Select letter from the single authoritative real-vocal ABC audio clock (decoupled from cast distance!)
+      const rawPower = casting.endCharge();
+      const quickTap = (performance.now() - _castPressAt) < 180;
+      const power = quickTap ? (0.12 + Math.random() * 0.85) : rawPower;
       const abcSnap = audio.getFishingAbcClockState();
-      castLetterIndex = abcSnap.letterIndex;
+      castLetterIndex = quickTap ? Math.floor(Math.random() * LETTERS.length) : abcSnap.letterIndex;
+      const layerInfo = resolveCastDepthLayer(power);
+      castDepthLayer = layerInfo.id;
       audio.stopFishingAbcSession();
+      if (quickTap) {
+        hud.showMoorTip(`🎲 随机快钓甩钩！【${layerInfo.label}】字母 [${LETTERS[castLetterIndex].toUpperCase()}]`, 2200);
+      }
       const stats = economy.getStats();
       lastCastDepthM = Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2)));
       const { origin, velocity } = casting.computeLaunch(power, stats.castMult);
@@ -5520,8 +5540,12 @@ function tick() {
         const stats = economy.getStats();
         const ratio = casting.distanceRatio(power);
         const abcSnap = audio.getFishingAbcClockState();
+        const layerInfo = resolveCastDepthLayer(power);
         hud.setPower({
           ratio: abcSnap.progressRatio,
+          powerRatio: power,
+          layerLabel: layerInfo.label,
+          layerColor: layerInfo.color,
           distance: casting.castDistance(ratio, stats.castMult),
           depth: Math.max(2, Math.round(2 + power * (stats.maxDepthM - 2))),
           index: abcSnap.letterIndex,

@@ -386,6 +386,64 @@ function discardLocalMeshes(object, disposeMaterials = false) {
   });
 }
 
+
+const OCEAN_FISH_PROFILE = [
+  new THREE.Vector2(0.01, -0.55),
+  new THREE.Vector2(0.11, -0.35),
+  new THREE.Vector2(0.22, -0.05),
+  new THREE.Vector2(0.24, 0.22),
+  new THREE.Vector2(0.16, 0.44),
+  new THREE.Vector2(0.02, 0.58),
+];
+let _sharedOceanFishBodyGeo = null;
+let _sharedOceanFishTailGeo = null;
+let _sharedOceanFishFinGeo = null;
+let _sharedOceanFishEyeGeo = null;
+
+function createStylizedOceanFishMesh({ color = 0x5be3f5, finColor = 0xfde047, scale = 1.0 } = {}) {
+  if (!_sharedOceanFishBodyGeo) {
+    _sharedOceanFishBodyGeo = new THREE.LatheGeometry(OCEAN_FISH_PROFILE, 10);
+    _sharedOceanFishBodyGeo.rotateX(Math.PI / 2);
+    _sharedOceanFishTailGeo = new THREE.ConeGeometry(0.18, 0.42, 4);
+    _sharedOceanFishTailGeo.scale(0.22, 1, 0.9);
+    _sharedOceanFishTailGeo.rotateX(-Math.PI / 2);
+    _sharedOceanFishFinGeo = new THREE.ConeGeometry(0.12, 0.34, 4);
+    _sharedOceanFishFinGeo.scale(0.2, 1, 0.85);
+    _sharedOceanFishEyeGeo = new THREE.SphereGeometry(0.04, 6, 6);
+  }
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.12 });
+  const finMat = new THREE.MeshStandardMaterial({ color: finColor, roughness: 0.45 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x101820 });
+
+  const body = new THREE.Mesh(_sharedOceanFishBodyGeo, bodyMat);
+  body.scale.set(0.88, 1.05, 1.0);
+  g.add(body);
+
+  const dorsal = new THREE.Mesh(_sharedOceanFishFinGeo, finMat);
+  dorsal.position.set(0, 0.24, -0.04);
+  dorsal.rotation.x = -0.35;
+  g.add(dorsal);
+
+  const tail = new THREE.Mesh(_sharedOceanFishTailGeo, finMat);
+  tail.position.set(0, 0, -0.66);
+  g.add(tail);
+
+  for (const sx of [-1, 1]) {
+    const pec = new THREE.Mesh(_sharedOceanFishFinGeo, finMat);
+    pec.position.set(sx * 0.22, -0.05, 0.12);
+    pec.rotation.z = sx * -1.15;
+    pec.rotation.y = sx * 0.35;
+    const eye = new THREE.Mesh(_sharedOceanFishEyeGeo, eyeMat);
+    eye.position.set(sx * 0.13, 0.06, 0.38);
+    g.add(pec, eye);
+  }
+
+  g.scale.setScalar(scale);
+  g.userData.tail = tail;
+  return g;
+}
+
 export class OceanLifeManager {
   constructor(scene) {
     this.scene = scene;
@@ -414,14 +472,49 @@ export class OceanLifeManager {
     this.nextRaider = 0;
     this.fixedReefs = new Map();
     this.schoolJumpPool = [];
-    const sjGeo = new THREE.ConeGeometry(0.24, 0.95, 5);
-    sjGeo.rotateX(Math.PI / 2);
-    const sjMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, roughness: 0.35, metalness: 0.15 });
-    for (let i = 0; i < 18; i++) {
-      const m = new THREE.Mesh(sjGeo, sjMat);
+    const schoolColors = [0x38bdf8, 0x34d399, 0xfbbf24];
+    for (let i = 0; i < 24; i++) {
+      const layerIdx = i % 3;
+      const m = createStylizedOceanFishMesh({
+        color: schoolColors[layerIdx],
+        finColor: layerIdx === 2 ? 0xc084fc : 0xfef08a,
+        scale: 0.85 + (i % 4) * 0.14,
+      });
       m.visible = false;
       this.scene.add(m);
-      this.schoolJumpPool.push({ mesh: m, phase: (i * 0.43) % (Math.PI * 2) });
+      this.schoolJumpPool.push({ mesh: m, phase: (i * 0.43) % (Math.PI * 2), layerIdx });
+    }
+
+    // Layered ambient stray fish pool (upper / mid / deep) — frozen in place when player is stationary
+    this.ambientFishPool = [];
+    this._lastAmbientAnchorX = null;
+    this._lastAmbientAnchorZ = null;
+    const layerPalette = [
+      { layer: "upper", minD: 0.28, maxD: 0.72, color: 0x4ade80, fin: 0xfef08a },
+      { layer: "mid", minD: 1.15, maxD: 1.85, color: 0x38bdf8, fin: 0x93c5fd },
+      { layer: "deep", minD: 2.30, maxD: 3.35, color: 0x818cf8, fin: 0xc084fc },
+    ];
+    for (let i = 0; i < 24; i++) {
+      const lp = layerPalette[i % 3];
+      const m = createStylizedOceanFishMesh({
+        color: lp.color,
+        finColor: lp.fin,
+        scale: 0.72 + (i % 5) * 0.11,
+      });
+      m.visible = false;
+      this.scene.add(m);
+      const ang = (i / 24) * Math.PI * 2;
+      const dist = 16 + ((i * 19) % 56);
+      this.ambientFishPool.push({
+        mesh: m,
+        layer: lp.layer,
+        depthOffset: lp.minD + ((i * 7) % 10) * 0.04,
+        phase: (i * 0.71) % (Math.PI * 2),
+        speed: 0.38 + (i % 4) * 0.12,
+        orbitR: 5 + (i % 4) * 2.2,
+        anchorX: Math.cos(ang) * dist,
+        anchorZ: Math.sin(ang) * dist,
+      });
     }
   }
 
@@ -1515,29 +1608,81 @@ export class OceanLifeManager {
   }
 
   updateSchoolVisuals(schools, viewX, viewZ, waveTime, waveScale = 1) {
-    if (!this.schoolJumpPool?.length) return;
-    let used = 0;
-    const active = Array.isArray(schools) ? schools : [];
-    for (const sc of active) {
-      if (!sc || (sc.remainingStock || 0) <= 0) continue;
-      if (Math.hypot(sc.x - viewX, sc.z - viewZ) > 190) continue;
-      const perSchool = Math.min(3, Math.max(1, Math.ceil((sc.remainingStock || 0) / 8)));
-      for (let k = 0; k < perSchool && used < this.schoolJumpPool.length; k++) {
-        const slot = this.schoolJumpPool[used++];
-        const ang = waveTime * 0.9 + slot.phase + k * 2.1;
-        const r = (sc.radius || 26) * 0.48;
-        const px = sc.x + Math.cos(ang) * r;
-        const pz = sc.z + Math.sin(ang * 1.1) * r;
-        const jumpArc = Math.sin(waveTime * 3.4 + slot.phase * 2.0);
-        const wy = sampleWaveHeight(px, pz, waveTime, waveScale);
-        slot.mesh.visible = jumpArc > -0.15;
-        slot.mesh.position.set(px, wy + Math.max(-0.2, jumpArc * 1.35), pz);
-        slot.mesh.rotation.y = -ang + Math.PI * 0.5;
-        slot.mesh.rotation.x = Math.cos(waveTime * 3.4 + slot.phase * 2.0) * 0.55;
+    // 1. Active Fish Schools (real multi-part 3D fish swimming in upper/mid/deep layers + periodic leaps)
+    if (this.schoolJumpPool?.length) {
+      let used = 0;
+      const active = Array.isArray(schools) ? schools : [];
+      const layerDepths = [0.22, 1.15, 2.25];
+      for (const sc of active) {
+        if (!sc || (sc.remainingStock || 0) <= 0) continue;
+        if (worldDistance({ x: sc.x, z: sc.z }, { x: viewX, z: viewZ }) > 210) continue;
+        const perSchool = Math.min(8, Math.max(3, Math.ceil((sc.remainingStock || 0) / 3)));
+        for (let k = 0; k < perSchool && used < this.schoolJumpPool.length; k++) {
+          const slot = this.schoolJumpPool[used++];
+          const ang = waveTime * 0.85 + slot.phase + k * (Math.PI * 2 / perSchool);
+          const r = (sc.radius || 26) * (0.28 + (k % 3) * 0.16);
+          const px = sc.x + Math.cos(ang) * r;
+          const pz = sc.z + Math.sin(ang * 1.05) * r;
+          const jumpArc = Math.sin(waveTime * 2.6 + slot.phase * 2.0 + k);
+          const wy = sampleWaveHeight(px, pz, waveTime, waveScale);
+          const baseDepth = layerDepths[slot.layerIdx] || 0.4;
+          const yOff = slot.layerIdx === 0 && jumpArc > 0.45 ? (jumpArc - 0.45) * 2.1 : -baseDepth;
+          slot.mesh.visible = true;
+          slot.mesh.position.set(px, wy + yOff, pz);
+          slot.mesh.rotation.y = -ang + Math.PI;
+          slot.mesh.rotation.x = slot.layerIdx === 0 && jumpArc > 0.45 ? -Math.cos(waveTime * 2.6 + slot.phase * 2.0) * 0.45 : 0;
+          if (slot.mesh.userData.tail) {
+            slot.mesh.userData.tail.rotation.y = Math.sin(waveTime * 11 + slot.phase) * 0.38;
+          }
+        }
+      }
+      for (let i = used; i < this.schoolJumpPool.length; i++) {
+        this.schoolJumpPool[i].mesh.visible = false;
       }
     }
-    for (let i = used; i < this.schoolJumpPool.length; i++) {
-      this.schoolJumpPool[i].mesh.visible = false;
+
+    // 2. Nearby Layered Stray Fish (upper / mid / deep); freezes spawn positions when player is stationary
+    if (this.ambientFishPool?.length) {
+      const moved = this._lastAmbientAnchorX == null
+        || worldDistance({ x: viewX, z: viewZ }, { x: this._lastAmbientAnchorX, z: this._lastAmbientAnchorZ }) >= 3.5;
+      if (moved) {
+        if (this._lastAmbientAnchorX == null) {
+          this._lastAmbientAnchorX = viewX;
+          this._lastAmbientAnchorZ = viewZ;
+          for (let i = 0; i < this.ambientFishPool.length; i++) {
+            const slot = this.ambientFishPool[i];
+            const ang = (i / this.ambientFishPool.length) * Math.PI * 2;
+            const dist = 16 + ((i * 19) % 58);
+            slot.anchorX = viewX + Math.cos(ang) * dist;
+            slot.anchorZ = viewZ + Math.sin(ang) * dist;
+          }
+        } else {
+          this._lastAmbientAnchorX = viewX;
+          this._lastAmbientAnchorZ = viewZ;
+          for (let i = 0; i < this.ambientFishPool.length; i++) {
+            const slot = this.ambientFishPool[i];
+            if (worldDistance({ x: slot.anchorX, z: slot.anchorZ }, { x: viewX, z: viewZ }) > 88) {
+              const ang = ((i * 2.39996) + waveTime * 0.3) % (Math.PI * 2);
+              const dist = 26 + ((i * 17) % 52);
+              slot.anchorX = viewX + Math.cos(ang) * dist;
+              slot.anchorZ = viewZ + Math.sin(ang) * dist;
+            }
+          }
+        }
+      }
+
+      for (const slot of this.ambientFishPool) {
+        const ang = waveTime * slot.speed + slot.phase;
+        const px = slot.anchorX + Math.cos(ang) * slot.orbitR;
+        const pz = slot.anchorZ + Math.sin(ang) * slot.orbitR;
+        const wy = sampleWaveHeight(px, pz, waveTime, waveScale);
+        slot.mesh.visible = true;
+        slot.mesh.position.set(px, wy - slot.depthOffset, pz);
+        slot.mesh.rotation.y = -ang + Math.PI;
+        if (slot.mesh.userData.tail) {
+          slot.mesh.userData.tail.rotation.y = Math.sin(waveTime * 9 + slot.phase) * 0.34;
+        }
+      }
     }
   }
 
