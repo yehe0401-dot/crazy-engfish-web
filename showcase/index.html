@@ -369,6 +369,21 @@
       line-height: 1.5;
     }
 
+
+    .panel-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+    .panel-tab { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; font-weight: 700; font-size: 0.82rem; }
+    .panel-tab.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: var(--accent); }
+    .dict-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .dict-filters input, .dict-filters select { background: #081c2e; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font-size: 0.8rem; }
+    .dict-filters input { flex: 1 1 150px; }
+    .dict-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
+    .dict-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .dict-card:hover { border-color: var(--gold); background: rgba(251, 191, 36, 0.12); }
+    .dict-card.blocked { opacity: 0.6; cursor: not-allowed; }
+    .dc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.84rem; }
+    .dc-zh { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.67rem; color: var(--accent); }
+
     /* Mobile Vertical Stacked Layout */
     @media (max-width: 960px) {
       .stage-body { flex-direction: column; }
@@ -388,10 +403,10 @@
       </div>
     </div>
     <div class="meta-badges">
-      <span class="badge" id="build-sha-badge">SHA: 6db2f56</span>
+      <span class="badge" id="build-sha-badge">SHA: 12317a3</span>
       <span class="badge ok">独立临时隔离存档</span>
       <span class="badge warn">每次仅运行 1 个场景</span>
-      <a class="btn btn-gold btn-sm" href="./gallery.html">📚 1000词素材图鉴</a>
+      <button class="btn btn-gold btn-sm" id="btn-open-1000-dict">📚 1000词库·点击即造</button>
     </div>
   </header>
 
@@ -415,7 +430,7 @@
         <span class="badge" id="stage-phase-badge">等待遥测...</span>
       </div>
       <div class="stage-actions">
-        <a class="btn btn-secondary btn-sm" id="btn-gallery-stage" href="./gallery.html" style="display:none">📚 1000词素材图鉴</a>
+        <button class="btn btn-gold btn-sm" id="btn-gallery-stage" style="display:none">📚 切换 1000词库</button>
         <button class="btn btn-secondary btn-sm" id="btn-clear-creations" style="display:none">🧹 清空造物</button>
         <button class="btn btn-secondary btn-sm" id="btn-fullscreen">⛶ 全屏</button>
         <button class="btn btn-gold btn-sm" id="btn-restart">🔄 重新体验</button>
@@ -443,16 +458,21 @@
     const btnFullscreen = document.getElementById("btn-fullscreen");
 
     let specsData = { systems: {} };
+    let wordLibData = { meta: null, words: [] };
     let activeLaunch = null;
     let activeEventLog = [];
     let lastEventTs = 0;
 
     async function loadSpecs() {
       try {
-        const res = await fetch(`./systemSpecs.json?v=${encodeURIComponent(BUILD_SHA || Date.now())}`);
-        if (res.ok) specsData = await res.json();
+        const [r1, r2] = await Promise.all([
+          fetch(`./systemSpecs.json?v=${encodeURIComponent(BUILD_SHA || Date.now())}`),
+          fetch(`./wordLibrary1000.json?v=${encodeURIComponent(BUILD_SHA || Date.now())}`),
+        ]);
+        if (r1.ok) specsData = await r1.json();
+        if (r2.ok) wordLibData = await r2.json();
       } catch (e) {
-        console.warn("Failed to load systemSpecs.json", e);
+        console.warn("Failed to load specs/wordLibrary", e);
       }
     }
 
@@ -535,6 +555,12 @@
       }).join("");
 
       manualPanel.innerHTML = `
+        ${scene.id === "creation" ? `
+        <div class="panel-tabs">
+          <button class="panel-tab active" data-panel-tab="dict">📚 1000词库·点击即造</button>
+          <button class="panel-tab" data-panel-tab="manual">📋 系统说明书 (01–12)</button>
+        </div>` : ""}
+
         <div class="live-box" id="live-telemetry-box">
           <div class="live-head">
             <span><span class="live-dot"></span>实时游戏状态联动（只读遥测 · 不代操）</span>
@@ -554,6 +580,24 @@
         </div>
 
         ${scene.id === "creation" ? `
+        <section class="spec-sec" id="v2-dict-panel">
+          <h3>📚 1000词分类词库（点击任意词条直接填入左侧 3D 造物框）</h3>
+          <div id="v2-dict-stats" style="font-size:0.74rem;color:var(--muted);margin-bottom:8px"></div>
+          <div class="dict-filters">
+            <input id="v2-dict-q" type="search" placeholder="搜索英文或中文（如 apple / 猫 / run / red）..." />
+            <select id="v2-dict-cat"><option value="">全部 17 类</option></select>
+            <select id="v2-dict-status">
+              <option value="implemented" selected>✅ 可直接造/驱动</option>
+              <option value="">全部 1000 词</option>
+              <option value="partial">🟡 知识/语法词</option>
+              <option value="unimplemented">⬜ 未实现/禁造</option>
+            </select>
+          </div>
+          <div id="v2-dict-count" style="font-size:0.73rem;color:var(--muted);margin-bottom:6px"></div>
+          <div id="v2-dict-grid" class="dict-grid"></div>
+          <div id="v2-dict-license" style="font-size:0.7rem;color:var(--muted);margin-top:8px;line-height:1.4"></div>
+        </section>
+        <div id="v2-manual-sections" style="display:none;flex-direction:column;gap:12px">
         <section class="spec-sec">
           <h3>⚡ 1000词语义组合一键填入试造（仍走真实 3 鱼确认流程）</h3>
           <div style="display:flex;flex-wrap:wrap;gap:6px" id="quick-expr-chips">
@@ -626,7 +670,98 @@
           <h3>12 当前源码版本SHA</h3>
           <p><code>${esc(BUILD_SHA || "unknown")}</code>（与正式源码仓 <code>main</code> 同步，未修改任何正式游戏规则）</p>
         </section>
+        ${scene.id === "creation" ? "</div>" : ""}
       `;
+
+
+      if (scene.id === "creation" && wordLibData.words && wordLibData.words.length > 0) {
+        const meta = wordLibData.meta;
+        const byK = meta?.summary?.byBindingKind || {};
+        const total3d = (byK["3D_MODEL_EXISTING"] || 0) + (byK["3D_MODEL_PROCEDURAL"] || 0);
+        const statsEl = document.getElementById("v2-dict-stats");
+        if (statsEl) {
+          statsEl.innerHTML = `总 <b>${meta.totalWords}</b> 词 / <b>${meta.categoriesCount}</b> 类 · 真实3D模型 <b style="color:var(--green)">${total3d}</b> · 动作 <b>${byK["BEHAVIOR_ACTION"] || 0}</b> · 属性 <b>${byK["ATTRIBUTE_MODIFIER"] || 0}</b> · 介词 <b>${byK["SPATIAL_RELATION"] || 0}</b> · 数词 <b>${byK["NUMBER_QUANTIFIER"] || 0}</b>`;
+        }
+        const licEl = document.getElementById("v2-dict-license");
+        if (licEl && meta) {
+          licEl.textContent = `词库来源：${meta.source} · ${meta.license}`;
+        }
+        const catSel = document.getElementById("v2-dict-cat");
+        for (const [cat, st] of Object.entries(meta?.summary?.byCategory || {})) {
+          const o = document.createElement("option");
+          o.value = cat;
+          o.textContent = `${cat} (${st.implemented}/${st.total})`;
+          catSel.appendChild(o);
+        }
+        const getExpr = (w) => {
+          if (w.bindingKind === "3D_MODEL_EXISTING" || w.bindingKind === "3D_MODEL_PROCEDURAL") return w.en;
+          if (w.bindingKind === "ATTRIBUTE_MODIFIER") return `${w.en} APPLE`;
+          if (w.bindingKind === "BEHAVIOR_ACTION") {
+            const ing = w.en.endsWith("E") ? w.en.slice(0, -1) + "ING" : (w.en === "RUN" ? "RUNNING" : (w.en === "SWIM" ? "SWIMMING" : w.en + "ING"));
+            return `A ${ing} DOG`;
+          }
+          if (w.bindingKind === "SPATIAL_RELATION") return w.en === "UNDER" ? "CAT UNDER TREE" : "APPLE ON TABLE";
+          if (w.bindingKind === "NUMBER_QUANTIFIER") return `${w.en} APPLES`;
+          return w.en;
+        };
+        const renderDict = () => {
+          const q = (document.getElementById("v2-dict-q")?.value || "").trim().toLowerCase();
+          const cat = document.getElementById("v2-dict-cat")?.value || "";
+          const st = document.getElementById("v2-dict-status")?.value || "";
+          const list = wordLibData.words.filter((w) => {
+            if (cat && w.category !== cat) return false;
+            if (st && w.status !== st) return false;
+            if (q && !w.word.includes(q) && !w.zh.toLowerCase().includes(q) && !w.category.toLowerCase().includes(q)) return false;
+            return true;
+          });
+          const cntEl = document.getElementById("v2-dict-count");
+          if (cntEl) cntEl.textContent = `匹配 ${list.length} / ${wordLibData.words.length} 词（点击卡片直接填入左侧造物框，点 🔊 朗读）`;
+          const grid = document.getElementById("v2-dict-grid");
+          if (!grid) return;
+          grid.innerHTML = "";
+          const frag = document.createDocumentFragment();
+          for (const w of list) {
+            const card = document.createElement("div");
+            card.className = "dict-card" + (w.safetyBlocked ? " blocked" : "");
+            const dot = w.status === "implemented" ? "✅" : (w.status === "partial" ? "🟡" : "⬜");
+            card.innerHTML = `
+              <div class="dc-top"><span>${esc(w.en)}</span><span title="朗读" class="dc-speak">🔊</span></div>
+              <div class="dc-zh">${esc(w.zh)}</div>
+              <div class="dc-foot"><span>${esc(w.category)}</span><span>${dot}</span></div>
+            `;
+            card.querySelector(".dc-speak").addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w.word); u.lang = "en-US"; speechSynthesis.speak(u); } catch {}
+            });
+            card.addEventListener("click", () => {
+              const expr = getExpr(w);
+              const iframe = frameHost.querySelector("iframe");
+              if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage({ type: "ENGFISH_SHOWCASE_FILL_EXPR", expr }, "*");
+              }
+            });
+            frag.appendChild(card);
+          }
+          grid.appendChild(frag);
+        };
+        for (const id of ["v2-dict-q", "v2-dict-cat", "v2-dict-status"]) {
+          document.getElementById(id)?.addEventListener("input", renderDict);
+          document.getElementById(id)?.addEventListener("change", renderDict);
+        }
+        renderDict();
+
+        const switchTab = (tab) => {
+          manualPanel.querySelectorAll(".panel-tab").forEach((b) => b.classList.toggle("active", b.dataset.panelTab === tab));
+          const dp = document.getElementById("v2-dict-panel");
+          const mp = document.getElementById("v2-manual-sections");
+          if (dp) dp.style.display = tab === "dict" ? "block" : "none";
+          if (mp) mp.style.display = tab === "manual" ? "flex" : "none";
+        };
+        manualPanel.querySelectorAll(".panel-tab").forEach((b) => {
+          b.addEventListener("click", () => switchTab(b.dataset.panelTab));
+        });
+        window.__switchCreationTab = switchTab;
+      }
 
       manualPanel.querySelectorAll("#quick-expr-chips button").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -741,6 +876,18 @@
       const nextFull = !stageEl.classList.contains("fullscreen-game");
       stageEl.classList.toggle("fullscreen-game", nextFull);
       btnFullscreen.textContent = nextFull ? "◫ 显示说明书" : "⛶ 全屏";
+    });
+
+
+    document.getElementById("btn-open-1000-dict")?.addEventListener("click", () => {
+      const target = SHOWCASE_SCENES.find((s) => s.id === "creation");
+      if (target) launchScene(target, {});
+    });
+    document.getElementById("btn-gallery-stage")?.addEventListener("click", () => {
+      const dp = document.getElementById("v2-dict-panel");
+      if (window.__switchCreationTab) {
+        window.__switchCreationTab(dp && dp.style.display === "none" ? "dict" : "manual");
+      }
     });
 
     document.getElementById("btn-clear-creations").addEventListener("click", () => {
