@@ -5432,12 +5432,19 @@ if (showcaseParams) {
     applySettings();
     travelTo(S.world.current, true);
     gclock.hours = S.world.hour;
+    const info = vessel.buildStage(S.vessel.stage);
+    vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading || 0);
+    vessel.syncCrewVisuals(S.crew || []);
     if (scRes.startMode === "surf" || scRes.startMode === "sail") {
-      vessel.setStage(S.vessel.stage);
-      vessel.group.position.set(S.vessel.x, 0, S.vessel.z);
       S.vessel.moored = false;
       boardVessel(true);
+      player.setSpawn(info.playerSpot, info.walkBounds, info.extraZones);
+      player.getWorldPos(playerWorldPos);
+      casting.attachTo(playerWorldPos);
+      rig.setAnchor(playerWorldPos, true);
       isSailing = true;
+      hud.updateVoyage(S.vessel.distance, S.vessel.stage, isSailing, getSafeZoneAt(S.vessel.x, S.vessel.z), onIsland);
+      hud.updateHullHp(S.vessel.hp, economy.getVesselMaxHp(S.vessel.stage));
     }
     audio.init();
     machine.set(Phase.IDLE);

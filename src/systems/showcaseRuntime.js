@@ -84,6 +84,7 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
     case "fishing": {
       startMode = "island";
       base.gear.equipped.rods = Number.isInteger(params.rod) ? params.rod : 2;
+      base.vessel.stage = Number.isInteger(params.vessel) ? params.vessel : 0;
       toast = "🎣 【钓鱼系统体验】已配齐鱼竿与鱼线！前往前码头按 E 抛竿，感受真实童声 ABC 与统一收线系统！";
       break;
     }
