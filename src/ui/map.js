@@ -487,6 +487,36 @@ export class MapUI {
       }
     }
 
+    // ==================== LAYER 2B: Revealed Procedural Islands & Straits ONLY ====================
+    const procChunks = this.snapshot?.proceduralChunks;
+    if (procChunks) {
+      for (const entry of procChunks.values()) {
+        const ch = entry?.data || entry;
+        for (const ent of ch?.entities || []) {
+          if (!ent || !ent.position) continue;
+          if (ent.type !== "natural_island" && ent.type !== "strait_cliff") continue;
+          if (!isChartRevealed(ent.position.x, ent.position.z, lighthouses)) continue;
+          const p = this._worldToScreen(ent.position.x, ent.position.z, w, h);
+          if (p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) continue;
+          const rPx = Math.max(3.5, (ent.radius || 14) * pxPerM);
+          if (ent.type === "natural_island") {
+            const claim = this.snapshot?.proceduralClaims?.[ent.id];
+            ctx.fillStyle = "#e6cf8e";
+            ctx.beginPath(); ctx.arc(p.x, p.y, rPx * 1.06, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = claim?.lighthouseBuilt ? "#66d17a" : "#4a9c5a";
+            ctx.beginPath(); ctx.arc(p.x, p.y, rPx * 0.82, 0, Math.PI * 2); ctx.fill();
+            if (claim?.lighthouseBuilt) {
+              ctx.fillStyle = "#ffe66d";
+              ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = "rgba(130, 146, 160, 0.85)";
+            ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, rPx * 0.85), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    }
+
     // ==================== LAYER 3: Revealed Reefs & Known Fishing Spots ONLY ====================
     if (lod !== "far") {
       for (const reef of this.snapshot.reefs || []) {

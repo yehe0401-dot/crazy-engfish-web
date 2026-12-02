@@ -5,6 +5,7 @@
 // private/guardian islands, and vessel decks — never falling back to null).
 
 import { sweepObstacleCollision } from "./surfPhysics.js";
+import { sampleProceduralIslandSurface } from "../world/worldGenerator.js";
 
 /**
  * Computes a smooth, watertight walkable terrain surface for non-Sunlight islands
@@ -70,6 +71,10 @@ export function resolveTerrainProvider({
 
   if (typeof customTerrainQuery === "function") {
     return (wx, wz, cy) => customTerrainQuery(wx, wz, cy, activeIslandZone);
+  }
+
+  if (activeIslandZone?.isProceduralNaturalIsland) {
+    return (wx, wz, _cy) => sampleProceduralIslandSurface(activeIslandZone, wx, wz);
   }
 
   if (activeIslandZone?.id === "harbor_0" && typeof sampleSunlightTerrainHeight === "function") {

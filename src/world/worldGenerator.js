@@ -11,7 +11,7 @@ import {
   chunkKey,
   staticEntityId,
 } from "./worldTopology.js";
-import { hash01, sampleEcology, sampleOceanCurrent } from "./periodicNoise.js";
+import { hash01, periodicFBM, sampleEcology, sampleOceanCurrent } from "./periodicNoise.js";
 import { SAFE_ZONES } from "../data/vesselData.js";
 import { SEA_MONSTERS } from "../data/seaMonsters.js";
 
@@ -226,13 +226,41 @@ const MIN_REEF_SPACING = 34;
  * A chunk (cx, cz) spawns a natural island candidate ONLY if its deterministic priority
  * strictly beats all 8 toroidal neighbors, preventing cross-boundary duplicates regardless of load order.
  */
-function hasNaturalIslandCandidate(worldSeed, cx, cz, config) {
+const REGION_TERRAIN_DENSITY = Object.freeze({
+  [REGION_IDS.SUNLIGHT_SHALLOWS]: Object.freeze({ islandThreshold: 0.94, maxReefs: 1, straitChance: 0.0 }),
+  [REGION_IDS.EMERALD_CORAL_SEA]: Object.freeze({ islandThreshold: 0.89, maxReefs: 3, straitChance: 0.14 }),
+  [REGION_IDS.STORM_OCEAN]: Object.freeze({ islandThreshold: 0.85, maxReefs: 4, straitChance: 0.22 }),
+  [REGION_IDS.MOON_ABYSS]: Object.freeze({ islandThreshold: 0.82, maxReefs: 5, straitChance: 0.28 }),
+});
+
+/**
+ * Shared 1-to-1 noise surface height for any procedural natural_island.
+ * Used identically by BOTH 3D mesh generation and player walkable ground collision.
+ */
+export function sampleProceduralIslandSurface(island, wx, wz, config = WORLD_CONFIG) {
+  if (!island || !island.position) return { valid: false, y: 0 };
+  const radius = Math.max(8, Number(island.radius) || 18);
+  const dx = wx - island.position.x;
+  const dz = wz - island.position.z;
+  const dist = Math.hypot(dx, dz);
+  const maxWalkR = radius * 0.98;
+  if (dist > maxWalkR) return { valid: false, y: 0 };
+
+  const norm = dist / maxWalkR;
+  const seed = Number(island.terrainSeed ?? 133742) | 0;
+  const relief = periodicFBM(seed, wx * 3.5, wz * 3.5, 64, 2, 9551, config);
+  const ridge = (relief - 0.5) * 2.2 * (1 - norm * 0.6);
+  const base = 0.55 + Math.pow(Math.max(0, 1 - norm), 1.4) * (2.6 + (island.peakBoost || 0));
+  return { valid: true, y: Math.max(0.28, base + ridge), surfaceId: `${island.id}_ground` };
+}
+
+function hasNaturalIslandCandidate(worldSeed, cx, cz, config, threshold = 0.90) {
   const grid = getChunkGrid(config);
   const ccx = canonicalChunkIndex(cx, grid.countX);
   const ccz = canonicalChunkIndex(cz, grid.countZ);
   const score = (x, z) => hash01(worldSeed, canonicalChunkIndex(x, grid.countX), canonicalChunkIndex(z, grid.countZ), 9101);
   const myScore = score(ccx, ccz);
-  if (myScore < 0.90) return false;
+  if (myScore < threshold) return false;
   for (let ox = -1; ox <= 1; ox++) {
     for (let oz = -1; oz <= 1; oz++) {
       if (ox === 0 && oz === 0) continue;
@@ -275,8 +303,12 @@ export function generateChunk(worldSeed, cx, cz, options = {}) {
     return false;
   };
 
+  const density = REGION_TERRAIN_DENSITY[regionId] || REGION_TERRAIN_DENSITY[REGION_IDS.SUNLIGHT_SHALLOWS];
+  const nearOrigin = worldDistance(center, config.originIsland, config) < 380;
+
   // 1. Natural procedural island (arbited across 3x3 chunk neighborhood — zero border duplication)
-  if (hasNaturalIslandCandidate(worldSeed, ccx, ccz, config) && eco.elevation > 0.52) {
+  let spawnedIsland = false;
+  if (!nearOrigin && hasNaturalIslandCandidate(worldSeed, ccx, ccz, config, density.islandThreshold) && eco.elevation > 0.48) {
     const ox = (hash01(worldSeed, ccx, ccz, 9102) - 0.5) * config.chunkSize * 0.4;
     const oz = (hash01(worldSeed, ccx, ccz, 9103) - 0.5) * config.chunkSize * 0.4;
     const pos = wrapPosition({ x: center.x + ox, z: center.z + oz }, {}, config);
@@ -291,19 +323,56 @@ export function generateChunk(worldSeed, cx, cz, options = {}) {
           regionId,
           position: { x: pos.x, y: 0, z: pos.z },
           radius,
+          terrainSeed: (worldSeed ^ (ccx * 73856093) ^ (ccz * 19349663)) | 0,
+          peakBoost: +(hash01(worldSeed, ccx, ccz, 9105) * 2.8).toFixed(2),
           solidCollision: true,
           ecology: { ...eco },
-          logicalState: { vegetation: eco.vegetation, minerals: eco.minerals },
+          logicalState: { vegetation: eco.vegetation, minerals: eco.minerals, claimedBy: null },
           behavior: { mode: "STATIC", moduleId: null, trigger: null, activeUntil: null },
         };
         entities.push(overrides[id] ? { ...baseEntity, ...overrides[id], id } : baseEntity);
+        spawnedIsland = true;
       }
     }
   }
 
-  // 2. Deterministic reefs & mineral outcrops (collision-relevant static geometry)
-  const reefCandidates = Math.floor(hash01(worldSeed, ccx, ccz, 9200) * 3);
+  // 1B. Navigable Strait Landform (twin rocky headlands flanking a passable water channel)
+  const straitRoll = hash01(worldSeed, ccx, ccz, 9301);
   const placedReefs = [];
+  if (!nearOrigin && !spawnedIsland && density.straitChance > 0 && straitRoll < density.straitChance && !hitsAnchor(center, 58)) {
+    const angle = hash01(worldSeed, ccx, ccz, 9302) * Math.PI;
+    const channelHalf = 11 + hash01(worldSeed, ccx, ccz, 9303) * 5; // 22m - 32m wide navigable channel
+    const cliffRadius = 11 + hash01(worldSeed, ccx, ccz, 9304) * 6;
+    const offset = channelHalf + cliffRadius;
+    const nx = Math.cos(angle);
+    const nz = Math.sin(angle);
+    for (let side = 0; side < 2; side++) {
+      const sign = side === 0 ? -1 : 1;
+      const pos = wrapPosition({ x: center.x + nx * offset * sign, z: center.z + nz * offset * sign }, {}, config);
+      if (hitsAnchor(pos, cliffRadius + 16)) continue;
+      const id = staticEntityId(config.generatorVersion, ccx, ccz, "strait_cliff", side);
+      if (removed[id]) continue;
+      const cliffH = +(5.5 + hash01(worldSeed, ccx, ccz, 9310 + side) * 6.5).toFixed(2);
+      placedReefs.push(pos);
+      entities.push({
+        id,
+        type: "strait_cliff",
+        chunkKey: key,
+        regionId,
+        position: { x: pos.x, y: 0, z: pos.z },
+        radius: +cliffRadius.toFixed(2),
+        height: cliffH,
+        heightClass: "strait",
+        channelAngle: +angle.toFixed(3),
+        solidCollision: true,
+        logicalState: {},
+        behavior: { mode: "STATIC", moduleId: null, trigger: null, activeUntil: null },
+      });
+    }
+  }
+
+  // 2. Deterministic reefs & mineral outcrops with varied real-ocean heights (shoal / low / medium / spire)
+  const reefCandidates = nearOrigin ? 0 : Math.floor(hash01(worldSeed, ccx, ccz, 9200) * (density.maxReefs + 0.99));
   for (let i = 0; i < reefCandidates; i++) {
     const rx = (hash01(worldSeed, ccx, ccz, 9210 + i * 3) - 0.5) * (config.chunkSize - 24);
     const rz = (hash01(worldSeed, ccx, ccz, 9211 + i * 3) - 0.5) * (config.chunkSize - 24);
@@ -312,6 +381,23 @@ export function generateChunk(worldSeed, cx, cz, options = {}) {
     if (hitsAnchor(pos, radius + 14)) continue;
     if (placedReefs.some((p) => worldDistance(pos, p, config) < MIN_REEF_SPACING)) continue;
     placedReefs.push(pos);
+
+    const hRoll = hash01(worldSeed, ccx, ccz, 9230 + i);
+    let heightClass = "low";
+    let reefHeight = 2.2;
+    if (hRoll < 0.28) {
+      heightClass = "shoal";
+      reefHeight = +(0.9 + hash01(worldSeed, ccx, ccz, 9240 + i) * 0.7).toFixed(2);
+    } else if (hRoll < 0.62) {
+      heightClass = "low";
+      reefHeight = +(1.8 + hash01(worldSeed, ccx, ccz, 9240 + i) * 1.4).toFixed(2);
+    } else if (hRoll < 0.88) {
+      heightClass = "medium";
+      reefHeight = +(3.6 + hash01(worldSeed, ccx, ccz, 9240 + i) * 2.6).toFixed(2);
+    } else {
+      heightClass = "spire";
+      reefHeight = +(7.2 + hash01(worldSeed, ccx, ccz, 9240 + i) * 5.8).toFixed(2);
+    }
 
     const isMineral = eco.minerals > 0.56 && hash01(worldSeed, ccx, ccz, 9250 + i) > 0.45;
     const type = isMineral ? "mineral_reef" : "sea_reef";
@@ -324,6 +410,8 @@ export function generateChunk(worldSeed, cx, cz, options = {}) {
       regionId,
       position: { x: pos.x, y: 0, z: pos.z },
       radius: +radius.toFixed(2),
+      height: reefHeight,
+      heightClass,
       solidCollision: true,
       logicalState: isMineral ? { remaining: 6, capacity: 6, harvestedAt: 0 } : {},
       behavior: { mode: "STATIC", moduleId: null, trigger: null, activeUntil: null },

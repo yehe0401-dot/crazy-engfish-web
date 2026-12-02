@@ -29,7 +29,7 @@ export function ensureChartState(state) {
   } else if (!state.lighthouses.some((lh) => lh && lh.id === SUNLIGHT_DEFAULT_LIGHTHOUSE.id)) {
     state.lighthouses.unshift({ ...SUNLIGHT_DEFAULT_LIGHTHOUSE });
   }
-  if (!Array.isArray(state.seaRoutes)) state.seaRoutes = [];
+  if (!state.seaRoutes || typeof state.seaRoutes !== "object") state.seaRoutes = { routes: [], activeRouteId: null, nextSeq: 1 };
   if (!Array.isArray(state.monsterTerritories)) state.monsterTerritories = [];
   return state.lighthouses;
 }

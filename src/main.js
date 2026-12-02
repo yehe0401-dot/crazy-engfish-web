@@ -26,7 +26,9 @@ import { TeahouseModal } from "./ui/teahouseModal.js";
 import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInteraction } from "./systems/interactionRouter.js";
 import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
-import { WorldRuntime } from "./systems/worldRuntime.js";
+import { WorldRuntime, claimProceduralIslandLighthouse, syncProceduralLighthousesToSave } from "./systems/worldRuntime.js";
+import { ProceduralTerrainRenderer } from "./world/proceduralTerrainRenderer.js";
+import { sampleProceduralIslandSurface } from "./world/worldGenerator.js";
 import {
   WORLD_SIZE,
   HALF_WORLD,
@@ -219,6 +221,7 @@ const worldRuntime = new WorldRuntime();
 worldRuntime.bindSaveState(S);
 ensureCreationKnowledgeState(S);
 const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
+const proceduralTerrain = new ProceduralTerrainRenderer(scene, worldRuntime);
 residentBoard.setWorldRuntime(worldRuntime);
 const player = new PlayerController(vessel.tiltPivot);
 const initialAppearance = ensurePlayerAppearanceState(S);
@@ -822,6 +825,8 @@ const mapUI = new MapUI(() => machine.set(Phase.IDLE), () => {
   return {
     position, reefs: oceanLife.getMapReefs(position.x, position.z), landmarks: adventure.landmarks(),
     waypoint: adventure.waypoint, objective: adventureObjective(S), questText: questText(),
+    proceduralChunks: worldRuntime.chunks.loadedChunks,
+    proceduralClaims: worldRuntime.state.entities.islands,
   };
 }, point => { adventure.waypoint = point; }, isl => teleportToSafeIsland(isl));
 const screens = new Screens({
@@ -847,6 +852,7 @@ const screens = new Screens({
     if (!machine.is(Phase.MENU)) saveGame(); // save current slot first before switching (never persist empty menu state)
     loadGame(slotIdx);
     worldRuntime.bindSaveState(S);
+    syncProceduralLighthousesToSave(worldRuntime, S);
     ensureCreationKnowledgeState(S);
     creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
     dragonBoss.stopFinalStage();
@@ -1777,7 +1783,12 @@ function disembarkToIsland(sz, landing, restoring = false) {
   crossing = null;
   S.world.onIsland = true;
   activeIslandZone = sz;
-  const { pier, meadow } = getIslandWalk(sz);
+  const { pier, meadow } = sz.isProceduralNaturalIsland
+    ? {
+        pier: { minX: sz.x - sz.radius, maxX: sz.x + sz.radius, minZ: sz.z - sz.radius, maxZ: sz.z + sz.radius, y: 1.0 },
+        meadow: { minX: sz.x - sz.radius, maxX: sz.x + sz.radius, minZ: sz.z - sz.radius, maxZ: sz.z + sz.radius, y: 1.0 },
+      }
+    : getIslandWalk(sz);
   const fallback = new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
   const spawnSpot = landing ? new THREE.Vector3(landing.x, landing.y, landing.z) : fallback;
   const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
@@ -1939,7 +1950,27 @@ function advanceWaterAvatar(dt) {
         startCrossing(waterAvatar.clone(), shipCenterPos.clone(), "board");
         return;
       }
-      const land = findIslandLanding(getAllSafeZones(), waterAvatar, 2.35, true);
+      let land = findIslandLanding(getAllSafeZones(), waterAvatar, 2.35, true);
+      if (!land) {
+        const nat = proceduralTerrain.findNearestNaturalIsland(waterAvatar.x, waterAvatar.z, 3.2);
+        if (nat) {
+          const g = sampleProceduralIslandSurface(nat, waterAvatar.x, waterAvatar.z);
+          land = {
+            x: waterAvatar.x,
+            y: g.valid ? g.y : 1.0,
+            z: waterAvatar.z,
+            island: {
+              ...nat,
+              x: nat.position.x,
+              z: nat.position.z,
+              islandOffsetZ: 0,
+              islandRadius: nat.radius,
+              name: "无人天然小岛",
+              isProceduralNaturalIsland: true,
+            },
+          };
+        }
+      }
       if (land && move.x * (land.x - waterAvatar.x) + move.y * (land.z - waterAvatar.z) > 0) {
         startCrossing(waterAvatar.clone(), new THREE.Vector3(land.x, land.y, land.z), "climb", land.island);
         return;
@@ -3370,6 +3401,34 @@ window.addEventListener("keydown", (e) => {
           run: () => { wordBossUI.start(nearSeaMonster.spec); return true; },
         },
         {
+          type: "CLAIM_PROCEDURAL_LIGHTHOUSE",
+          priority: 875,
+          enabled: Boolean(onIsland && activeIslandZone?.isProceduralNaturalIsland && machine.is(Phase.IDLE) && !paused),
+          run: () => {
+            const ownerName = S.profile?.name || "船长";
+            const res = claimProceduralIslandLighthouse(worldRuntime, S, {
+              island: activeIslandZone,
+              worldOwnerId: ownerName,
+              worldOwnerName: ownerName,
+              actorId: ownerName,
+              actorName: ownerName,
+            });
+            if (res.ok) {
+              proceduralTerrain.syncAround(player.position.x, player.position.z, true);
+              mapUI.draw();
+              saveGame();
+              audio.play("buy");
+              hud.toast("🗼 已为你的世界点亮该岛灯塔并驱散海图迷雾（联机好友同步共享）！", "gold");
+            } else if (res.reason === "ALREADY_LIT") {
+              const litNote = res.claim?.litByName && res.claim.litByName !== res.claim.claimedByName
+                ? `（由好友【${res.claim.litByName}】协助点亮，归属于你）`
+                : "";
+              hud.toast(`🗼 这座岛屿的灯塔已点亮${litNote}，海图迷雾已同步驱散！`, "info");
+            }
+            return true;
+          },
+        },
+        {
           type: INTERACTION_TYPES.OPENING_CAMPAIGN,
           priority: 850,
           enabled: Boolean(!localDuel() && machine.is(Phase.IDLE) && !paused),
@@ -4234,7 +4293,7 @@ function tick() {
           nextZ: S.vessel.z,
           waterY: waterHeightAt(S.vessel.x, S.vessel.z),
           hullRadius: shipColRadius,
-          obstacles: oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z),
+          obstacles: [...oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z), ...proceduralTerrain.getSolidObstaclesNear(S.vessel.x, S.vessel.z, 140)],
           resolveIslandCollision: (x, z, r) => oceanLife.resolveIslandCollision(x, z, r),
         })
       : null;
@@ -4728,6 +4787,8 @@ function tick() {
   const viewX = swimmerView ? waterAvatar.x : onIsland ? player.position.x : S.vessel.x;
   const viewZ = swimmerView ? waterAvatar.z : onIsland ? player.position.z : S.vessel.z;
   const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
+  worldRuntime.stepFrame({ x: viewX, z: viewZ }, { x: 0, z: 0 }, dt);
+  proceduralTerrain.syncAround(viewX, viewZ);
   water.setVesselCenter(viewX, viewZ);
   water.setWaveHeight(viewWave);
   if (!inDragonArena && shorelineMask.updateIfNeeded(viewX, viewZ, getAllSafeZones())) {
@@ -5171,6 +5232,13 @@ function tick() {
       endActiveSeaRoute(S);
     }
     nearSeaMonster = smRes.nearEntry;
+    if (onIsland && activeIslandZone?.isProceduralNaturalIsland && machine.is(Phase.IDLE)) {
+      const claim = worldRuntime.state.entities.islands?.[activeIslandZone.id];
+      hud.setPrompt(claim?.lighthouseBuilt
+        ? `🗼 【${claim.claimedByName || "冒险家"}的主权岛】按 <b>B</b> 查看主权状态`
+        : `🏝️ 【无人天然小岛】按 <b>B</b> 建造灯塔宣布主权并驱散周边黑海迷雾`
+      );
+    }
     if (smRes.promptText && machine.is(Phase.IDLE) && !wordBossUI.active) hud.setPrompt(smRes.promptText);
     autonomySimAccum += dt;
     if (autonomySimAccum >= 1.5) {

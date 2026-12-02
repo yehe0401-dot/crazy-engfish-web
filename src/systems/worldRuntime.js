@@ -8,6 +8,7 @@ import { ChunkManager } from "../world/chunkManager.js";
 import { ObservationManager } from "./observationManager.js";
 import { BudgetedTaskQueue } from "./budgetedScheduler.js";
 import { SharedAssetRegistry } from "../world/sharedAssetRegistry.js";
+import { registerLighthouse } from "./chartFog.js";
 
 export const WORLD_MODE = Object.freeze({
   LEGACY_WORLD: "LEGACY_WORLD",
@@ -322,4 +323,81 @@ export class WorldRuntime {
       backgroundSimulationMs: this.scheduler.lastRunMs,
     };
   }
+}
+
+/**
+ * Syncs all shared claimed procedural island lighthouses from worldRuntime into a player's saveState.
+ * Ensures Player A and Player B see the exact same sovereignty lighthouses & chart fog reveal.
+ */
+export function syncProceduralLighthousesToSave(worldRuntime, saveState) {
+  const islands = worldRuntime?.state?.entities?.islands;
+  if (!islands || !saveState) return 0;
+  let count = 0;
+  for (const [islandId, claim] of Object.entries(islands)) {
+    if (!claim || !claim.lighthouseBuilt || !claim.position) continue;
+    registerLighthouse(saveState, {
+      id: `lh_${islandId}`,
+      islandId,
+      name: claim.lighthouseName || `${claim.claimedByName || "冒险家"}的灯塔`,
+      x: claim.position.x,
+      z: claim.position.z,
+      radius: claim.lighthouseRadius || 320,
+      active: true,
+    });
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Claims an uninhabited procedural natural_island by building & lighting a sovereignty lighthouse.
+ * Atomic & idempotent via worldRuntime.commitEvent — shared consistently across all players.
+ */
+export function claimProceduralIslandLighthouse(worldRuntime, saveState, {
+  island,
+  worldOwnerId = "local_player",
+  worldOwnerName = "房主",
+  actorId = worldOwnerId,
+  actorName = worldOwnerName,
+  lighthouseRadius = 320,
+  now = Date.now(),
+} = {}) {
+  if (!worldRuntime || !island?.id || !island?.position) {
+    return { ok: false, reason: "INVALID_ISLAND" };
+  }
+  const existing = worldRuntime.state?.entities?.islands?.[island.id];
+  if (existing?.lighthouseBuilt) {
+    return { ok: false, reason: "ALREADY_LIT", claim: existing };
+  }
+  const ownerId = worldOwnerId || actorId || "local_player";
+  const ownerName = worldOwnerName || actorName || "房主";
+  const helperName = actorName || ownerName;
+  const eventId = `claim_lh_${island.id}_${ownerId}_${now}`;
+  const res = worldRuntime.commitEvent(
+    { eventId, type: "CLAIM_PROCEDURAL_ISLAND_LIGHTHOUSE", actorId: actorId || ownerId, islandId: island.id },
+    (_ev, authority) => {
+      const claim = {
+        islandId: island.id,
+        claimedBy: ownerId,
+        claimedByName: ownerName,
+        litById: actorId || ownerId,
+        litByName: helperName,
+        claimedAt: now,
+        lighthouseBuilt: true,
+        lighthouseRadius,
+        lighthouseName: `${ownerName}的主权灯塔`,
+        position: { x: island.position.x, z: island.position.z },
+        regionId: island.regionId || "MOON_ABYSS",
+      };
+      authority.entities.islands[island.id] = claim;
+      return claim;
+    }
+  );
+  if (res.ok && saveState) {
+    syncProceduralLighthousesToSave(worldRuntime, saveState);
+  }
+  return {
+    ok: res.ok,
+    claim: worldRuntime.state.entities.islands[island.id],
+  };
 }

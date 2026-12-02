@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-routes-abyss-v1";
+const CACHE_NAME = "crazy-fishing-world-proc-terrain-v1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -120,6 +120,7 @@ const CORE_ASSETS = [
   "./src/world/npcTraffic.js",
   "./src/world/oceanFish.js",
   "./src/world/periodicNoise.js",
+  "./src/world/proceduralTerrainRenderer.js",
   "./src/world/portLife.js",
   "./src/world/reefShadows.js",
   "./src/world/residentWorld.js",
