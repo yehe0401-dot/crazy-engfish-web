@@ -289,19 +289,34 @@ const creationUI = new CreationUI({
       const trimmed = String(raw || "").trim();
       const cmd = trimmed.toLowerCase();
       if (cmd === "#preview") {
-        enterFullContentPreviewSession();
-        return true;
+        const r = enterFullContentPreviewSession();
+        return { ok: true, message: `✅ 指令成功：已进入隔离全内容预览模式（${r.fishCount ?? 26} 条字母鱼 + 全词库）` };
       }
       if (cmd === "#preview-exit") {
-        exitFullContentPreviewSession();
-        return true;
+        const r = exitFullContentPreviewSession();
+        return r.ok
+          ? { ok: true, message: "✅ 指令成功：已退出预览模式并恢复原普通存档" }
+          : { ok: false, message: "⚠️ 当前不在 #preview 预览模式中" };
       }
       if (trimmed.startsWith("#")) {
         const res = runDeveloperCheatCommand(trimmed);
-        if (!res.ok) {
-          hud.toast(`⚠️ 未知指令：${trimmed}`, "warn");
+        if (res.ok && res.type === "GRANT_EXISTING_BOSS_GOLD") {
+          hud.toast("💰 指令成功：已发放测试金币 +100,000！", "gold");
+          return { ok: true, message: "✅ 指令成功 (#boss)：已发放测试金币 +100,000！" };
         }
-        return true;
+        if (res.ok && res.type === "DEV_UNLOCK_ALL_COLLECTIONS") {
+          return { ok: true, message: `✅ 指令成功 (#boss+evething)：已解锁全图鉴 ${res.totalRegisteredFish ?? 100} 种鱼与 ${(res.totalKnowledgeUnlocked ?? 0) + (res.totalExpressionsUnlocked ?? 0)} 项词库！` };
+        }
+        if (res.ok && res.type === "ENABLE_BOSS_FLY") {
+          return {
+            ok: true,
+            message: res.enabled
+              ? "✅ 指令成功 (#boss+fly)：已开启 200 m/s 海鸥高度飞行！关闭弹窗后出海按住【空格】即可起飞。"
+              : "✅ 指令成功 (#boss+fly)：已关闭测试飞行模式。",
+          };
+        }
+        hud.toast(`⚠️ 未知指令：${trimmed}`, "warn");
+        return { ok: false, message: `⚠️ 未知或未生效指令：${trimmed}` };
       }
       return false;
     },

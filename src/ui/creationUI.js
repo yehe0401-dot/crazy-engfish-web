@@ -147,7 +147,7 @@ export class CreationUI {
                <button id="ce-cancel" style="padding:6px 12px;border-radius:8px;border:1px solid #4d7899;background:transparent;color:#cde8ff;cursor:pointer;">取消预览（不扣材料）</button>
              </div>
            </div>`
-        : `<div style="margin-top:10px;color:#9cc6e4;">试试输入：<code>APPLE</code>、<code>BIG RED HOUSE</code>、<code>APPLE ON TABLE</code>、<code>FISH + ROD</code>、<code>A DANCING CAT</code></div>`;
+        : `${this.commandFeedback ? `<div id="ce-cmd-feedback" style="margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:700;border:1px solid ${this.commandFeedback.ok ? "rgba(74,222,128,.55)" : "rgba(248,113,113,.55)"};background:${this.commandFeedback.ok ? "rgba(22,163,74,.22)" : "rgba(220,38,38,.22)"};color:${this.commandFeedback.ok ? "#bbf7d0" : "#fecaca"};">${this.commandFeedback.text}</div>` : ""}<div style="margin-top:10px;color:#9cc6e4;">试试输入：<code>APPLE</code>、<code>BIG RED HOUSE</code>、<code>APPLE ON TABLE</code>、<code>FISH + ROD</code>、<code>A DANCING CAT</code></div>`;
 
       body.innerHTML = `
         <div style="display:flex;gap:8px;">
@@ -159,11 +159,18 @@ export class CreationUI {
       const inp = body.querySelector("#ce-input");
       const runPreview = () => {
         const val = inp?.value || "";
-        if (typeof ctx.onHiddenCommand === "function" && ctx.onHiddenCommand(val)) {
-          this.lastPreview = null;
-          this.render();
-          return;
+        if (typeof ctx.onHiddenCommand === "function") {
+          const cmdRes = ctx.onHiddenCommand(val);
+          if (cmdRes) {
+            this.lastPreview = null;
+            this.commandFeedback = typeof cmdRes === "object"
+              ? { ok: cmdRes.ok !== false, text: cmdRes.message || "✅ 指令执行成功！" }
+              : { ok: true, text: "✅ 指令执行成功！" };
+            this.render();
+            return;
+          }
         }
+        this.commandFeedback = null;
         this.selectedFishIndices = null;
         this.lastPreview = buildCreationPreview({
           rawExpression: val,
