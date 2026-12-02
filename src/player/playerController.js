@@ -410,8 +410,8 @@ export class PlayerController {
     gem.name = "magic_book_gem";
     g.add(gem);
 
-    g.position.set(0, 0.92, -0.48);
-    g.rotation.set(0.42, 0, 0);
+    g.position.set(0, 0.78, -0.82);
+    g.rotation.set(0.36, 0, 0);
     g.visible = Boolean(this.isHoldingBook);
     this.bodyPivot.add(g);
     this.magicBookGroup = g;
@@ -984,7 +984,7 @@ export class PlayerController {
         const bg = this._ensureMagicBookMesh();
         if (bg) {
           bg.visible = true;
-          bg.position.y = 0.92 + Math.sin(this.bookT * 3.2) * 0.024;
+          bg.position.y = 0.78 + Math.sin(this.bookT * 3.2) * 0.035;
           const gem = bg.getObjectByName("magic_book_gem");
           if (gem) {
             gem.rotation.y = this.bookT * 2.4;
