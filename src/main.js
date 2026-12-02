@@ -3081,6 +3081,28 @@ window.addEventListener("keydown", (e) => {
     if (e.code === "Escape" && typeof e.target.blur === "function") e.target.blur();
     return;
   }
+  if (e.code === "KeyB" && !e.repeat && !paused && !creationUI.active && !wordBossUI.active) {
+    if (magicBookModal.isOpen) {
+      magicBookModal.close();
+      window.__lastKeyBTime = 0;
+      return;
+    }
+    const nowB = performance.now();
+    const isDoubleTapB = (nowB - (window.__lastKeyBTime || 0)) <= 500;
+    window.__lastKeyBTime = nowB;
+    if (isDoubleTapB && isGameplayPhase(machine.current)) {
+      if (harborDialogue.open) harborDialogue.close?.();
+      if (adventure.open) adventure.close?.();
+      if (harborBoard.open) harborBoard.close?.();
+      if (player.sittingSeat) player.standUp?.();
+      player.setHoldingBook(true);
+      magicBookModal.open();
+      if (document.pointerLockElement) document.exitPointerLock?.();
+      audio.play("click");
+      window.__lastKeyBTime = 0;
+      return;
+    }
+  }
   const anyModalOrMenuOpen = Boolean(
     paused ||
     harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
@@ -3138,22 +3160,6 @@ window.addEventListener("keydown", (e) => {
       if (!adventure.show() && !enterPort("shop") && !enterPort("board") && !enterPort("yard")) talkToHarborOwner();
       break;
     case "KeyB": {
-      const nowB = performance.now();
-      const isDoubleTapB = (nowB - (window.__lastKeyBTime || 0)) <= 480;
-      window.__lastKeyBTime = nowB;
-      if (isDoubleTapB && !paused && machine.is(Phase.IDLE) && !creationUI.active && !wordBossUI.active) {
-        if (harborDialogue.open) harborDialogue.close?.();
-        if (player.sittingSeat) player.standUp?.();
-        if (magicBookModal.isOpen) {
-          magicBookModal.close();
-        } else {
-          player.setHoldingBook(true);
-          magicBookModal.open();
-          if (document.pointerLockElement) document.exitPointerLock?.();
-          audio.play("click");
-        }
-        break;
-      }
       const bCandidates = [
         {
           type: INTERACTION_TYPES.CLOSE_MODAL,
