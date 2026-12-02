@@ -31,7 +31,7 @@ import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { IlluminationModal } from "./ui/illuminationModal.js";
 import { FriendStealModal } from "./ui/friendStealModal.js";
-import { parseShowcaseParams, applyShowcaseScene } from "./systems/showcaseRuntime.js";
+import { parseShowcaseParams, applyShowcaseScene, installShowcaseTelemetryBridge } from "./systems/showcaseRuntime.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
@@ -5449,6 +5449,46 @@ if (showcaseParams) {
     audio.init();
     machine.set(Phase.IDLE);
     hud.refreshAll();
+    const showcaseTelemetry = installShowcaseTelemetryBridge(scRes.sceneId, () => {
+      const ck = S.creationKnowledge;
+      const knowledgeCount = (ck?.unlockedWords?.length || 0) + (ck?.unlockedExpressions?.length || 0);
+      const creationCount = Object.keys(worldRuntime.state?.entities?.creations || {}).length;
+      let activePanel = "none";
+      if (creationUI?.isOpen) activePanel = "creation";
+      else if (illuminationModal?.isOpen) activePanel = "illumination";
+      else if (friendStealModal?.isOpen) activePanel = "friend_steal";
+      else if (coopLobby?.isOpen) activePanel = "coop";
+      else if (teahouseModal?.openState || teahouseModal?.isOpen) activePanel = "teahouse";
+      return {
+        phase: machine.current,
+        activePanel,
+        isSailing,
+        onIsland,
+        swimming,
+        surfAirborne: Boolean(surfAirborne),
+        speed: Math.abs(shipSpeed || 0),
+        vesselStage: S.vessel?.stage ?? 0,
+        vesselHp: Math.round(S.vessel?.hp ?? 0),
+        vesselMaxHp: economy.getVesselMaxHp(S.vessel?.stage ?? 0),
+        distanceM: Math.round(S.vessel?.distance ?? 0),
+        fishCount: S.inventory?.length ?? 0,
+        money: Math.round(S.profile?.money ?? 0),
+        wood: S.materials?.wood ?? 0,
+        stone: S.materials?.stone ?? 0,
+        knowledgeCount,
+        creationCount,
+      };
+    });
+    const origToast = hud.toast.bind(hud);
+    hud.toast = (msg, kind = "info") => {
+      showcaseTelemetry.pushEvent(kind, msg);
+      return origToast(msg, kind);
+    };
+    const origMoorTip = hud.showMoorTip.bind(hud);
+    hud.showMoorTip = (msg, durationMs) => {
+      showcaseTelemetry.pushEvent("info", msg);
+      return origMoorTip(msg, durationMs);
+    };
     if (scRes.toast) hud.toast(scRes.toast, "success");
     if (scRes.openPanel) {
       setTimeout(() => {

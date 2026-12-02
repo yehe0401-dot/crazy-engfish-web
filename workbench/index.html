@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-81",
+          "title": "GAMEPLAY_SHOWCASE_V2 可交互游戏系统说明书（左右分栏 + 18系统01-12策划流程 + 实时只读遥测）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-showcase-v2",
+          "summary": "基于主干 d8ec43f 复用现有 /showcase/ 升级为可交互系统说明书：新增 showcase/systemSpecs.json 完整覆盖 18 个系统的 01-12 项策划规则、流程图、失败分支与负责人手工验收清单；showcase/index.html 升级为左游戏+右说明书（移动端上下布局，支持全屏/重开/释放资源返回）；src/systems/showcaseRuntime.js 与 src/main.js 接入只读 postMessage 实时遥测（高亮当前交互步骤、实时资源增减与真实成功/失败提示），0 改正式规则、0 污染 3 正式存档槽、0 占微信 4 MB 主包。"
+        },
+        {
           "id": "ISSUE-78",
           "title": "GAMEPLAY_SHOWCASE_V1 独立玩法体验中心（18场景单入口 + 零存档污染 + 资源自动释放）",
           "status": "ready_for_review",
@@ -1181,6 +1189,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "d8ec43f",
+          "date": "2026-12-02 17:47",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-showcase-v2",
+          "title": "Merge pull request #80 from yehe0401-dot/gemini/showcase-hotfix-vessel",
+          "files": []
+        },
+        {
+          "sha": "6c1d0b9",
+          "date": "2026-12-02 09:47",
+          "source": "gemini",
+          "branch": "origin/gemini/showcase-hotfix-vessel",
+          "title": "fix(showcase): use vessel.buildStage & setWorldTransform to fix surf/sail scene launch",
+          "files": [
+            "src/main.js",
+            "src/systems/showcaseRuntime.js"
+          ]
+        },
+        {
+          "sha": "1237eb9",
+          "date": "2026-12-02 17:34",
+          "source": "gemini",
+          "branch": "gemini/gameplay-showcase-v2",
+          "title": "Merge pull request #79 from yehe0401-dot/gemini/gameplay-showcase-v1",
+          "files": []
+        },
+        {
+          "sha": "86f98f7",
+          "date": "2026-12-02 09:31",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-showcase-v1",
+          "title": "feat(showcase): add GAMEPLAY_SHOWCASE_V1 standalone gameplay showcase hub (18 scenes)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "e8c9857",
           "date": "2026-12-02 15:54",
           "source": "gemini",
@@ -1196,7 +1246,7 @@
           "sha": "091b402",
           "date": "2026-12-02 15:23",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v1",
+          "branch": "gemini/gameplay-showcase-v2",
           "title": "feat(qa,playability): AI_PLAYABILITY_INTEGRATION_V3 真实世界坐标/全内容#preview入口/G12语义点亮/G20防自授权与鱼苗保护/工坊单次Toast",
           "files": [
             "scripts/test-full-world-playable.mjs",
@@ -1210,8 +1260,8 @@
         {
           "sha": "432778b",
           "date": "2026-12-02 12:41",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-showcase-v1",
+          "source": "gemini",
+          "branch": "tag: mobile-432778b",
           "title": "Merge pull request #77 from yehe0401-dot/gemini/gameplay-ui-illumination-steal",
           "files": []
         },
@@ -1257,7 +1307,7 @@
           "sha": "6cab3c7",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v1",
+          "branch": "gemini/gameplay-showcase-v2",
           "title": "feat(wave-03): G21 authentic non-teleport voyage distance wiring & G14-G18 exploration loop alignment",
           "files": [
             "src/main.js"
@@ -1267,7 +1317,7 @@
           "sha": "ccea5e4",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v1",
+          "branch": "gemini/gameplay-showcase-v2",
           "title": "feat(wave-02): centralized PLAYABLE_V1_RULES registry & G11 6h fish pond fallback with isolated clock",
           "files": [
             "src/data/playableV1Rules.js",
@@ -1279,7 +1329,7 @@
           "sha": "8090f14",
           "date": "2026-12-02 04:16",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v1",
+          "branch": "gemini/gameplay-showcase-v2",
           "title": "feat(wave-01): CORE-COMPLETION-02 formal 3-fish FISH_CREATION_ECONOMY_V1, remove player level gate, NPC base words & registry sync",
           "files": [
             "docs/content/RULE_APPROVAL_POLICY.md",
@@ -1312,59 +1362,6 @@
             "docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md",
             "docs/content/CONTENT_ID_POLICY.md"
           ]
-        },
-        {
-          "sha": "cb1138d",
-          "date": "2026-12-01 19:18",
-          "source": "gemini",
-          "branch": "origin/gemini/game-content-registry-v1",
-          "title": "feat(architecture): GAME_ENGINEERING_ARCHITECTURE_MASTER_V1 read-only content registry, 15-point validator, reachability audit & Excel exporter (ISSUE-74)",
-          "files": [
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md",
-            "docs/content/CONTENT_ID_POLICY.md",
-            "docs/content/CONTENT_SCHEMA.md",
-            "docs/content/RULE_APPROVAL_POLICY.md"
-          ]
-        },
-        {
-          "sha": "55bd33f",
-          "date": "2026-12-02 03:43",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-ai-qa-correction-v2",
-          "title": "fix(gameplay,qa): GAMEPLAY_AND_AI_QA_CORRECTION_V2 修复NPC悬空/相机回正/陆地抛竿/去九宫格/词典来源/移动横屏并接入只读QA桥接",
-          "files": [
-            ".agents/skills/game-world-understanding-playtest/SKILL.md",
-            "index.html",
-            "src/audio/audioManager.js",
-            "src/main.js",
-            "src/systems/qaWorldBridge.js",
-            "src/ui/creationUI.js"
-          ]
-        },
-        {
-          "sha": "690b98a",
-          "date": "2026-12-01 18:01",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-07-codex-achievements",
-          "title": "feat(gameplay-07): authoritative codex milestones & epic achievements with anti-cheat guards (ISSUE-72)",
-          "files": [
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_07_acceptance.json",
-            "docs/engineering/gameplay_07_report.md",
-            "index.html",
-            "package.json",
-            "scripts/test-gameplay-07.mjs"
-          ]
-        },
-        {
-          "sha": "91c27e1",
-          "date": "2026-12-02 01:56",
-          "source": "gemini",
-          "branch": "tag: mobile-91c27e1",
-          "title": "Merge pull request #71 from yehe0401-dot/gemini/gameplay-06-multiplayer-ui",
-          "files": []
         }
       ];
 

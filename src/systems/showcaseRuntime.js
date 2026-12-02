@@ -209,3 +209,124 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
   assignState(base);
   return { ok: true, sceneId: params.sceneId, startMode, openPanel, toast, state: base };
 }
+
+
+/**
+ * Maps real live game phase/state to the current step ID in showcase/systemSpecs.json.
+ * Pure read-only derivation — never mutates game state or auto-plays for the user.
+ */
+export function resolveShowcaseActiveStep(sceneId, snap = {}) {
+  const phase = snap.phase || "IDLE";
+  const panel = snap.activePanel || "none";
+  if (sceneId === "fishing") {
+    if (phase === "CHARGING") return "fish_2_charge";
+    if (phase === "FLYING" || phase === "WAITING") return "fish_3_wait_abc";
+    if (phase === "BITE") return "fish_4_bite";
+    if (phase === "REELING") return "fish_5_reel";
+    if (phase === "CATCH") return "fish_6_settle";
+    return "fish_1_position";
+  }
+  if (sceneId === "creation") {
+    if (panel === "creation") {
+      if ((snap.creationDelta || 0) > 0) return "cre_4_commit";
+      return "cre_2_compose";
+    }
+    if ((snap.creationDelta || 0) > 0) return "cre_5_interact";
+    return "cre_1_open";
+  }
+  if (sceneId === "surfing") {
+    if (snap.swimming) return "surf_fail_wipeout";
+    if (snap.surfAirborne) return "surf_3_air";
+    if (snap.isSailing && (snap.speed || 0) > 12) return "surf_2_carve";
+    return "surf_1_glide";
+  }
+  if (sceneId === "illumination") return panel === "illumination" ? "ill_2_choose" : "ill_1_open";
+  if (sceneId === "sailing") return snap.onIsland ? "sail_2_dock" : "sail_1_helm";
+  if (sceneId === "word_island") {
+    if (phase === "MAP") return "wi_1_map";
+    if (phase === "BAG") return "wi_3_build";
+    if (snap.onIsland) return "wi_4_upgrade";
+    return "wi_2_moor";
+  }
+  if (sceneId === "building_decor") return (panel === "creation" || phase === "BAG") ? "bd_2_build" : "bd_1_island";
+  if (sceneId === "fish_farming") return (snap.fishDelta || 0) > 0 ? "ff_2_harvest" : "ff_1_open";
+  if (sceneId === "resident_life") return "res_1_observe";
+  if (sceneId === "logs_teahouse") return panel === "teahouse" ? "tea_1_open" : "tea_2_sit";
+  if (sceneId === "random_events") return snap.isSailing ? "rnd_3_sea" : "rnd_1_scan";
+  if (sceneId === "sea_monsters") {
+    if (phase === "REELING") return "mon_2_engage";
+    if (phase === "CATCH") return "mon_3_victory";
+    return "mon_1_approach";
+  }
+  if (sceneId === "guardian_challenge") {
+    if (phase === "REELING" || phase === "CATCH") return "grd_2_fight";
+    return "grd_1_active";
+  }
+  if (sceneId === "torus_world") return phase === "MAP" ? "tor_2_map" : "tor_1_sail";
+  if (sceneId === "dictionary_codex") return phase === "JOURNAL" ? "cod_1_open" : "cod_2_vocab";
+  if (sceneId === "multiplayer") return panel === "coop" ? "mp_1_lobby" : "mp_3_fallback";
+  if (sceneId === "friend_steal") return panel === "friend_steal" ? "st_2_quiz" : "st_1_open";
+  if (sceneId === "full_game") return phase === "MENU" ? "fg_1_menu" : "fg_2_play";
+  return null;
+}
+
+/**
+ * Installs a lightweight read-only postMessage telemetry bridge for the parent Showcase Manual.
+ * Only runs inside an iframe when running a showcase session; zero WeChat/formal-game overhead.
+ */
+export function installShowcaseTelemetryBridge(sceneId, getSnapshot) {
+  if (typeof window === "undefined" || !window.parent || window.parent === window) {
+    return { pushEvent() {}, stop() {} };
+  }
+  let baseline = null;
+  let lastEvent = null;
+
+  function emit() {
+    try {
+      const raw = getSnapshot();
+      if (!raw) return;
+      if (!baseline) {
+        baseline = {
+          fishCount: raw.fishCount || 0,
+          money: raw.money || 0,
+          wood: raw.wood || 0,
+          stone: raw.stone || 0,
+          knowledgeCount: raw.knowledgeCount || 0,
+          creationCount: raw.creationCount || 0,
+        };
+      }
+      const enriched = {
+        ...raw,
+        fishDelta: (raw.fishCount || 0) - baseline.fishCount,
+        moneyDelta: (raw.money || 0) - baseline.money,
+        woodDelta: (raw.wood || 0) - baseline.wood,
+        stoneDelta: (raw.stone || 0) - baseline.stone,
+        knowledgeDelta: (raw.knowledgeCount || 0) - baseline.knowledgeCount,
+        creationDelta: (raw.creationCount || 0) - baseline.creationCount,
+      };
+      const activeStepId = resolveShowcaseActiveStep(sceneId, enriched);
+      window.parent.postMessage({
+        type: "ENGFISH_SHOWCASE_TELEMETRY",
+        sceneId,
+        activeStepId,
+        snapshot: enriched,
+        lastEvent,
+        ts: Date.now(),
+      }, "*");
+    } catch {}
+  }
+
+  const timer = setInterval(emit, 250);
+  emit();
+
+  return {
+    pushEvent(kind, text) {
+      if (!text) return;
+      lastEvent = { kind: kind || "info", text: String(text), ts: Date.now() };
+      emit();
+    },
+    stop() {
+      clearInterval(timer);
+    },
+  };
+}
