@@ -154,6 +154,10 @@ import {
   updateSurfRotation,
   settleSurfContact,
   getSurfCallout,
+  canStartStationaryStack,
+  getStationaryStackLaunchVelocity,
+  computeStationaryStackBurstSpeed,
+  tryTriggerStationaryBurst,
   sweepObstacleCollision,
   applySurfRockDamage,
   enterSurfCapsized,
@@ -1106,6 +1110,7 @@ let lastZoneId = "";
 let shipSpeed = 0;
 // Surfboard (Stage 0) wave-pumping momentum — repeatedly surfing across waves builds speed all the way up to Stage 3 (48 m/s)!
 let surfBonusSpeed = 0;
+let surfBurstOverdrive = 0;
 let prevSurfWaveY = 0;
 let surfClimbing = false;
 let surfPumpCd = 0;
@@ -3048,24 +3053,49 @@ function jumpPlayer(inputEvent = { isNewPress: true, repeat: false }) {
         time: water.time,
         waveField: sharedWaveField,
       });
-      const launchParams = getLaunchParameters({
-        speed: Math.max(shipSpeed, 7.2),
-        crestScore: crestInfo.crestScore,
-        validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
+      const isStationary = canStartStationaryStack({
+        stage: S.vessel.stage,
+        shipSpeed,
+        forwardInput: Boolean(player.keys.w || player.keys.s),
       });
-      surfState.activeJump = createSurfJump({
-        id: surfState.nextJumpId++,
-        speed: launchParams.launchSpeed,
-        heading: S.vessel.heading,
-        boardBottomY: crestInfo.height + 0.06,
-        launchVelocity: launchParams.jumpVelocity,
-        fromCrest: launchParams.fromCrest,
-      });
+      if (isStationary) {
+        surfState.stationaryStackMode = true;
+        surfState.stackCount = 1;
+        surfState.totalStackedSpins = 0;
+        surfState.stationaryReleaseTimer = 0;
+        surfState.stackedBurstSpeed = computeStationaryStackBurstSpeed(1, 0);
+        surfState.combo = 1;
+        surfState.activeJump = createSurfJump({
+          id: surfState.nextJumpId++,
+          speed: 0,
+          heading: S.vessel.heading,
+          boardBottomY: crestInfo.height + 0.06,
+          launchVelocity: getStationaryStackLaunchVelocity(1),
+          fromCrest: true,
+          stationaryStackMode: true,
+          stackCount: 1,
+          stackedBurstSpeed: surfState.stackedBurstSpeed,
+        });
+      } else {
+        const launchParams = getLaunchParameters({
+          speed: Math.max(shipSpeed, 7.2),
+          crestScore: crestInfo.crestScore,
+          validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
+        });
+        surfState.activeJump = createSurfJump({
+          id: surfState.nextJumpId++,
+          speed: launchParams.launchSpeed,
+          heading: S.vessel.heading,
+          boardBottomY: crestInfo.height + 0.06,
+          launchVelocity: launchParams.jumpVelocity,
+          fromCrest: launchParams.fromCrest,
+        });
+      }
       surfState.phase = SurfPhase.AIR_ASCENDING;
       surfAirborne = surfState.activeJump;
       audio.init();
       audio.play("hook");
-      effects.splash(new THREE.Vector3(S.vessel.x, crestInfo.height + 0.15, S.vessel.z), launchParams.fromCrest ? 1.15 : 0.75);
+      effects.splash(new THREE.Vector3(S.vessel.x, crestInfo.height + 0.15, S.vessel.z), isStationary ? 0.9 : (surfState.activeJump.fromCrest ? 1.15 : 0.75));
       return;
     }
     if (!hasDirection || (isSailing && !player.keys.a && !player.keys.d && !player.keys.s)) {
@@ -4311,8 +4341,31 @@ function tick() {
       surfState.lastSafeIslandId = activeSafeZone.id;
     }
 
+    if (surfBurstOverdrive > 0) {
+      surfBurstOverdrive = Math.max(0, surfBurstOverdrive - 4.5 * dt);
+    }
+    if (S.vessel.stage === 0) {
+      const burstRes = tryTriggerStationaryBurst(surfState, {
+        forwardPressed: Boolean(player.keys.w),
+        dt,
+      });
+      if (burstRes.triggered && burstRes.speed > 0) {
+        shipSpeed = Math.max(shipSpeed, burstRes.speed);
+        surfBurstOverdrive = Math.max(surfBurstOverdrive, burstRes.speed);
+        surfBonusSpeed = Math.max(surfBonusSpeed, burstRes.speed);
+        audio.play("whoosh");
+        rig.addShake(0.28);
+        showSurfCallout(
+          `🔥 弹射爆发 ×${burstRes.stackCount}/5`,
+          `蓄力冲刺 ${burstRes.speed.toFixed(1)} m/s（转体 ${burstRes.spins} 圈）`
+        );
+      }
+    }
     const baseSpeed = curStage.speed * sailingSpeedMult;
-    const maxSurfCap = Math.min(SURF_CONFIG.physics.maxSafeSurfSpeed, (curStage.maxSurfSpeed ?? 48) * Math.max(1.0, sailingSpeedMult));
+    const normalSurfCap = Math.min(SURF_CONFIG.physics.maxSafeSurfSpeed, (curStage.maxSurfSpeed ?? 48) * Math.max(1.0, sailingSpeedMult));
+    const maxSurfCap = surfBurstOverdrive > 0
+      ? Math.max(normalSurfCap, Math.min(SURF_CONFIG.stationaryStack.burstMaxSpeed, surfBurstOverdrive))
+      : normalSurfCap;
     const maxSurfBonus = S.vessel.stage === 0 ? Math.max(0, maxSurfCap - baseSpeed) : 0;
     if (S.vessel.stage === 0 && (!activeSafeZone || isInSurfPracticeZone(S.vessel.x, S.vessel.z))) {
       const waveAcc = calculateWaveAcceleration({
@@ -4342,7 +4395,7 @@ function tick() {
     const boostMult = waveBoostT > 0 ? 1.20 : 1.0;
     const straightPenalty = S.vessel.stage === 0 && waveRel.headOnOpposing && liveWaveScale > 0.2 && waveBoostT <= 0 ? 0.78 : 1.0;
     const normalMaxFwd = S.vessel.stage === 0
-      ? Math.min(maxSurfCap, (baseSpeed + surfBonusSpeed) * straightPenalty)
+      ? Math.max(surfBurstOverdrive, Math.min(maxSurfCap, (baseSpeed + surfBonusSpeed) * straightPenalty))
       : baseSpeed;
     const flyMode = Boolean(S.devBossFly && _bossFlyAirborne);
     _bossFlyActive = flyMode;
@@ -4580,7 +4633,12 @@ function tick() {
       surfComboTimer = Math.max(0, surfComboTimer - dt);
       if (surfComboTimer === 0) resetSurfCombo(false);
     }
-    if (surfCombo > 0 && surfComboHudEl) {
+    if (surfComboHudEl && (surfState.stationaryStackMode || surfState.stationaryReleaseTimer > 0) && surfState.stackCount > 0) {
+      const liveSpins = (surfState.totalStackedSpins || 0) + (surfAirborne?.completedSpins || 0);
+      surfComboHudEl.classList.remove("hidden");
+      surfComboMultEl.textContent = `原地蓄力 ×${surfState.stackCount}/${SURF_CONFIG.stationaryStack.maxStacks} · 转体${liveSpins}圈 · 按W弹射`;
+      surfComboFillEl.style.width = `${clamp((surfState.stackCount / SURF_CONFIG.stationaryStack.maxStacks) * 100, 0, 100)}%`;
+    } else if (surfCombo > 0 && surfComboHudEl) {
       surfComboHudEl.classList.remove("hidden");
       surfComboMultEl.textContent = `×${surfCombo}`;
       surfComboFillEl.style.width = `${clamp((surfComboTimer / SURF_COMBO_WINDOW) * 100, 0, 100)}%`;
@@ -4610,8 +4668,12 @@ function tick() {
 
       const prevX = S.vessel.x;
       const prevZ = S.vessel.z;
-      const nextX = prevX + Math.sin(jump.travelHeading) * jump.boardSpeed * stepDt;
-      const nextZ = prevZ - Math.cos(jump.travelHeading) * jump.boardSpeed * stepDt;
+      const airHorizSpeed = jump.stationaryStackMode ? 0 : jump.boardSpeed;
+      if (jump.stationaryStackMode && turnInput !== 0) {
+        S.vessel.heading += turnInput * curStage.turnSpeed * 0.45 * stepDt;
+      }
+      const nextX = prevX + Math.sin(jump.travelHeading) * airHorizSpeed * stepDt;
+      const nextZ = prevZ - Math.cos(jump.travelHeading) * airHorizSpeed * stepDt;
 
       // Swept airborne collision (allows clearing low obstacles if boardBottomY > topY!)
       if (surfState.collisionCooldown > 0) {
@@ -4660,7 +4722,7 @@ function tick() {
 
       const prevWaterY = sharedWaveField.sample(prevX, prevZ, water.time).height;
       const prevGap = jump.boardBottomY - prevWaterY;
-      stepSurfAirborne(jump, stepDt);
+      stepSurfAirborne(jump, stepDt, prevWaterY);
       const nextWaterY = sharedWaveField.sample(S.vessel.x, S.vessel.z, water.time).height;
       const nextGap = jump.boardBottomY - nextWaterY;
 
@@ -4697,13 +4759,38 @@ function tick() {
           currentSpeed: jump.boardSpeed,
           validatedSpeedLimit: SURF_CONFIG.physics.maxSafeSurfSpeed,
           nextLaunchParameters: nextLaunch,
+          forwardPressed: Boolean(player.keys.w),
         });
+        if (settled?.type === "STATIONARY_BURST_LAUNCH") {
+          surfAirborne = null;
+          surfLandingRing.visible = false;
+          surfCombo = settled.stackCount || 1;
+          surfComboTimer = SURF_COMBO_WINDOW;
+          shipSpeed = settled.speed;
+          surfBurstOverdrive = Math.max(surfBurstOverdrive, settled.speed);
+          surfBonusSpeed = Math.max(surfBonusSpeed, settled.speed);
+          audio.play("whoosh");
+          rig.addShake(0.28);
+          showSurfCallout(
+            `🔥 原地蓄力弹射 ×${settled.stackCount}/5`,
+            `朝当前方向飙出 ${settled.speed.toFixed(1)} m/s（转体 ${settled.completedSpins} 圈）`
+          );
+          break;
+        }
         if (settled?.type === "PERFECT_REBOUND") {
           surfAirborne = surfState.activeJump;
           surfCombo = settled.combo;
           surfComboTimer = SURF_COMBO_WINDOW;
-          shipSpeed = settled.speed;
-          surfBonusSpeed = Math.max(surfBonusSpeed, settled.speed - curStage.speed * sailingSpeedMult);
+          if (settled.stationaryStackMode) {
+            shipSpeed = 0;
+            showSurfCallout(
+              `原地蓄力 ×${settled.stackCount}/${SURF_CONFIG.stationaryStack.maxStacks} · 按 W 弹射！`,
+              `蓄力速度 ${settled.stackedBurstSpeed.toFixed(1)} m/s · 累计转体 ${surfState.totalStackedSpins} 圈`
+            );
+          } else {
+            shipSpeed = settled.speed;
+            surfBonusSpeed = Math.max(surfBonusSpeed, settled.speed - curStage.speed * sailingSpeedMult);
+          }
           if (!surfState.settledJumpIds.has(settled.jumpId)) {
             surfState.settledJumpIds.add(settled.jumpId);
             const goldReward = 8 * Math.min(5, settled.combo) + settled.completedSpins * 15;

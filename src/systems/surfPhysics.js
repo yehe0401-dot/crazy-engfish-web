@@ -70,6 +70,17 @@ export const SURF_CONFIG = Object.freeze({
     capsizeOnZeroHP: true,
     rescueOnly: true,
   },
+  stationaryStack: {
+    maxStacks: 5,
+    maxHeightMeters: 6.5,
+    stackVelocities: [6.2, 8.0, 9.8, 11.4, 12.8],
+    speedPerStack: 9.5,
+    spinSpeedBonus: 3.5,
+    spinDiminishingFactor: 0.85,
+    burstMaxSpeed: 64.0,
+    releaseWindowSeconds: 0.45,
+    triggerMaxSpeed: 3.0,
+  },
   npc: {
     surferCount: 3,
     activationRadius: 120,
@@ -269,29 +280,97 @@ export function createSurfState() {
     rescueInProgress: false,
     capsizeSettled: false,
     settledJumpIds: new Set(),
+    stationaryStackMode: false,
+    stackCount: 0,
+    stackedBurstSpeed: 0,
+    stationaryReleaseTimer: 0,
+    totalStackedSpins: 0,
   };
 }
 
-export function createSurfJump({ id, speed, heading, boardBottomY, launchVelocity, fromCrest }) {
+export function canStartStationaryStack({ stage = 0, shipSpeed = 0, forwardInput = false } = {}) {
+  return stage === 0
+    && Math.abs(Number(shipSpeed) || 0) <= SURF_CONFIG.stationaryStack.triggerMaxSpeed
+    && !forwardInput;
+}
+
+export function getStationaryStackLaunchVelocity(stackCount = 1) {
+  const vels = SURF_CONFIG.stationaryStack.stackVelocities;
+  const idx = clamp(Math.floor(stackCount) - 1, 0, vels.length - 1);
+  return vels[idx];
+}
+
+export function computeStationaryStackBurstSpeed(stackCount = 0, totalSpins = 0) {
+  const cfg = SURF_CONFIG.stationaryStack;
+  const stacks = clamp(Math.floor(stackCount), 0, cfg.maxStacks);
+  const spins = Math.max(0, Math.floor(totalSpins));
+  const r = cfg.spinDiminishingFactor;
+  const spinGain = spins === 0 ? 0 : (r === 1 ? cfg.spinSpeedBonus * spins : (cfg.spinSpeedBonus * (1 - Math.pow(r, spins))) / (1 - r));
+  return clamp(stacks * cfg.speedPerStack + spinGain, 0, cfg.burstMaxSpeed);
+}
+
+export function tryTriggerStationaryBurst(state, { forwardPressed = false, dt = 0 } = {}) {
+  if (!state || state.stackCount <= 0 || state.stationaryReleaseTimer <= 0) {
+    return { triggered: false, speed: 0 };
+  }
+  if (forwardPressed) {
+    const speed = clamp(
+      state.stackedBurstSpeed || computeStationaryStackBurstSpeed(state.stackCount, state.totalStackedSpins),
+      0,
+      SURF_CONFIG.stationaryStack.burstMaxSpeed
+    );
+    const stackCount = state.stackCount;
+    const spins = state.totalStackedSpins;
+    state.stationaryStackMode = false;
+    state.stackCount = 0;
+    state.stackedBurstSpeed = 0;
+    state.stationaryReleaseTimer = 0;
+    state.totalStackedSpins = 0;
+    return { triggered: true, speed, stackCount, spins };
+  }
+  state.stationaryReleaseTimer = Math.max(0, state.stationaryReleaseTimer - Math.max(0, dt));
+  if (state.stationaryReleaseTimer === 0) {
+    state.stationaryStackMode = false;
+    state.stackCount = 0;
+    state.stackedBurstSpeed = 0;
+    state.totalStackedSpins = 0;
+  }
+  return { triggered: false, speed: 0 };
+}
+
+export function createSurfJump({
+  id,
+  speed,
+  heading,
+  boardBottomY,
+  launchVelocity,
+  fromCrest,
+  stationaryStackMode = false,
+  stackCount = 0,
+  stackedBurstSpeed = 0,
+}) {
   return {
     id,
     boardBottomY,
     vy: launchVelocity,
     travelHeading: heading,
-    boardSpeed: speed,
+    boardSpeed: stationaryStackMode ? 0 : speed,
     boardSpin: 0,
     angularSpeed: SURF_CONFIG.rotation.initialAngularSpeed,
     spinDirection: 0,
     partialSpinRadians: 0,
     completedSpins: 0,
     fromCrest: Boolean(fromCrest),
+    stationaryStackMode: Boolean(stationaryStackMode),
+    stackCount: Math.max(0, Math.floor(stackCount)),
+    stackedBurstSpeed: Math.max(0, Number(stackedBurstSpeed) || 0),
     perfectWindowOpen: false,
     reboundRequested: false,
     contactSettled: false,
   };
 }
 
-export function stepSurfAirborne(jump, dt) {
+export function stepSurfAirborne(jump, dt, waterY = null) {
   const gravity =
     Math.abs(jump.vy) < SURF_CONFIG.physics.apexThreshold
       ? SURF_CONFIG.physics.apexGravity
@@ -299,7 +378,18 @@ export function stepSurfAirborne(jump, dt) {
   const previousY = jump.boardBottomY;
   jump.boardBottomY += jump.vy * dt - 0.5 * gravity * dt * dt;
   jump.vy -= gravity * dt;
-  jump.boardSpeed *= Math.exp(-SURF_CONFIG.physics.airDrag * dt);
+  if (jump.stationaryStackMode) {
+    jump.boardSpeed = 0;
+    if (Number.isFinite(waterY)) {
+      const maxY = waterY + SURF_CONFIG.stationaryStack.maxHeightMeters;
+      if (jump.boardBottomY > maxY) {
+        jump.boardBottomY = maxY;
+        if (jump.vy > 0) jump.vy = 0;
+      }
+    }
+  } else {
+    jump.boardSpeed *= Math.exp(-SURF_CONFIG.physics.airDrag * dt);
+  }
   return { previousY, nextY: jump.boardBottomY };
 }
 
@@ -411,10 +501,96 @@ export function settleSurfContact({
   currentSpeed,
   validatedSpeedLimit = SURF_CONFIG.physics.maxSafeSurfSpeed,
   nextLaunchParameters,
+  forwardPressed = false,
 }) {
   const jump = state.activeJump;
   if (!jump || jump.contactSettled) return null;
   jump.contactSettled = true;
+
+  if (jump.stationaryStackMode) {
+    const completedSpins = jump.completedSpins || 0;
+    state.totalStackedSpins = (state.totalStackedSpins || 0) + completedSpins;
+    const curStacks = clamp(state.stackCount || jump.stackCount || 1, 1, SURF_CONFIG.stationaryStack.maxStacks);
+
+    if (!jump.reboundRequested) {
+      state.activeJump = null;
+      state.phase = SurfPhase.RIDING;
+      state.stationaryStackMode = false;
+      state.stackCount = curStacks;
+      state.stackedBurstSpeed = computeStationaryStackBurstSpeed(curStacks, state.totalStackedSpins);
+      state.stationaryReleaseTimer = SURF_CONFIG.stationaryStack.releaseWindowSeconds;
+      state.combo = 0;
+      return {
+        type: "NORMAL_LANDING",
+        jumpId: jump.id,
+        stationaryArmed: true,
+        stackCount: curStacks,
+        stackedBurstSpeed: state.stackedBurstSpeed,
+        completedSpins,
+        speed: 0,
+        boardBottomY: contactWaterY,
+        showReward: false,
+      };
+    }
+
+    if (forwardPressed) {
+      const burstSpeed = Math.min(
+        validatedSpeedLimit,
+        computeStationaryStackBurstSpeed(curStacks, state.totalStackedSpins)
+      );
+      const totalSpins = state.totalStackedSpins;
+      state.activeJump = null;
+      state.phase = SurfPhase.RIDING;
+      state.stationaryStackMode = false;
+      state.stackCount = 0;
+      state.stackedBurstSpeed = 0;
+      state.stationaryReleaseTimer = 0;
+      state.totalStackedSpins = 0;
+      return {
+        type: "STATIONARY_BURST_LAUNCH",
+        jumpId: jump.id,
+        stackCount: curStacks,
+        completedSpins: totalSpins,
+        speed: burstSpeed,
+        boardBottomY: contactWaterY,
+        showReward: true,
+      };
+    }
+
+    const nextStack = Math.min(SURF_CONFIG.stationaryStack.maxStacks, curStacks + 1);
+    const nextBurstSpeed = computeStationaryStackBurstSpeed(nextStack, state.totalStackedSpins);
+    const nextVy = getStationaryStackLaunchVelocity(nextStack);
+    state.stationaryStackMode = true;
+    state.stackCount = nextStack;
+    state.stackedBurstSpeed = nextBurstSpeed;
+    state.stationaryReleaseTimer = 0;
+    state.combo = nextStack;
+    state.activeJump = createSurfJump({
+      id: state.nextJumpId++,
+      speed: 0,
+      heading: jump.travelHeading,
+      boardBottomY: contactWaterY + 0.04,
+      launchVelocity: nextVy,
+      fromCrest: true,
+      stationaryStackMode: true,
+      stackCount: nextStack,
+      stackedBurstSpeed: nextBurstSpeed,
+    });
+    state.phase = SurfPhase.AIR_ASCENDING;
+
+    return {
+      type: "PERFECT_REBOUND",
+      jumpId: jump.id,
+      stationaryStackMode: true,
+      stackCount: nextStack,
+      stackedBurstSpeed: nextBurstSpeed,
+      combo: nextStack,
+      completedSpins,
+      speed: 0,
+      speedBoost: 0,
+      showReward: true,
+    };
+  }
 
   if (!jump.reboundRequested) {
     state.activeJump = null;
