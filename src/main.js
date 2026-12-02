@@ -4715,7 +4715,8 @@ function tick() {
       (onIsland && !harborTalk.classList.contains("hidden")) ||
       (phase === Phase.IDLE && !localDuel() && ["shop", "yard", "board"].some(nearPort)))) ||
     Boolean(S.boss?.ramDefeated && activeSafeZone?.id === "harbor_0" && !inFinalSolo && phase === Phase.IDLE);
-  document.body.classList.toggle("cursor-hidden", !showCursor && !mobileControls.enabled);
+  // Always-visible cursor mode: never hide the mouse cursor with CSS cursor:none!
+  document.body.classList.remove("cursor-hidden");
   mobileControls.setVisible(gameplay && !showCursor);
   mobileControls.updateContext({
     inDragonArena,
