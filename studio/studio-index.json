@@ -1,0 +1,4489 @@
+{
+  "project": {
+    "name": "疯狂捉英鱼 / Crazy EngFish",
+    "slogan": "Catch Words, Catch Worlds!",
+    "core": "通过捕鱼获得英语，通过英语创造世界。",
+    "positioning": "全年龄海洋开放世界、英语学习、岛屿经营与玩家自由创造。",
+    "platforms": [
+      "Web",
+      "微信小游戏"
+    ],
+    "studioEntry": "studio/index.html",
+    "aiRoles": {
+      "GPT": "策划与规则",
+      "Ant": "代码设计与审查",
+      "Gemini": "代码执行与素材生产"
+    },
+    "permanentDecisions": [
+      "1. 产品定位与受众：3D 海洋开放世界·休闲捕鱼·英语语义创造·岛屿经营·生活模拟·轻度四人合作，全年龄友好（无酒精、无赌博、无强制社交、无语法惩罚）。",
+      "2. 五大设计支柱：自由（FREEDOM）、发现（DISCOVERY）、创造（CREATION）、生活（LIVING_WORLD）、分享（SHARING），禁止强制线性任务、人物等级限制与工具人 NPC。",
+      "3. 双平台与微信 4MB 红线：Web 与微信小游戏独立发行；公共玩法算法保持可移植；微信主包严格 <= 4,000,000 B（4096 KB），studio/、showcase/、workbench/、docs/、tools/ 严禁进入 sw.js 与微信主包。",
+      "4. 仓库隐私与分支隔离：源码私仓 yehe0401-dot/crazy-fishing-world 保持 Private；Gemini 仅用 gemini/*，Codex 仅用 codex/*，严禁覆写 main、自动合并或部署未验证构建。",
+      "5. 三条数据与存档铁律：一实体一权威态、资源变更事务化+事件去重、本地严格保留 3 个独立离线存档槽与损坏恢复（严禁自动毁灭性重置）。",
+      "6. 四人共享世界与生态一致：单世界最多 4 名真实玩家（房主计入），共享同一鱼群、矿石、海怪与岛民生态；严禁为每名玩家独立复制生态。",
+      "7. 单一权威引擎铁律：捕鱼引擎 = 1（Phase.REELING / ReelFight）、冲浪物理 = 1、权威知识库 = 1、权威资源结算 = 1，严禁重复造第二套引擎。",
+      "8. 捕鱼与知识分离规则：物理鱼类、永久英语知识、真实捕获/重量/皇冠纪录三者独立；重复字母同亮但建岛仍需对应条数实鱼；养殖/购买/赠予/偷鱼不得冒充野生捕获。",
+      "9. 轻量本地语义造物与深海赋灵：本地语义组合（禁止实时 LLM / AI 生成模型 / 任意代码执行），保留真实语义顺序；浅海造物、深海获取完整表达并复用通用行为模组。",
+      "10. 守岛挑战与最终恶龙规则：守岛严格为三波恶鱼 + 三单词捕鱼（无第四波或终结撞击）；最终恶龙区域解锁前可见可探索、无空气墙，开战需有效线索。",
+      "11. 两条永久开发测试指令：仅保留精确匹配 #boss（测试金币）与 #boss+evething（全图鉴与知识权限，绝不伪造捕获/皇冠/成就/所有权）；禁用旧无 # boss 入口；服务端严禁信任客户端开发标记。",
+      "12. 美术冻结与共享资产契约：阳光岛为美术标杆；23 种以上造物使用多部件共享预制体与统一空间物理碰撞；当前冻结专项美术升级（freezeArtUpgrade: true），优先完成真实玩法闭环。",
+      "13. 真实验收纪律与待批边界：严格区分 L0–L5 与四态（PASS / FAIL / BLOCKED / NOT_RUN）；未获负责人批准的正式经济/掉落/联机归属（如 PENDING-001..007）不得擅自定稿，人工实机验收仅由负责人确认。"
+    ],
+    "engineeringHistory": [
+      "BATCH_01",
+      "BATCH_02",
+      "BATCH_03",
+      "BATCH_04",
+      "BATCH_05",
+      "BATCH_06",
+      "BATCH_07"
+    ],
+    "developmentEfficiencyV2": "# DEVELOPMENT_EFFICIENCY_V2\n\n> 本节为《疯狂捉英鱼 / Crazy EngFish》永久开发提效与执行规范（V2）。所有后续会话与 AI Agent 必须直接从本节读取并执行，无需在工单中重复粘贴全仓背景。\n\n## AI 协作角色分工（GPT / Ant / Gemini）\n- **GPT**：策划与规则（游戏设计总纲、玩法规则、经济与决策边界维护）\n- **Ant**：代码设计与审查（技术方案设计、单任务拆分、代码审查与验收把关）\n- **Gemini**：代码执行与素材生产（按最小作用域高效编码、自动化验证与 3D/音画资产生产）\n\n## 配额分级与超时守卫（Quota & Timeout Rules）\n- **外部 CLI 与轻量模型优先**：优先使用外部 Gemini / Codex CLI 执行编码与批量任务；小任务、单文件查询、简单校验优先使用 `flash`（或轻量模型），仅复杂架构/多模块联调使用主力模型，严禁浪费高配额模型执行机械检索。\n- **严格超时上限**：单条 shell 命令严格 `<= 90s`；浏览器/Playwright 操作严格 `<= 120s`；严禁交互式阻塞等待。\n- **最小 DoD（Minimal Definition of Done）**：仅修改当前单任务允许范围内的文件、重建对应索引并跑通对应门禁；严禁顺手重构无关代码、严禁擅自生成未要求的 Excel 或 ZIP。\n\n## 13 条永久执行规则（13 Execution Rules）\n1. **单任务单上下文**：每次只执行一个明确系统与任务（优先通过 Studio 导出 00–12 标准交接），禁止全仓盲扫无关历史报告。\n2. **先读规范再动手**：动代码前依次确认 `AGENTS.md`（含本节与 `PERMANENT_DEVELOPMENT_RULES`）、`GAME_DESIGN_MASTER.md` 及目标系统源码与当前 Git SHA。\n3. **修改边界与隔离**：严禁未授权改动 `src/` 正式玩法或把 `studio/`、`showcase/`、`workbench/`、`docs/`、`tools/` 打入 `sw.js` 与微信 4MB 静态包。\n4. **外部 CLI 与 Flash 优先**：高并发/批处理优先外部 Gemini/Codex；小改动与快速查验优先 `flash` 降本提效。\n5. **90s / 120s 超时红线**：所有 shell 命令 `<= 90s`，浏览器/Playwright 检查 `<= 120s`，超时立即中止并如实上报。\n6. **最小 DoD 交付**：只交付当前任务要求的代码、索引与验证结果，不额外产生 Excel/ZIP 等未指定产物。\n7. **仓库与分支铁律**：私仓 `yehe0401-dot/crazy-fishing-world` 保持 Private；Gemini 仅推 `gemini/*`，Codex 仅推 `codex/*`，严禁碰 `main`、严禁自动合并或擅自发布。\n8. **微信生态兼容性前置**：改写运行时代码前必查微信官方 API 与 `<= 4,000,000 B`（4096 KB）主包红线，Web 与微信独立发行、公共算法保持可移植。\n9. **单一权威引擎与未批冻结**：捕鱼/冲浪/知识/结算保持单一权威引擎；未获负责人批准的数值（如 `PENDING-001..007`）继续保持 `PENDING`。\n10. **阶段与阻塞严格解耦**：8 态阶段（`DESIGN | TECH_DESIGN | ASSETS | DEVELOPMENT | PLAYABLE | REVIEW | ACCEPTED | RELEASED`）与独立阻塞布尔 `blocked` + `blockerReason` 分离，绝不用阻塞覆盖 `stage`，绝不将未实现系统标为 `PLAYABLE`。\n11. **诚实四态与禁假数据**：测试仅允许 `PASS / FAIL / BLOCKED / NOT_RUN`（及 `HUMAN_ART_REVIEW`），禁止虚假完成百分比、假截图或假 FPS。\n12. **实机测试主动提醒（`REAL_DEVICE_TEST`）**：每次开发交付末尾必须附带 `【以下内容需要您进行实机测试】`（测试项、步骤、预期结果）；`manualAcceptance`（`PENDING / ACCEPTED / REJECTED`）仅由项目负责人在实机验证后裁定。\n13. **标准 00–12 交接闭环**：跨会话/跨 AI 交接必须使用 Studio 导出的 00–12 标准 Markdown，确保版本快照、阻塞、素材与验收证据真实同步。",
+    "stages": [
+      "DESIGN",
+      "TECH_DESIGN",
+      "ASSETS",
+      "DEVELOPMENT",
+      "PLAYABLE",
+      "REVIEW",
+      "ACCEPTED",
+      "RELEASED"
+    ],
+    "meta": {
+      "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
+      "generatedAt": "2026-12-02T11:14:33.725Z",
+      "gitBranch": "main",
+      "gitSha": "5b79a73",
+      "gitFullSha": "5b79a73b1216a88be4c3e81cb57973b208c4a543",
+      "wechatStaticKb": 3743.6,
+      "wechatBudgetKb": 4096,
+      "wechatBucketsKb": {
+        "assets": 987,
+        "vendor": 737.3,
+        "src": 1876.3,
+        "root": 143
+      },
+      "wechatFileCount": 160,
+      "stages": [
+        "DESIGN",
+        "TECH_DESIGN",
+        "ASSETS",
+        "DEVELOPMENT",
+        "PLAYABLE",
+        "REVIEW",
+        "ACCEPTED",
+        "RELEASED"
+      ],
+      "aiRoles": {
+        "GPT": "策划与规则",
+        "Ant": "代码设计与审查",
+        "Gemini": "代码执行与素材生产"
+      },
+      "designMasterHeadings": [
+        {
+          "level": 1,
+          "title": "《疯狂捉英鱼 / Crazy EngFish》游戏设计总纲 V1.0 (GAME_DESIGN_MASTER)"
+        },
+        {
+          "level": 2,
+          "title": "0. 项目定位与治理红线"
+        },
+        {
+          "level": 2,
+          "title": "1. 五大设计支柱（Design Pillars）"
+        },
+        {
+          "level": 2,
+          "title": "2. 核心游戏循环与体验层次"
+        },
+        {
+          "level": 2,
+          "title": "3. 世界架构、基础操作与核心玩法规范"
+        },
+        {
+          "level": 3,
+          "title": "3.1 双轴循环世界与四大海域"
+        },
+        {
+          "level": 3,
+          "title": "3.2 基础操作、空间物理与冲浪"
+        },
+        {
+          "level": 3,
+          "title": "3.3 捕鱼与英语知识"
+        },
+        {
+          "level": 3,
+          "title": "3.4 英语语义造物与深海赋灵"
+        },
+        {
+          "level": 3,
+          "title": "3.5 岛屿建设、经济、岛民、茶馆与海怪"
+        },
+        {
+          "level": 3,
+          "title": "3.6 角色装扮、岛主导览与四人共享世界"
+        },
+        {
+          "level": 2,
+          "title": "4. 统一美术方向与资产契约"
+        },
+        {
+          "level": 2,
+          "title": "5. 技术红线、永久开发规则与开发测试指令"
+        },
+        {
+          "level": 3,
+          "title": "5.1 包体预算与数据铁律"
+        },
+        {
+          "level": 3,
+          "title": "5.2 永久开发红线（PERMANENT_DEVELOPMENT_RULES — 所有开发 Agent 强制遵守）"
+        },
+        {
+          "level": 3,
+          "title": "5.3 两条永久保留的开发测试指令"
+        },
+        {
+          "level": 2,
+          "title": "6. 核心纵向闭环（Vertical Slice）与后续完善路线"
+        },
+        {
+          "level": 2,
+          "title": "7. 真实验收层级（L0–L5）与最终原则"
+        },
+        {
+          "level": 2,
+          "title": "8. 玩法完成专项契约（GAMEPLAY_COMPLETION_ROADMAP_V1）"
+        },
+        {
+          "level": 2,
+          "title": "9. 永久工程架构与游戏内容数据库（GAME_ENGINEERING_ARCHITECTURE_MASTER_V1）"
+        }
+      ],
+      "recentHandoffs": [
+        {
+          "id": "ISSUE-85",
+          "title": "空地双按 B 随身魔法书（1st B 手持 3D 发光魔法书 + 2nd B 翻开仅含自身与魔法内容）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/magic-book-double-b"
+        },
+        {
+          "id": "ISSUE-82",
+          "title": "CREATION_ENGINE_V2 1000词真实英语造物系统（259 真实3D低模 + 语义组合 + 1000词3D图鉴）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/creation-engine-v2"
+        },
+        {
+          "id": "ISSUE-81",
+          "title": "GAMEPLAY_SHOWCASE_V2 可交互游戏系统说明书（左右分栏 + 18系统01-12策划流程 + 实时只读遥测）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-showcase-v2"
+        },
+        {
+          "id": "ISSUE-78",
+          "title": "GAMEPLAY_SHOWCASE_V1 独立玩法体验中心（18场景单入口 + 零存档污染 + 资源自动释放）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-showcase-v1"
+        },
+        {
+          "id": "ISSUE-77",
+          "title": "补齐 G12 万物点亮与 G20 好友偷鱼游戏内交互 UI 弹窗与防输入穿透门禁",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-ui-illumination-steal"
+        },
+        {
+          "id": "ISSUE-76",
+          "title": "FULL_WORLD_PLAYABLE_V1（CORE-COMPLETION-02 3鱼正式造物经济 + WAVE_01..04 全世界可玩闭环 + 11-Sheet 规则表）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/full-world-playable-v1"
+        }
+      ]
+    },
+    "assetPacks": [
+      {
+        "id": "pack_3d_models",
+        "name": "3D模型包",
+        "kind": "3D_MODEL",
+        "description": "Kenney 海盗道具、船只低模与声明资产清单",
+        "assetIds": [
+          "asset_models_kenney_pirate_barrel_glb",
+          "asset_models_kenney_pirate_chest_glb",
+          "asset_models_kenney_pirate_crate_glb",
+          "asset_models_kenney_pirate_palm_detailed_bend_glb",
+          "asset_models_kenney_pirate_rocks_sand_a_glb",
+          "asset_models_kenney_watercraft_boat_fishing_small_glb",
+          "asset_models_kenney_watercraft_boat_sail_a_glb",
+          "asset_models_lantern_glb"
+        ],
+        "verifiedCount": 7,
+        "missingCount": 1,
+        "totalBytes": 215852
+      },
+      {
+        "id": "pack_audio",
+        "name": "音频音效包",
+        "kind": "AUDIO",
+        "description": "真实童声 ABC 歌唱、海浪、海鸥、深海 BGM 与螃蟹音效",
+        "assetIds": [
+          "asset_audio_abc_little_girl_song_mp3",
+          "asset_audio_bibobibo_mp3",
+          "asset_audio_deep_sea_bgm_loop_mp3",
+          "asset_audio_ocean_waves_loop_mp3",
+          "asset_audio_shore_seagulls_loop_mp3"
+        ],
+        "verifiedCount": 5,
+        "missingCount": 0,
+        "totalBytes": 386916
+      },
+      {
+        "id": "pack_images",
+        "name": "图标贴图包",
+        "kind": "IMAGE",
+        "description": "PWA 应用图标、海水法线/焦散/泡沫贴图与模型色彩贴图",
+        "assetIds": [
+          "asset_models_kenney_pirate_textures_colormap_png",
+          "asset_models_kenney_watercraft_textures_colormap_png",
+          "asset_icons_apple_touch_icon_png",
+          "asset_icons_icon_192_png",
+          "asset_icons_icon_512_png",
+          "asset_ocean_ocean_cartoon_wave_png",
+          "asset_ocean_ocean_caustics_png",
+          "asset_ocean_ocean_foam_png",
+          "asset_ocean_ocean_normal_png"
+        ],
+        "verifiedCount": 9,
+        "missingCount": 0,
+        "totalBytes": 370463
+      },
+      {
+        "id": "pack_data",
+        "name": "词库数据包",
+        "kind": "DATA",
+        "description": "英语笑话库、内容包清单与模型资源索引",
+        "assetIds": [
+          "asset_models_manifest_json",
+          "asset_data_english_content_manifest_json",
+          "asset_data_english_jokes_vol1_json"
+        ],
+        "verifiedCount": 3,
+        "missingCount": 0,
+        "totalBytes": 36543
+      }
+    ],
+    "worldConfig": {
+      "topology": "TORUS",
+      "width": 12288,
+      "height": 12288,
+      "chunkSize": 128,
+      "chunksX": 96,
+      "chunksZ": 96,
+      "maxPlayers": 4,
+      "tuningStatus": "PROVISIONAL",
+      "originIsland": {
+        "id": "harbor_0",
+        "x": 0,
+        "z": -54
+      },
+      "zones": [
+        {
+          "id": "SUNLIGHT_SHALLOWS",
+          "name": "阳光浅滩湾",
+          "radiusM": 1152,
+          "theme": "新手安全、基础捕鱼与字母启蒙"
+        },
+        {
+          "id": "EMERALD_CORAL_SEA",
+          "name": "翡翠珊瑚海",
+          "radiusM": 2304,
+          "theme": "属性修饰词、构词进阶与珊瑚岛"
+        },
+        {
+          "id": "STORM_OCEAN",
+          "name": "狂风怒涛洋",
+          "radiusM": 3600,
+          "theme": "高速冲浪、复杂海况与行为表达"
+        },
+        {
+          "id": "MOON_ABYSS",
+          "name": "月影无尽渊",
+          "radiusM": 6144,
+          "theme": "神秘巨兽、深海赋灵与最终恶龙线索"
+        }
+      ],
+      "islands": [
+        {
+          "id": "harbor_0",
+          "name": "阳光岛（主港基准岛）",
+          "x": 0,
+          "z": -54,
+          "role": "出生港 / 美术标杆 / 商店 / 茶馆 / 工坊"
+        },
+        {
+          "id": "custom_word_islands",
+          "name": "自建单词岛（可建设）",
+          "x": "动态选址",
+          "z": "动态选址",
+          "role": "字母鱼配方建岛 / 围礁 / 基岩加固 / 灯塔驱雾"
+        },
+        {
+          "id": "guardian_islands",
+          "name": "守岛挑战海域岛屿",
+          "x": "按种子生成",
+          "z": "按种子生成",
+          "role": "3 波恶鱼 + 3 单词捕鱼认证开发权"
+        }
+      ],
+      "coordinateRules": [
+        "严格区分规范世界坐标 (saves/ecology/chart/multiplayer) 与本地渲染坐标",
+        "12288 × 12288 双轴环面拓扑无缝包裹，128m 区块精确整除 96 × 96 网格",
+        "4 名联机玩家共享同一鱼群、矿石、海怪与岛民生态状态"
+      ]
+    },
+    "showcaseScenes": [
+      {
+        "id": "fishing",
+        "title": "钓鱼系统",
+        "icon": "🎣",
+        "category": "核心优先体验",
+        "priority": true,
+        "status": "PLAYABLE",
+        "summary": "直达阳光岛前码头，配齐高阶鱼竿与鱼线，体验真实童声 ABC 歌唱捕鱼、连击变速与统一 ReelFight 张力收线。",
+        "controls": "按住 E 蓄力抛竿 · 咬钩后按住鼠标/空格收线 · 支持手机触控",
+        "selectors": [
+          "rod"
+        ],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=fishing",
+        "gameUrl": "../index.html?showcase=fishing"
+      },
+      {
+        "id": "creation",
+        "title": "英语造物系统",
+        "icon": "🪄",
+        "category": "核心优先体验",
+        "priority": true,
+        "status": "PLAYABLE",
+        "summary": "预置 15 条普通鱼 + 1 条稀有皇冠鱼与全部词条，直接测试 3 鱼正式造物经济、稀有鱼自动跳过保护、FISH+ROD 造竿与空间关系（APPLE ON TABLE）。",
+        "controls": "按 C 开关造物台 · 输入英文短语预览并勾选物理鱼确认",
+        "selectors": [],
+        "unimplementedNotes": "自定义花纹编辑标记为【未开发】（按负责人排期后续处理）",
+        "showcaseUrl": "../showcase/index.html?launch=creation",
+        "gameUrl": "../index.html?showcase=creation"
+      },
+      {
+        "id": "surfing",
+        "title": "冲浪系统",
+        "icon": "🏄",
+        "category": "核心优先体验",
+        "priority": true,
+        "status": "PLAYABLE",
+        "summary": "直出阳光岛南岸冲浪区，满耐久冲浪板，立即体验物理海浪斜切爬浪、浪峰起跳、红白落水反跳环与无限空中 360° 旋转。",
+        "controls": "WASD 转向加速 · 浪尖按空格起跳并空中旋转 · 触水红白环反跳",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=surfing",
+        "gameUrl": "../index.html?showcase=surfing"
+      },
+      {
+        "id": "illumination",
+        "title": "万物点亮系统",
+        "icon": "✨",
+        "category": "建造与经营",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "预置 2 件 APPLE + 1 件 HOUSE 造物，直接打开 G12 万物点亮弹窗体验同语义合并免费复习与混鱼一键支付。",
+        "controls": "弹窗内输入正确英语免费点亮，或点「混鱼一键点亮」",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=illumination",
+        "gameUrl": "../index.html?showcase=illumination"
+      },
+      {
+        "id": "word_island",
+        "title": "单词岛建设",
+        "icon": "🏝️",
+        "category": "建造与经营",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "预置 APPLE (A1 P2 L1 E1) 字母鱼、石料与基岩，直接体验单词岛建岛配方、围礁、基岩加固与灯塔驱雾。",
+        "controls": "按 M 查看可建礁石与海图 · 登岛按 I 升级基岩/围礁/灯塔",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=word_island",
+        "gameUrl": "../index.html?showcase=word_island"
+      },
+      {
+        "id": "building_decor",
+        "title": "建筑与装饰",
+        "icon": "🏠",
+        "category": "建造与经营",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "体验阳光岛与自建岛建筑进入、室内碰撞防穿模、多部件共享造物预制体与装饰/生产设施严格分离。",
+        "controls": "按 C 建造房屋/桌椅/花木 · 进出工坊与茶馆测试防穿模",
+        "selectors": [],
+        "unimplementedNotes": "玩家自定义花纹贴图标记为【未开发】",
+        "showcaseUrl": "../showcase/index.html?launch=building_decor",
+        "gameUrl": "../index.html?showcase=building_decor"
+      },
+      {
+        "id": "fish_farming",
+        "title": "渔业养殖",
+        "icon": "🐟",
+        "category": "建造与经营",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "使用隔离测试时钟预推进 2 个 6 小时周期（投苗 3 鱼 / 产 3 鱼），立即体验资源守恒鱼苗繁育与收获。",
+        "controls": "前往阳光岛左侧渔场按 B 打开养殖与收获面板",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=fish_farming",
+        "gameUrl": "../index.html?showcase=fish_farming"
+      },
+      {
+        "id": "sailing",
+        "title": "远洋航行系统",
+        "icon": "⛵",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "自由选择 0–4 阶船只与四大海域起点，体验航海驾驶、动态速度线、船员协同与灯塔驱雾。",
+        "controls": "WASD 驾船航行 · 按 M 打开海图 · 按 H 管理船员",
+        "selectors": [
+          "vessel",
+          "sea"
+        ],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=sailing",
+        "gameUrl": "../index.html?showcase=sailing"
+      },
+      {
+        "id": "torus_world",
+        "title": "60公里循环世界",
+        "icon": "🧭",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "直达深海高速巡航，体验 12288×12288 双轴环面循环海洋拓扑、按需区块流式加载与四大海域切换。",
+        "controls": "高速航行观察海域氛围切换 · 按 M 缩放全海图",
+        "selectors": [
+          "vessel",
+          "sea"
+        ],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=torus_world",
+        "gameUrl": "../index.html?showcase=torus_world"
+      },
+      {
+        "id": "sea_monsters",
+        "title": "海怪与和平巨兽",
+        "icon": "🐙",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "直传所选固定海怪领地（苹果巨蟹/碧海巨蛇/深海章鱼），使用统一 Phase.REELING + ReelFight 迎战，和平巨兽不受干扰。",
+        "controls": "靠近海怪领地按 B 迎战 · 按住收线并控制鱼线张力",
+        "selectors": [
+          "monster",
+          "rod"
+        ],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=sea_monsters",
+        "gameUrl": "../index.html?showcase=sea_monsters"
+      },
+      {
+        "id": "guardian_challenge",
+        "title": "守岛挑战",
+        "icon": "🐉",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "立即激活严格 3 波恶鱼 + 3 单词权威捕鱼守岛挑战，通关颁发岛屿开发权与最终深渊恶龙线索。",
+        "controls": "冲浪清除 3 波恶鱼 → 真实捕鱼按序钓齐 3 单词",
+        "selectors": [
+          "vessel",
+          "rod"
+        ],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=guardian_challenge",
+        "gameUrl": "../index.html?showcase=guardian_challenge"
+      },
+      {
+        "id": "random_events",
+        "title": "随机奇遇",
+        "icon": "🎁",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "在阳光岛沙滩与近海体验漂流瓶、沙滩螃蟹（B 键 bibobibo）、沙滩寻宝与伴生稀有鱼群。",
+        "controls": "沙滩靠近螃蟹/宝藏按 B 互动 · 出海偶遇伴生鱼群",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=random_events",
+        "gameUrl": "../index.html?showcase=random_events"
+      },
+      {
+        "id": "resident_life",
+        "title": "岛民生态",
+        "icon": "🏘️",
+        "category": "生态与知识",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "观察 5 名自治岛民散步、喝茶、礁石垂钓、自主发现/保管造物，靠近按 B 对话或免费取回保管造物。",
+        "controls": "靠近岛民按 B 对话或取回造物 · 广场长椅按 B 坐下",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=resident_life",
+        "gameUrl": "../index.html?showcase=resident_life"
+      },
+      {
+        "id": "logs_teahouse",
+        "title": "日志与茶馆情报",
+        "icon": "🍵",
+        "category": "生态与知识",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "直开阳光茶馆（无酒精无赌博），体验真实目击提交去重、3 鱼购情报（不自动开图）与日志栏双语来信。",
+        "controls": "茶馆内交易情报 · 广场日志栏按 B 查看动态与来信",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=logs_teahouse",
+        "gameUrl": "../index.html?showcase=logs_teahouse"
+      },
+      {
+        "id": "dictionary_codex",
+        "title": "英语词典及图鉴",
+        "icon": "📖",
+        "category": "生态与知识",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "直开 100 种鱼类知识图鉴、单词拼图追踪、8 档鱼种里程碑与 5 项权威史诗成就进度条。",
+        "controls": "按 J 开关图鉴 · 按 C 查看英语造物词典反向鱼种来源",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=dictionary_codex",
+        "gameUrl": "../index.html?showcase=dictionary_codex"
+      },
+      {
+        "id": "multiplayer",
+        "title": "多人联机",
+        "icon": "🌐",
+        "category": "多人与社交",
+        "priority": false,
+        "status": "PARTIAL_UNDEVELOPED",
+        "summary": "直开四人共享世界联机大厅，支持连接本地 server/sharedWorldServer.mjs 四端同游与一键退回离线。",
+        "controls": "输入本地服务端地址与邀请码 ENGFISH-4P 加入房间",
+        "selectors": [],
+        "unimplementedNotes": "公网生产服务器部署标记为【未开发/暂缓】（当前支持本地 4 客户端联测）",
+        "showcaseUrl": "../showcase/index.html?launch=multiplayer",
+        "gameUrl": "../index.html?showcase=multiplayer"
+      },
+      {
+        "id": "friend_steal",
+        "title": "好友偷鱼",
+        "icon": "🎣",
+        "category": "多人与社交",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "直开 G20 好友鱼池偷鱼弹窗，实测授权核验、英语守卫语义答题、最多偷 3 条、岛主保底留 >=1 条与防重领。",
+        "controls": "勾选授权 → 输入目标英文单词 → 点击答题偷鱼",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=friend_steal",
+        "gameUrl": "../index.html?showcase=friend_steal"
+      },
+      {
+        "id": "full_game",
+        "title": "完整正式游戏",
+        "icon": "🌊",
+        "category": "正式版入口",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "进入完整正式版《疯狂捉英鱼》，使用正常 3 个独立离线存档槽与真实成长进度。",
+        "controls": "新窗口或整页打开正式游戏（读写正常 3 槽存档）",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=full_game",
+        "gameUrl": "../index.html"
+      }
+    ],
+    "bugs": [
+      {
+        "id": "RISK-001",
+        "severity": "P0",
+        "module": "src/systems/buildingColliderRegistry.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "离散子步胶囊碰撞升级为精确 2D OBB 连续 TOI 扫掠+切向滑行+初始穿透恢复",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-002",
+        "severity": "P0",
+        "module": "src/player/playerController.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "水平碰撞统一纳入 physFootY = position.y + jumpY，空中全程校验头顶净空",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-003",
+        "severity": "P0",
+        "module": "src/core/cameraRig.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "在 lerp 与 shakeAmt 抖动后执行最终权威 resolveCameraPosition 碰撞校验",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-004",
+        "severity": "P0",
+        "module": "src/systems/spatialRuntime.js, src/main.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "冲浪板与全部船只统一走 resolveUnifiedVesselCollision 连续扫掠+岸线退穿",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-005",
+        "severity": "P0",
+        "module": "src/systems/spatialRuntime.js, src/main.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "resolveTerrainProvider 统一覆盖阳光岛、全部非阳光岛与船只甲板，不再回退 null",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-006",
+        "severity": "P0",
+        "module": "src/world/residentWorld.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "消除硬编码 -54 偏移依赖，改用显式坐标变换与 ±45°/±90° 局部绕障+有界安全取消",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-007",
+        "severity": "P0",
+        "module": "src/systems/buildingColliderRegistry.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "新增 cellSize=8.0 2D 空间哈希网格宽相，400 碰撞体场景候选裁剪率 > 90%",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-008",
+        "severity": "P0",
+        "module": "src/world/water.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "用严格互不重叠的 4 块矩形外海裙边替代 RingGeometry(142,2400)，彻底消除近远海 Z-fighting",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-009",
+        "severity": "P0",
+        "module": "src/world/creationRenderer.js",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "23 种英语造物全部升级为多部件共享风格化预制体，基座 Y=0 贴地并修复 GLOW 移除残留",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "RISK-010",
+        "severity": "P1",
+        "module": "package.json, scripts/",
+        "systemId": "full_game",
+        "status": "FIXED",
+        "summary": "新增可执行 lint/test/test:spatial/test:boot/test:regression 工程门禁",
+        "source": "docs/engineering/p0_bug_inventory.json"
+      },
+      {
+        "id": "GAP-001",
+        "severity": "P0",
+        "module": "src/systems/creationEngine.js:33 approved: false",
+        "systemId": "creation",
+        "status": "OPEN_NEEDS_OWNER_DECISION",
+        "summary": "DEFAULT_CREATION_COST_POLICY.approved 仍严格为 false；隔离试玩方案 PLAYTEST_CANDIDATE_COST_POLICY 已在 SLICE-05 (wood 2->1, 不可转售 crafted_english_rod) 实测通过，待负责人批准正式经济。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-002",
+        "severity": "P0",
+        "module": "src/data/creationDictionary.js KNOWLEDGE_SOURCE_MAP + FISH_TO_KNOWLEDGE_INDEX (41 词条单源映射，0 空缺)，real catch & NPC_GIFT 已接线",
+        "systemId": "dictionary_codex",
+        "status": "CLOSED_L3_NEEDS_L4_BROWSER",
+        "summary": "L3 闭环已通过 (SLICE-03/04/06 PASS)；待桌面浏览器 L4 实操复核。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-003",
+        "severity": "P0",
+        "module": "src/state/gameState.js freeOpeningMode=true, coopMaxPlayers=4; src/main.js startOnSunlight 已与 openingQuest.step 解耦",
+        "systemId": "full_game",
+        "status": "CLOSED_L3_NEEDS_L4_BROWSER",
+        "summary": "L3 新档自由开场与旧档兼容已通过 (SLICE-01/07, NEW-001/002 PASS)；待桌面浏览器 L4 实操复核。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-004",
+        "severity": "P0",
+        "module": "scripts/test-browser-boot.mjs 已就绪；VM 内 /etc/chromium/policies/managed/chrome_policy.json 触发 ERR_BLOCKED_BY_ADMINISTRATOR",
+        "systemId": "full_game",
+        "status": "IMPLEMENTED_BLOCKED_IN_VM_SANDBOX",
+        "summary": "需在无策略拦截的桌面或 CI 环境运行 npm run test:browser 补齐 L4 真实截图与录像。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-005",
+        "severity": "P1",
+        "module": "src/main.js:183 默认构造 LocalAuthority",
+        "systemId": "multiplayer",
+        "status": "OPEN",
+        "summary": "补充房间加入/切换 RemoteAuthority 的游戏内入口并完成 4 端 UI 实机联测。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-006",
+        "severity": "P0",
+        "module": "PHY 42/45 PASS (2 NOT_RUN, 1 BLOCKED)",
+        "systemId": "spatial_physics_controls",
+        "status": "OPEN_NEEDS_L4_VERIFY",
+        "summary": "在真实浏览器完成玩家/NPC/船只/相机/造物空间回归 (PHY-043/045)。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-007",
+        "severity": "P0",
+        "module": "ART 20/26 PASS (4 HUMAN_ART_REVIEW, 1 NOT_RUN, 1 BLOCKED)",
+        "systemId": "building_decor",
+        "status": "OPEN_NEEDS_HUMAN_REVIEW",
+        "summary": "在真实浏览器截图完成阳光岛、海洋与 23 种共享造物预制体人工视觉验收 (ART-021..024)。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-008",
+        "severity": "P1",
+        "module": "已于本提交更新 AGENTS.md、GAME_DESIGN_MASTER.md，并在 00_GEMINI_HANDOFF.md 与 README.md 顶部标注历史性质与 #boss/#boss+evething 现行入口",
+        "systemId": "full_game",
+        "status": "CLOSED",
+        "summary": "已关闭：现行与历史文档边界清晰，旧无 # 号 boss 冲突已统一。",
+        "source": "docs/engineering/system_status.json"
+      },
+      {
+        "id": "GAP-009",
+        "severity": "RELEASE_BLOCKER",
+        "module": "VM 无微信开发者工具与真机设备",
+        "systemId": "wechat_platform_adapter",
+        "status": "BLOCKED",
+        "summary": "独立管理微信真包构建、真机 30 FPS、生产服务端部署与平台合规，禁止以 Web 数据替代。",
+        "source": "docs/engineering/system_status.json"
+      }
+    ],
+    "wordLibraryMeta": {
+      "path": "../showcase/wordLibrary1000.json",
+      "count": 1000,
+      "categoriesCount": 17,
+      "summary": {
+        "implemented": 474,
+        "partial": 223,
+        "unimplemented": 303,
+        "byBindingKind": {
+          "3D_MODEL_PROCEDURAL": 346,
+          "3D_MODEL_EXISTING": 21,
+          "SAFETY_KNOWLEDGE_ONLY": 1,
+          "ATTRIBUTE_MODIFIER": 37,
+          "UNIMPLEMENTED_CONCEPT": 302,
+          "NUMBER_QUANTIFIER": 16,
+          "SPATIAL_RELATION": 25,
+          "BEHAVIOR_ACTION": 29,
+          "KNOWLEDGE_EXPRESSION": 223
+        },
+        "byCategory": {
+          "动物与生物": {
+            "total": 55,
+            "implemented": 55,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "食物与饮料": {
+            "total": 41,
+            "implemented": 41,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "植物与自然": {
+            "total": 57,
+            "implemented": 57,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "家具与家居": {
+            "total": 40,
+            "implemented": 40,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "建筑与地点": {
+            "total": 36,
+            "implemented": 36,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "工具与交通": {
+            "total": 54,
+            "implemented": 53,
+            "partial": 0,
+            "unimplemented": 1
+          },
+          "服饰与身体": {
+            "total": 37,
+            "implemented": 37,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "人物与角色": {
+            "total": 48,
+            "implemented": 48,
+            "partial": 0,
+            "unimplemented": 0
+          },
+          "颜色与形状": {
+            "total": 18,
+            "implemented": 16,
+            "partial": 0,
+            "unimplemented": 2
+          },
+          "尺寸与属性": {
+            "total": 94,
+            "implemented": 21,
+            "partial": 0,
+            "unimplemented": 73
+          },
+          "数量与度量": {
+            "total": 37,
+            "implemented": 16,
+            "partial": 0,
+            "unimplemented": 21
+          },
+          "位置与关系": {
+            "total": 43,
+            "implemented": 25,
+            "partial": 0,
+            "unimplemented": 18
+          },
+          "动作与行为": {
+            "total": 217,
+            "implemented": 29,
+            "partial": 0,
+            "unimplemented": 188
+          },
+          "语言与学习": {
+            "total": 32,
+            "implemented": 0,
+            "partial": 32,
+            "unimplemented": 0
+          },
+          "时间与频率": {
+            "total": 39,
+            "implemented": 0,
+            "partial": 39,
+            "unimplemented": 0
+          },
+          "语法与表达": {
+            "total": 108,
+            "implemented": 0,
+            "partial": 108,
+            "unimplemented": 0
+          },
+          "抽象概念与知识": {
+            "total": 44,
+            "implemented": 0,
+            "partial": 44,
+            "unimplemented": 0
+          }
+        }
+      }
+    }
+  },
+  "systems": [
+    {
+      "id": "fishing",
+      "name": "钓鱼系统",
+      "icon": "🎣",
+      "category": "核心优先体验",
+      "priority": true,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-vertical-slice SLICE-03/04 PASS",
+        "L4: 待真机/实机声音与手势复核"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "核心已实现",
+      "designSource": "showcase/systemSpecs.json#fishing",
+      "designSummary": "作为游戏最核心的基础循环与英语习得入口，让玩家通过抛竿、真实童声 ABC 歌唱节奏与统一收线博弈捕获 100 种海洋鱼类，同时自然拼出英文单词并积累造物物理鱼与金币。",
+      "initialResources": "预装所选鱼竿与对应鱼线（默认 2 阶珊瑚海碳素竿）、15 条普通鱼 + 1 条稀有皇冠鱼、默认停靠冲浪板（避免挡住码头海面视野）、全词条与充足启动金币，人物直接出生阳光岛码头附近。",
+      "controls": "按住 E 蓄力抛竿 · 咬钩后按住鼠标/空格收线 · 支持手机触控",
+      "sourceFiles": [
+        "src/gameplay/casting.js",
+        "src/gameplay/reelMinigame.js",
+        "src/audio/abcSongTimings.js",
+        "src/data/fishData.js"
+      ],
+      "rules": [
+        "[触发条件] 角色处于 Phase.IDLE 且无弹窗打开、未翻船、未游泳、未跨桥。",
+        "[触发条件] 面朝海面或处于安全岛码头/可钓鱼礁石/支持海钓的船只甲板。",
+        "[触发条件] 已装备有效鱼竿与鱼线。",
+        "[正常结算] 成功捕获对应海域/水深/时段的鱼种，生成含尺寸、重量、稀有度、皇冠与字母的物理鱼进入 S.inventory。",
+        "[正常结算] 触发真实童声 ABC 连击加速（0.80x→1.60x 不变调），更新 zoneCombo.streak。",
+        "[正常结算] 自动同步鱼类图鉴（首次捕获弹出新鱼种提示）并揭示该鱼对应单词的相同字母；整词拼完永久授予造物知识。",
+        "[异常/失败分支] 背对海面或离水太远抛竿：落点校验失败，提示面朝海面重新抛竿（0 消耗）。",
+        "[异常/失败分支] 等待阶段按 R：主动收竿取消本次垂钓，不消耗资源。",
+        "[异常/失败分支] 咬钩窗口未及时按 E：鱼儿脱钩逃跑，zoneCombo 断连归零。",
+        "[异常/失败分支] 收线时鱼儿暴走仍死按 E：鱼线张力超过 100% 触发断线跑鱼，连击归零。",
+        "[异常/失败分支] 未拼完单词不会提前授予造物知识；已掌握单词重复捕获不会误报新解锁。",
+        "[消耗] 基础垂钓 0 金币消耗（鱼竿/鱼线为永久装备，无耐久损耗）",
+        "[产出] 物理鱼实体（可卖金币、可用于英语造物 3 鱼/件、可用于万物点亮 1 鱼=1 能量、可用于字母建岛）",
+        "[产出] 永久英语单词与深海表达知识",
+        "[产出] 新鱼种图鉴记录与史诗成就进度"
+      ],
+      "interactionFlow": [
+        {
+          "id": "fish_1_position",
+          "title": "1. 前往可垂钓水边或停泊礁石/船边",
+          "detail": "操控角色走到阳光岛码头边（或驾船停泊至礁石/远海），确认面向海面且不在移动/游泳/弹窗中。",
+          "triggerHint": "状态：IDLE（待机可抛竿）"
+        },
+        {
+          "id": "fish_2_charge",
+          "title": "2. 长按 E（触控长按「钓鱼」）蓄力抛竿",
+          "detail": "蓄力条随按住时长增长，决定抛竿落点水深与目标海域层。",
+          "triggerHint": "状态：CHARGING（蓄力中）"
+        },
+        {
+          "id": "fish_3_wait_abc",
+          "title": "3. 松手抛竿入水并聆听真实人声 ABC 歌唱",
+          "detail": "浮漂飞行落水后进入等待咬钩阶段，音频引擎按统一时钟播放真实童声 abc_little_girl_song.mp3，连击越高节奏平滑加速且音高不变。",
+          "triggerHint": "状态：FLYING → WAITING"
+        },
+        {
+          "id": "fish_4_bite",
+          "title": "4. 鱼儿咬钩时及时按 E 提竿刺鱼",
+          "detail": "浮漂下沉并触发咬钩提示音与感叹号，需在咬钩窗口内按 E 进入收线博弈。",
+          "triggerHint": "状态：BITE（咬钩窗口）"
+        },
+        {
+          "id": "fish_5_reel",
+          "title": "5. 统一收线博弈（控张力拉进度）",
+          "detail": "按住 E / 空格收线推进进度；鱼儿暴走冲刺时立即松手泄力，避免鱼线张力爆表断线。",
+          "triggerHint": "状态：REELING（收线中）"
+        },
+        {
+          "id": "fish_6_settle",
+          "title": "6. 捕获结算：物理鱼入包 + 字母解锁 + 图鉴/成就",
+          "detail": "成功起鱼后物理鱼进入 S.inventory，自动揭示对应鱼种单词字母（重复字母同亮），拼满整词永久授予造物知识并刷新连击。",
+          "triggerHint": "状态：CATCH（捕获结算）"
+        }
+      ],
+      "qaChecklist": [
+        "跳过标题页直接站在阳光岛码头，海面视野未被大邮轮遮挡",
+        "长按 E 蓄力抛竿流畅，落水后真耳能清晰听到真实人声 ABC 歌唱（非旧电子八音盒）",
+        "连续成功起鱼时 ABC 节奏平滑加快且不跑调、不从头重播",
+        "咬钩按 E 进收线，暴走时松手降张力、拉满进度成功起鱼并看到入包与字母提示",
+        "故意在暴走时一直按住 E，确认会触发断线跑鱼且不卡死在收线态"
+      ],
+      "relatedSystems": [
+        "英语造物系统（供鱼与供词）",
+        "英语词典及图鉴（100 鱼种与字母揭示）",
+        "海怪与守岛挑战（共用 Phase.REELING 统一收线引擎）",
+        "单词岛建设（特定产地字母鱼）"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-FISHING-CORE",
+          "systemId": "fishing",
+          "systemName": "钓鱼系统",
+          "title": "钓鱼系统核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-FISHING-QA",
+          "systemId": "fishing",
+          "systemName": "钓鱼系统",
+          "title": "钓鱼系统实机验收确认 (5 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_audio_abc_little_girl_song_mp3",
+        "asset_audio_ocean_waves_loop_mp3",
+        "asset_audio_shore_seagulls_loop_mp3",
+        "asset_models_kenney_watercraft_boat_fishing_small_glb",
+        "asset_ocean_ocean_caustics_png",
+        "asset_ocean_ocean_normal_png"
+      ],
+      "assetCountVerified": 6,
+      "showcaseSceneId": "fishing",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "creation",
+      "name": "英语造物系统",
+      "icon": "🪄",
+      "category": "核心优先体验",
+      "priority": true,
+      "stage": "PLAYABLE",
+      "blocked": true,
+      "blockerReason": "PENDING-001：DEFAULT_CREATION_COST_POLICY.approved=false 阻塞普通新档正式造物结算；自定义花纹编辑未开发",
+      "acceptanceEvidence": [
+        "L3: test-creation-v2 & GP01-05/06 PASS (259 3D nouns / 23 prefabs)",
+        "PENDING-001: 正式经济待批"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "核心已实现",
+      "designSource": "showcase/systemSpecs.json#creation",
+      "designSummary": "将玩家通过捕鱼与 NPC 习得的英文词汇/短语转化为真实 3D 世界实体与装备（如 FISH + ROD 造鱼竿、APPLE ON TABLE 空间摆放、A DANCING CAT 动态赋灵），践行「学英语即创造世界」。",
+      "initialResources": "预装 15 条普通鱼 + 1 条稀有皇冠鱼（月影金枪鱼，用于验证稀有鱼保护）、全部基础词 + 工坊 ROD + 临时基础词（SUN/LIGHT/SEA/BIRD/SURF/BOARD）+ 深海行为表达，启动后自动打开造物面板。",
+      "controls": "按 C 开关造物台 · 输入英文短语预览并勾选物理鱼确认",
+      "sourceFiles": [
+        "src/systems/creationEngine.js",
+        "src/systems/semanticParser.js",
+        "src/world/creationAssetFactory.js",
+        "src/ui/creationUI.js"
+      ],
+      "rules": [
+        "[触发条件] 玩家位于有建岛/放置权限的岛屿（阳光岛公共示范区或玩家自建岛）。",
+        "[触发条件] 已掌握表达式中所有词条，且物理鱼库存 >= 3 条。",
+        "[触发条件] 输入词条属于已注册 23 种造物模型或 FISH + ROD 装备配方。",
+        "[正常结算] 原子扣除玩家确认的 3 条物理鱼，触发 inventory 事件刷新 UI。",
+        "[正常结算] 在岛屿对应空间位置生成 3D 造物并写入 worldRuntime.state.entities.creations。",
+        "[正常结算] FISH + ROD 生成不可转售（resellable: false, sellValue: 0）的 crafted_english_rod 并自动装备。",
+        "[异常/失败分支] 取消预览、关闭面板或任何前置校验失败：严格 0 扣费，不消耗任何鱼或知识。",
+        "[异常/失败分支] 重复打造 FISH + ROD：返回 ALREADY_OWNED_EQUIPMENT，禁止重复扣 3 条鱼。",
+        "[异常/失败分支] 存在不兼容行为修饰（如静物配无效动作）：返回 INCOMPATIBLE_MODEL_BEHAVIOR。",
+        "[异常/失败分支] 重复提交同一 commandId：事务幂等拦截（COMMAND_ID_CONFLICT），防止双击扣双倍鱼。",
+        "[异常/失败分支] 写入异常：触发 TRANSACTION_ROLLBACK 自动回滚库存与实体。",
+        "[消耗] FISH_CREATION_ECONOMY_V1 正式规则：每件造物固定消耗 3 条物理鱼（不按词长加价、不消耗知识、不收木石）",
+        "[产出] 3D 永久造物实体（可被岛民互动、可触发深海行为、可被万物点亮）",
+        "[产出] crafted_english_rod 英语工坊鱼竿（首次打造）"
+      ],
+      "interactionFlow": [
+        {
+          "id": "cre_1_open",
+          "title": "1. 打开英语造物面板",
+          "detail": "体验场景自动打开造物面板（正式游戏中可在阳光岛或自建岛按 C / 工坊入口打开）。",
+          "triggerHint": "面板：creationUI 打开"
+        },
+        {
+          "id": "cre_2_compose",
+          "title": "2. 输入英文词组或选择配方并生成空间预览",
+          "detail": "输入如 FISH + ROD、APPLE ON TABLE、A DANCING CAT 等，引擎校验词汇掌握度、空间关系（ON/IN/NEXT TO 等）与岛屿权限，在 3D 地面显示实时预览框。",
+          "triggerHint": "预览规划：planCreation()"
+        },
+        {
+          "id": "cre_3_select_fish",
+          "title": "3. 确认物理鱼支付列表（3 条物理鱼/件）",
+          "detail": "正式经济 FISH_CREATION_ECONOMY_V1 固定消耗 3 条物理鱼；系统自动预选普通鱼并默认跳过 rare/epic/legendary 与皇冠鱼（稀有鱼需手动勾选）。",
+          "triggerHint": "选鱼校验：3 条物理鱼"
+        },
+        {
+          "id": "cre_4_commit",
+          "title": "4. 点击确认造物，原子扣鱼并生成实体/装备",
+          "detail": "提交 commandId 幂等事务：原子扣除所选 3 条物理鱼，在 3D 岛屿落地实体（或直接装备 crafted_english_rod），同步刷新背包与渲染器。",
+          "triggerHint": "结算：造物数量 +1 / 鱼数 -3"
+        },
+        {
+          "id": "cre_5_interact",
+          "title": "5. 在 3D 场景中走近造物并按 B 互动/赋灵",
+          "detail": "关闭面板后走到刚生成的 3D 造物旁，可触发 DANCE/FLY/TALK/GLOW 等深海行为效果，或交由岛民自主互动。",
+          "triggerHint": "场景状态：IDLE 现场交互"
+        }
+      ],
+      "qaChecklist": [
+        "进入场景自动弹出造物面板，能看到 15 条普通鱼 + 1 条稀有皇冠鱼（月影金枪鱼）",
+        "默认自动预选的 3 条鱼中不包含稀有皇冠鱼（月影金枪鱼保持未勾选保护态）",
+        "输入 APPLE ON TABLE 或 A DANCING CAT 确认造物后，右侧实时资源鱼数准确 -3，造物数 +1，3D 场景落地可见",
+        "连续两次尝试打造 FISH + ROD，第二次被拦截且不重复扣鱼",
+        "打开造物面板输入字母时，不会误触发背后人物 WASD 移动或 E 抛竿"
+      ],
+      "relatedSystems": [
+        "钓鱼系统（鱼与词汇唯一权威来源）",
+        "万物点亮系统（点亮已生成造物）",
+        "岛民生态（岛民自主把玩/保管造物并写双语来信）",
+        "建筑与装饰"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-CREATION-CORE",
+          "systemId": "creation",
+          "systemName": "英语造物系统",
+          "title": "英语造物系统核心引擎与交互闭环",
+          "stage": "PLAYABLE",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": true,
+          "blockerReason": "PENDING-001：DEFAULT_CREATION_COST_POLICY.approved=false 阻塞普通新档正式造物结算；自定义花纹编辑未开发",
+          "blocker": "PENDING-001：DEFAULT_CREATION_COST_POLICY.approved=false 阻塞普通新档正式造物结算；自定义花纹编辑未开发"
+        },
+        {
+          "id": "TASK-CREATION-QA",
+          "systemId": "creation",
+          "systemName": "英语造物系统",
+          "title": "英语造物系统实机验收确认 (5 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_lantern_glb",
+        "asset_models_kenney_pirate_crate_glb",
+        "asset_models_kenney_pirate_barrel_glb",
+        "asset_models_kenney_pirate_chest_glb",
+        "asset_models_kenney_pirate_palm_detailed_bend_glb"
+      ],
+      "assetCountVerified": 4,
+      "showcaseSceneId": "creation",
+      "bugs": [
+        {
+          "id": "GAP-001",
+          "severity": "P0",
+          "status": "OPEN_NEEDS_OWNER_DECISION",
+          "summary": "DEFAULT_CREATION_COST_POLICY.approved 仍严格为 false；隔离试玩方案 PLAYTEST_CANDIDATE_COST_POLICY 已在 SLICE-05 (wood 2->1, 不可转售 crafted_english_rod) 实测通过，待负责人批准正式经济。"
+        },
+        {
+          "id": "NOTE-CREATION",
+          "severity": "INFO",
+          "status": "DEFERRED",
+          "summary": "自定义花纹编辑标记为【未开发】（按负责人排期后续处理）"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "surfing",
+      "name": "冲浪系统",
+      "icon": "🏄",
+      "category": "核心优先体验",
+      "priority": true,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: PHY-025..028 连续扫掠与波浪一致 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "核心已实现",
+      "designSource": "showcase/systemSpecs.json#surfing",
+      "designSummary": "提供爽快的海面自由机动与技巧玩法：玩家踩冲浪板利用真实共享海浪场斜切爬浪、浪峰腾空起跳、空中不限圈旋转并精准落板触发红白环连击，同时作为初期无门槛探索近海的方式。",
+      "initialResources": "自动切换为 0 阶冲浪板（boardingUnlocked: true），直接传送至阳光岛南岸冲浪海域（x=0, z=58）并处于登板航行态（isSailing: true），无需解锁前置即可直接开冲。",
+      "controls": "WASD 转向加速 · 浪尖按空格起跳并空中旋转 · 触水红白环反跳",
+      "sourceFiles": [
+        "src/main.js",
+        "src/world/water.js",
+        "src/systems/spatialRuntime.js"
+      ],
+      "rules": [
+        "[触发条件] 当前载具为 0 阶冲浪板（S.vessel.stage === 0）且处于海面航行状态。",
+        "[触发条件] 起跳需角色在冲浪板上且未处于已腾空或游泳状态。",
+        "[正常结算] 平滑贴合 sharedWaveField 海面波浪起伏，高速时出现动态速度线。",
+        "[正常结算] 浪峰起跳后可空中连续 360° 旋转，平稳落板弹出 SURF COMBO 提示、红白浪环特效与金币奖励。",
+        "[异常/失败分支] 落板姿态失误或遭恶鱼/巨浪撞翻：人物落水进入 swimming 状态，冲浪板漂移距离严格限制在 50m 以内，游近自动/按键重新上板，不会丢板死锁。",
+        "[异常/失败分支] 强行冲进深海恶劣浪区：高浪导致耐久下降，归零时触发救援回阳光岛避风（0m）。",
+        "[消耗] 0 成本体验，落水不扣装备与鱼获",
+        "[产出] 完美落板与空中特技连击金币（如 +10 金币/次起）",
+        "[产出] 高速近海机动与浪峰探索视角"
+      ],
+      "interactionFlow": [
+        {
+          "id": "surf_1_glide",
+          "title": "1. 操控冲浪板在海面加速滑行",
+          "detail": "按 W/S 或摇杆控制推进，A/D 左右转向，贴着动态海浪面高速滑行并触发速度线反馈。",
+          "triggerHint": "状态：海面冲浪滑行中"
+        },
+        {
+          "id": "surf_2_carve",
+          "title": "2. 斜切爬浪冲向浪峰",
+          "detail": "迎着或斜切大浪坡面爬升至浪尖，积累腾空速度与起跳高度。",
+          "triggerHint": "海浪爬升：共享波浪场采样"
+        },
+        {
+          "id": "surf_3_air",
+          "title": "3. 浪峰按空格起跳并空中旋转",
+          "detail": "到达浪峰按空格（触控点跳跃）腾空跃出水面，空中按 A/D 可不限圈数自由旋转，特技越花哨分数越高。",
+          "triggerHint": "状态：空中腾空（surfAirborne）"
+        },
+        {
+          "id": "surf_4_land",
+          "title": "4. 落水触发红白环与连击加分（或落水救援）",
+          "detail": "平稳落板激发红白浪环反跳与 SURF COMBO 金币奖励；若失误翻板落水，人物游泳追回漂移不超过 50m 的冲浪板或按救援重新上板。",
+          "triggerHint": "结算：完美落板 / 落水游泳救援"
+        }
+      ],
+      "qaChecklist": [
+        "点击冲浪场景后直接进入海面踩冲浪板状态，无任何黑屏或 TypeError 报错",
+        "WASD 滑行与斜切爬浪手感顺滑，冲浪板随真实海浪起伏",
+        "在浪峰按空格能顺利腾空起跳，空中按 A/D 可连续旋转",
+        "落水瞬间出现红白浪环、SURF COMBO 与金币增加（右侧实时资源栏同步跳动）",
+        "若发生翻板落水，冲浪板未飞远（<=50m）且能顺利游回重新登板"
+      ],
+      "relatedSystems": [
+        "远洋航行系统（共用 vessel 体系与 sharedWaveField）",
+        "最终恶龙二阶段反钓冲浪生存战",
+        "60 公里循环世界"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-SURFING-CORE",
+          "systemId": "surfing",
+          "systemName": "冲浪系统",
+          "title": "冲浪系统核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-SURFING-QA",
+          "systemId": "surfing",
+          "systemName": "冲浪系统",
+          "title": "冲浪系统实机验收确认 (5 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_ocean_ocean_cartoon_wave_png",
+        "asset_ocean_ocean_foam_png",
+        "asset_audio_ocean_waves_loop_mp3",
+        "asset_ocean_ocean_normal_png"
+      ],
+      "assetCountVerified": 4,
+      "showcaseSceneId": "surfing",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "illumination",
+      "name": "万物点亮系统",
+      "icon": "✨",
+      "category": "建造与经营",
+      "priority": false,
+      "stage": "PLAYABLE",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-full-world-playable G12 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (G12)",
+      "designSource": "showcase/systemSpecs.json#illumination",
+      "designSummary": "通过复习英语或消耗鱼类能量，把岛上沉睡的造物实体「点亮」焕发活力，兼顾免费英语复习激励与混鱼一键点亮两条路径。",
+      "initialResources": "在阳光岛预置 2 件同语义 APPLE 造物 + 1 件 HOUSE 造物，配齐 16 条物理鱼，启动后自动打开万物点亮弹窗。",
+      "controls": "弹窗内输入正确英语免费点亮，或点「混鱼一键点亮」",
+      "sourceFiles": [
+        "src/systems/creationIllumination.js",
+        "src/ui/illuminationModal.js"
+      ],
+      "rules": [
+        "[触发条件] 岛上存在已放置的造物实体（worldRuntime.state.entities.creations）。",
+        "[正常结算] 同语义多件造物合并点亮（2 件 APPLE 只需答 1 题或付对应能量）。",
+        "[正常结算] 右侧实时资源同步显示混鱼扣除变化或免费复习 0 消耗。",
+        "[异常/失败分支] 免费英语复习答错：返回 WRONG_ANSWER，0 扣减鱼获与知识。",
+        "[异常/失败分支] 鱼数不足：返回 INSUFFICIENT_FISH，0 扣费。",
+        "[异常/失败分支] 已点亮造物不可重复扣费。",
+        "[消耗] 免费英语复习：0 消耗",
+        "[消耗] 混鱼一键点亮：1 条普通鱼 = 1 点能量",
+        "[产出] 造物集体点亮发光状态",
+        "[产出] 巩固对应英文单词记忆"
+      ],
+      "interactionFlow": [
+        {
+          "id": "ill_1_open",
+          "title": "1. 打开万物点亮面板",
+          "detail": "场景自动弹出 illuminationModal（正式游戏可在暂停菜单或自建岛面板打开）。",
+          "triggerHint": "面板：illuminationModal"
+        },
+        {
+          "id": "ill_2_choose",
+          "title": "2. 选择同语义分组与点亮方式",
+          "detail": "同语义造物（如 2 件 APPLE）自动合并为 1 组：可选择「免费英语复习答题」或「1 鱼 = 1 能量混鱼支付」。",
+          "triggerHint": "选择：免费复习 / 混鱼支付"
+        },
+        {
+          "id": "ill_3_settle",
+          "title": "3. 提交答案或确认扣鱼完成点亮",
+          "detail": "答对或扣鱼后该组全部造物同步点亮并更新能量状态；答错严格 0 扣减。",
+          "triggerHint": "结果：点亮成功或答错重试"
+        }
+      ],
+      "qaChecklist": [
+        "确认 2 件 APPLE 合并为 1 组",
+        "测试答错 1 次确认 0 扣鱼",
+        "测试答对免费点亮 0 扣鱼",
+        "测试对 HOUSE 使用混鱼支付确认扣鱼准确"
+      ],
+      "relatedSystems": [
+        "英语造物系统",
+        "钓鱼系统（提供能量鱼）",
+        "岛民生态"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-ILLUMINATION-CORE",
+          "systemId": "illumination",
+          "systemName": "万物点亮系统",
+          "title": "万物点亮系统核心引擎与交互闭环",
+          "stage": "PLAYABLE",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-ILLUMINATION-QA",
+          "systemId": "illumination",
+          "systemName": "万物点亮系统",
+          "title": "万物点亮系统实机验收确认 (4 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_data_english_content_manifest_json",
+        "asset_ocean_ocean_caustics_png"
+      ],
+      "assetCountVerified": 2,
+      "showcaseSceneId": "illumination",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "word_island",
+      "name": "单词岛建设",
+      "icon": "🏝️",
+      "category": "建造与经营",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-02 8/8 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现（含交互差异标注）",
+      "designSource": "showcase/systemSpecs.json#word_island",
+      "designSummary": "让玩家用对应产地的字母鱼拼出英文单词（如 APPLE = A1 P2 L1 E1）配合石料将海上筑岛礁改造为永久私人安全岛，并升级保护基岩、灯塔与围礁。",
+      "initialResources": "预装完整 APPLE 建岛字母鱼（A1 P2 L1 E1）、充足石料/木料/金币，并预建 1 座示范「苹果主题岛 · apple」便于直接上岛体验基岩与灯塔升级。",
+      "controls": "按 M 查看可建礁石与海图 · 登岛按 I 升级基岩/围礁/灯塔",
+      "sourceFiles": [
+        "src/data/islandRecipes.js",
+        "src/systems/islandEconomy.js",
+        "src/ui/map.js"
+      ],
+      "rules": [
+        "[触发条件] 船只停泊在未转化、未被占据且具备建岛配方的礁石旁。",
+        "[触发条件] 持有对应产地字母鱼与足额石料。",
+        "[正常结算] 礁石原地转化为私人安全岛，写入 S.customIslands 并立即渲染。",
+        "[正常结算] 建造保护基岩后海怪袭击减伤 50% 且绝不破坏英语知识；建造灯塔永久驱散周边黑海迷雾。",
+        "[异常/失败分支] 普通保留渔场（如燕尾礁无建岛配方）：提示在 M 地图寻找筑岛礁。",
+        "[异常/失败分支] 航行中未停稳：建岛逻辑被拦截。",
+        "[异常/失败分支] 材料不足：按钮置灰不扣任何资源。",
+        "[消耗] APPLE 主题岛：A1 P2 L1 E1 字母鱼 + 对应石料",
+        "[消耗] 保护基岩 / 灯塔消耗对应石料木料与金币",
+        "[产出] 永久私人安全岛（补给点、避风港、繁殖渔场与导览地）",
+        "[产出] 黑海迷雾永久驱散视野"
+      ],
+      "interactionFlow": [
+        {
+          "id": "wi_1_map",
+          "title": "1. 按 M 打开大地图定位带配方的筑岛礁或示例岛",
+          "detail": "只有带建岛配方的筑岛礁才能建岛（普通保留渔场不可建岛）。",
+          "triggerHint": "按 M 查配方与位置"
+        },
+        {
+          "id": "wi_2_moor",
+          "title": "2. 驾船靠近筑岛礁并停稳（礁石拴船）",
+          "detail": "确保船已停稳（isSailing = false）且紧邻目标礁石。",
+          "triggerHint": "状态：礁石拴船"
+        },
+        {
+          "id": "wi_3_build",
+          "title": "3. 按 I 打开背包点击「打下基岩并建岛」",
+          "detail": "当前源码建岛按钮位于 I 键背包顶部的「采石与建岛」区，点击后扣鱼扣石并原地升起新岛。",
+          "triggerHint": "面板：I 背包 → 建岛按钮"
+        },
+        {
+          "id": "wi_4_upgrade",
+          "title": "4. 登岛升级保护基岩、灯塔驱雾与繁殖渔场",
+          "detail": "登岛后按 I 打开岛屿管理面板，可加固保护基岩（减伤 50%）、建灯塔驱散黑海迷雾。",
+          "triggerHint": "登岛经营与防护"
+        }
+      ],
+      "qaChecklist": [
+        "按 M 查看带配方筑岛礁与示范「苹果主题岛」",
+        "靠近筑岛礁停稳后按 I 背包验证可点击建岛",
+        "登上自建岛验证加固基岩与点亮灯塔驱雾"
+      ],
+      "relatedSystems": [
+        "建筑与装饰",
+        "渔业养殖",
+        "守岛挑战（获取守岛开发权）",
+        "远洋航行系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-WORD_ISLAND-CORE",
+          "systemId": "word_island",
+          "systemName": "单词岛建设",
+          "title": "单词岛建设核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-WORD_ISLAND-QA",
+          "systemId": "word_island",
+          "systemName": "单词岛建设",
+          "title": "单词岛建设实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_pirate_palm_detailed_bend_glb",
+        "asset_models_kenney_pirate_rocks_sand_a_glb",
+        "asset_models_kenney_pirate_textures_colormap_png"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "word_island",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "building_decor",
+      "name": "建筑与装饰",
+      "icon": "🏠",
+      "category": "建造与经营",
+      "priority": false,
+      "stage": "PLAYABLE",
+      "blocked": true,
+      "blockerReason": "GAP-007：23 种共享造物预制体待实机视觉验收；玩家自定义花纹贴图未开发",
+      "acceptanceEvidence": [
+        "L3: ART 20/26 PASS (4 HUMAN_ART_REVIEW)"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现",
+      "designSource": "showcase/systemSpecs.json#building_decor",
+      "designSummary": "在阳光岛与自建岛上建造生产设施与英语造物装饰，严格区分「装饰造物（观赏/赋灵）」与「生产建筑（作物收获/渔场创收）」。",
+      "initialResources": "预装充足木料、石料、金币、物理鱼与示范自建岛，可直接在岛上测试建造与摆件。",
+      "controls": "按 C 建造房屋/桌椅/花木 · 进出工坊与茶馆测试防穿模",
+      "sourceFiles": [
+        "src/world/creationRenderer.js",
+        "src/systems/buildingColliderRegistry.js",
+        "src/world/sunlightTerrainV2.js"
+      ],
+      "rules": [
+        "[触发条件] 位于可建造岛屿且具备对应材料与合法空地。",
+        "[正常结算] 建筑碰撞体实时重编译（buildingColliders.recompileBuilding），人物不穿模。",
+        "[正常结算] 作物成熟可一键收获并售卖换金币。",
+        "[异常/失败分支] 与现有建筑/地形碰撞：拦截放置不扣费。",
+        "[异常/失败分支] 自定义花纹贴图（GAMEPLAY_09）：尚未开发。",
+        "[消耗] 生产建筑消耗木/石/金币；装饰造物消耗 3 条物理鱼",
+        "[产出] 周期作物收益",
+        "[产出] 岛屿景观与导览看点"
+      ],
+      "interactionFlow": [
+        {
+          "id": "bd_1_island",
+          "title": "1. 位于阳光岛或自建岛地面",
+          "detail": "确保处于 onIsland = true 陆地状态。",
+          "triggerHint": "状态：岛上自由行走"
+        },
+        {
+          "id": "bd_2_build",
+          "title": "2. 打开岛屿建设（I）或造物（C）放置设施/装饰",
+          "detail": "选择生产设施（作物田/基岩/灯塔）或英语造物摆件进行摆放。",
+          "triggerHint": "面板：I 经营 / C 造物"
+        },
+        {
+          "id": "bd_3_harvest",
+          "title": "3. 收获作物创收或触发造物装饰互动",
+          "detail": "生产建筑周期产出并可出售反哺建设；装饰造物支持按 B 互动与岛民自主把玩。",
+          "triggerHint": "收益与互动"
+        }
+      ],
+      "qaChecklist": [
+        "在岛上摆放造物后人物走过去有正常阻挡不穿模",
+        "自建岛面板可正常触发作物收获与出售"
+      ],
+      "relatedSystems": [
+        "单词岛建设",
+        "英语造物系统",
+        "岛民生态"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-BUILDING_DECOR-CORE",
+          "systemId": "building_decor",
+          "systemName": "建筑与装饰",
+          "title": "建筑与装饰核心引擎与交互闭环",
+          "stage": "PLAYABLE",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": true,
+          "blockerReason": "GAP-007：23 种共享造物预制体待实机视觉验收；玩家自定义花纹贴图未开发",
+          "blocker": "GAP-007：23 种共享造物预制体待实机视觉验收；玩家自定义花纹贴图未开发"
+        },
+        {
+          "id": "TASK-BUILDING_DECOR-QA",
+          "systemId": "building_decor",
+          "systemName": "建筑与装饰",
+          "title": "建筑与装饰实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_pirate_crate_glb",
+        "asset_models_kenney_pirate_barrel_glb",
+        "asset_models_kenney_pirate_palm_detailed_bend_glb",
+        "asset_models_kenney_pirate_textures_colormap_png"
+      ],
+      "assetCountVerified": 4,
+      "showcaseSceneId": "building_decor",
+      "bugs": [
+        {
+          "id": "GAP-007",
+          "severity": "P0",
+          "status": "OPEN_NEEDS_HUMAN_REVIEW",
+          "summary": "在真实浏览器截图完成阳光岛、海洋与 23 种共享造物预制体人工视觉验收 (ART-021..024)。"
+        },
+        {
+          "id": "NOTE-BUILDING_DECOR",
+          "severity": "INFO",
+          "status": "DEFERRED",
+          "summary": "玩家自定义花纹贴图标记为【未开发】"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "fish_farming",
+      "name": "渔业养殖",
+      "icon": "🐟",
+      "category": "建造与经营",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-02 & G11 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (G11)",
+      "designSource": "showcase/systemSpecs.json#fish_farming",
+      "designSummary": "在自建岛或阳光岛专属鱼池投放鱼苗，按 6 小时真实/模拟周期自然繁殖产出物理鱼，形成挂机反哺造物与经济的良性闭环。",
+      "initialResources": "已用隔离时钟预推进 2 个 6 小时养殖周期，阳光岛鱼池已就绪可直接收获成熟鱼获并重新投苗。",
+      "controls": "前往阳光岛左侧渔场按 B 打开养殖与收获面板",
+      "sourceFiles": [
+        "src/systems/islandEconomy.js",
+        "src/data/playableV1Rules.js"
+      ],
+      "rules": [
+        "[触发条件] 岛屿已初始化繁殖鱼池且达到 6 小时结算周期。",
+        "[正常结算] 成熟鱼获按比例产出并进入背包，同时可被好友在授权前提下进行 G20 语义答题偷鱼（保底留 >=1 条）。",
+        "[异常/失败分支] 未到成熟周期提前收获：返回 0 产出提示继续等待。",
+        "[异常/失败分支] 空池未投苗：不产生虚空鱼。",
+        "[消耗] 投苗消耗种鱼",
+        "[产出] 每 6 小时稳定繁殖物理鱼，反哺造物与出售"
+      ],
+      "interactionFlow": [
+        {
+          "id": "ff_1_open",
+          "title": "1. 查看岛屿鱼池状态",
+          "detail": "前往鱼池或打开日志/经营面板查看已成熟的繁殖鱼群。",
+          "triggerHint": "隔离时钟已预推进 12 小时"
+        },
+        {
+          "id": "ff_2_harvest",
+          "title": "2. 收获成熟鱼获入包",
+          "detail": "点击收获将成熟养殖鱼直接加入 S.inventory（右侧实时鱼数同步增加）。",
+          "triggerHint": "鱼数实时增加"
+        },
+        {
+          "id": "ff_3_seed",
+          "title": "3. 投放鱼苗开启下一 6 小时周期",
+          "detail": "选择物理鱼投入鱼池作为种鱼，开启新一轮繁殖计数。",
+          "triggerHint": "周期：6 小时/轮"
+        }
+      ],
+      "qaChecklist": [
+        "确认预置成熟鱼池可直接收获且背包鱼数增加",
+        "重新投苗后状态更新无报错"
+      ],
+      "relatedSystems": [
+        "好友偷鱼（偷取鱼池成熟鱼）",
+        "英语造物系统",
+        "单词岛建设"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-FISH_FARMING-CORE",
+          "systemId": "fish_farming",
+          "systemName": "渔业养殖",
+          "title": "渔业养殖核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-FISH_FARMING-QA",
+          "systemId": "fish_farming",
+          "systemName": "渔业养殖",
+          "title": "渔业养殖实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_pirate_barrel_glb",
+        "asset_models_kenney_watercraft_boat_fishing_small_glb",
+        "asset_audio_ocean_waves_loop_mp3"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "fish_farming",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "sailing",
+      "name": "远洋航行系统",
+      "icon": "⛵",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-speed-feedback & PHY-038 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "核心已实现",
+      "designSource": "showcase/systemSpecs.json#sailing",
+      "designSummary": "支撑 5 阶船只成长（冲浪板→木筏→帆船→蒸汽渔轮→终极豪华邮轮）、船员协同作业与四大海域跨海探索。",
+      "initialResources": "默认配备所选船只（默认 3 阶蒸汽渔轮）、抵达所选海域（默认翡翠珊瑚海），同步在海域注册一座灯塔驱散迷雾。",
+      "controls": "WASD 驾船航行 · 按 M 打开海图 · 按 H 管理船员",
+      "sourceFiles": [
+        "src/data/vesselData.js",
+        "src/systems/spatialRuntime.js",
+        "src/world/chartFog.js"
+      ],
+      "rules": [
+        "[触发条件] 玩家登船且取消锚泊（S.vessel.moored = false）。",
+        "[正常结算] 不同船阶具备差异化速度、甲板空间、耐久与鱼竿位。",
+        "[正常结算] 按 M 可实时查看船位、海域边界与灯塔驱雾圈。",
+        "[异常/失败分支] 船只耐久归零或被巨浪打翻：触发沉船救援并安全送回阳光岛（0m），未存仓库的临时打捞物丢失。",
+        "[消耗] 正式游戏中升级船只消耗金币/材料；缺失船员规则暂定 3 条鱼（PLAYABLE_V1）",
+        "[产出] 解锁更深海域与稀有深海鱼/表达",
+        "[产出] 真实航海里程史诗成就"
+      ],
+      "interactionFlow": [
+        {
+          "id": "sail_1_helm",
+          "title": "1. 驾船在目标海域巡航",
+          "detail": "WASD 驾驶船只，观察船体吃水、摇摆与速度反馈；按 M 查看海图与灯塔驱雾范围。",
+          "triggerHint": "状态：isSailing = true"
+        },
+        {
+          "id": "sail_2_dock",
+          "title": "2. 停泊礁石/岛屿或切甲板海钓",
+          "detail": "靠近礁石或岛屿减速停泊，支持全船船员协同开竿。",
+          "triggerHint": "停泊 / 礁石拴船"
+        },
+        {
+          "id": "sail_3_voyage",
+          "title": "3. 累计真实航海里程并规避风浪/海怪",
+          "detail": "真实非瞬移航行累计里程，推动远洋史诗成就。",
+          "triggerHint": "里程与耐久监控"
+        }
+      ],
+      "qaChecklist": [
+        "切换不同船阶（0–4）与海域启动均无报错",
+        "WASD 航行转向与海浪起伏流畅",
+        "按 M 打开大地图可见自身位置与灯塔驱雾圈"
+      ],
+      "relatedSystems": [
+        "60 公里循环世界",
+        "海怪与和平巨兽",
+        "单词岛建设",
+        "钓鱼系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-SAILING-CORE",
+          "systemId": "sailing",
+          "systemName": "远洋航行系统",
+          "title": "远洋航行系统核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-SAILING-QA",
+          "systemId": "sailing",
+          "systemName": "远洋航行系统",
+          "title": "远洋航行系统实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_watercraft_boat_sail_a_glb",
+        "asset_models_kenney_watercraft_boat_fishing_small_glb",
+        "asset_models_kenney_watercraft_textures_colormap_png",
+        "asset_audio_ocean_waves_loop_mp3",
+        "asset_audio_deep_sea_bgm_loop_mp3"
+      ],
+      "assetCountVerified": 5,
+      "showcaseSceneId": "sailing",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "torus_world",
+      "name": "60公里循环世界",
+      "icon": "🧭",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: batch02 96x96 区块拓扑 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现",
+      "designSource": "showcase/systemSpecs.json#torus_world",
+      "designSummary": "构建无空气墙的 60 公里超大环形无缝海洋世界，包含阳光浅滩湾、翡翠珊瑚海、狂风怒涛洋、月影无尽渊四大海域与灯塔驱雾探索体验。",
+      "initialResources": "默认配 3 阶蒸汽渔轮（支持前选 4 阶大邮轮），直接传送至月影无尽渊外海并点亮一座导航灯塔。",
+      "controls": "高速航行观察海域氛围切换 · 按 M 缩放全海图",
+      "sourceFiles": [
+        "src/world/worldTopology.js",
+        "src/world/chunkManager.js",
+        "src/systems/observationManager.js"
+      ],
+      "rules": [
+        "[触发条件] 处于航行状态即可自由跨海域探索。",
+        "[正常结算] 无空气墙硬阻挡；灯塔驱雾与真实航海里程持续记录。",
+        "[异常/失败分支] 深渊巨浪未及时转向或低阶船硬闯：耐久快速下降触发避风救援。",
+        "[消耗] 无",
+        "[产出] 深海专属鱼种与整句深海表达",
+        "[产出] 远洋里程成就"
+      ],
+      "interactionFlow": [
+        {
+          "id": "tor_1_sail",
+          "title": "1. 驾船朝任意方向持续远航",
+          "detail": "感受不同海域的水色、浪高与昼夜光影变化。",
+          "triggerHint": "海面远航"
+        },
+        {
+          "id": "tor_2_map",
+          "title": "2. 按 M 打开大地图查看四大海域与黑海迷雾",
+          "detail": "观察 60km 世界坐标、已驱散视野圈与岛屿/礁石分布。",
+          "triggerHint": "面板：M 海图"
+        },
+        {
+          "id": "tor_3_wrap",
+          "title": "3. 跨越边界体验环形无缝回绕",
+          "detail": "到达世界边缘不会撞空气墙，坐标平滑环绕衔接。",
+          "triggerHint": "环形世界回绕"
+        }
+      ],
+      "qaChecklist": [
+        "按 M 能看到四大海域分区与灯塔亮区",
+        "选不同海域启动能直观看到水色与海况差异"
+      ],
+      "relatedSystems": [
+        "远洋航行系统",
+        "单词岛建设（灯塔驱雾）",
+        "英语词典及图鉴"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-TORUS_WORLD-CORE",
+          "systemId": "torus_world",
+          "systemName": "60公里循环世界",
+          "title": "60公里循环世界核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-TORUS_WORLD-QA",
+          "systemId": "torus_world",
+          "systemName": "60公里循环世界",
+          "title": "60公里循环世界实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_watercraft_boat_sail_a_glb",
+        "asset_ocean_ocean_normal_png",
+        "asset_audio_deep_sea_bgm_loop_mp3"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "torus_world",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "sea_monsters",
+      "name": "海怪与和平巨兽",
+      "icon": "🐙",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-sea-monster-refactor 27/30 PASS (3 NOT_RUN)"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (GP03)",
+      "designSource": "showcase/systemSpecs.json#sea_monsters",
+      "designSummary": "将所有固定海怪 Boss 统一纳入权威 Phase.REELING + ReelFight 捕鱼引擎（彻底移除旧独立弹窗），让玩家用真实控张力收线迎战海怪，并与 8 种和平海洋巨兽共存。",
+      "initialResources": "默认配备 2 阶远洋帆船 + 3 阶狂风海竿（可启动前自由切换海怪目标与装备），直接传送至目标海怪领地旁并点亮周边灯塔视野。",
+      "controls": "靠近海怪领地按 B 迎战 · 按住收线并控制鱼线张力",
+      "sourceFiles": [
+        "src/systems/seaMonsterFishingAdapter.js",
+        "src/gameplay/reelMinigame.js"
+      ],
+      "rules": [
+        "[触发条件] 驾船进入海怪交互半径并按 B；无旧 WordBossChallengeUI 独立小游戏。",
+        "[正常结算] 3D 海怪实时随收线张力挣扎，拉满进度无空模型异常，正常结算奖励。",
+        "[正常结算] 和平巨兽（如鲸鱼等）仅作生态伴游与观赏，不主动攻击。",
+        "[异常/失败分支] 张力爆表断线：海怪脱钩，玩家可调整船位再次挑战。",
+        "[异常/失败分支] 海怪撞击自建岛：有保护基岩减伤 50%，且绝不破坏玩家英语知识。",
+        "[消耗] 0 门票，仅需应对船体耐久与张力博弈",
+        "[产出] 高额金币、海怪击败记录、最终恶龙线索推进"
+      ],
+      "interactionFlow": [
+        {
+          "id": "mon_1_approach",
+          "title": "1. 驾船靠近目标海怪领地",
+          "detail": "确认目标海怪（如苹果巨蟹、碧海巨蛇、深海章鱼）出现在前方海面。",
+          "triggerHint": "海面接近海怪"
+        },
+        {
+          "id": "mon_2_engage",
+          "title": "2. 靠近海怪按 B 触发统一收线迎战",
+          "detail": "直接进入 Phase.REELING，鱼线挂钩 3D 海怪模型并同步挣扎表现。",
+          "triggerHint": "状态：REELING（海怪博弈）"
+        },
+        {
+          "id": "mon_3_victory",
+          "title": "3. 拉满进度击败/捕获海怪并结算奖励",
+          "detail": "收线成功后结算高额奖励、图鉴/成就进度与海域安全状态。",
+          "triggerHint": "状态：CATCH（胜利结算）"
+        }
+      ],
+      "qaChecklist": [
+        "在体验中心切换不同海怪启动均能直接看到海怪并无报错",
+        "靠近按 B 进入统一收线 UI（确认无旧弹窗小游戏）",
+        "拉满进度击败海怪后结算正常无报错"
+      ],
+      "relatedSystems": [
+        "钓鱼系统（共用 ReelFight 引擎）",
+        "守岛挑战",
+        "日志与茶馆情报"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-SEA_MONSTERS-CORE",
+          "systemId": "sea_monsters",
+          "systemName": "海怪与和平巨兽",
+          "title": "海怪与和平巨兽核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-SEA_MONSTERS-QA",
+          "systemId": "sea_monsters",
+          "systemName": "海怪与和平巨兽",
+          "title": "海怪与和平巨兽实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_audio_deep_sea_bgm_loop_mp3",
+        "asset_models_kenney_pirate_rocks_sand_a_glb",
+        "asset_ocean_ocean_caustics_png"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "sea_monsters",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "guardian_challenge",
+      "name": "守岛挑战",
+      "icon": "🐉",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-03 6/6 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (GP03)",
+      "designSource": "showcase/systemSpecs.json#guardian_challenge",
+      "designSummary": "通过「3 波恶鱼 + 3 单词」权威捕鱼挑战考验玩家实战与词汇掌握，通关后授予对应岛屿开发权与最终深渊恶龙线索。",
+      "initialResources": "已直接激活守岛海怪 3 波恶鱼 + 3 单词挑战，配备远洋船只与高阶鱼竿，无需前置跑图。",
+      "controls": "冲浪清除 3 波恶鱼 → 真实捕鱼按序钓齐 3 单词",
+      "sourceFiles": [
+        "src/systems/islandGuardianChallenge.js",
+        "src/systems/seaMonsterFishingAdapter.js"
+      ],
+      "rules": [
+        "[触发条件] 已调用 startGuardianChallenge 激活守岛状态并触发真实 fight:landed 事件。",
+        "[正常结算] 3 波恶鱼 + 3 单词全部完成后授予岛屿开发权并记录恶龙门禁进度。",
+        "[异常/失败分支] 中途撤离或沉船：不授予开发权，可随时重新挑战。",
+        "[消耗] 0 门票",
+        "[产出] 岛屿开发权",
+        "[产出] 最终恶龙挑战线索与解锁进度"
+      ],
+      "interactionFlow": [
+        {
+          "id": "grd_1_active",
+          "title": "1. 确认守岛挑战波次与目标单词提示",
+          "detail": "界面提示当前第 1/3 波恶鱼及所需拼成的目标单词。",
+          "triggerHint": "守岛挑战激活中"
+        },
+        {
+          "id": "grd_2_fight",
+          "title": "2. 通过真实捕鱼 fight:landed 击退 3 波恶鱼",
+          "detail": "每次真实收线捕获推进波次与单词解锁（绝不伪造模拟结果）。",
+          "triggerHint": "状态：REELING → CATCH"
+        },
+        {
+          "id": "grd_3_clear",
+          "title": "3. 3 波全清获得岛屿开发权与恶龙线索",
+          "detail": "通关解锁该岛合法开发资格并推进最终恶龙关卡门禁。",
+          "triggerHint": "挑战通关结算"
+        }
+      ],
+      "qaChecklist": [
+        "进入场景确认守岛挑战已激活",
+        "通过真实抛竿收线推进恶鱼波次进度"
+      ],
+      "relatedSystems": [
+        "钓鱼系统",
+        "海怪与和平巨兽",
+        "单词岛建设"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-GUARDIAN_CHALLENGE-CORE",
+          "systemId": "guardian_challenge",
+          "systemName": "守岛挑战",
+          "title": "守岛挑战核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-GUARDIAN_CHALLENGE-QA",
+          "systemId": "guardian_challenge",
+          "systemName": "守岛挑战",
+          "title": "守岛挑战实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_audio_deep_sea_bgm_loop_mp3",
+        "asset_models_kenney_pirate_rocks_sand_a_glb",
+        "asset_models_kenney_watercraft_boat_sail_a_glb"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "guardian_challenge",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "random_events",
+      "name": "随机奇遇",
+      "icon": "🎁",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: 螃蟹 bibobibo 音频与沙滩交互 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现",
+      "designSource": "showcase/systemSpecs.json#random_events",
+      "designSummary": "通过沙滩漂流瓶、沙滩宝藏挖掘、横跑螃蟹与动态海洋生态奇遇，为探索增添惊喜感与小额资源补给。",
+      "initialResources": "出生阳光岛沙滩附近，可直接寻找沙滩发光宝藏点、漂流瓶与沙滩螃蟹。",
+      "controls": "沙滩靠近螃蟹/宝藏按 B 互动 · 出海偶遇伴生鱼群",
+      "sourceFiles": [
+        "src/data/adventure.js",
+        "src/world/portLife.js"
+      ],
+      "rules": [
+        "[触发条件] 靠近沙滩宝藏点/螃蟹按 B 交互；出海进入对应海域触发海洋生态刷新。",
+        "[正常结算] 获得金币、材料或英语彩蛋提示；螃蟹播放 bibobibo.mp3 并横向逃离。",
+        "[异常/失败分支] 宝藏点挖完后进入冷却刷新，不会无限原地重复刷取。",
+        "[消耗] 0 消耗",
+        "[产出] 金币、木石材料、趣味语音彩蛋"
+      ],
+      "interactionFlow": [
+        {
+          "id": "rnd_1_scan",
+          "title": "1. 沿阳光岛沙滩巡查发光点与螃蟹",
+          "detail": "观察沙滩上的宝藏闪光点、漂流瓶与横着爬的沙滩螃蟹。",
+          "triggerHint": "沙滩探索"
+        },
+        {
+          "id": "rnd_2_interact",
+          "title": "2. 走近按 B 挖掘宝藏或逗螃蟹",
+          "detail": "挖掘获得金币/材料或英语漂流瓶；按 B 逗螃蟹会播放比波比波语音并横着逃跑。",
+          "triggerHint": "按 B 互动"
+        },
+        {
+          "id": "rnd_3_sea",
+          "title": "3. 出海偶遇动态海洋生态鱼群/巨兽",
+          "detail": "在海面航行时可随机遭遇动态洄游鱼群与和平巨兽。",
+          "triggerHint": "海面动态生态"
+        }
+      ],
+      "qaChecklist": [
+        "找到沙滩螃蟹按 B 能听到比波比波声音并看到螃蟹横跑",
+        "沙滩宝藏点可正常按 B 挖掘并增加资源"
+      ],
+      "relatedSystems": [
+        "远洋航行系统",
+        "钓鱼系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-RANDOM_EVENTS-CORE",
+          "systemId": "random_events",
+          "systemName": "随机奇遇",
+          "title": "随机奇遇核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-RANDOM_EVENTS-QA",
+          "systemId": "random_events",
+          "systemName": "随机奇遇",
+          "title": "随机奇遇实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_audio_bibobibo_mp3",
+        "asset_models_kenney_pirate_chest_glb",
+        "asset_models_kenney_pirate_barrel_glb",
+        "asset_audio_shore_seagulls_loop_mp3"
+      ],
+      "assetCountVerified": 4,
+      "showcaseSceneId": "random_events",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "resident_life",
+      "name": "岛民生态",
+      "icon": "🏘️",
+      "category": "生态与知识",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-04 6/6 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (GP04/GP05)",
+      "designSource": "showcase/systemSpecs.json#resident_life",
+      "designSummary": "让 5 名自治岛民在岛上真实生活——散步、垂钓、自主发现并把玩/保管玩家造物、发送真实事件双语来信，并支持玩家开启完全可选的自由导览。",
+      "initialResources": "阳光岛广场已预置 DANCING CAT 玩家造物，5 名自治岛民在场巡游，15 秒节流自治调度实时运行。",
+      "controls": "靠近岛民按 B 对话或取回造物 · 广场长椅按 B 坐下",
+      "sourceFiles": [
+        "src/systems/residentCreationLife.js",
+        "src/world/residentWorld.js"
+      ],
+      "rules": [
+        "[触发条件] 玩家在岛上观察时运行完整 3D 行为；无人观察岛屿自动降级纯数据模拟（DATA_ONLY）。",
+        "[正常结算] 岛民互动后自动向日志栏推送真实事件双语来信。",
+        "[正常结算] 导览结束自动恢复岛民自治状态。",
+        "[异常/失败分支] 未明确确认赠予：绝不偷偷转走玩家造物所有权。",
+        "[异常/失败分支] 游客查词不白嫖永久英语知识。",
+        "[消耗] 0 成本互动，取回保管造物免费",
+        "[产出] 双语真实事件来信与英语沉浸语境",
+        "[产出] 活生生的岛屿生活氛围"
+      ],
+      "interactionFlow": [
+        {
+          "id": "res_1_observe",
+          "title": "1. 在阳光岛广场观察 5 名岛民自治活动",
+          "detail": "岛民会自主走近 DANCING CAT 等玩家造物进行观赏、触发动作或暂存保管。",
+          "triggerHint": "15s 周期自治模拟"
+        },
+        {
+          "id": "res_2_talk",
+          "title": "2. 走近岛民按 B 交互/取回保管造物/赠予",
+          "detail": "岛民保管造物不转移所有权，按 B 可免费取回；仅玩家明确确认才赠予。",
+          "triggerHint": "按 B 对话/取回"
+        },
+        {
+          "id": "res_3_tour",
+          "title": "3. 与阳光岛主对话可开启完全可选的自由导览",
+          "detail": "导览严格坚持不锁控、不等待、不传送，沿途播报真实玩家造物介绍。",
+          "triggerHint": "自由导览 + 双语来信"
+        }
+      ],
+      "qaChecklist": [
+        "在广场等待观察岛民走动与造物互动",
+        "靠近岛民按 B 对话正常、不与座椅冲突",
+        "与阳光岛主对话可开启/退出自由导览且全程不锁移动"
+      ],
+      "relatedSystems": [
+        "英语造物系统",
+        "日志与茶馆情报",
+        "多人联机（4 游客共享单岛主导览）"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-RESIDENT_LIFE-CORE",
+          "systemId": "resident_life",
+          "systemName": "岛民生态",
+          "title": "岛民生态核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-RESIDENT_LIFE-QA",
+          "systemId": "resident_life",
+          "systemName": "岛民生态",
+          "title": "岛民生态实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_models_kenney_pirate_palm_detailed_bend_glb",
+        "asset_models_kenney_pirate_crate_glb",
+        "asset_audio_shore_seagulls_loop_mp3"
+      ],
+      "assetCountVerified": 3,
+      "showcaseSceneId": "resident_life",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "logs_teahouse",
+      "name": "日志与茶馆情报",
+      "icon": "🍵",
+      "category": "生态与知识",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-03 情报去重 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现",
+      "designSource": "showcase/systemSpecs.json#logs_teahouse",
+      "designSummary": "提供无酒精无赌博的阳光茶馆海洋情报中心与岛民双语日志栏，引导玩家发现海怪、稀有鱼群与海洋生态线索。",
+      "initialResources": "启动后自动打开阳光茶馆情报面板，同时可在岛上按 B 查看岛民日志栏与全部座位坐下体验。",
+      "controls": "茶馆内交易情报 · 广场日志栏按 B 查看动态与来信",
+      "sourceFiles": [
+        "src/ui/harborBoard.js",
+        "src/data/adventure.js"
+      ],
+      "rules": [
+        "[触发条件] 靠近阳光茶馆/日志栏/座椅按 B 触发，弹窗打开时自动屏蔽背后人物移动与抛竿。",
+        "[正常结算] 准确展示当前世界海怪、恶龙线索与岛民事件日志。",
+        "[异常/失败分支] 关闭弹窗后立即恢复世界操控，不出现输入卡死。",
+        "[消耗] 免费浏览情报与日志",
+        "[产出] 海怪坐标线索、稀鱼出没时段与英语阅读素材"
+      ],
+      "interactionFlow": [
+        {
+          "id": "tea_1_open",
+          "title": "1. 浏览阳光茶馆情报面板",
+          "detail": "查看海怪动向、海域鱼讯与和平巨兽生态传闻（全年龄健康内容，无酒精无赌博）。",
+          "triggerHint": "面板：teahouseModal"
+        },
+        {
+          "id": "tea_2_sit",
+          "title": "2. 关闭面板后可在茶馆木凳/露台按 B 坐下",
+          "detail": "角色播放真实坐下与轻柔摆腿动画，移动/跳跃/按 B 丝滑起身。",
+          "triggerHint": "场景：坐下互动"
+        },
+        {
+          "id": "tea_3_board",
+          "title": "3. 前往广场日志栏按 B 查看岛民双语来信",
+          "detail": "阅读岛民真实互动事件生成的双语信件与捕鱼战报。",
+          "triggerHint": "面板：residentBoard"
+        }
+      ],
+      "qaChecklist": [
+        "自动打开的茶馆面板内容健康无酒精/赌博字样",
+        "弹窗开启时按 WASD 不会误动背后人物",
+        "茶馆木凳按 B 可坐下并丝滑起身"
+      ],
+      "relatedSystems": [
+        "海怪与和平巨兽",
+        "岛民生态",
+        "守岛挑战"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-LOGS_TEAHOUSE-CORE",
+          "systemId": "logs_teahouse",
+          "systemName": "日志与茶馆情报",
+          "title": "日志与茶馆情报核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-LOGS_TEAHOUSE-QA",
+          "systemId": "logs_teahouse",
+          "systemName": "日志与茶馆情报",
+          "title": "日志与茶馆情报实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_data_english_jokes_vol1_json",
+        "asset_data_english_content_manifest_json"
+      ],
+      "assetCountVerified": 2,
+      "showcaseSceneId": "logs_teahouse",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "dictionary_codex",
+      "name": "英语词典及图鉴",
+      "icon": "📖",
+      "category": "生态与知识",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L3: test-content 15 项校验 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (GP01/GP07)",
+      "designSource": "showcase/systemSpecs.json#dictionary_codex",
+      "designSummary": "单源统一展示 100 种海洋鱼类图鉴、40+ 造物英语词条来源（精确到鱼种/NPC）与 5 项权威史诗成就，让学习进度一目了然。",
+      "initialResources": "已解锁全部基础词汇与深海表达，启动后自动打开英语图鉴与词典面板（Phase.JOURNAL）。",
+      "controls": "按 J 开关图鉴 · 按 C 查看英语造物词典反向鱼种来源",
+      "sourceFiles": [
+        "src/data/creationDictionary.js",
+        "src/systems/fishKnowledge.js",
+        "showcase/wordLibrary1000.json"
+      ],
+      "rules": [
+        "[触发条件] 按 J 或菜单按钮打开 Phase.JOURNAL；体验场景自动打开。",
+        "[正常结算] 100/100 鱼种与词汇单源零断层展示；关闭面板立即返回 Phase.IDLE。",
+        "[异常/失败分支] 预览模式严格不伪造真实捕获/目击/成就记录。",
+        "[消耗] 0 消耗",
+        "[产出] 清晰的学习与收集路线指引",
+        "[产出] 图鉴奖励与史诗成就荣誉"
+      ],
+      "interactionFlow": [
+        {
+          "id": "cod_1_open",
+          "title": "1. 浏览自动打开的图鉴与词典面板",
+          "detail": "查看 100 鱼种的字母进度、海域/时段分布与尺寸皇冠记录。",
+          "triggerHint": "状态：Phase.JOURNAL"
+        },
+        {
+          "id": "cod_2_vocab",
+          "title": "2. 核查造物词汇来源与反查索引",
+          "detail": "确认每个英文词条均标注真实获取来源（特定鱼种或工坊 NPC）。",
+          "triggerHint": "单源词典校验"
+        },
+        {
+          "id": "cod_3_ach",
+          "title": "3. 查看 5 项权威史诗成就进度",
+          "detail": "核查图鉴收集、真实航海里程、造物大师等史诗成就解锁状态（不伪造虚假成就）。",
+          "triggerHint": "史诗成就展示"
+        }
+      ],
+      "qaChecklist": [
+        "自动弹出图鉴面板，翻页与切换标签流畅无报错",
+        "关闭图鉴后人物立刻恢复正常操控"
+      ],
+      "relatedSystems": [
+        "钓鱼系统",
+        "英语造物系统",
+        "远洋航行系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-DICTIONARY_CODEX-CORE",
+          "systemId": "dictionary_codex",
+          "systemName": "英语词典及图鉴",
+          "title": "英语词典及图鉴核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-DICTIONARY_CODEX-QA",
+          "systemId": "dictionary_codex",
+          "systemName": "英语词典及图鉴",
+          "title": "英语词典及图鉴实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_data_english_content_manifest_json",
+        "asset_data_english_jokes_vol1_json"
+      ],
+      "assetCountVerified": 2,
+      "showcaseSceneId": "dictionary_codex",
+      "bugs": [
+        {
+          "id": "GAP-002",
+          "severity": "P0",
+          "status": "CLOSED_L3_NEEDS_L4_BROWSER",
+          "summary": "L3 闭环已通过 (SLICE-03/04/06 PASS)；待桌面浏览器 L4 实操复核。"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "multiplayer",
+      "name": "多人联机",
+      "icon": "🌐",
+      "category": "多人与社交",
+      "priority": false,
+      "stage": "DEVELOPMENT",
+      "blocked": true,
+      "blockerReason": "PENDING-003/PENDING-007：公网生产服务器未部署（仅支持本地 4 客户端联测）；跨存档财产规则待批",
+      "acceptanceEvidence": [
+        "L3: test-gameplay-06 5/5 (4 客户端本地联测) PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "本地服务端已实现 / 公网未托管",
+      "designSource": "showcase/systemSpecs.json#multiplayer",
+      "designSummary": "支持最多 4 人同游共享海洋世界，通过权威服务端同步造物、导览与好友互访，异常时安全回退单人离线模式。",
+      "initialResources": "启动后自动打开四人联机大厅弹窗（coopLobbyModal），可查看房间连接配置、单人/联机切换与好友偷鱼入口。",
+      "controls": "输入本地服务端地址与邀请码 ENGFISH-4P 加入房间",
+      "sourceFiles": [
+        "server/sharedWorldServer.mjs",
+        "src/network/authorityAdapter.js",
+        "src/ui/coopLobbyModal.js"
+      ],
+      "rules": [
+        "[触发条件] 暂停菜单「四人联机大厅」或体验中心自动弹出。",
+        "[正常结算] 本地 4 客户端可实时共享世界快照、指令幂等去重与 4 游客共享单岛主导览。",
+        "[异常/失败分支] 纯静态 GitHub Pages 环境下无公网联机后端，直接点连接会安全报错并保持离线不崩溃。",
+        "[异常/失败分支] 超过 4 人返回 ROOM_FULL。",
+        "[消耗] 0 消耗",
+        "[产出] 4 人协作游览、好友鱼池语义答题互动"
+      ],
+      "interactionFlow": [
+        {
+          "id": "mp_1_lobby",
+          "title": "1. 查看自动打开的四人联机大厅",
+          "detail": "查看当前权限模式（LocalAuthority 单人离线 vs RemoteAuthority 四人共享）。",
+          "triggerHint": "面板：coopLobbyModal"
+        },
+        {
+          "id": "mp_2_connect",
+          "title": "2. 填写本地服务端地址并创建/加入房间（最多 4 人）",
+          "detail": "需在本地运行 node server/sharedWorldServer.mjs 后连接；第 5 人自动被 ROOM_FULL 拦截。",
+          "triggerHint": "连接共享服务端"
+        },
+        {
+          "id": "mp_3_fallback",
+          "title": "3. 断开或退出房间自动安全回退离线",
+          "detail": "网络不可达或退出房间时无缝切回 LocalAuthority，绝不卡死或损毁存档。",
+          "triggerHint": "断线安全回退"
+        }
+      ],
+      "qaChecklist": [
+        "确认联机大厅弹窗正常打开且不穿透键盘输入",
+        "未连服务端点连接时有明确失败提示且游戏不崩溃"
+      ],
+      "relatedSystems": [
+        "好友偷鱼",
+        "岛民生态（4 游客共享导览）"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-MULTIPLAYER-CORE",
+          "systemId": "multiplayer",
+          "systemName": "多人联机",
+          "title": "多人联机核心引擎与交互闭环",
+          "stage": "DEVELOPMENT",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "IN_PROGRESS",
+          "blocked": true,
+          "blockerReason": "PENDING-003/PENDING-007：公网生产服务器未部署（仅支持本地 4 客户端联测）；跨存档财产规则待批",
+          "blocker": "PENDING-003/PENDING-007：公网生产服务器未部署（仅支持本地 4 客户端联测）；跨存档财产规则待批"
+        }
+      ],
+      "assetIds": [
+        "asset_icons_icon_192_png",
+        "asset_models_kenney_watercraft_boat_sail_a_glb"
+      ],
+      "assetCountVerified": 2,
+      "showcaseSceneId": "multiplayer",
+      "bugs": [
+        {
+          "id": "GAP-005",
+          "severity": "P1",
+          "status": "OPEN",
+          "summary": "补充房间加入/切换 RemoteAuthority 的游戏内入口并完成 4 端 UI 实机联测。"
+        },
+        {
+          "id": "NOTE-MULTIPLAYER",
+          "severity": "INFO",
+          "status": "DEFERRED",
+          "summary": "公网生产服务器部署标记为【未开发/暂缓】（当前支持本地 4 客户端联测）"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "friend_steal",
+      "name": "好友偷鱼",
+      "icon": "🎣",
+      "category": "多人与社交",
+      "priority": false,
+      "stage": "PLAYABLE",
+      "blocked": true,
+      "blockerReason": "PENDING-005：好友偷菜/偷鱼比例与守卫惩罚数值待项目负责人批准",
+      "acceptanceEvidence": [
+        "L3: test-full-world-playable G20 PASS"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现 (G20)",
+      "designSource": "showcase/systemSpecs.json#friend_steal",
+      "designSummary": "趣味社交英语激励：访客在获得好友授权的前提下，通过回答英语语义题从好友成熟鱼池偷取少量鱼获，同时严格保护岛主鱼池保底不空。",
+      "initialResources": "启动后自动打开 G20 好友鱼池偷鱼弹窗（friendStealModal），内置可交互演示好友鱼池与语义考题。",
+      "controls": "勾选授权 → 输入目标英文单词 → 点击答题偷鱼",
+      "sourceFiles": [
+        "src/systems/friendFishSteal.js",
+        "src/ui/friendStealModal.js"
+      ],
+      "rules": [
+        "[触发条件] 联机大厅内点击「好友鱼池偷鱼」或体验中心自动打开。",
+        "[正常结算] 答对后最多偷取 3 条成熟鱼并严格保证岛主鱼池剩余 >=1 条。",
+        "[正常结算] 每批每访客仅允许成功偷取 1 次。",
+        "[异常/失败分支] 无好友授权或尝试偷自己：直接拦截。",
+        "[异常/失败分支] 答错英语题：0 收获且不损毁任何资产。",
+        "[异常/失败分支] 岛主池仅剩 1 条：触发保底保护禁止再偷。",
+        "[消耗] 0 金币消耗，需答对英语语义题",
+        "[产出] 每次最多 3 条成熟物理鱼"
+      ],
+      "interactionFlow": [
+        {
+          "id": "st_1_open",
+          "title": "1. 打开好友鱼池偷鱼面板",
+          "detail": "查看好友授权状态、对方成熟鱼池数量与本批剩余可偷次数。",
+          "triggerHint": "面板：friendStealModal"
+        },
+        {
+          "id": "st_2_quiz",
+          "title": "2. 回答英语语义题并选择偷鱼数量（最多 3 条）",
+          "detail": "校验好友授权、非本人自授权、每批每访客限 1 次与岛主保底 >=1 条。",
+          "triggerHint": "授权 + 语义答题"
+        },
+        {
+          "id": "st_3_settle",
+          "title": "3. 答对成功偷鱼入包 / 答错 0 扣减",
+          "detail": "成功偷取的鱼实时进入访客背包，同时锁定本批不再重复偷取。",
+          "triggerHint": "结算：鱼数实时变化"
+        }
+      ],
+      "qaChecklist": [
+        "确认自动打开好友偷鱼弹窗",
+        "测试答错英语题确认 0 偷取",
+        "测试答对后偷鱼 <=3 条、岛主保底 >=1 条且同批无法二次重复偷"
+      ],
+      "relatedSystems": [
+        "渔业养殖",
+        "多人联机",
+        "英语造物系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-FRIEND_STEAL-CORE",
+          "systemId": "friend_steal",
+          "systemName": "好友偷鱼",
+          "title": "好友偷鱼核心引擎与交互闭环",
+          "stage": "PLAYABLE",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": true,
+          "blockerReason": "PENDING-005：好友偷菜/偷鱼比例与守卫惩罚数值待项目负责人批准",
+          "blocker": "PENDING-005：好友偷菜/偷鱼比例与守卫惩罚数值待项目负责人批准"
+        },
+        {
+          "id": "TASK-FRIEND_STEAL-QA",
+          "systemId": "friend_steal",
+          "systemName": "好友偷鱼",
+          "title": "好友偷鱼实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_icons_icon_192_png",
+        "asset_data_english_content_manifest_json"
+      ],
+      "assetCountVerified": 2,
+      "showcaseSceneId": "friend_steal",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "full_game",
+      "name": "完整正式游戏",
+      "icon": "🌊",
+      "category": "正式版入口",
+      "priority": false,
+      "stage": "REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [
+        "L1: workbench/check-game.mjs PASS",
+        "L4/L5: 待项目负责人实机验收"
+      ],
+      "manualAcceptance": "PENDING",
+      "statusTag": "正式游戏入口",
+      "designSource": "showcase/systemSpecs.json#full_game",
+      "designSummary": "进入完整《疯狂捉英鱼》正式游戏（含标题页、3 独立离线存档槽与真实成长流程），用于端到端验收新档开局、存档读写与全流程体验。",
+      "initialResources": "使用正式游戏真实存档槽（槽位 1/2/3），不注入任何体验中心预设资源；如需隐藏全内容测试可按既有规范在背包密令框输入 #boss 或 #boss+evething。",
+      "controls": "新窗口或整页打开正式游戏（读写正常 3 槽存档）",
+      "sourceFiles": [
+        "index.html",
+        "src/main.js",
+        "src/state/gameState.js",
+        "src/state/saveLoad.js"
+      ],
+      "rules": [
+        "[触发条件] 无 ?showcase= 隔离参数，走正式游戏完整生命周期。",
+        "[正常结算] 3 独立存档槽正常读写、切槽防串写保护生效、完整开发更新日志展示最新 10 条。",
+        "[异常/失败分支] 存档损坏时自动进入 RECOVERY_REQUIRED 写保护并保留备份。",
+        "[消耗] 遵循正式游戏与 FISH_CREATION_ECONOMY_V1 规则",
+        "[产出] 完整永久存档进度"
+      ],
+      "interactionFlow": [
+        {
+          "id": "fg_1_menu",
+          "title": "1. 标题页选择 3 个独立离线存档槽之一",
+          "detail": "确认之前在体验中心游玩其他 17 个场景后，这里 3 个正式存档槽数据完全未被污染。",
+          "triggerHint": "状态：Phase.MENU"
+        },
+        {
+          "id": "fg_2_play",
+          "title": "2. 进入正式自由开局体验完整成长循环",
+          "detail": "自由捕鱼→学词→工坊领 ROD→3 鱼造物→升级船只→建岛→迎战海怪与恶龙。",
+          "triggerHint": "状态：Phase.IDLE（正式存档）"
+        }
+      ],
+      "qaChecklist": [
+        "核对 3 个正式存档槽未被体验中心其他场景污染",
+        "新开空槽能直接自由捕鱼与冲浪，无非法人物等级限制"
+      ],
+      "relatedSystems": [
+        "统筹全部 17 个子系统"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-FULL_GAME-CORE",
+          "systemId": "full_game",
+          "systemName": "完整正式游戏",
+          "title": "完整正式游戏核心引擎与交互闭环",
+          "stage": "REVIEW",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-FULL_GAME-QA",
+          "systemId": "full_game",
+          "systemName": "完整正式游戏",
+          "title": "完整正式游戏实机验收确认 (2 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [
+        "asset_icons_icon_192_png",
+        "asset_icons_icon_512_png",
+        "asset_icons_apple_touch_icon_png",
+        "asset_audio_abc_little_girl_song_mp3"
+      ],
+      "assetCountVerified": 4,
+      "showcaseSceneId": "full_game",
+      "bugs": [
+        {
+          "id": "RISK-001",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "离散子步胶囊碰撞升级为精确 2D OBB 连续 TOI 扫掠+切向滑行+初始穿透恢复"
+        },
+        {
+          "id": "RISK-002",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "水平碰撞统一纳入 physFootY = position.y + jumpY，空中全程校验头顶净空"
+        },
+        {
+          "id": "RISK-003",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "在 lerp 与 shakeAmt 抖动后执行最终权威 resolveCameraPosition 碰撞校验"
+        },
+        {
+          "id": "RISK-004",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "冲浪板与全部船只统一走 resolveUnifiedVesselCollision 连续扫掠+岸线退穿"
+        },
+        {
+          "id": "RISK-005",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "resolveTerrainProvider 统一覆盖阳光岛、全部非阳光岛与船只甲板，不再回退 null"
+        },
+        {
+          "id": "RISK-006",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "消除硬编码 -54 偏移依赖，改用显式坐标变换与 ±45°/±90° 局部绕障+有界安全取消"
+        },
+        {
+          "id": "RISK-007",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "新增 cellSize=8.0 2D 空间哈希网格宽相，400 碰撞体场景候选裁剪率 > 90%"
+        },
+        {
+          "id": "RISK-008",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "用严格互不重叠的 4 块矩形外海裙边替代 RingGeometry(142,2400)，彻底消除近远海 Z-fighting"
+        },
+        {
+          "id": "RISK-009",
+          "severity": "P0",
+          "status": "FIXED",
+          "summary": "23 种英语造物全部升级为多部件共享风格化预制体，基座 Y=0 贴地并修复 GLOW 移除残留"
+        },
+        {
+          "id": "RISK-010",
+          "severity": "P1",
+          "status": "FIXED",
+          "summary": "新增可执行 lint/test/test:spatial/test:boot/test:regression 工程门禁"
+        },
+        {
+          "id": "GAP-003",
+          "severity": "P0",
+          "status": "CLOSED_L3_NEEDS_L4_BROWSER",
+          "summary": "L3 新档自由开场与旧档兼容已通过 (SLICE-01/07, NEW-001/002 PASS)；待桌面浏览器 L4 实操复核。"
+        },
+        {
+          "id": "GAP-004",
+          "severity": "P0",
+          "status": "IMPLEMENTED_BLOCKED_IN_VM_SANDBOX",
+          "summary": "需在无策略拦截的桌面或 CI 环境运行 npm run test:browser 补齐 L4 真实截图与录像。"
+        },
+        {
+          "id": "GAP-008",
+          "severity": "P1",
+          "status": "CLOSED",
+          "summary": "已关闭：现行与历史文档边界清晰，旧无 # 号 boss 冲突已统一。"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "spatial_physics_controls",
+      "name": "基础操作、触控与空间物理防穿模",
+      "icon": "🧱",
+      "category": "底层引擎与物理",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.2 基础操作、空间物理与冲浪)",
+      "designSummary": "操作与交互：统一 `B` 键交互与 `InteractionRouter`，PC 键鼠与手机触控一致，一按一动、禁止穿透弹窗。；空间物理：共享空间元数据、高速移动连续 TOI 扫掠、真实地面/支撑与门洞、玩家与 NPC 统一规则、相机在平滑与抖动后必须无穿墙。严禁用删碰撞、藏物体或强制传送掩盖穿模。；冲浪系统：物理海浪驱动（CPU 物理浪高与 GPU 显示浪高严格一致）、斜切爬浪/浪尖起跳优势、真实接触水面反跳、未满 360° 不计旋转、递减收益、真实耐久与归零翻板、安全救援回最近合法岛屿。严禁靠降速掩盖穿模。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/systems/buildingColliderRegistry.js",
+        "src/systems/spatialRuntime.js",
+        "src/player/playerController.js",
+        "src/core/cameraRig.js"
+      ],
+      "rules": [
+        "[总纲规范] 操作与交互：统一 `B` 键交互与 `InteractionRouter`，PC 键鼠与手机触控一致，一按一动、禁止穿透弹窗。",
+        "[总纲规范] 空间物理：共享空间元数据、高速移动连续 TOI 扫掠、真实地面/支撑与门洞、玩家与 NPC 统一规则、相机在平滑与抖动后必须无穿墙。严禁用删碰撞、藏物体或强制传送掩盖穿模。",
+        "[总纲规范] 冲浪系统：物理海浪驱动（CPU 物理浪高与 GPU 显示浪高严格一致）、斜切爬浪/浪尖起跳优势、真实接触水面反跳、未满 360° 不计旋转、递减收益、真实耐久与归零翻板、安全救援回最近合法岛屿。严禁靠降速掩盖穿模。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-SPATIAL_PHYSICS_CONTROLS-DESIGN",
+          "systemId": "spatial_physics_controls",
+          "systemName": "基础操作、触控与空间物理防穿模",
+          "title": "基础操作、触控与空间物理防穿模设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [
+        {
+          "id": "GAP-006",
+          "severity": "P0",
+          "status": "OPEN_NEEDS_L4_VERIFY",
+          "summary": "在真实浏览器完成玩家/NPC/船只/相机/造物空间回归 (PHY-043/045)。"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "deep_sea_empowerment",
+      "name": "深海赋灵与通用行为模组",
+      "icon": "✨",
+      "category": "核心玩法扩展",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.4 英语语义造物与深海赋灵)",
+      "designSummary": "架构：轻量本地语义组合引擎（`LIGHTWEIGHT_SEMANTIC_COMPOSITION`），复用已注册预制模型与组件；禁止实时 LLM、实时 AI 生成模型、任意代码执行。；语义秩序与阶段分离：语言解析与功能执行分离；未支持能力须明确提示且不扣资源；保留真实语义顺序（`CAT ON HOUSE` ≠ `HOUSE ON CAT`）。；深海赋灵（浅海造物，深海赋灵）：获取完整深海表达（不拆散为单字母），复用跨模型通用行为模组（核心 `DANCE / FLY / TALK / GLOW`，可选 `JUMP / SING / WALK / FOLLOW`），区分 `STATIC / INTERACTION / CONDITIONAL / PERMANENT`，无人观察时不运行动画。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/systems/creationBehavior.js",
+        "src/systems/observationManager.js"
+      ],
+      "rules": [
+        "[总纲规范] 架构：轻量本地语义组合引擎（`LIGHTWEIGHT_SEMANTIC_COMPOSITION`），复用已注册预制模型与组件；禁止实时 LLM、实时 AI 生成模型、任意代码执行。",
+        "[总纲规范] 语义秩序与阶段分离：语言解析与功能执行分离；未支持能力须明确提示且不扣资源；保留真实语义顺序（`CAT ON HOUSE` ≠ `HOUSE ON CAT`）。",
+        "[总纲规范] 深海赋灵（浅海造物，深海赋灵）：获取完整深海表达（不拆散为单字母），复用跨模型通用行为模组（核心 `DANCE / FLY / TALK / GLOW`，可选 `JUMP / SING / WALK / FOLLOW`），区分 `STATIC / INTERACTION / CONDITIONAL / PERMANENT`，无人观察时不运行动画。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-DEEP_SEA_EMPOWERMENT-DESIGN",
+          "systemId": "deep_sea_empowerment",
+          "systemName": "深海赋灵与通用行为模组",
+          "title": "深海赋灵与通用行为模组设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "economy_resource_flow",
+      "name": "岛屿经济、商店与资源流转",
+      "icon": "🪙",
+      "category": "建造与经营",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.5 岛屿建设、经济、岛民、茶馆与海怪)",
+      "designSummary": "岛屿与经济：保留真实建岛配方、基岩/围礁/灯塔规则、三存档独立性；区分装饰造物与真实生产设施，禁止造物-卖钱无限刷金环路；不自造魔力/造物币等新货币；正式造物成本需由负责人从候选方案中批准。；岛民自主生活：稳定身份、创建时确定性随机外观（读档不重随机）、玩家不强制排班；岛民拿走物品仅变更保管状态（按 `B` 可取回，明确赠予才转所有权）；食用真实减少物品；日志严格基于真实世界事件。；茶馆情报：无酒精、无赌博；基于真实世界观察提交与去重，购买的情报不算亲眼目击，过期情报保留历史但不再标为实时位置，不自动开图。；海怪、守岛与恶龙：和平巨兽（如月影鲲）与战斗挑战并存；守岛挑战严格为三波恶鱼 + 三个单词捕鱼（无额外第四波或终结撞击），奖励岛屿开发权与最终恶龙线索；最终恶龙区域解锁前可见可探索，无空气墙，真正开战需有效线索。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/economy/economy.js",
+        "src/ui/shop.js",
+        "src/data/playableV1Rules.js"
+      ],
+      "rules": [
+        "[总纲规范] 岛屿与经济：保留真实建岛配方、基岩/围礁/灯塔规则、三存档独立性；区分装饰造物与真实生产设施，禁止造物-卖钱无限刷金环路；不自造魔力/造物币等新货币；正式造物成本需由负责人从候选方案中批准。",
+        "[总纲规范] 岛民自主生活：稳定身份、创建时确定性随机外观（读档不重随机）、玩家不强制排班；岛民拿走物品仅变更保管状态（按 `B` 可取回，明确赠予才转所有权）；食用真实减少物品；日志严格基于真实世界事件。",
+        "[总纲规范] 茶馆情报：无酒精、无赌博；基于真实世界观察提交与去重，购买的情报不算亲眼目击，过期情报保留历史但不再标为实时位置，不自动开图。",
+        "[总纲规范] 海怪、守岛与恶龙：和平巨兽（如月影鲲）与战斗挑战并存；守岛挑战严格为三波恶鱼 + 三个单词捕鱼（无额外第四波或终结撞击），奖励岛屿开发权与最终恶龙线索；最终恶龙区域解锁前可见可探索，无空气墙，真正开战需有效线索。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-ECONOMY_RESOURCE_FLOW-DESIGN",
+          "systemId": "economy_resource_flow",
+          "systemName": "岛屿经济、商店与资源流转",
+          "title": "岛屿经济、商店与资源流转设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "final_dragon_endgame",
+      "name": "最终深渊恶龙与线索门禁",
+      "icon": "🐲",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.5 岛屿建设、经济、岛民、茶馆与海怪)",
+      "designSummary": "岛屿与经济：保留真实建岛配方、基岩/围礁/灯塔规则、三存档独立性；区分装饰造物与真实生产设施，禁止造物-卖钱无限刷金环路；不自造魔力/造物币等新货币；正式造物成本需由负责人从候选方案中批准。；岛民自主生活：稳定身份、创建时确定性随机外观（读档不重随机）、玩家不强制排班；岛民拿走物品仅变更保管状态（按 `B` 可取回，明确赠予才转所有权）；食用真实减少物品；日志严格基于真实世界事件。；茶馆情报：无酒精、无赌博；基于真实世界观察提交与去重，购买的情报不算亲眼目击，过期情报保留历史但不再标为实时位置，不自动开图。；海怪、守岛与恶龙：和平巨兽（如月影鲲）与战斗挑战并存；守岛挑战严格为三波恶鱼 + 三个单词捕鱼（无额外第四波或终结撞击），奖励岛屿开发权与最终恶龙线索；最终恶龙区域解锁前可见可探索，无空气墙，真正开战需有效线索。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/world/dragonBoss.js",
+        "src/systems/islandGuardianChallenge.js"
+      ],
+      "rules": [
+        "[总纲规范] 岛屿与经济：保留真实建岛配方、基岩/围礁/灯塔规则、三存档独立性；区分装饰造物与真实生产设施，禁止造物-卖钱无限刷金环路；不自造魔力/造物币等新货币；正式造物成本需由负责人从候选方案中批准。",
+        "[总纲规范] 岛民自主生活：稳定身份、创建时确定性随机外观（读档不重随机）、玩家不强制排班；岛民拿走物品仅变更保管状态（按 `B` 可取回，明确赠予才转所有权）；食用真实减少物品；日志严格基于真实世界事件。",
+        "[总纲规范] 茶馆情报：无酒精、无赌博；基于真实世界观察提交与去重，购买的情报不算亲眼目击，过期情报保留历史但不再标为实时位置，不自动开图。",
+        "[总纲规范] 海怪、守岛与恶龙：和平巨兽（如月影鲲）与战斗挑战并存；守岛挑战严格为三波恶鱼 + 三个单词捕鱼（无额外第四波或终结撞击），奖励岛屿开发权与最终恶龙线索；最终恶龙区域解锁前可见可探索，无空气墙，真正开战需有效线索。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-FINAL_DRAGON_ENDGAME-DESIGN",
+          "systemId": "final_dragon_endgame",
+          "systemName": "最终深渊恶龙与线索门禁",
+          "title": "最终深渊恶龙与线索门禁设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "character_customization",
+      "name": "模块化角色装扮系统",
+      "icon": "👒",
+      "category": "生态与角色",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.6 角色装扮、岛主导览与四人共享世界)",
+      "designSummary": "角色与导览：保留现有可爱动物美术风格，基础装扮免费且纯外观不影响数值；指定本岛居民作岛主并录制可行走导览路线，自动介绍真实玩家造物，4 名游客共享单岛主、不锁控不等待不传送，游客可追踪缺失知识但不自动白嫖。；四人联机：严格最多 4 名真实玩家（房主计入），保留单人离线模式；共享权威世界 + 客户端本地渲染与移动预测；服务端不跑 WebGL 与角色动画；支持合作建岛、合作词典捕鱼、冲浪竞速、共同寻怪、好友参观、真实纪录与图鉴/词典进度比较。；--",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/data/appearanceRegistry.js",
+        "src/systems/characterAppearance.js",
+        "src/ui/characterCustomization.js"
+      ],
+      "rules": [
+        "[总纲规范] 角色与导览：保留现有可爱动物美术风格，基础装扮免费且纯外观不影响数值；指定本岛居民作岛主并录制可行走导览路线，自动介绍真实玩家造物，4 名游客共享单岛主、不锁控不等待不传送，游客可追踪缺失知识但不自动白嫖。",
+        "[总纲规范] 四人联机：严格最多 4 名真实玩家（房主计入），保留单人离线模式；共享权威世界 + 客户端本地渲染与移动预测；服务端不跑 WebGL 与角色动画；支持合作建岛、合作词典捕鱼、冲浪竞速、共同寻怪、好友参观、真实纪录与图鉴/词典进度比较。",
+        "[总纲规范] --"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-CHARACTER_CUSTOMIZATION-DESIGN",
+          "systemId": "character_customization",
+          "systemName": "模块化角色装扮系统",
+          "title": "模块化角色装扮系统设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "island_guide_tour",
+      "name": "岛主导览与路线系统",
+      "icon": "🚩",
+      "category": "生态与角色",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (3.6 角色装扮、岛主导览与四人共享世界)",
+      "designSummary": "角色与导览：保留现有可爱动物美术风格，基础装扮免费且纯外观不影响数值；指定本岛居民作岛主并录制可行走导览路线，自动介绍真实玩家造物，4 名游客共享单岛主、不锁控不等待不传送，游客可追踪缺失知识但不自动白嫖。；四人联机：严格最多 4 名真实玩家（房主计入），保留单人离线模式；共享权威世界 + 客户端本地渲染与移动预测；服务端不跑 WebGL 与角色动画；支持合作建岛、合作词典捕鱼、冲浪竞速、共同寻怪、好友参观、真实纪录与图鉴/词典进度比较。；--",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/systems/islandGuideTour.js",
+        "src/main.js"
+      ],
+      "rules": [
+        "[总纲规范] 角色与导览：保留现有可爱动物美术风格，基础装扮免费且纯外观不影响数值；指定本岛居民作岛主并录制可行走导览路线，自动介绍真实玩家造物，4 名游客共享单岛主、不锁控不等待不传送，游客可追踪缺失知识但不自动白嫖。",
+        "[总纲规范] 四人联机：严格最多 4 名真实玩家（房主计入），保留单人离线模式；共享权威世界 + 客户端本地渲染与移动预测；服务端不跑 WebGL 与角色动画；支持合作建岛、合作词典捕鱼、冲浪竞速、共同寻怪、好友参观、真实纪录与图鉴/词典进度比较。",
+        "[总纲规范] --"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-ISLAND_GUIDE_TOUR-DESIGN",
+          "systemId": "island_guide_tour",
+          "systemName": "岛主导览与路线系统",
+          "title": "岛主导览与路线系统设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "art_asset_contract",
+      "name": "统一美术方向与一体化资产契约",
+      "icon": "🎨",
+      "category": "美术与资产规范",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (4. 统一美术方向与资产契约)",
+      "designSummary": "总风格：风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。；标杆原则：阳光岛为美术标杆，玩家英语造物必须达到与官方建筑和谐一致的视觉品质，禁止用单球/单方块占位模型。；一体化资产契约：每个模型同时携带稳定语义 ID、稳定资产 ID、贴地/悬浮锚点、共享几何与材质、碰撞元数据、支撑面、导航元数据与行为兼容性；高低画质只调视觉细节，绝不改碰撞与玩法规则。；--",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/world/sharedAssetRegistry.js",
+        "src/world/water.js",
+        "docs/engineering/art_direction_v1.md"
+      ],
+      "rules": [
+        "[总纲规范] 总风格：风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。",
+        "[总纲规范] 标杆原则：阳光岛为美术标杆，玩家英语造物必须达到与官方建筑和谐一致的视觉品质，禁止用单球/单方块占位模型。",
+        "[总纲规范] 一体化资产契约：每个模型同时携带稳定语义 ID、稳定资产 ID、贴地/悬浮锚点、共享几何与材质、碰撞元数据、支撑面、导航元数据与行为兼容性；高低画质只调视觉细节，绝不改碰撞与玩法规则。",
+        "[总纲规范] --"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-ART_ASSET_CONTRACT-DESIGN",
+          "systemId": "art_asset_contract",
+          "systemName": "统一美术方向与一体化资产契约",
+          "title": "统一美术方向与一体化资产契约设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "save_slots_recovery",
+      "name": "三存档槽隔离与损坏恢复",
+      "icon": "💾",
+      "category": "底层引擎与存档",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (5.1 包体预算与数据铁律)",
+      "designSummary": "包体与性能预算：微信小游戏主包保守红线 `≤ 4,000,000 B`（目标 `≤ 3,200,000 B`），总资源规划 `≤ 30,000,000 B`；移动端目标 `30 FPS`，高端 `60 FPS`。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。；三条数据铁律：一实体一权威态、资源变更事务化+事件去重、三存档隔离与损坏恢复（禁止自动毁灭性重置）。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "src/state/gameState.js",
+        "src/state/saveLoad.js"
+      ],
+      "rules": [
+        "[总纲规范] 包体与性能预算：微信小游戏主包保守红线 `≤ 4,000,000 B`（目标 `≤ 3,200,000 B`），总资源规划 `≤ 30,000,000 B`；移动端目标 `30 FPS`，高端 `60 FPS`。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。",
+        "[总纲规范] 三条数据铁律：一实体一权威态、资源变更事务化+事件去重、三存档隔离与损坏恢复（禁止自动毁灭性重置）。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-SAVE_SLOTS_RECOVERY-DESIGN",
+          "systemId": "save_slots_recovery",
+          "systemName": "三存档槽隔离与损坏恢复",
+          "title": "三存档槽隔离与损坏恢复设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "wechat_platform_adapter",
+      "name": "双平台适配与微信 4MB 合规",
+      "icon": "📱",
+      "category": "平台与打包发布",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": true,
+      "blockerReason": "GAP-009：当前环境无微信开发者工具与移动真机设备，真实微信构建与真机 30 FPS 验证受阻",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (5.2 永久开发红线（PERMANENT_DEVELOPMENT_RULES — 所有开发 Agent 强制遵守）)",
+      "designSummary": "每次开发结束后，必须主动向项目负责人提示 `【以下内容需要您进行实机测试】`，清晰列出测试项目、具体操作步骤与预期结果；；严格区分自动化测试与真实设备测试，自动化测试不得代替真实设备测试；；无法执行的测试必须标记为 `NOT_RUN` 或 `BLOCKED`，严禁伪造测试结果。；每次编写代码前必须检查微信小游戏生态兼容性，不得将兼容性问题全部留到发布阶段；；遵守微信官方 API 与运行环境限制，主包严格遵守 `≤ 4,000,000 B` 预算，全面支持移动端触控、生命周期管理、平台音频、平台存储与合规分包；；不得引入微信运行环境不支持的浏览器 API 或不必要依赖；平台差异统一通过适配层处理；发布前必须验证真实微信构建。；微信版严格遵守微信生态与包体限制；；Web 版允许独立使用更高品质资源及 Web 专属能力（不限制独立 Web 版上限）；；公共玩法算法应尽量保持平台无关与可移植性。",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "workbench/check-game.mjs",
+        "scripts/gen-sw.mjs",
+        "package.json"
+      ],
+      "rules": [
+        "[总纲规范] 每次开发结束后，必须主动向项目负责人提示 `【以下内容需要您进行实机测试】`，清晰列出测试项目、具体操作步骤与预期结果；",
+        "[总纲规范] 严格区分自动化测试与真实设备测试，自动化测试不得代替真实设备测试；",
+        "[总纲规范] 无法执行的测试必须标记为 `NOT_RUN` 或 `BLOCKED`，严禁伪造测试结果。",
+        "[总纲规范] 每次编写代码前必须检查微信小游戏生态兼容性，不得将兼容性问题全部留到发布阶段；",
+        "[总纲规范] 遵守微信官方 API 与运行环境限制，主包严格遵守 `≤ 4,000,000 B` 预算，全面支持移动端触控、生命周期管理、平台音频、平台存储与合规分包；",
+        "[总纲规范] 不得引入微信运行环境不支持的浏览器 API 或不必要依赖；平台差异统一通过适配层处理；发布前必须验证真实微信构建。",
+        "[总纲规范] 微信版严格遵守微信生态与包体限制；",
+        "[总纲规范] Web 版允许独立使用更高品质资源及 Web 专属能力（不限制独立 Web 版上限）；",
+        "[总纲规范] 公共玩法算法应尽量保持平台无关与可移植性。"
+      ],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-WECHAT_PLATFORM_ADAPTER-DESIGN",
+          "systemId": "wechat_platform_adapter",
+          "systemName": "双平台适配与微信 4MB 合规",
+          "title": "双平台适配与微信 4MB 合规设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "BLOCKED",
+          "blocked": true,
+          "blockerReason": "GAP-009：当前环境无微信开发者工具与移动真机设备，真实微信构建与真机 30 FPS 验证受阻",
+          "blocker": "GAP-009：当前环境无微信开发者工具与移动真机设备，真实微信构建与真机 30 FPS 验证受阻"
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [
+        {
+          "id": "GAP-009",
+          "severity": "RELEASE_BLOCKER",
+          "status": "BLOCKED",
+          "summary": "独立管理微信真包构建、真机 30 FPS、生产服务端部署与平台合规，禁止以 Web 数据替代。"
+        }
+      ],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "achievements_content_registry",
+      "name": "纵向闭环、史诗成就与内容数据库",
+      "icon": "🏆",
+      "category": "数据架构与验收",
+      "priority": false,
+      "stage": "DESIGN",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "总纲已登记（待专项拆解）",
+      "designSource": "GAME_DESIGN_MASTER.md (9. 永久工程架构与游戏内容数据库（GAME_ENGINEERING_ARCHITECTURE_MASTER_V1）)",
+      "designSummary": "源自 GAME_DESIGN_MASTER.md 9. 永久工程架构与游戏内容数据库（GAME_ENGINEERING_ARCHITECTURE_MASTER_V1）",
+      "initialResources": "",
+      "controls": "",
+      "sourceFiles": [
+        "tools/content-registry/build-index.mjs",
+        "tools/content-registry/validate-content.mjs"
+      ],
+      "rules": [],
+      "interactionFlow": [],
+      "qaChecklist": [],
+      "relatedSystems": [],
+      "tasks": [
+        {
+          "id": "TASK-ACHIEVEMENTS_CONTENT_REGISTRY-DESIGN",
+          "systemId": "achievements_content_registry",
+          "systemName": "纵向闭环、史诗成就与内容数据库",
+          "title": "纵向闭环、史诗成就与内容数据库设计拆解与独立验证",
+          "stage": "DESIGN",
+          "ownerRole": "Ant",
+          "assignee": "GPT / Ant",
+          "status": "DESIGN_REGISTERED",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    }
+  ],
+  "assets": [
+    {
+      "id": "asset_models_kenney_pirate_barrel_glb",
+      "name": "barrel.glb",
+      "path": "assets/models/kenney/pirate/barrel.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 14092,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "creation",
+        "building_decor",
+        "fish_farming",
+        "random_events"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_pirate_chest_glb",
+      "name": "chest.glb",
+      "path": "assets/models/kenney/pirate/chest.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 25240,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "creation",
+        "random_events"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_pirate_crate_glb",
+      "name": "crate.glb",
+      "path": "assets/models/kenney/pirate/crate.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 9232,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "creation",
+        "building_decor",
+        "resident_life"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_pirate_palm_detailed_bend_glb",
+      "name": "palm-detailed-bend.glb",
+      "path": "assets/models/kenney/pirate/palm-detailed-bend.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 52012,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "creation",
+        "word_island",
+        "building_decor",
+        "resident_life"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_pirate_rocks_sand_a_glb",
+      "name": "rocks-sand-a.glb",
+      "path": "assets/models/kenney/pirate/rocks-sand-a.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 57052,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "word_island",
+        "sea_monsters",
+        "guardian_challenge"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_pirate_textures_colormap_png",
+      "name": "colormap.png",
+      "path": "assets/models/kenney/pirate/Textures/colormap.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 10061,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "word_island",
+        "building_decor"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_watercraft_boat_fishing_small_glb",
+      "name": "boat-fishing-small.glb",
+      "path": "assets/models/kenney/watercraft/boat-fishing-small.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 22948,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "fish_farming",
+        "sailing"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_watercraft_boat_sail_a_glb",
+      "name": "boat-sail-a.glb",
+      "path": "assets/models/kenney/watercraft/boat-sail-a.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 35276,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "sailing",
+        "torus_world",
+        "guardian_challenge",
+        "multiplayer"
+      ]
+    },
+    {
+      "id": "asset_models_kenney_watercraft_textures_colormap_png",
+      "name": "colormap.png",
+      "path": "assets/models/kenney/watercraft/Textures/colormap.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 8814,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "sailing"
+      ]
+    },
+    {
+      "id": "asset_models_manifest_json",
+      "name": "manifest.json",
+      "path": "assets/models/manifest.json",
+      "kind": "DATA",
+      "ext": ".json",
+      "sizeBytes": 31,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_audio_abc_little_girl_song_mp3",
+      "name": "abc_little_girl_song.mp3",
+      "path": "assets/audio/abc_little_girl_song.mp3",
+      "kind": "AUDIO",
+      "ext": ".mp3",
+      "sizeBytes": 210383,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "full_game"
+      ]
+    },
+    {
+      "id": "asset_audio_bibobibo_mp3",
+      "name": "bibobibo.mp3",
+      "path": "assets/audio/bibobibo.mp3",
+      "kind": "AUDIO",
+      "ext": ".mp3",
+      "sizeBytes": 5228,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "random_events"
+      ]
+    },
+    {
+      "id": "asset_audio_deep_sea_bgm_loop_mp3",
+      "name": "deep_sea_bgm_loop.mp3",
+      "path": "assets/audio/deep_sea_bgm_loop.mp3",
+      "kind": "AUDIO",
+      "ext": ".mp3",
+      "sizeBytes": 80493,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "sailing",
+        "torus_world",
+        "sea_monsters",
+        "guardian_challenge"
+      ]
+    },
+    {
+      "id": "asset_audio_ocean_waves_loop_mp3",
+      "name": "ocean_waves_loop.mp3",
+      "path": "assets/audio/ocean_waves_loop.mp3",
+      "kind": "AUDIO",
+      "ext": ".mp3",
+      "sizeBytes": 42389,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "surfing",
+        "fish_farming",
+        "sailing"
+      ]
+    },
+    {
+      "id": "asset_audio_shore_seagulls_loop_mp3",
+      "name": "shore_seagulls_loop.mp3",
+      "path": "assets/audio/shore_seagulls_loop.mp3",
+      "kind": "AUDIO",
+      "ext": ".mp3",
+      "sizeBytes": 48423,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "random_events",
+        "resident_life"
+      ]
+    },
+    {
+      "id": "asset_icons_apple_touch_icon_png",
+      "name": "apple-touch-icon.png",
+      "path": "assets/icons/apple-touch-icon.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 2234,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "full_game"
+      ]
+    },
+    {
+      "id": "asset_icons_icon_192_png",
+      "name": "icon-192.png",
+      "path": "assets/icons/icon-192.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 2446,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "multiplayer",
+        "friend_steal",
+        "full_game"
+      ]
+    },
+    {
+      "id": "asset_icons_icon_512_png",
+      "name": "icon-512.png",
+      "path": "assets/icons/icon-512.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 6203,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "full_game"
+      ]
+    },
+    {
+      "id": "asset_ocean_ocean_cartoon_wave_png",
+      "name": "ocean_cartoon_wave.png",
+      "path": "assets/ocean/ocean_cartoon_wave.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 34411,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "surfing"
+      ]
+    },
+    {
+      "id": "asset_ocean_ocean_caustics_png",
+      "name": "ocean_caustics.png",
+      "path": "assets/ocean/ocean_caustics.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 36865,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "illumination",
+        "sea_monsters"
+      ]
+    },
+    {
+      "id": "asset_ocean_ocean_foam_png",
+      "name": "ocean_foam.png",
+      "path": "assets/ocean/ocean_foam.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 125888,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "surfing"
+      ]
+    },
+    {
+      "id": "asset_ocean_ocean_normal_png",
+      "name": "ocean_normal.png",
+      "path": "assets/ocean/ocean_normal.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 143541,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "fishing",
+        "surfing",
+        "torus_world"
+      ]
+    },
+    {
+      "id": "asset_data_english_content_manifest_json",
+      "name": "english_content_manifest.json",
+      "path": "assets/data/english_content_manifest.json",
+      "kind": "DATA",
+      "ext": ".json",
+      "sizeBytes": 698,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "illumination",
+        "logs_teahouse",
+        "dictionary_codex",
+        "friend_steal"
+      ]
+    },
+    {
+      "id": "asset_data_english_jokes_vol1_json",
+      "name": "english_jokes_vol1.json",
+      "path": "assets/data/english_jokes_vol1.json",
+      "kind": "DATA",
+      "ext": ".json",
+      "sizeBytes": 35814,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": [
+        "logs_teahouse",
+        "dictionary_codex"
+      ]
+    },
+    {
+      "id": "asset_models_lantern_glb",
+      "name": "lantern.glb",
+      "path": "assets/models/lantern.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 0,
+      "existsOnDisk": false,
+      "status": "MISSING",
+      "systemIds": [
+        "creation"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-FISHING-CORE",
+      "systemId": "fishing",
+      "systemName": "钓鱼系统",
+      "title": "钓鱼系统核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-FISHING-QA",
+      "systemId": "fishing",
+      "systemName": "钓鱼系统",
+      "title": "钓鱼系统实机验收确认 (5 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-CREATION-CORE",
+      "systemId": "creation",
+      "systemName": "英语造物系统",
+      "title": "英语造物系统核心引擎与交互闭环",
+      "stage": "PLAYABLE",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": true,
+      "blockerReason": "PENDING-001：DEFAULT_CREATION_COST_POLICY.approved=false 阻塞普通新档正式造物结算；自定义花纹编辑未开发",
+      "blocker": "PENDING-001：DEFAULT_CREATION_COST_POLICY.approved=false 阻塞普通新档正式造物结算；自定义花纹编辑未开发"
+    },
+    {
+      "id": "TASK-CREATION-QA",
+      "systemId": "creation",
+      "systemName": "英语造物系统",
+      "title": "英语造物系统实机验收确认 (5 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-SURFING-CORE",
+      "systemId": "surfing",
+      "systemName": "冲浪系统",
+      "title": "冲浪系统核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-SURFING-QA",
+      "systemId": "surfing",
+      "systemName": "冲浪系统",
+      "title": "冲浪系统实机验收确认 (5 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-ILLUMINATION-CORE",
+      "systemId": "illumination",
+      "systemName": "万物点亮系统",
+      "title": "万物点亮系统核心引擎与交互闭环",
+      "stage": "PLAYABLE",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-ILLUMINATION-QA",
+      "systemId": "illumination",
+      "systemName": "万物点亮系统",
+      "title": "万物点亮系统实机验收确认 (4 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-WORD_ISLAND-CORE",
+      "systemId": "word_island",
+      "systemName": "单词岛建设",
+      "title": "单词岛建设核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-WORD_ISLAND-QA",
+      "systemId": "word_island",
+      "systemName": "单词岛建设",
+      "title": "单词岛建设实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-BUILDING_DECOR-CORE",
+      "systemId": "building_decor",
+      "systemName": "建筑与装饰",
+      "title": "建筑与装饰核心引擎与交互闭环",
+      "stage": "PLAYABLE",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": true,
+      "blockerReason": "GAP-007：23 种共享造物预制体待实机视觉验收；玩家自定义花纹贴图未开发",
+      "blocker": "GAP-007：23 种共享造物预制体待实机视觉验收；玩家自定义花纹贴图未开发"
+    },
+    {
+      "id": "TASK-BUILDING_DECOR-QA",
+      "systemId": "building_decor",
+      "systemName": "建筑与装饰",
+      "title": "建筑与装饰实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-FISH_FARMING-CORE",
+      "systemId": "fish_farming",
+      "systemName": "渔业养殖",
+      "title": "渔业养殖核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-FISH_FARMING-QA",
+      "systemId": "fish_farming",
+      "systemName": "渔业养殖",
+      "title": "渔业养殖实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-SAILING-CORE",
+      "systemId": "sailing",
+      "systemName": "远洋航行系统",
+      "title": "远洋航行系统核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-SAILING-QA",
+      "systemId": "sailing",
+      "systemName": "远洋航行系统",
+      "title": "远洋航行系统实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-TORUS_WORLD-CORE",
+      "systemId": "torus_world",
+      "systemName": "60公里循环世界",
+      "title": "60公里循环世界核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-TORUS_WORLD-QA",
+      "systemId": "torus_world",
+      "systemName": "60公里循环世界",
+      "title": "60公里循环世界实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-SEA_MONSTERS-CORE",
+      "systemId": "sea_monsters",
+      "systemName": "海怪与和平巨兽",
+      "title": "海怪与和平巨兽核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-SEA_MONSTERS-QA",
+      "systemId": "sea_monsters",
+      "systemName": "海怪与和平巨兽",
+      "title": "海怪与和平巨兽实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-GUARDIAN_CHALLENGE-CORE",
+      "systemId": "guardian_challenge",
+      "systemName": "守岛挑战",
+      "title": "守岛挑战核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-GUARDIAN_CHALLENGE-QA",
+      "systemId": "guardian_challenge",
+      "systemName": "守岛挑战",
+      "title": "守岛挑战实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-RANDOM_EVENTS-CORE",
+      "systemId": "random_events",
+      "systemName": "随机奇遇",
+      "title": "随机奇遇核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-RANDOM_EVENTS-QA",
+      "systemId": "random_events",
+      "systemName": "随机奇遇",
+      "title": "随机奇遇实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-RESIDENT_LIFE-CORE",
+      "systemId": "resident_life",
+      "systemName": "岛民生态",
+      "title": "岛民生态核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-RESIDENT_LIFE-QA",
+      "systemId": "resident_life",
+      "systemName": "岛民生态",
+      "title": "岛民生态实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-LOGS_TEAHOUSE-CORE",
+      "systemId": "logs_teahouse",
+      "systemName": "日志与茶馆情报",
+      "title": "日志与茶馆情报核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-LOGS_TEAHOUSE-QA",
+      "systemId": "logs_teahouse",
+      "systemName": "日志与茶馆情报",
+      "title": "日志与茶馆情报实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-DICTIONARY_CODEX-CORE",
+      "systemId": "dictionary_codex",
+      "systemName": "英语词典及图鉴",
+      "title": "英语词典及图鉴核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-DICTIONARY_CODEX-QA",
+      "systemId": "dictionary_codex",
+      "systemName": "英语词典及图鉴",
+      "title": "英语词典及图鉴实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-MULTIPLAYER-CORE",
+      "systemId": "multiplayer",
+      "systemName": "多人联机",
+      "title": "多人联机核心引擎与交互闭环",
+      "stage": "DEVELOPMENT",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "IN_PROGRESS",
+      "blocked": true,
+      "blockerReason": "PENDING-003/PENDING-007：公网生产服务器未部署（仅支持本地 4 客户端联测）；跨存档财产规则待批",
+      "blocker": "PENDING-003/PENDING-007：公网生产服务器未部署（仅支持本地 4 客户端联测）；跨存档财产规则待批"
+    },
+    {
+      "id": "TASK-FRIEND_STEAL-CORE",
+      "systemId": "friend_steal",
+      "systemName": "好友偷鱼",
+      "title": "好友偷鱼核心引擎与交互闭环",
+      "stage": "PLAYABLE",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": true,
+      "blockerReason": "PENDING-005：好友偷菜/偷鱼比例与守卫惩罚数值待项目负责人批准",
+      "blocker": "PENDING-005：好友偷菜/偷鱼比例与守卫惩罚数值待项目负责人批准"
+    },
+    {
+      "id": "TASK-FRIEND_STEAL-QA",
+      "systemId": "friend_steal",
+      "systemName": "好友偷鱼",
+      "title": "好友偷鱼实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-FULL_GAME-CORE",
+      "systemId": "full_game",
+      "systemName": "完整正式游戏",
+      "title": "完整正式游戏核心引擎与交互闭环",
+      "stage": "REVIEW",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-FULL_GAME-QA",
+      "systemId": "full_game",
+      "systemName": "完整正式游戏",
+      "title": "完整正式游戏实机验收确认 (2 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
+      "id": "TASK-SPATIAL_PHYSICS_CONTROLS-DESIGN",
+      "systemId": "spatial_physics_controls",
+      "systemName": "基础操作、触控与空间物理防穿模",
+      "title": "基础操作、触控与空间物理防穿模设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-DEEP_SEA_EMPOWERMENT-DESIGN",
+      "systemId": "deep_sea_empowerment",
+      "systemName": "深海赋灵与通用行为模组",
+      "title": "深海赋灵与通用行为模组设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-ECONOMY_RESOURCE_FLOW-DESIGN",
+      "systemId": "economy_resource_flow",
+      "systemName": "岛屿经济、商店与资源流转",
+      "title": "岛屿经济、商店与资源流转设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-FINAL_DRAGON_ENDGAME-DESIGN",
+      "systemId": "final_dragon_endgame",
+      "systemName": "最终深渊恶龙与线索门禁",
+      "title": "最终深渊恶龙与线索门禁设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-CHARACTER_CUSTOMIZATION-DESIGN",
+      "systemId": "character_customization",
+      "systemName": "模块化角色装扮系统",
+      "title": "模块化角色装扮系统设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-ISLAND_GUIDE_TOUR-DESIGN",
+      "systemId": "island_guide_tour",
+      "systemName": "岛主导览与路线系统",
+      "title": "岛主导览与路线系统设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-ART_ASSET_CONTRACT-DESIGN",
+      "systemId": "art_asset_contract",
+      "systemName": "统一美术方向与一体化资产契约",
+      "title": "统一美术方向与一体化资产契约设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-SAVE_SLOTS_RECOVERY-DESIGN",
+      "systemId": "save_slots_recovery",
+      "systemName": "三存档槽隔离与损坏恢复",
+      "title": "三存档槽隔离与损坏恢复设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-WECHAT_PLATFORM_ADAPTER-DESIGN",
+      "systemId": "wechat_platform_adapter",
+      "systemName": "双平台适配与微信 4MB 合规",
+      "title": "双平台适配与微信 4MB 合规设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "BLOCKED",
+      "blocked": true,
+      "blockerReason": "GAP-009：当前环境无微信开发者工具与移动真机设备，真实微信构建与真机 30 FPS 验证受阻",
+      "blocker": "GAP-009：当前环境无微信开发者工具与移动真机设备，真实微信构建与真机 30 FPS 验证受阻"
+    },
+    {
+      "id": "TASK-ACHIEVEMENTS_CONTENT_REGISTRY-DESIGN",
+      "systemId": "achievements_content_registry",
+      "systemName": "纵向闭环、史诗成就与内容数据库",
+      "title": "纵向闭环、史诗成就与内容数据库设计拆解与独立验证",
+      "stage": "DESIGN",
+      "ownerRole": "Ant",
+      "assignee": "GPT / Ant",
+      "status": "DESIGN_REGISTERED",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "title": "产品核心定位",
+      "status": "APPROVED",
+      "summary": "3D 卡通海洋开放世界 + 捕鱼获英语知识 + 语义造物 + 岛民生活 + 四人共享世界（`GAME_DESIGN_MASTER.md` PART 01–02）",
+      "sourceOrCandidates": "`GAME_DESIGN_MASTER.md` PART 01–02"
+    },
+    {
+      "id": "DEC-002",
+      "title": "永久开发测试指令",
+      "status": "APPROVED",
+      "summary": "仅保留 `#boss` 与 `#boss+evething`（严格带 `#` 号，保留拼写）；禁用旧无 `#` `boss` 入口；不伪造捕获/皇冠/成就/所有权（`GAME_DESIGN_MASTER.md` PART 20 / PR #50）",
+      "sourceOrCandidates": "`GAME_DESIGN_MASTER.md` PART 20 / PR #50"
+    },
+    {
+      "id": "DEC-003",
+      "title": "存档与联机上限",
+      "status": "APPROVED",
+      "summary": "本地严格 3 个独立离线存档槽；单共享世界严格最多 4 名真实玩家（房主计入）（`GAME_DESIGN_MASTER.md` PART 17, 19）",
+      "sourceOrCandidates": "`GAME_DESIGN_MASTER.md` PART 17, 19"
+    },
+    {
+      "id": "DEC-004",
+      "title": "守岛海怪挑战条件",
+      "status": "APPROVED",
+      "summary": "严格 3 波恶鱼 + 3 个单词捕鱼，奖励岛屿开发权 + 最终恶龙线索；无第四波/终结撞击（`GAME_DESIGN_MASTER.md` PART 15 / PR #51）",
+      "sourceOrCandidates": "`GAME_DESIGN_MASTER.md` PART 15 / PR #51"
+    },
+    {
+      "id": "DEC-005",
+      "title": "最终恶龙探索规则",
+      "status": "APPROVED",
+      "summary": "解锁前区域可见可探索、无空气墙，真正开战需有效线索（`GAME_DESIGN_MASTER.md` PART 15 / PR #51）",
+      "sourceOrCandidates": "`GAME_DESIGN_MASTER.md` PART 15 / PR #51"
+    },
+    {
+      "id": "DEC-006",
+      "title": "空间物理与美术基线",
+      "status": "APPROVED",
+      "summary": "连续 TOI 扫掠 + 2D 空间哈希 + 全船只扫掠 + 统一地形提供器 + 23 种多部件共享造物预制体 + 零重叠近远海裙边（`P0_QUALITY_FOUNDATION_V1` / PR #53）",
+      "sourceOrCandidates": "`P0_QUALITY_FOUNDATION_V1` / PR #53"
+    },
+    {
+      "id": "PENDING-001",
+      "title": "英语造物正式成本策略（关联 `GAP-001`）",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "`src/systems/creationEngine.js` 中 `DEFAULT_CREATION_COST_POLICY.approved = false`，阻塞普通新存档真实造物闭环（建议在现有资源内三选一（不新增货币）：A. 轻量档（基础小物 1 木/石，建筑 5 木+5 石，装备 1 对应实鱼+2 木）；B. 经营档（小物 2 资源，建筑 15 资源，装备 2 实鱼+5 木）；C. 探索档（首次造物免基础材料仅需知识与关键鱼，后续按档位消耗））",
+      "sourceOrCandidates": "建议在现有资源内三选一（不新增货币）：A. 轻量档（基础小物 1 木/石，建筑 5 木+5 石，装备 1 对应实鱼+2 木）；B. 经营档（小物 2 资源，建筑 15 资源，装备 2 实鱼+5 木）；C. 探索档（首次造物免基础材料仅需知识与关键鱼，后续按档位消耗）"
+    },
+    {
+      "id": "PENDING-002",
+      "title": "首批正式词汇总量与来源分布（关联 `GAP-002`）",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "`creationDictionary.js` 已有 23 种造物模型，但 `sourceFishIds` 仍有 5 处空映射（优先补齐全部 23 种现存造物模型 + 核心属性/行为词的 100% 真实捕鱼来源映射，再按海域梯度扩词）",
+      "sourceOrCandidates": "优先补齐全部 23 种现存造物模型 + 核心属性/行为词的 100% 真实捕鱼来源映射，再按海域梯度扩词"
+    },
+    {
+      "id": "PENDING-003",
+      "title": "多人共建财产归属与离线/联机资源互通规则",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "四人服务端已就绪，跨存档带入资源与共建拆改权限需最终拍板（建议默认“本世界独立资源池 + 岛主授权共建 + 访客仅可拆改自己放置的造物”）",
+      "sourceOrCandidates": "建议默认“本世界独立资源池 + 岛主授权共建 + 访客仅可拆改自己放置的造物”"
+    },
+    {
+      "id": "PENDING-004",
+      "title": "守岛海怪正式命名、每波恶鱼数与挑战词表",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "当前为首版配置（待实机试玩后由负责人定稿正式名称与难度曲线）",
+      "sourceOrCandidates": "待实机试玩后由负责人定稿正式名称与难度曲线"
+    },
+    {
+      "id": "PENDING-005",
+      "title": "`PERFECT_01` 好友偷菜/偷鱼比例与守卫惩罚数值",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "暂定 30% 共享可偷 / 70% 主人保底（留待 `PERFECT_01` 工单前确认）",
+      "sourceOrCandidates": "留待 `PERFECT_01` 工单前确认"
+    },
+    {
+      "id": "PENDING-006",
+      "title": "`PERFECT_07` 前三座岛难度与初始建设内容",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "现阶段保持原有 3 存档与建岛规则不变（必须先基于真实玩家试玩数据评估，不得提前修改）",
+      "sourceOrCandidates": "必须先基于真实玩家试玩数据评估，不得提前修改"
+    },
+    {
+      "id": "PENDING-007",
+      "title": "正式线上多人服务器部署与微信小游戏发布合规",
+      "status": "PENDING_OWNER_APPROVAL",
+      "summary": "`GAP-009` 发布阻塞项（待完成 L4 浏览器闭环与 L5 真机/微信真包验证后立项）",
+      "sourceOrCandidates": "待完成 L4 浏览器闭环与 L5 真机/微信真包验证后立项"
+    }
+  ],
+  "version": {
+    "gitBranch": "main",
+    "gitSha": "5b79a73",
+    "gitFullSha": "5b79a73b1216a88be4c3e81cb57973b208c4a543",
+    "wechatStaticKb": 3743.6,
+    "wechatBudgetKb": 4096,
+    "wechatBucketsKb": {
+      "assets": 987,
+      "vendor": 737.3,
+      "src": 1876.3,
+      "root": 143
+    },
+    "wechatFileCount": 160,
+    "privateRepo": "yehe0401-dot/crazy-fishing-world",
+    "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
+    "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
+    "studioUrl": "studio/index.html",
+    "showcaseUrl": "showcase/index.html",
+    "latestApprovedVersion": "UNKNOWN",
+    "generatedAt": "2026-12-02T11:14:33.725Z"
+  }
+}
