@@ -73,7 +73,7 @@ export function resolveTerrainProvider({
     return (wx, wz, cy) => customTerrainQuery(wx, wz, cy, activeIslandZone);
   }
 
-  if (activeIslandZone?.isProceduralNaturalIsland) {
+  if (activeIslandZone?.isProceduralNaturalIsland && typeof customTerrainQuery !== "function") {
     return (wx, wz, _cy) => sampleProceduralIslandSurface(activeIslandZone, wx, wz);
   }
 

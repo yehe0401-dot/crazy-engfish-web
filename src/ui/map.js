@@ -6,12 +6,12 @@
 import { S } from "../state/gameState.js";
 import { FISH_BY_ID } from "../data/fishData.js";
 import { isBuildSite, islandRecipe, checkIslandRecipe, coordinateLabel } from "../data/islandRecipes.js";
-import { CORAL_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
+import { CORAL_SEA_LIMIT, STORM_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
 import { ensureChartState, isChartRevealed, getLighthouseSignature } from "../systems/chartFog.js";
 import { getSavedSeaRoutes } from "../systems/seaRoutes.js";
 import { clamp } from "../utils/utils.js";
 import { HALF_WORLD, WORLD_SIZE, wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
-import { sampleEcologyField } from "../world/periodicNoise.js";
+import { TERRAIN_BIOMES, sampleTerrainInfo } from "../world/worldTerrainField.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,6 +46,7 @@ export class MapUI {
     this.minRange = 95;
     this.maxRange = HALF_WORLD;
 
+    this.showRoutes = true;
     this.selected = null; // { kind, id, x, z, data }
     this.hitTargets = [];
     this.snapshot = null;
@@ -64,6 +65,12 @@ export class MapUI {
     $("map-locate")?.addEventListener("click", () => this.focusPlayer());
     $("map-sunlight")?.addEventListener("click", () => this.focusSunlight());
     $("map-global")?.addEventListener("click", () => this.focusGlobal());
+    $("map-toggle-routes")?.addEventListener("click", () => {
+      this.showRoutes = !this.showRoutes;
+      const btn = $("map-toggle-routes");
+      if (btn) btn.textContent = this.showRoutes ? "🛤️ 显示航线：开" : "🛤️ 显示航线：关";
+      this.draw();
+    });
     $("map-zoom-in")?.addEventListener("click", () => this.zoomBy(0.72));
     $("map-zoom-out")?.addEventListener("click", () => this.zoomBy(1.38));
     $("map-track")?.addEventListener("click", () => this._trackSelected());
@@ -488,10 +495,9 @@ export class MapUI {
       }
     }
 
-    // ==================== LAYER 2B: Noise-Sculpted Continents, Islands & Straits (Masked by Fog) ====================
-    // Sample periodicFBM macro elevation across visible viewport to render real noise continents/archipelagos
+    // ==================== LAYER 2B: Authoritative Continuous Continents, Bays, Straits & Lagoons ====================
     const worldSeed = this.snapshot?.worldSeed ?? 133742;
-    const stepPx = this.range > 6000 ? 14 : 18;
+    const stepPx = this.range > 10000 ? 12 : this.range > 2500 ? 10 : 12;
     const cols = Math.ceil(w / stepPx);
     const rows = Math.ceil(h / stepPx);
     for (let r = 0; r < rows; r++) {
@@ -500,59 +506,35 @@ export class MapUI {
         const sx = c * stepPx + stepPx * 0.5;
         const wPt = this._screenToWorld(sx, sy, w, h);
         if (!isChartRevealed(wPt.x, wPt.z, lighthouses)) continue;
-        // Keep Sunlight Island starter bay open; draw macro noise landmasses/archipelagos elsewhere
-        if (worldDistance(wPt, { x: 0, z: -54 }) < 240) continue;
-        const elev = sampleEcologyField(worldSeed, wPt.x, wPt.z, "elevation");
-        if (elev > 0.64) {
-          ctx.fillStyle = elev > 0.72 ? "#4a9c5a" : "#d8c48a";
-          ctx.fillRect(c * stepPx, r * stepPx, stepPx + 0.5, stepPx + 0.5);
-        } else if (elev > 0.58) {
-          ctx.fillStyle = "rgba(42, 138, 158, 0.45)";
-          ctx.fillRect(c * stepPx, r * stepPx, stepPx + 0.5, stepPx + 0.5);
+        const info = sampleTerrainInfo(wPt.x, wPt.z, worldSeed);
+        if (info.height >= 26) {
+          ctx.fillStyle = info.biome === TERRAIN_BIOMES.VOLCANIC_FJORD ? "#484a54" : "#8f98a1";
+        } else if (info.height >= 12) {
+          ctx.fillStyle = info.biome === TERRAIN_BIOMES.VOLCANIC_FJORD ? "#3b3d46" : "#3a8f4c";
+        } else if (info.height >= 2.2) {
+          ctx.fillStyle = info.biome === TERRAIN_BIOMES.MANGROVE_COAST ? "#5d6e47" : "#4cb054";
+        } else if (info.height >= 0) {
+          ctx.fillStyle = "#ecd59a";
+        } else if (info.height >= -5.0) {
+          ctx.fillStyle = info.biome === TERRAIN_BIOMES.CORAL_LAGOON ? "rgba(59, 208, 200, 0.52)" : "rgba(40, 153, 168, 0.40)";
+        } else {
+          continue;
         }
+        ctx.fillRect(c * stepPx, r * stepPx, stepPx + 0.6, stepPx + 0.6);
       }
     }
 
-    // Also draw loaded procedural natural_island & strait_cliff entities with lighthouse status
-    const procChunks = this.snapshot?.proceduralChunks;
-    if (procChunks) {
-      for (const entry of procChunks.values()) {
-        const ch = entry?.data || entry;
-        for (const ent of ch?.entities || []) {
-          if (!ent || !ent.position) continue;
-          if (ent.type !== "natural_island" && ent.type !== "strait_cliff") continue;
-          if (!isChartRevealed(ent.position.x, ent.position.z, lighthouses)) continue;
-          const p = this._worldToScreen(ent.position.x, ent.position.z, w, h);
-          if (p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) continue;
-          const rPx = Math.max(3.5, (ent.radius || 14) * pxPerM);
-          if (ent.type === "natural_island") {
-            const claim = this.snapshot?.proceduralClaims?.[ent.id];
-            ctx.fillStyle = "#e6cf8e";
-            ctx.beginPath(); ctx.arc(p.x, p.y, rPx * 1.06, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = claim?.lighthouseBuilt ? "#66d17a" : "#4a9c5a";
-            ctx.beginPath(); ctx.arc(p.x, p.y, rPx * 0.82, 0, Math.PI * 2); ctx.fill();
-            if (claim?.lighthouseBuilt) {
-              ctx.fillStyle = "#ffe66d";
-              ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill();
-            }
-          } else {
-            ctx.fillStyle = "rgba(130, 146, 160, 0.85)";
-            ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, rPx * 0.85), 0, Math.PI * 2); ctx.fill();
-          }
-        }
+    // Draw claimed sovereignty lighthouses on procedural natural beaches/continents
+    const procClaims = this.snapshot?.proceduralClaims;
+    if (procClaims) {
+      for (const claim of Object.values(procClaims)) {
+        if (!claim?.lighthouseBuilt || !claim.position) continue;
+        if (!isChartRevealed(claim.position.x, claim.position.z, lighthouses)) continue;
+        const p = this._worldToScreen(claim.position.x, claim.position.z, w, h);
+        if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) continue;
+        ctx.fillStyle = "#ffe66d";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
       }
-    }
-
-    // Draw unwrapped 60km x 60km world-map rectangular border when zoomed out
-    if (this.range > 6000) {
-      const nw = this._worldToScreen(-HALF_WORLD + 1, -HALF_WORLD + 1, w, h);
-      const rectW = WORLD_SIZE * pxPerM;
-      const rectH = WORLD_SIZE * pxPerM;
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 224, 128, 0.55)";
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(nw.x, nw.y, rectW, rectH);
-      ctx.restore();
     }
 
     // ==================== LAYER 3: Revealed Reefs & Known Fishing Spots ONLY ====================
@@ -591,8 +573,46 @@ export class MapUI {
     this._ensureFogMask(w, h, dpr, lighthouses);
     if (this._fogCanvas) ctx.drawImage(this._fogCanvas, 0, 0, w, h);
 
-    // ==================== LAYER 4B: Personal Sea Routes (Max 3 thin trails, silent) ====================
-    const savedRoutes = getSavedSeaRoutes(S);
+    // ==================== LAYER 4A: World Map Projection Graticule & Sea-Zone Rings (Zero Land Leakage) ====================
+    {
+      const sunPt = this._worldToScreen(0, -54, w, h);
+      ctx.save();
+      // Faint sea-zone rings around Sunlight Island so global map always has geographic context
+      ctx.setLineDash([5, 6]);
+      ctx.lineWidth = 1;
+      const zoneRings = [
+        { r: CORAL_SEA_LIMIT, label: "翡翠珊瑚海", col: "rgba(94, 234, 212, 0.22)" },
+        { r: STORM_SEA_LIMIT, label: "狂风怒涛洋", col: "rgba(125, 211, 252, 0.20)" },
+        { r: 6144, label: "月影无尽渊", col: "rgba(167, 139, 250, 0.18)" },
+      ];
+      for (const zr of zoneRings) {
+        const rp = zr.r * pxPerM;
+        if (rp < 8 || rp > Math.max(w, h) * 3) continue;
+        ctx.strokeStyle = zr.col;
+        ctx.beginPath();
+        ctx.arc(sunPt.x, sunPt.y, rp, 0, Math.PI * 2);
+        ctx.stroke();
+        if (this.range > 2000 && rp > 28) {
+          ctx.font = "10px system-ui, sans-serif";
+          ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+          ctx.textAlign = "center";
+          ctx.fillText(zr.label, sunPt.x, sunPt.y - rp - 4);
+        }
+      }
+      ctx.setLineDash([]);
+      if (this.range > 4500) {
+        const nw = this._worldToScreen(-HALF_WORLD + 1, -HALF_WORLD + 1, w, h);
+        const rectW = WORLD_SIZE * pxPerM;
+        const rectH = WORLD_SIZE * pxPerM;
+        ctx.strokeStyle = "rgba(255, 224, 128, 0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(nw.x, nw.y, rectW, rectH);
+      }
+      ctx.restore();
+    }
+
+    // ==================== LAYER 4B: Personal Sea Routes (Toggleable via 显示航线) ====================
+    const savedRoutes = this.showRoutes ? getSavedSeaRoutes(S) : [];
     if (savedRoutes.length) {
       const styles = [
         { stroke: "rgba(126, 224, 240, 0.30)", width: 1.25 },

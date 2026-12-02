@@ -1,143 +1,202 @@
-// PROCEDURAL_OCEAN_TERRAIN_V1 — Streaming 3D Noise-Sculpted Natural Islands, Straits & Varied-Height Reefs
-// - Streams active chunks from WorldRuntime.chunks around the player on the 60km torus
-// - Renders noise-displaced low-poly natural islands, high/low reefs, mineral outcrops, and strait cliffs
-// - Renders shared sovereignty lighthouses on claimed natural_island entities
-// - Provides unified solid obstacles for vessel/surfboard durability damage and landing detection
+// WORLD TERRAIN V2.0 — Continuous Heightfield Chunk Renderer, LOD, Natural Ecology & Swept Shore Collision
+// - Streams 125m torus terrain chunks around the player (skipping deep open ocean chunks)
+// - 3 LOD tiers (0-200m: 16x16 + ecology; 200-550m: 8x8; 550-1500m: 4x4) + forward preloading
+// - Smooth multi-factor vertex colors (height + slope + biome + local noise)
+// - Lightweight shared low-poly ecology props (trees, palms, mangroves, bushes, shore rocks, corals)
+// - Continuous swept vessel shore collision + walkable ground & beach landing
 
 import * as THREE from "three";
-import { nearestWorldPosition, worldDistance } from "./worldTopology.js";
-import { sampleProceduralIslandSurface } from "./worldGenerator.js";
+import {
+  WORLD_CONFIG,
+  canonicalChunkIndex,
+  chunkCenterWorld,
+  chunkKey,
+  getChunkGrid,
+  nearestWorldPosition,
+  worldToChunkCoords,
+  worldDistance,
+  wrapCoord,
+} from "./worldTopology.js";
+import {
+  TERRAIN_BIOMES,
+  sampleWorldTerrainHeight,
+  sampleTerrainInfo,
+} from "./worldTerrainField.js";
 import { hash01 } from "./periodicNoise.js";
-import { getSunlightMaterials, createFacetedRockGeometry } from "./stylizedGeometry.js";
+import { getSunlightMaterials } from "./stylizedGeometry.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-const CONE = new THREE.ConeGeometry(0.65, 1, 7);
+const CYL = new THREE.CylinderGeometry(0.42, 0.56, 1, 7);
+const CONE = new THREE.ConeGeometry(0.68, 1, 7);
+const ORB = new THREE.SphereGeometry(0.55, 7, 6);
 
-function buildProceduralIslandMesh(ent, islandClaim) {
-  const m = getSunlightMaterials();
-  const group = new THREE.Group();
-  group.name = ent.id;
+const C_DEEP_BED = new THREE.Color(0x0c344f);
+const C_SHOAL = new THREE.Color(0x2899a8);
+const C_LAGOON = new THREE.Color(0x3bd0c8);
+const C_WET_SAND = new THREE.Color(0xc7ad76);
+const C_DRY_SAND = new THREE.Color(0xf0d99c);
+const C_MANGROVE = new THREE.Color(0x5d6e47);
+const C_GRASS = new THREE.Color(0x4cb054);
+const C_HIGH_GRASS = new THREE.Color(0x3a8f4c);
+const C_CLIFF = new THREE.Color(0x7c848c);
+const C_PEAK = new THREE.Color(0x9ca4ac);
+const C_VOLCANIC = new THREE.Color(0x383a44);
 
-  const radius = Math.max(10, Number(ent.radius) || 18);
-  const segs = 14;
-  const geo = new THREE.PlaneGeometry(radius * 2.15, radius * 2.15, segs, segs);
+function computeVertexColor(h, slope, biome, noiseTint, outColor) {
+  if (biome === TERRAIN_BIOMES.VOLCANIC_FJORD && h > -1.0) {
+    outColor.copy(C_VOLCANIC).lerp(C_CLIFF, Math.min(1, Math.max(0, slope * 0.55)));
+    if (h > 45) outColor.lerp(C_PEAK, 0.32);
+    outColor.offsetHSL(0, 0, noiseTint * 0.04);
+    return outColor;
+  }
+
+  if (h < -4.5) {
+    outColor.copy(C_DEEP_BED).lerp(C_SHOAL, Math.max(0, Math.min(1, (h + 16) / 11.5)));
+  } else if (h < -0.35) {
+    const t = Math.max(0, Math.min(1, (h + 4.5) / 4.15));
+    const baseShallow = biome === TERRAIN_BIOMES.CORAL_LAGOON ? C_LAGOON : C_SHOAL;
+    outColor.copy(C_SHOAL).lerp(baseShallow, t);
+  } else if (h < 0.45) {
+    const t = Math.max(0, Math.min(1, (h + 0.35) / 0.8));
+    outColor.copy(biome === TERRAIN_BIOMES.MANGROVE_COAST ? C_MANGROVE : C_WET_SAND)
+      .lerp(biome === TERRAIN_BIOMES.MANGROVE_COAST ? C_MANGROVE : C_DRY_SAND, t);
+  } else if (h < 2.8) {
+    const t = Math.max(0, Math.min(1, (h - 0.45) / 2.35));
+    const target = slope > 0.58 ? C_CLIFF : (biome === TERRAIN_BIOMES.MANGROVE_COAST ? C_MANGROVE : C_GRASS);
+    outColor.copy(C_DRY_SAND).lerp(target, t);
+  } else if (h < 18) {
+    const t = Math.max(0, Math.min(1, (h - 2.8) / 15.2));
+    outColor.copy(C_GRASS).lerp(C_HIGH_GRASS, t);
+    if (slope > 0.48) {
+      outColor.lerp(C_CLIFF, Math.min(1, (slope - 0.48) * 1.8));
+    }
+  } else {
+    const t = Math.max(0, Math.min(1, (h - 18) / 36));
+    outColor.copy(slope > 0.42 ? C_CLIFF : C_HIGH_GRASS).lerp(C_PEAK, t * 0.65);
+  }
+
+  outColor.offsetHSL(0, 0, noiseTint * 0.035);
+  return outColor;
+}
+
+function chunkHasVisibleTerrain(cx, cz, seed, config) {
+  const center = chunkCenterWorld(cx, cz, config);
+  const half = config.chunkSize * 0.5;
+  const pts = [
+    [center.x, center.z],
+    [center.x - half, center.z - half],
+    [center.x + half, center.z - half],
+    [center.x - half, center.z + half],
+    [center.x + half, center.z + half],
+    [center.x, center.z - half],
+    [center.x, center.z + half],
+    [center.x - half, center.z],
+    [center.x + half, center.z],
+  ];
+  let maxH = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const h = sampleWorldTerrainHeight(pts[i][0], pts[i][1], seed, config);
+    if (h > maxH) maxH = h;
+    if (h > -2.5) return true;
+  }
+  return maxH > -2.5;
+}
+
+function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, islandClaims) {
+  const center = chunkCenterWorld(cx, cz, config);
+  const size = config.chunkSize;
+  const geo = new THREE.PlaneGeometry(size, size, segs, segs);
   geo.rotateX(-Math.PI / 2);
 
   const posAttr = geo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
-  const cSand = new THREE.Color(0xeed79b);
-  const cGrass = new THREE.Color(0x52b658);
-  const cRock = new THREE.Color(0x7c8792);
   const tmpColor = new THREE.Color();
 
   for (let i = 0; i < posAttr.count; i++) {
     const lx = posAttr.getX(i);
     const lz = posAttr.getZ(i);
-    const d = Math.hypot(lx, lz);
-    const s = sampleProceduralIslandSurface(ent, ent.position.x + lx, ent.position.z + lz);
-    let y = -1.6;
-    if (s.valid) {
-      y = s.y;
-    } else if (d < radius * 1.12) {
-      const t = (d - radius * 0.98) / Math.max(0.1, radius * 0.14);
-      y = 0.25 * (1 - t) - 1.4 * t;
-    }
-    posAttr.setY(i, y);
-
-    if (y < 0.72) tmpColor.copy(cSand);
-    else if (y < 2.9) tmpColor.copy(cGrass);
-    else tmpColor.copy(cRock);
+    const wx = center.x + lx;
+    const wz = center.z + lz;
+    const info = sampleTerrainInfo(wx, wz, seed, config);
+    posAttr.setY(i, info.height);
+    const noiseTint = (hash01(seed, Math.round(wx), Math.round(wz), 711) - 0.5);
+    computeVertexColor(info.height, info.slope, info.biome, noiseTint, tmpColor);
     colors[i * 3] = tmpColor.r;
     colors[i * 3 + 1] = tmpColor.g;
     colors[i * 3 + 2] = tmpColor.b;
   }
+
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
 
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  group.add(mesh);
+  const group = new THREE.Group();
+  const terrainMesh = new THREE.Mesh(geo, sharedMat);
+  terrainMesh.receiveShadow = true;
+  terrainMesh.castShadow = true;
+  group.add(terrainMesh);
 
-  // Stylized vegetation props driven by ecology.vegetation
-  const veg = Number(ent.ecology?.vegetation ?? 0.5);
-  const treeCount = Math.max(1, Math.min(6, Math.round(veg * 6)));
-  for (let i = 0; i < treeCount; i++) {
-    const ang = hash01(ent.terrainSeed || 1, i, 7, 301) * Math.PI * 2;
-    const dist = radius * (0.2 + hash01(ent.terrainSeed || 1, i, 9, 302) * 0.45);
-    const tx = Math.cos(ang) * dist;
-    const tz = Math.sin(ang) * dist;
-    const g = sampleProceduralIslandSurface(ent, ent.position.x + tx, ent.position.z + tz);
-    const ty = g.valid ? g.y : 1.0;
+  const disposableGeos = [geo];
 
-    const trunk = new THREE.Mesh(CYL, m.wood);
-    trunk.position.set(tx, ty + 1.1, tz);
-    trunk.scale.set(0.36, 2.2, 0.36);
-    const crown = new THREE.Mesh(CONE, m.foliage || m.grass);
-    crown.position.set(tx, ty + 2.45, tz);
-    crown.scale.set(1.65, 1.5, 1.65);
-    group.add(trunk, crown);
+  // Lightweight deterministic ecology decoration on high-detail near chunks
+  if (includeEcology) {
+    const m = getSunlightMaterials();
+    const coralMat = m.coral || new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+    const propCount = 10;
+    for (let k = 0; k < propCount; k++) {
+      const rx = (hash01(seed, cx, cz, 4100 + k * 3) - 0.5) * (size - 10);
+      const rz = (hash01(seed, cx, cz, 4101 + k * 3) - 0.5) * (size - 10);
+      const wx = center.x + rx;
+      const wz = center.z + rz;
+      const info = sampleTerrainInfo(wx, wz, seed, config);
+
+      if (info.height >= 2.2 && info.height <= 36 && info.slope < 0.55) {
+        // Trees / Tropical Palms / Bushes on coastal plains & hills
+        const isPalm = info.height < 6.5 || info.biome === TERRAIN_BIOMES.MANGROVE_COAST;
+        const sc = 0.75 + hash01(seed, cx, cz, 4200 + k) * 0.65;
+        const trunk = new THREE.Mesh(CYL, m.wood);
+        trunk.position.set(rx, info.height + 1.15 * sc, rz);
+        trunk.scale.set(0.32 * sc, 2.3 * sc, 0.32 * sc);
+        const crown = new THREE.Mesh(isPalm ? ORB : CONE, m.foliage || m.grass);
+        crown.position.set(rx, info.height + (isPalm ? 2.35 : 2.65) * sc, rz);
+        crown.scale.set((isPalm ? 1.85 : 1.55) * sc, (isPalm ? 0.72 : 1.75) * sc, (isPalm ? 1.85 : 1.55) * sc);
+        group.add(trunk, crown);
+      } else if (info.height >= 0.15 && info.height < 2.2 && info.slope < 0.45 && k % 2 === 0) {
+        // Coastal small rocks / shells on sandy beaches
+        const pebble = new THREE.Mesh(ORB, m.stone);
+        pebble.position.set(rx, info.height + 0.14, rz);
+        pebble.scale.set(0.75, 0.38, 0.65);
+        group.add(pebble);
+      } else if (info.height >= -3.8 && info.height <= -0.4 && info.biome === TERRAIN_BIOMES.CORAL_LAGOON) {
+        // Underwater shallow coral clusters in Coral Lagoons
+        const coral = new THREE.Mesh(CONE, coralMat);
+        coral.position.set(rx, info.height + 0.32, rz);
+        coral.scale.set(0.85, 0.75, 0.85);
+        group.add(coral);
+      }
+    }
   }
 
-  // Sovereignty Lighthouse (shared across all players via worldRuntime.state.entities.islands)
-  if (islandClaim?.lighthouseBuilt) {
-    const centerGround = sampleProceduralIslandSurface(ent, ent.position.x, ent.position.z);
-    const ly = centerGround.valid ? centerGround.y : 2.2;
+  // Render any shared sovereignty lighthouse claimed in this chunk
+  const cKey = chunkKey(cx, cz, config);
+  const claim = islandClaims?.[`terrain_${cKey}`];
+  if (claim?.lighthouseBuilt && claim.position) {
+    const m = getSunlightMaterials();
+    const lx = claim.position.x - center.x;
+    const lz = claim.position.z - center.z;
+    const ly = sampleWorldTerrainHeight(claim.position.x, claim.position.z, seed, config);
     const tower = new THREE.Mesh(CYL, m.trimWhite);
-    tower.position.set(0, ly + 3.2, 0);
-    tower.scale.set(1.15, 6.4, 1.15);
+    tower.position.set(lx, ly + 3.4, lz);
+    tower.scale.set(1.2, 6.8, 1.2);
     const cap = new THREE.Mesh(CONE, m.roofRed || m.roofWarm);
-    cap.position.set(0, ly + 7.1, 0);
-    cap.scale.set(1.5, 1.4, 1.5);
+    cap.position.set(lx, ly + 7.4, lz);
+    cap.scale.set(1.55, 1.45, 1.55);
     const lantern = new THREE.Mesh(BOX, m.glow);
-    lantern.position.set(0, ly + 6.2, 0);
-    lantern.scale.set(1.05, 0.85, 1.05);
+    lantern.position.set(lx, ly + 6.4, lz);
+    lantern.scale.set(1.05, 0.88, 1.05);
     group.add(tower, cap, lantern);
   }
 
-  group.userData = { entity: ent, disposableGeos: [geo], disposableMats: [mat] };
-  return group;
-}
-
-function buildProceduralReefMesh(ent) {
-  const m = getSunlightMaterials();
-  const group = new THREE.Group();
-  group.name = ent.id;
-
-  const r = Math.max(3, Number(ent.radius) || 5);
-  const h = Math.max(0.9, Number(ent.height) || 2.5);
-  const seed = Math.abs((ent.position.x * 31 + ent.position.z * 17) | 0);
-  const mainGeo = createFacetedRockGeometry(seed % 997);
-  const mainMat = ent.type === "strait_cliff" ? m.cliff || m.stone : m.stone;
-  const rock = new THREE.Mesh(mainGeo, mainMat);
-  rock.scale.set(r * 0.92, h * 0.72, r * 0.86);
-  rock.position.set(0, h * 0.25 - 0.35, 0);
-  rock.rotation.y = (seed % 628) * 0.01;
-  rock.castShadow = true;
-  rock.receiveShadow = true;
-  group.add(rock);
-
-  // Secondary shoulder rocks for realistic jagged reef silhouettes
-  if (h >= 2.2) {
-    const subGeo = createFacetedRockGeometry((seed + 13) % 997);
-    const sub = new THREE.Mesh(subGeo, mainMat);
-    sub.scale.set(r * 0.55, h * 0.45, r * 0.52);
-    sub.position.set(r * 0.36, h * 0.1 - 0.35, -r * 0.25);
-    group.add(sub);
-    group.userData = { entity: ent, disposableGeos: [mainGeo, subGeo], disposableMats: [] };
-  } else {
-    group.userData = { entity: ent, disposableGeos: [mainGeo], disposableMats: [] };
-  }
-
-  if (ent.type === "mineral_reef") {
-    const crystal = new THREE.Mesh(CONE, m.glow);
-    crystal.position.set(0, h * 0.65, 0);
-    crystal.scale.set(0.75, 1.35, 0.75);
-    group.add(crystal);
-  }
-
+  group.userData = { disposableGeos, center };
   return group;
 }
 
@@ -148,135 +207,215 @@ export class ProceduralTerrainRenderer {
     this.group = new THREE.Group();
     this.group.name = "procedural_ocean_terrain";
     this.scene?.add?.(this.group);
-    this.meshes = new Map(); // id -> { group, entity, claimSig }
+    this.sharedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.chunks = new Map(); // key -> { mesh, cx, cz, lod, claimSig, center }
     this._lastUpdateX = null;
     this._lastUpdateZ = null;
+    this.lastGenMs = 0;
   }
 
   _disposeEntry(entry) {
-    if (!entry?.group) return;
-    this.group.remove(entry.group);
-    for (const g of entry.group.userData?.disposableGeos || []) g.dispose?.();
-    for (const mt of entry.group.userData?.disposableMats || []) mt.dispose?.();
+    if (!entry?.mesh) return;
+    this.group.remove(entry.mesh);
+    for (const g of entry.mesh.userData?.disposableGeos || []) g.dispose?.();
   }
 
   clear() {
-    for (const entry of this.meshes.values()) this._disposeEntry(entry);
-    this.meshes.clear();
+    for (const entry of this.chunks.values()) this._disposeEntry(entry);
+    this.chunks.clear();
   }
 
-  syncAround(playerX, playerZ, force = false) {
-    if (!this.worldRuntime?.chunks) return;
+  syncAround(playerX, playerZ, force = false, forwardX = 0, forwardZ = 0, speed = 0) {
+    if (!Number.isFinite(playerX) || !Number.isFinite(playerZ)) return;
     const anchor = { x: playerX, z: playerZ };
-    if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.z)) return;
-    if (!force && this._lastUpdateX != null && this._lastUpdateZ != null && this.meshes.size > 0 && worldDistance(anchor, { x: this._lastUpdateX, z: this._lastUpdateZ }) < 18) {
-      // Still update nearest render positions smoothly
-      for (const entry of this.meshes.values()) {
-        const near = nearestWorldPosition(anchor, entry.entity.position);
-        entry.group.position.set(near.x, 0, near.z);
+    const config = this.worldRuntime?.config || WORLD_CONFIG;
+    const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
+    const islandClaims = this.worldRuntime?.state?.entities?.islands || {};
+
+    // Forward-predictive streaming center for high-speed sailing
+    const lead = Math.min(260, Math.max(0, speed * 1.1));
+    const predX = wrapCoord(playerX + forwardX * lead);
+    const predZ = wrapCoord(playerZ + forwardZ * lead);
+
+    if (
+      !force
+      && this._lastUpdateX != null
+      && this._lastUpdateZ != null
+      && this.chunks.size > 0
+      && worldDistance(anchor, { x: this._lastUpdateX, z: this._lastUpdateZ }, config) < 24
+    ) {
+      for (const entry of this.chunks.values()) {
+        const near = nearestWorldPosition(anchor, entry.center, {}, config);
+        entry.mesh.position.set(near.x, 0, near.z);
       }
       return;
     }
+
     this._lastUpdateX = playerX;
     this._lastUpdateZ = playerZ;
 
-    const active = new Map();
-    const loaded = this.worldRuntime.chunks.loadedChunks || new Map();
-    const islandClaims = this.worldRuntime.state?.entities?.islands || {};
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const grid = getChunkGrid(config);
+    const { cx: pCx, cz: pCz } = worldToChunkCoords(predX, predZ, config);
+    const span = 6; // +/- 750m streaming radius (covers near high-detail + mid + far contours)
+    const desired = new Map();
 
-    for (const entry of loaded.values()) {
-      const chunk = entry?.data || entry;
-      for (const ent of chunk?.entities || []) {
-        if (!ent || !ent.position) continue;
-        if (
-          ent.type !== "natural_island"
-          && ent.type !== "sea_reef"
-          && ent.type !== "mineral_reef"
-          && ent.type !== "strait_cliff"
-        ) continue;
-        if (worldDistance(anchor, ent.position) > 460) continue;
-        active.set(ent.id, ent);
+    for (let dx = -span; dx <= span; dx++) {
+      for (let dz = -span; dz <= span; dz++) {
+        const ccx = canonicalChunkIndex(pCx + dx, grid.countX);
+        const ccz = canonicalChunkIndex(pCz + dz, grid.countZ);
+        const cCenter = chunkCenterWorld(ccx, ccz, config);
+        const d = worldDistance(anchor, cCenter, config);
+        if (d > 920) continue;
+        if (!chunkHasVisibleTerrain(ccx, ccz, seed, config)) continue;
+        const lod = d <= 240 ? 16 : d <= 560 ? 8 : 4;
+        const k = chunkKey(ccx, ccz, config);
+        desired.set(k, { cx: ccx, cz: ccz, lod, center: cCenter });
       }
     }
 
-    for (const [id, entry] of this.meshes.entries()) {
-      if (!active.has(id)) {
+    for (const [k, entry] of this.chunks.entries()) {
+      if (!desired.has(k)) {
         this._disposeEntry(entry);
-        this.meshes.delete(id);
+        this.chunks.delete(k);
       }
     }
 
-    for (const [id, ent] of active.entries()) {
-      const claim = ent.type === "natural_island" ? islandClaims[id] : null;
+    let builtThisPass = 0;
+    const maxBuildPerPass = force ? 64 : 10; // Frame-budgeted generation
+    for (const [k, spec] of desired.entries()) {
+      const claim = islandClaims[`terrain_${k}`];
       const claimSig = claim ? `${claim.claimedBy || ""}:${Boolean(claim.lighthouseBuilt)}` : "";
-      const existing = this.meshes.get(id);
-      if (existing && existing.claimSig === claimSig) {
-        const near = nearestWorldPosition(anchor, ent.position);
-        existing.group.position.set(near.x, 0, near.z);
+      const existing = this.chunks.get(k);
+      if (existing && existing.lod === spec.lod && existing.claimSig === claimSig) {
+        const near = nearestWorldPosition(anchor, existing.center, {}, config);
+        existing.mesh.position.set(near.x, 0, near.z);
+        continue;
+      }
+      if (builtThisPass >= maxBuildPerPass && existing) {
+        const near = nearestWorldPosition(anchor, existing.center, {}, config);
+        existing.mesh.position.set(near.x, 0, near.z);
         continue;
       }
       if (existing) {
         this._disposeEntry(existing);
-        this.meshes.delete(id);
+        this.chunks.delete(k);
       }
-      const meshGroup = ent.type === "natural_island"
-        ? buildProceduralIslandMesh(ent, claim)
-        : buildProceduralReefMesh(ent);
-      const near = nearestWorldPosition(anchor, ent.position);
-      meshGroup.position.set(near.x, 0, near.z);
-      this.group.add(meshGroup);
-      this.meshes.set(id, { group: meshGroup, entity: ent, claimSig });
+      const mesh = buildChunkMesh(
+        spec.cx,
+        spec.cz,
+        spec.lod,
+        seed,
+        config,
+        spec.lod >= 16,
+        this.sharedMaterial,
+        islandClaims
+      );
+      const near = nearestWorldPosition(anchor, spec.center, {}, config);
+      mesh.position.set(near.x, 0, near.z);
+      this.group.add(mesh);
+      this.chunks.set(k, { mesh, cx: spec.cx, cz: spec.cz, lod: spec.lod, claimSig, center: spec.center });
+      builtThisPass++;
     }
+    const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.lastGenMs = +(t1 - t0).toFixed(2);
   }
 
-  /** Returns solid obstacle descriptors for `resolveUnifiedVesselCollision` (causes hull durability damage on hit!). */
-  getSolidObstaclesNear(x, z, radius = 140) {
-    if (!this.worldRuntime?.chunks) return [];
-    const cols = this.worldRuntime.chunks.queryNearbyColliders({ x, z }, radius) || [];
-    const out = [];
-    for (const c of cols) {
-      const ent = c.entity;
-      if (!ent) continue;
-      const near = nearestWorldPosition({ x, z }, ent.position);
-      const label = ent.type === "natural_island"
-        ? "天然无人岛"
-        : ent.type === "strait_cliff"
-          ? "海峡岩壁"
-          : ent.type === "mineral_reef"
-            ? "矿脉海礁"
-            : ent.heightClass === "spire"
-              ? "高耸海蚀岩柱"
-              : ent.heightClass === "shoal"
-                ? "暗礁浅滩"
-                : "海礁";
-      out.push({
-        id: ent.id,
-        x: near.x,
-        z: near.z,
-        radius: ent.radius,
-        height: ent.type === "natural_island" ? 6 : (ent.height || 3),
-        label,
-        kind: ent.type,
-      });
-    }
-    return out;
-  }
+  /** Continuous swept shore collision so vessels/surfboards never tunnel through landmasses. */
+  resolveVesselTerrainSweep({ prevX, prevZ, nextX, nextZ, hullRadius = 2.0, draftHeight = -0.15 } = {}) {
+    const config = this.worldRuntime?.config || WORLD_CONFIG;
+    const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
+    const dx = nextX - prevX;
+    const dz = nextZ - prevZ;
+    const dist = Math.hypot(dx, dz);
+    const steps = Math.max(1, Math.min(12, Math.ceil(dist / 2.5)));
 
-  /** Finds the nearest procedural natural_island within `maxDist` of (x, z) for disembarking or claiming. */
-  findNearestNaturalIsland(x, z, maxDist = 42) {
-    if (!this.worldRuntime?.chunks) return null;
-    const cols = this.worldRuntime.chunks.queryNearbyColliders({ x, z }, maxDist + 30) || [];
-    let best = null;
-    let bestDist = Infinity;
-    for (const c of cols) {
-      const ent = c.entity;
-      if (!ent || ent.type !== "natural_island") continue;
-      const d = worldDistance({ x, z }, ent.position);
-      if (d <= ent.radius + maxDist && d < bestDist) {
-        bestDist = d;
-        best = ent;
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const sx = prevX + dx * t;
+      const sz = prevZ + dz * t;
+      // Probe center + forward/lateral hull rim
+      const probes = [
+        [sx, sz],
+        [sx + hullRadius * 0.7, sz],
+        [sx - hullRadius * 0.7, sz],
+        [sx, sz + hullRadius * 0.7],
+        [sx, sz - hullRadius * 0.7],
+      ];
+      for (let i = 0; i < probes.length; i++) {
+        const h = sampleWorldTerrainHeight(probes[i][0], probes[i][1], seed, config);
+        if (h > draftHeight) {
+          const hx1 = sampleWorldTerrainHeight(probes[i][0] + 3, probes[i][1], seed, config);
+          const hx0 = sampleWorldTerrainHeight(probes[i][0] - 3, probes[i][1], seed, config);
+          const hz1 = sampleWorldTerrainHeight(probes[i][0], probes[i][1] + 3, seed, config);
+          const hz0 = sampleWorldTerrainHeight(probes[i][0], probes[i][1] - 3, seed, config);
+          let nx = -(hx1 - hx0);
+          let nz = -(hz1 - hz0);
+          const nLen = Math.hypot(nx, nz) || 1;
+          nx /= nLen;
+          nz /= nLen;
+          const prevT = Math.max(0, (s - 1) / steps);
+          return {
+            hit: true,
+            x: prevX + dx * prevT + nx * 0.55,
+            z: prevZ + dz * prevT + nz * 0.55,
+            nx,
+            nz,
+            label: h > 4.5 ? "海岸悬崖" : "自然海岸",
+          };
+        }
       }
     }
-    return best;
+    return { hit: false, x: nextX, z: nextZ };
+  }
+
+  /** Checks if a swimming player is touching a gentle, landable natural beach/shoreline. */
+  findNaturalBeachLanding(wx, wz, probeDist = 2.6) {
+    const config = this.worldRuntime?.config || WORLD_CONFIG;
+    const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
+    const info = sampleTerrainInfo(wx, wz, seed, config);
+    if (info.landable) {
+      const { cx, cz } = worldToChunkCoords(wx, wz, config);
+      const id = `terrain_${chunkKey(cx, cz, config)}`;
+      return { x: wx, y: info.height, z: wz, id, info };
+    }
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      const px = wx + Math.cos(ang) * probeDist;
+      const pz = wz + Math.sin(ang) * probeDist;
+      const pInfo = sampleTerrainInfo(px, pz, seed, config);
+      if (pInfo.landable) {
+        const { cx, cz } = worldToChunkCoords(px, pz, config);
+        const id = `terrain_${chunkKey(cx, cz, config)}`;
+        return { x: px, y: pInfo.height, z: pz, id, info: pInfo };
+      }
+    }
+    return null;
+  }
+
+  /** Authoritative ground query for players walking on continuous procedural continents/islands. */
+  sampleWalkableGround(wx, wz, currentY = 0) {
+    const config = this.worldRuntime?.config || WORLD_CONFIG;
+    const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
+    const info = sampleTerrainInfo(wx, wz, seed, config);
+    if (info.height < -0.15) return { valid: false, y: currentY, surfaceId: "water" };
+    if (info.slope > 1.15 && info.height - currentY > 1.4) {
+      return { valid: false, y: currentY, surfaceId: "steep_cliff" };
+    }
+    return { valid: true, y: info.height, surfaceId: `terrain_${info.biome}` };
+  }
+
+  getSolidObstaclesNear() {
+    return [];
+  }
+
+  findNearestNaturalIsland(wx, wz, maxDist = 18) {
+    const land = this.findNaturalBeachLanding(wx, wz, maxDist);
+    if (!land) return null;
+    return {
+      id: land.id,
+      position: { x: land.x, z: land.z },
+      regionId: "PROCEDURAL_LANDMASS",
+    };
   }
 }

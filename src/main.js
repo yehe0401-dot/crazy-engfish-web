@@ -28,7 +28,7 @@ import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime, claimProceduralIslandLighthouse, syncProceduralLighthousesToSave } from "./systems/worldRuntime.js";
 import { ProceduralTerrainRenderer } from "./world/proceduralTerrainRenderer.js";
-import { sampleProceduralIslandSurface } from "./world/worldGenerator.js";
+import { sampleWorldTerrainHeight } from "./world/worldTerrainField.js";
 import {
   WORLD_SIZE,
   HALF_WORLD,
@@ -2033,20 +2033,21 @@ function advanceWaterAvatar(dt) {
       }
       let land = findIslandLanding(getAllSafeZones(), waterAvatar, 2.35, true);
       if (!land) {
-        const nat = proceduralTerrain.findNearestNaturalIsland(waterAvatar.x, waterAvatar.z, 3.2);
+        const nat = proceduralTerrain.findNaturalBeachLanding(waterAvatar.x, waterAvatar.z, 3.0);
         if (nat) {
-          const g = sampleProceduralIslandSurface(nat, waterAvatar.x, waterAvatar.z);
           land = {
-            x: waterAvatar.x,
-            y: g.valid ? g.y : 1.0,
-            z: waterAvatar.z,
+            x: nat.x,
+            y: nat.y,
+            z: nat.z,
             island: {
-              ...nat,
-              x: nat.position.x,
-              z: nat.position.z,
+              id: nat.id,
+              position: { x: nat.x, z: nat.z },
+              x: nat.x,
+              z: nat.z,
+              radius: 600,
               islandOffsetZ: 0,
-              islandRadius: nat.radius,
-              name: "无人天然小岛",
+              islandRadius: 600,
+              name: "自然海岸大陆",
               isProceduralNaturalIsland: true,
             },
           };
@@ -4470,7 +4471,7 @@ function tick() {
     if (surfState.collisionCooldown > 0) {
       surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
     }
-    const colRes = (!inDragonArena && !_bossFlyActive && _bossFlyAlt <= 0.05)
+    let colRes = (!inDragonArena && !_bossFlyActive && _bossFlyAlt <= 0.05)
       ? resolveUnifiedVesselCollision({
           prevX: previousX,
           prevZ: previousZ,
@@ -4478,10 +4479,27 @@ function tick() {
           nextZ: S.vessel.z,
           waterY: waterHeightAt(S.vessel.x, S.vessel.z),
           hullRadius: shipColRadius,
-          obstacles: [...oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z), ...proceduralTerrain.getSolidObstaclesNear(S.vessel.x, S.vessel.z, 140)],
+          obstacles: oceanLife.getSolidObstacles(S.vessel.x, S.vessel.z),
           resolveIslandCollision: (x, z, r) => oceanLife.resolveIslandCollision(x, z, r),
         })
       : null;
+    if (!inDragonArena && !_bossFlyActive && _bossFlyAlt <= 0.05) {
+      const shoreHit = proceduralTerrain.resolveVesselTerrainSweep({
+        prevX: previousX,
+        prevZ: previousZ,
+        nextX: colRes ? colRes.x : S.vessel.x,
+        nextZ: colRes ? colRes.z : S.vessel.z,
+        hullRadius: shipColRadius,
+        draftHeight: S.vessel.stage === 0 ? 0.05 : -0.35,
+      });
+      if (shoreHit.hit) {
+        colRes = {
+          x: shoreHit.x,
+          z: shoreHit.z,
+          hitIsland: { label: shoreHit.label, nx: shoreHit.nx, nz: shoreHit.nz, swept: true },
+        };
+      }
+    }
     if (colRes?.hitIsland) {
       const impactSpeed = Math.abs(shipSpeed);
       S.vessel.x = colRes.x;
@@ -5009,7 +5027,7 @@ function tick() {
   const viewZ = swimmerView ? waterAvatar.z : onIsland ? player.position.z : S.vessel.z;
   const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
   worldRuntime.stepFrame({ x: viewX, z: viewZ }, { x: 0, z: 0 }, dt);
-  proceduralTerrain.syncAround(viewX, viewZ);
+  proceduralTerrain.syncAround(viewX, viewZ, false, Math.sin(S.vessel.heading), -Math.cos(S.vessel.heading), Math.abs(shipSpeed));
   water.setVesselCenter(viewX, viewZ);
   water.setWaveHeight(viewWave);
   if (!inDragonArena && shorelineMask.updateIfNeeded(viewX, viewZ, getAllSafeZones())) {
@@ -5629,6 +5647,9 @@ function tick() {
         activeIslandZone,
         vessel,
         sampleSunlightTerrainHeight,
+        customTerrainQuery: activeIslandZone?.isProceduralNaturalIsland
+          ? (wx, wz, cy) => proceduralTerrain.sampleWalkableGround(wx, wz, cy)
+          : null,
       }),
       sailingSpot: isSailing && !vessel.capsized && !onIsland ? vessel.playerSpot : null,
     });
