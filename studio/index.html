@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1</title>
+  <link rel="stylesheet" href="./studio.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/three.module.js",
+      "three/addons/": "../vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="access-gate" class="access-gate hidden" role="dialog" aria-modal="true" aria-label="开发台访问验证">
+    <div class="gate-card">
+      <h2>🔒 《疯狂捉英鱼 / Crazy EngFish》内部开发台访问保护</h2>
+      <p>当前访问来源为公网域名，请输入内部开发口令以继续（本地 <code>localhost</code> / <code>127.0.0.1</code> 自动免密）。</p>
+      <div class="gate-row">
+        <input id="gate-passcode" type="password" placeholder="输入开发口令..." autocomplete="off" />
+        <button id="gate-unlock-btn" class="btn btn-primary" type="button">解锁进入</button>
+      </div>
+      <div id="gate-error" class="gate-error hidden">口令错误，请重试。</div>
+    </div>
+  </div>
+
+  <div class="studio-shell">
+    <aside class="sidebar" aria-label="开发台十大模块导航">
+      <div class="sidebar-brand">
+        <span class="brand-icon">🐟</span>
+        <div>
+          <div class="brand-title">《疯狂捉英鱼 / Crazy EngFish》</div>
+          <div class="brand-sub">可视化游戏开发台 V1</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="studio-nav">
+        <button class="nav-item active" data-module="overview" type="button"><span>01</span> 游戏总览</button>
+        <button class="nav-item" data-module="design" type="button"><span>02</span> 游戏策划库</button>
+        <button class="nav-item" data-module="pipeline" type="button"><span>03</span> 生产流水线</button>
+        <button class="nav-item" data-module="progress" type="button"><span>04</span> 游戏开发进度表</button>
+        <button class="nav-item" data-module="assets" type="button"><span>05</span> 游戏素材库</button>
+        <button class="nav-item" data-module="words" type="button"><span>06</span> 英语词库</button>
+        <button class="nav-item" data-module="world" type="button"><span>07</span> 世界地图与配置</button>
+        <button class="nav-item" data-module="playtest" type="button"><span>08</span> 玩法体验中心</button>
+        <button class="nav-item" data-module="qa" type="button"><span>09</span> BUG与人工验收</button>
+        <button class="nav-item" data-module="monitor" type="button"><span>10</span> 版本与效率监控</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="btn btn-ghost btn-block" href="../showcase/index.html">🎮 打开玩法说明书</a>
+        <a class="btn btn-ghost btn-block" href="../index.html">🌊 启动正式游戏</a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button id="mobile-nav-toggle" class="btn btn-ghost mobile-only" type="button">☰ 导航</button>
+          <h1 id="module-heading">01 游戏总览</h1>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-open-handoff" class="btn btn-gold btn-sm" type="button">📋 导出单任务标准交接</button>
+          <div class="topbar-meta" id="topbar-meta">
+            <span class="pill">加载中...</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="module-root" class="module-root">
+        <div class="loading-box">正在读取 studio-index.json ...</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 00-12 单任务标准交接导出弹窗 -->
+  <div id="handoff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="handoff-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="handoff-modal-title" style="margin:0">📋 导出单任务标准交接（00–12 Standard Handoff）</h2>
+          <div class="kpi-sub">仅抽取所选单一系统与任务上下文，自动拼装完整 00–12 交接规范 Markdown</div>
+        </div>
+        <button id="handoff-close-btn" class="btn btn-ghost btn-sm" type="button">✖ 关闭</button>
+      </div>
+
+      <div class="handoff-controls">
+        <div class="handoff-field">
+          <label for="handoff-sys-select">1. 选择系统（全库 28 个一级系统）</label>
+          <select id="handoff-sys-select" class="select"></select>
+        </div>
+        <div class="handoff-field">
+          <label for="handoff-task-select">2. 选择关联任务（或选自定义目标）</label>
+          <select id="handoff-task-select" class="select"></select>
+        </div>
+        <div class="handoff-field handoff-field-wide">
+          <label for="handoff-custom-goal">自定义单行任务目标（可选，填写后覆盖任务标题作为本次唯一任务目标）</label>
+          <input id="handoff-custom-goal" class="input" type="text" placeholder="例如：修复 XX 系统在真实浏览器中的 YY 交互问题..." />
+        </div>
+      </div>
+
+      <textarea id="handoff-md-preview" class="handoff-textarea" readonly aria-label="00-12 标准交接 Markdown 预览"></textarea>
+
+      <div class="modal-actions">
+        <span class="kpi-sub" id="handoff-stats-info"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btn-copy-handoff-md" class="btn btn-primary" type="button">📋 一键复制 Markdown</button>
+          <button id="btn-dl-handoff-md" class="btn btn-gold" type="button">⬇ 下载 .md 文件</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
