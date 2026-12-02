@@ -3031,21 +3031,34 @@ function pressUp() {
   }
 }
 
+let rmbFreeCursor = false;
 const camHintEl = document.getElementById("hud-cam-hint");
 function updateCamLockHint() {
   if (!camHintEl) return;
-  camHintEl.textContent = "🖱️ 鼠标常驻 · 按住右键拖动 360° 转视角";
+  const locked = Boolean(document.pointerLockElement);
+  camHintEl.textContent = locked
+    ? "🔒 自由 360° 转视角 · 右键 / Esc 显示鼠标"
+    : "🖱️ 鼠标已显示 · 左键点画面恢复 360° 转视角";
 }
+document.addEventListener("pointerlockchange", updateCamLockHint);
 updateCamLockHint();
 
 function requestGamePointerLock() {
-  // Always-visible cursor mode: never lock or hide the mouse cursor; orbit camera via right-mouse drag.
-  if (document.pointerLockElement) document.exitPointerLock?.();
+  if (mobileControls.enabled || paused || vessel.capsized || rmbFreeCursor) return;
+  if (window.__isWorldInputBlocked?.()) return;
+  if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
+  const target = core.renderer?.domElement || container;
+  try {
+    const p = target.requestPointerLock?.();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch {}
 }
 
 window.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") return;
-  if (e.target instanceof Element && e.target.closest("button, a, input, select, textarea, dialog, .screen, .hud-corner, .harbor-quick-actions, .duel-dialog")) return;
+  if (e.button === 2) return;
+  if (e.target instanceof Element && e.target.closest("button, a, input, select, textarea, dialog, .screen, .hud-corner, .harbor-quick-actions, .duel-dialog, #magic-book-modal, #creation-engine-modal")) return;
+  rmbFreeCursor = false;
   requestGamePointerLock();
 });
 
@@ -3053,15 +3066,18 @@ container.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "touch") return;
   if (paused || vessel.capsized) return;
   audio.init();
-  requestGamePointerLock();
-  // RIGHT Mouse Button = pure 3rd-person 360° camera orbit (never turns ship bow or character!)
+  // RIGHT Mouse Button = immediately show mouse cursor (exit pointer lock)!
   if (e.button === 2) {
-    rmbOrbitDragging = true;
-    lastMouseX = e.clientX;
-    lastMouseY = e.clientY;
+    rmbFreeCursor = true;
+    rmbOrbitDragging = false;
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    document.body.classList.remove("cursor-hidden");
+    updateCamLockHint();
     return;
   }
   if (e.button !== 0) return;
+  rmbFreeCursor = false;
+  requestGamePointerLock();
   if (machine.is(Phase.IDLE)) {
     const anyModalOpen =
       harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
@@ -3100,23 +3116,36 @@ window.addEventListener("pointerup", (e) => {
 
 window.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") return;
-  if (mobileControls.isOrbiting || window.__isWorldInputBlocked?.() || vessel.capsized || !isGameplayPhase(machine.current)) {
+  if (mobileControls.isOrbiting || rmbFreeCursor || window.__isWorldInputBlocked?.() || vessel.capsized || !isGameplayPhase(machine.current)) {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
     return;
   }
-  const dx = lastMouseX === null ? 0 : e.clientX - lastMouseX;
-  const dy = lastMouseY === null ? 0 : e.clientY - lastMouseY;
+  const hasLock = Boolean(document.pointerLockElement);
+  const dx = hasLock
+    ? e.movementX || 0
+    : lastMouseX === null
+      ? 0
+      : e.clientX - lastMouseX;
+  const dy = hasLock
+    ? e.movementY || 0
+    : lastMouseY === null
+      ? 0
+      : e.clientY - lastMouseY;
   lastMouseX = e.clientX;
   lastMouseY = e.clientY;
 
-  // Classic MMO Free-Cursor Drag-to-Orbit:
-  // Moving the visible cursor freely NEVER spins the camera; hold RMB anywhere to orbit 360° smoothly around the character.
-  if (!rmbOrbitDragging) return;
+  if (!hasLock && !(e.target instanceof Node && container.contains(e.target))) return;
   if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
 
-  camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.0068);
-  camOrbitPitch = clamp(camOrbitPitch + dy * 0.0034, -0.24, 0.46);
+  if (hasLock) {
+    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0026, -0.24, 0.46);
+  }
+  if (isSailing && machine.is(Phase.IDLE)) {
+    S.vessel.heading += dx * (hasLock ? 0.0032 : 0.0042);
+  } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
+    charLookYaw += dx * (hasLock ? 0.0038 : 0.005);
+  }
 });
 
 window.addEventListener("blur", () => {
@@ -4779,8 +4808,8 @@ function tick() {
       (onIsland && !harborTalk.classList.contains("hidden")) ||
       (phase === Phase.IDLE && !localDuel() && ["shop", "yard", "board"].some(nearPort)))) ||
     Boolean(S.boss?.ramDefeated && activeSafeZone?.id === "harbor_0" && !inFinalSolo && phase === Phase.IDLE);
-  // Always-visible cursor mode: never hide the mouse cursor with CSS cursor:none!
-  document.body.classList.remove("cursor-hidden");
+  const showCursorNow = showCursor || rmbFreeCursor || Boolean(window.__isWorldInputBlocked?.());
+  document.body.classList.toggle("cursor-hidden", !showCursorNow && !mobileControls.enabled);
   mobileControls.setVisible(gameplay && !showCursor);
   mobileControls.updateContext({
     inDragonArena,
