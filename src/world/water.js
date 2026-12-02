@@ -3,81 +3,99 @@
 
 import * as THREE from "three";
 
+import { WORLD_SIZE } from "./worldTopology.js";
+
 export const WAVE_ORIGIN = Object.freeze({ x: 0, z: -54 });
 
-function smoothstep(edge0, edge1, x) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
+const TWO_PI = Math.PI * 2;
+const TORUS_K_UNIT = TWO_PI / WORLD_SIZE;
+
+// WORLD_WRAP_V1: Exact integer torus harmonics over WORLD_SIZE (60000m)
+// so CPU physics and GPU vertex/fragment shaders are C-infinity periodic across +/-30000m seams
+// with zero antipode wave clash and zero boundary height/direction pop.
+const WAVE1_NX = 12;
+const WAVE1_NZ = 630;
+const WAVE1_KX = WAVE1_NX * TORUS_K_UNIT;
+const WAVE1_KZ = WAVE1_NZ * TORUS_K_UNIT;
+const WAVE1_K = Math.hypot(WAVE1_KX, WAVE1_KZ);
+const WAVE1_DIR_X = WAVE1_KX / WAVE1_K;
+const WAVE1_DIR_Z = WAVE1_KZ / WAVE1_K;
+const WAVE1_OMEGA = 0.62;
+
+// Secondary cross-swell with an East-Northeast (+X, -Z) return component
+// so players turning back toward Sunlight Island can carve diagonally with usable wave faces.
+const WAVE2_NX = 573;
+const WAVE2_NZ = -430;
+const WAVE2_KX = WAVE2_NX * TORUS_K_UNIT;
+const WAVE2_KZ = WAVE2_NZ * TORUS_K_UNIT;
+const WAVE2_K = Math.hypot(WAVE2_KX, WAVE2_KZ);
+const WAVE2_DIR_X = WAVE2_KX / WAVE2_K;
+const WAVE2_DIR_Z = WAVE2_KZ / WAVE2_K;
+const WAVE2_OMEGA = 0.78;
+
+// Tertiary surface chop (exact torus periodic)
+const WAVE3_NX = 955;
+const WAVE3_NZ = 2674;
+const WAVE3_KX = WAVE3_NX * TORUS_K_UNIT;
+const WAVE3_KZ = WAVE3_NZ * TORUS_K_UNIT;
+const WAVE3_OMEGA = 1.35;
+
+function fract(v) {
+  return v - Math.floor(v);
 }
 
 /**
- * Shared CPU/GPU Ocean Wave Field Sampler (SURF_GAMEPLAY_V3).
- * Near Sunlight Island (r < 70m), coherent coastal linear waves propagate along (+0.02, +1.0)
- * for natural beach practice; beyond r = 180m, primary swell smoothly transitions to an
- * outward radial wave field centered at Sunlight Island (0, -54), blended with a secondary
- * cross-swell so returning sailors always have usable diagonal faces.
+ * Shared CPU/GPU Ocean Wave Field Sampler (WORLD_WRAP_V1 Toroidal Dual-Swell).
+ * Replaces the legacy outward-radial field (which clashed 180 deg at the +/-30000m torus seam)
+ * with exact integer-harmonic toroidal waves:
+ * - Primary trade-wind swell (~+0.019, +0.9998) flows seamlessly around the 60km torus
+ *   with zero seam discontinuity and matches Sunlight Island coastal practice waves.
+ * - Secondary cross-swell (~+0.80, -0.60) provides a diagonal return swell for carving back.
  */
 export function sampleWaveField(wx, wz, t, waveScale) {
   const scale = Math.max(0, Number(waveScale) || 0);
-  const rx = wx - WAVE_ORIGIN.x;
-  const rz = wz - WAVE_ORIGIN.z;
-  const r = Math.hypot(rx, rz);
-  const radBlend = smoothstep(70, 180, r);
-  const invR = r > 0.001 ? 1 / r : 0;
-  const rdx = r > 0.001 ? rx * invR : 0.02;
-  const rdz = r > 0.001 ? rz * invR : 1.0;
+  const ux = fract(wx / WORLD_SIZE);
+  const uz = fract(wz / WORLD_SIZE);
 
-  // Component 1 (dominant swell): linear coastal (+0.02, +1) blended with outward radial
-  const k1 = 0.066;
-  const omega1 = 0.62;
-  const linProj1 = wz * 1.0 + wx * 0.02;
-  const proj1 = linProj1 * (1 - radBlend) + r * radBlend;
-  const p1 = proj1 * k1 - t * omega1;
+  // Component 1 (dominant toroidal trade-wind swell)
+  const p1 = TWO_PI * fract(WAVE1_NX * ux + WAVE1_NZ * uz) - t * WAVE1_OMEGA;
   const s1 = Math.sin(p1) * 0.5 + 0.5;
   const c1 = Math.cos(p1);
   const wall1 = Math.pow(s1, 2.35) * 2.2 - 0.72;
   const dWall1dP = 2.35 * Math.pow(Math.max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2;
 
-  const dir1RawX = 0.02 * (1 - radBlend) + rdx * radBlend;
-  const dir1RawZ = 1.0 * (1 - radBlend) + rdz * radBlend;
-  const dir1Len = Math.hypot(dir1RawX, dir1RawZ) || 1;
-  const dir1X = dir1RawX / dir1Len;
-  const dir1Z = dir1RawZ / dir1Len;
-
-  // Component 2 (secondary cross-wave for carving & return routes)
-  const k2 = 0.115;
-  const omega2 = 0.82;
-  const p2 = (wz * 0.996 - wx * 0.045) * k2 - t * omega2;
+  // Component 2 (secondary diagonal cross-swell for carving & return routes)
+  const p2 = TWO_PI * fract(WAVE2_NX * ux + WAVE2_NZ * uz) - t * WAVE2_OMEGA;
   const s2 = Math.sin(p2) * 0.5 + 0.5;
   const c2 = Math.cos(p2);
   const wall2 = Math.pow(s2, 2.0) * 0.85 - 0.3;
   const dWall2dP = 2.0 * s2 * (0.5 * c2) * 0.85;
 
   // Component 3 (surface chop)
-  const p3 = wz * 0.28 + wx * 0.1 - t * 1.35;
+  const p3 = TWO_PI * fract(WAVE3_NX * ux + WAVE3_NZ * uz) - t * WAVE3_OMEGA;
   const chop = Math.sin(p3) * 0.09;
   const dChopdP = Math.cos(p3) * 0.09;
 
   const height = (wall1 * 1.18 + wall2 * 0.5 + chop) * scale;
 
-  const g1 = dWall1dP * k1 * 1.18 * scale;
-  const g2 = dWall2dP * k2 * 0.5 * scale;
+  const g1 = dWall1dP * 1.18 * scale;
+  const g2 = dWall2dP * 0.5 * scale;
   const g3 = dChopdP * scale;
 
-  const gradientX = g1 * dir1X + g2 * (-0.045) + g3 * 0.1;
-  const gradientZ = g1 * dir1Z + g2 * 0.996 + g3 * 0.28;
+  const gradientX = g1 * WAVE1_KX + g2 * WAVE2_KX + g3 * WAVE3_KX;
+  const gradientZ = g1 * WAVE1_KZ + g2 * WAVE2_KZ + g3 * WAVE3_KZ;
 
   const verticalVelocity = (
-    -dWall1dP * omega1 * 1.18
-    - dWall2dP * omega2 * 0.5
-    - dChopdP * 1.35
+    -dWall1dP * WAVE1_OMEGA * 1.18
+    - dWall2dP * WAVE2_OMEGA * 0.5
+    - dChopdP * WAVE3_OMEGA
   ) * scale;
 
   const amplitude = scale * 1.65;
-  const phaseSpeed = omega1 / k1;
+  const phaseSpeed = WAVE1_OMEGA / WAVE1_K;
 
   // Local crest & face quality indicators
-  const slopeAlongDir = gradientX * dir1X + gradientZ * dir1Z;
+  const slopeAlongDir = gradientX * WAVE1_DIR_X + gradientZ * WAVE1_DIR_Z;
   const crestScore = scale > 0.01
     ? Math.max(0, Math.min(1, s1 * s1 * (1 - Math.min(1, Math.abs(slopeAlongDir) / 0.22))))
     : 0;
@@ -90,8 +108,10 @@ export function sampleWaveField(wx, wz, t, waveScale) {
     gradientX,
     gradientZ,
     verticalVelocity,
-    directionX: dir1X,
-    directionZ: dir1Z,
+    directionX: WAVE1_DIR_X,
+    directionZ: WAVE1_DIR_Z,
+    secondaryDirectionX: WAVE2_DIR_X,
+    secondaryDirectionZ: WAVE2_DIR_Z,
     amplitude,
     phaseSpeed,
     crestScore,
@@ -122,6 +142,10 @@ const VERT = /* glsl */ `
   varying float vCrest;
   varying float vFogDepth;
 
+  const float TWO_PI = 6.28318530718;
+  const float WORLD_SIZE = 60000.0;
+  const float TORUS_K_UNIT = 6.28318530718 / 60000.0;
+
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     float t = uTime;
@@ -129,40 +153,43 @@ const VERT = /* glsl */ `
     float d = length(wp.xz - uVesselPos);
     float mask = 1.0 - smoothstep(105.0, 145.0, d);
 
-    vec2 waveRel = wp.xz - vec2(0.0, -54.0);
-    float waveR = length(waveRel);
-    float radBlend = smoothstep(70.0, 180.0, waveR);
-    vec2 radDir = waveR > 0.001 ? waveRel / waveR : vec2(0.02, 1.0);
-    vec2 domDir = normalize(mix(vec2(0.02, 1.0), radDir, radBlend));
+    vec2 u = fract(wp.xz / WORLD_SIZE);
 
-    float k1 = 0.066;
-    float linProj1 = wp.z + wp.x * 0.02;
-    float p1 = mix(linProj1, waveR, radBlend) * k1 - t * 0.62;
+    // Component 1: primary toroidal trade-wind swell (nx=12, nz=630)
+    float p1 = TWO_PI * fract(12.0 * u.x + 630.0 * u.y) - t * 0.62;
     float s1 = sin(p1) * 0.5 + 0.5;
     float c1 = cos(p1);
     float wall1 = pow(s1, 2.35) * 2.2 - 0.72;
-    float dWall1dP = 2.35 * pow(max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2 * k1;
-    float dWall1dZ = dWall1dP * domDir.y;
-    float dWall1dX = dWall1dP * domDir.x;
+    float dWall1dP = 2.35 * pow(max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2;
+    float k1x = 12.0 * TORUS_K_UNIT;
+    float k1z = 630.0 * TORUS_K_UNIT;
 
-    float k2 = 0.115;
-    float p2 = (wp.z * 0.996 - wp.x * 0.045) * k2 - t * 0.82;
+    // Component 2: secondary diagonal return cross-swell (nx=573, nz=-430)
+    float p2 = TWO_PI * fract(573.0 * u.x - 430.0 * u.y) - t * 0.78;
     float s2 = sin(p2) * 0.5 + 0.5;
     float c2 = cos(p2);
     float wall2 = pow(s2, 2.0) * 0.85 - 0.3;
-    float dWall2dZ = 2.0 * s2 * (0.5 * c2) * 0.85 * k2;
+    float dWall2dP = 2.0 * s2 * (0.5 * c2) * 0.85;
+    float k2x = 573.0 * TORUS_K_UNIT;
+    float k2z = -430.0 * TORUS_K_UNIT;
 
-    float p3 = wp.z * 0.28 + wp.x * 0.1 - t * 1.35;
+    // Component 3: periodic surface chop (nx=955, nz=2674)
+    float p3 = TWO_PI * fract(955.0 * u.x + 2674.0 * u.y) - t * 1.35;
     float chop = sin(p3) * 0.09;
+    float dChopdP = cos(p3) * 0.09;
+    float k3x = 955.0 * TORUS_K_UNIT;
+    float k3z = 2674.0 * TORUS_K_UNIT;
 
     float rawY = (wall1 * 1.18 + wall2 * 0.5 + chop) * uWaveScale;
-    float curlZ = (c1 * 1.45 + c2 * 0.55) * uWaveScale * 0.52;
+    float curlX = (c1 * 0.028 + c2 * 0.44) * uWaveScale * 0.52;
+    float curlZ = (c1 * 1.45 - c2 * 0.33) * uWaveScale * 0.52;
 
     wp.y += rawY * mask;
+    wp.x += curlX * mask;
     wp.z += curlZ * mask;
 
-    float slopeZ = (dWall1dZ * 1.18 + dWall2dZ * 0.5) * uWaveScale * mask;
-    float slopeX = (dWall1dX * 1.18 - dWall2dZ * 0.045) * uWaveScale * mask;
+    float slopeX = (dWall1dP * k1x * 1.18 + dWall2dP * k2x * 0.5 + dChopdP * k3x) * uWaveScale * mask;
+    float slopeZ = (dWall1dP * k1z * 1.18 + dWall2dP * k2z * 0.5 + dChopdP * k3z) * uWaveScale * mask;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
     vCrest = clamp((rawY / max(0.4, uWaveScale * 1.65)) * 0.5 + 0.42, 0.0, 1.0);
@@ -225,7 +252,8 @@ const FRAG = /* glsl */ `
     float edge1 = fastFoamWeb(uv1, uTime);
     float web = (1.0 - smoothstep(0.04, 0.18, edge1)) * (1.0 - smoothstep(35.0, 165.0, dist)) * 0.34;
 
-    float foamNoise = sin(wp.x * 0.45 + uTime * 0.9) * cos(wp.y * 0.42 - uTime * 1.1) * 0.5 + 0.5;
+    vec2 uFrag = fract(wp / 60000.0);
+    float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;
     float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
     float foam = clamp(web + ridgeFoam, 0.0, 0.96);
 

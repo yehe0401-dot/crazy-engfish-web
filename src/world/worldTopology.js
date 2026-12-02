@@ -1,22 +1,24 @@
-// BATCH_02: PROCEDURAL_WORLD_RUNTIME_V1 — Centralized Torus World Configuration & Coordinate Math.
+// WORLD_WRAP_V1 — Centralized 60km Seamless Torus World Configuration & Coordinate Math.
 // Separates canonical world coordinates (saves/ecology/chart/multiplayer) from local render coordinates.
-// Dimensions 12288 x 12288 with chunkSize 128 yield an exact 96 x 96 integer chunk grid (zero remainder).
+// Dimensions 60000 x 60000 with chunkSize 125 yield an exact 480 x 480 integer chunk grid (zero remainder).
+
+export const WORLD_SIZE = 60000;
+export const HALF_WORLD = WORLD_SIZE / 2;
 
 export const WORLD_CONFIG = Object.freeze({
   topology: "TORUS",
-  // Provisional engineering dimensions (12288 / 128 = 96 exact integer chunks per axis).
-  // Final dimensions pending sailing playtest sign-off.
-  width: 12_288,
-  height: 12_288,
-  chunkSize: 128,
-  chunksX: 96,
-  chunksZ: 96,
+  // 60km x 60km seamless torus (60000 / 125 = 480 exact integer chunks per axis).
+  width: WORLD_SIZE,
+  height: WORLD_SIZE,
+  chunkSize: 125,
+  chunksX: 480,
+  chunksZ: 480,
   generatorVersion: 1,
   worldConfigVersion: 1,
   maxPlayers: 4,
   enableProceduralWorldForNewSaves: true,
   enableLegacyWorldMigration: false,
-  tuningStatus: "PROVISIONAL",
+  tuningStatus: "WORLD_WRAP_V1",
   originIsland: Object.freeze({ id: "harbor_0", x: 0, z: -54 }),
   regionRadii: Object.freeze({
     SUNLIGHT_SHALLOWS: 1_152,
@@ -39,14 +41,22 @@ export function positiveModulo(value, period) {
   return ((value % period) + period) % period;
 }
 
+export function wrapCoord(v) {
+  return (((v + HALF_WORLD) % WORLD_SIZE) + WORLD_SIZE) % WORLD_SIZE - HALF_WORLD;
+}
+
 export function wrapAxis(value, period) {
   const half = period * 0.5;
   return positiveModulo(value + half, period) - half;
 }
 
-export function wrapPosition(position, out = {}, config = WORLD_CONFIG) {
-  out.x = wrapAxis(position.x, config.width);
-  out.z = wrapAxis(position.z, config.height);
+export function wrapPosition(positionOrX, outOrZ = {}, config = WORLD_CONFIG) {
+  if (typeof positionOrX === "number" && typeof outOrZ === "number") {
+    return { x: wrapCoord(positionOrX), z: wrapCoord(outOrZ) };
+  }
+  const out = outOrZ && typeof outOrZ === "object" ? outOrZ : {};
+  out.x = wrapAxis(positionOrX.x, config.width);
+  out.z = wrapAxis(positionOrX.z, config.height);
   return out;
 }
 
@@ -55,6 +65,9 @@ export function wrappedDelta(from, to, period) {
 }
 
 export function worldDelta(from, to, out = {}, config = WORLD_CONFIG) {
+  if (typeof from === "number" && typeof to === "number") {
+    return wrapCoord(to - from);
+  }
   out.x = wrappedDelta(from.x, to.x, config.width);
   out.z = wrappedDelta(from.z, to.z, config.height);
   return out;
@@ -70,10 +83,14 @@ export function worldDistance(a, b, config = WORLD_CONFIG) {
   return Math.sqrt(worldDistanceSquared(a, b, config));
 }
 
-export function nearestRenderImage(canonicalPosition, renderAnchor, out = {}, config = WORLD_CONFIG) {
-  out.x = renderAnchor.x + wrappedDelta(renderAnchor.x, canonicalPosition.x, config.width);
-  out.z = renderAnchor.z + wrappedDelta(renderAnchor.z, canonicalPosition.z, config.height);
+export function nearestWorldPosition(origin, target, out = {}, config = WORLD_CONFIG) {
+  out.x = origin.x + wrappedDelta(origin.x, target.x, config.width);
+  out.z = origin.z + wrappedDelta(origin.z, target.z, config.height);
   return out;
+}
+
+export function nearestRenderImage(canonicalPosition, renderAnchor, out = {}, config = WORLD_CONFIG) {
+  return nearestWorldPosition(renderAnchor, canonicalPosition, out, config);
 }
 
 /**

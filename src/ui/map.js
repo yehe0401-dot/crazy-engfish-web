@@ -10,6 +10,7 @@ import { CORAL_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
 import { ensureChartState, isChartRevealed, getLighthouseSignature } from "../systems/chartFog.js";
 import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
 import { clamp } from "../utils/utils.js";
+import { wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -168,8 +169,8 @@ export class MapUI {
 
   focusPlayer() {
     const pos = this.snapshot?.position || { x: 0, z: -54 };
-    this.centerX = pos.x;
-    this.centerZ = pos.z;
+    this.centerX = wrapCoord(pos.x);
+    this.centerZ = wrapCoord(pos.z);
     this.range = 340;
     this.draw();
   }
@@ -197,8 +198,8 @@ export class MapUI {
       const before = this._screenToWorld(px, py, rect.width, rect.height);
       this.range = nextRange;
       const after = this._screenToWorld(px, py, rect.width, rect.height);
-      this.centerX += before.x - after.x;
-      this.centerZ += before.z - after.z;
+      this.centerX = wrapCoord(this.centerX + worldDelta(after.x, before.x));
+      this.centerZ = wrapCoord(this.centerZ + worldDelta(after.z, before.z));
     } else {
       this.range = nextRange;
     }
@@ -209,16 +210,16 @@ export class MapUI {
     if (!this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
     const scale = (this.range * 2) / Math.max(1, rect.height);
-    this.centerX -= dx * scale;
-    this.centerZ -= dy * scale;
+    this.centerX = wrapCoord(this.centerX - dx * scale);
+    this.centerZ = wrapCoord(this.centerZ - dy * scale);
     this.draw();
   }
 
   _worldToScreen(wx, wz, w, h) {
     const scale = Math.max(1, h) / (this.range * 2);
     return {
-      x: w * 0.5 + (wx - this.centerX) * scale,
-      y: h * 0.5 + (wz - this.centerZ) * scale,
+      x: w * 0.5 + worldDelta(this.centerX, wx) * scale,
+      y: h * 0.5 + worldDelta(this.centerZ, wz) * scale,
       scale,
     };
   }
@@ -226,8 +227,8 @@ export class MapUI {
   _screenToWorld(sx, sy, w, h) {
     const scale = (this.range * 2) / Math.max(1, h);
     return {
-      x: this.centerX + (sx - w * 0.5) * scale,
-      z: this.centerZ + (sy - h * 0.5) * scale,
+      x: wrapCoord(this.centerX + (sx - w * 0.5) * scale),
+      z: wrapCoord(this.centerZ + (sy - h * 0.5) * scale),
     };
   }
 
@@ -276,7 +277,7 @@ export class MapUI {
     }
     this.detailCard.classList.remove("hidden");
     const pos = this.snapshot?.position || { x: 0, z: 0 };
-    const dist = Math.round(Math.hypot(hit.x - pos.x, hit.z - pos.z));
+    const dist = Math.round(worldDistance(hit, pos));
     if (this.detailTitle) this.detailTitle.textContent = hit.name;
     this.detailBody.replaceChildren();
     if (this.blueprint) this.blueprint.classList.add("hidden");

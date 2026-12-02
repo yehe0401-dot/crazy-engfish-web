@@ -16,6 +16,7 @@ import { sampleShoreRadius } from "./stylizedGeometry.js";
 import { buildSunlightTerrainV2, sampleSunlightTerrainHeight, L1_Y } from "./sunlightTerrainV2.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
+import { worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
 
 /** Creates a natural irregular craggy rock / organic island cylinder geometry (NO flat artificial tubes!). */
 function makeOrganicIslandGeo(topR, botR, height, radialSegs = 22, seed = 1.0, roughness = 0.14) {
@@ -760,7 +761,7 @@ export class OceanLifeManager {
     const now = Date.now();
     const nearby = [];
     for (const { island, centerZ, guardMesh } of this.islandDefenses.values()) {
-      const near = Math.hypot(island.x - shipX, centerZ - shipZ);
+      const near = worldDistance({ x: island.x, z: centerZ }, { x: shipX, z: shipZ });
       const mature = hasMatureGuardFish(island, now);
       guardMesh.visible = island.guardFryReadyAt > 0 && near < 180;
       if (mature && near < 175) nearby.push({ island, centerZ });
@@ -883,10 +884,11 @@ export class OceanLifeManager {
       if (!sz.isCustom) continue;
       harborLamp.visible = false;
       const centerZ = sz.z + (sz.islandOffsetZ ?? -25) * 0.6;
-      const distance = Math.hypot(sz.x - x, centerZ - z);
+      const distance = worldDistance({ x: sz.x, z: centerZ }, { x, z });
       if (distance >= nearestDistance) continue;
       nearestDistance = distance;
-      nearest = { x: sz.x, z: centerZ, radius: 72 };
+      const nearPt = nearestWorldPosition({ x, z }, { x: sz.x, z: centerZ });
+      nearest = { x: nearPt.x, z: nearPt.z, radius: 72 };
       lamp = harborLamp;
     }
     if (lamp) lamp.visible = true;
@@ -895,10 +897,8 @@ export class OceanLifeManager {
 
   _isNearAnySafeZone(x, z, pad = 20, naturalOnly = false) {
     for (const sz of naturalOnly ? SAFE_ZONES : getAllSafeZones()) {
-      const dx = x - sz.x;
-      const dz = z - sz.z;
       const r = sz.radius + pad;
-      if (dx * dx + dz * dz < r * r) return sz;
+      if (worldDistance({ x, z }, sz) < r) return sz;
     }
     return null;
   }
@@ -1054,10 +1054,8 @@ export class OceanLifeManager {
     const pad = 13.5 + shipStage * 2.8;
     for (const lm of this.landmarks) {
       if (!lm.isFishingRock || lm.converted) continue;
-      const dx = x - lm.mesh.position.x;
-      const dz = z - lm.mesh.position.z;
       const r = lm.radius + pad;
-      if (dx * dx + dz * dz <= r * r) return lm;
+      if (worldDistance({ x, z }, lm.mesh.position) <= r) return lm;
     }
     return null;
   }
@@ -1169,12 +1167,14 @@ export class OceanLifeManager {
    */
   getSolidObstacles(shipX, shipZ) {
     this.syncNaturalReefs(shipX, shipZ);
+    const anchor = { x: shipX, z: shipZ };
     const out = [];
     for (const lm of this.landmarks) {
       if (!lm.isIsland) continue;
+      const pos = nearestWorldPosition(anchor, lm.mesh.position);
       out.push({
-        x: lm.mesh.position.x,
-        z: lm.mesh.position.z,
+        x: pos.x,
+        z: pos.z,
         radius: lm.radius,
         topY: lm.topY ?? (lm.radius <= 6 ? 2.1 : 6.0),
         label: lm.label || "海礁",
@@ -1190,16 +1190,17 @@ export class OceanLifeManager {
     let hitIsland = null;
     for (const lm of this.landmarks) {
       if (!lm.isIsland) continue;
-      const dx = x - lm.mesh.position.x;
-      const dz = z - lm.mesh.position.z;
+      const dx = worldDelta(lm.mesh.position.x, x);
+      const dz = worldDelta(lm.mesh.position.z, z);
       const minDist = lm.radius + shipRadius;
       const d2 = dx * dx + dz * dz;
       if (d2 < minDist * minDist) {
         const d = Math.sqrt(d2) || 0.01;
         const nx = dx / d;
         const nz = dz / d;
-        x = lm.mesh.position.x + nx * (minDist + 0.15);
-        z = lm.mesh.position.z + nz * (minDist + 0.15);
+        const nearLm = nearestWorldPosition({ x, z }, lm.mesh.position);
+        x = nearLm.x + nx * (minDist + 0.15);
+        z = nearLm.z + nz * (minDist + 0.15);
         hitIsland = { label: lm.label, nx, nz };
       }
     }

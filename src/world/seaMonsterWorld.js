@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
 import { CREATURE_ECOLOGY } from "../systems/oceanEcology.js";
 import { getSunlightMaterials, createFacetedRockGeometry } from "./stylizedGeometry.js";
+import { worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
@@ -218,8 +219,9 @@ export class SeaMonsterWorld {
   getNearestChallengeable(x, z) {
     let best = null;
     let bestD = Infinity;
+    const anchor = { x, z };
     for (const e of this.entries) {
-      const d = Math.hypot(x - e.mesh.position.x, z - e.mesh.position.z);
+      const d = worldDistance(anchor, e.mesh.position);
       if (d <= e.spec.triggerRadius && d < bestD) {
         bestD = d;
         best = e;
@@ -251,9 +253,10 @@ export class SeaMonsterWorld {
       ringMat.color.setHex(cleared ? 0x52ffa8 : 0xff6b57);
       ringMat.opacity = cleared ? 0.25 : 0.42;
 
-      const distToCenter = Math.hypot(playerX - spec.position.x, playerZ - spec.position.z);
+      const playerAnchor = { x: playerX, z: playerZ };
+      const distToCenter = worldDistance(playerAnchor, spec.position);
       const inTerritory = distToCenter <= spec.territoryRadius;
-      const inTrigger = Math.hypot(playerX - mesh.position.x, playerZ - mesh.position.z) <= spec.triggerRadius;
+      const inTrigger = worldDistance(playerAnchor, mesh.position) <= spec.triggerRadius;
 
       // Territory entry warning (only once per entry, gentle audio cue, never chases outside territory!)
       if (inTerritory && !e.alertedInTerritory && !activeChallengeBossId) {
@@ -268,20 +271,27 @@ export class SeaMonsterWorld {
 
       if (activeChallengeBossId === spec.id) {
         // Face player during active challenge
-        mesh.rotation.y = Math.atan2(playerX - mesh.position.x, playerZ - mesh.position.z);
+        const nearPos = nearestWorldPosition(playerAnchor, mesh.position);
+        mesh.position.x = nearPos.x;
+        mesh.position.z = nearPos.z;
+        mesh.rotation.y = Math.atan2(worldDelta(mesh.position.x, playerX), worldDelta(mesh.position.z, playerZ));
       } else {
         e.state = inTrigger ? "ALERT" : "IDLE";
         if (!inTrigger) {
           // Gentle patrol strictly inside fixed territory
           e.patrolAngle += dt * 0.32;
           const rPatrol = Math.min(8.5, spec.triggerRadius * 0.45);
-          const tx = spec.position.x + Math.cos(e.patrolAngle) * rPatrol;
-          const tz = spec.position.z + Math.sin(e.patrolAngle) * rPatrol;
-          mesh.rotation.y = Math.atan2(tx - mesh.position.x, tz - mesh.position.z);
-          mesh.position.x = tx;
-          mesh.position.z = tz;
+          const rawTx = spec.position.x + Math.cos(e.patrolAngle) * rPatrol;
+          const rawTz = spec.position.z + Math.sin(e.patrolAngle) * rPatrol;
+          const nearT = nearestWorldPosition(playerAnchor, { x: rawTx, z: rawTz });
+          mesh.rotation.y = Math.atan2(nearT.x - mesh.position.x, nearT.z - mesh.position.z);
+          mesh.position.x = nearT.x;
+          mesh.position.z = nearT.z;
         } else {
-          mesh.rotation.y = Math.atan2(playerX - mesh.position.x, playerZ - mesh.position.z);
+          const nearPos = nearestWorldPosition(playerAnchor, mesh.position);
+          mesh.position.x = nearPos.x;
+          mesh.position.z = nearPos.z;
+          mesh.rotation.y = Math.atan2(worldDelta(mesh.position.x, playerX), worldDelta(mesh.position.z, playerZ));
         }
       }
 
@@ -337,11 +347,12 @@ export class SeaMonsterWorld {
     if (ecoCreatures) {
       const px = ctx.playerX ?? 0;
       const pz = ctx.playerZ ?? 0;
+      const pAnchor = { x: px, z: pz };
       for (const def of CREATURE_ECOLOGY) {
         if (def.existingModel) continue;
         const cr = ecoCreatures[def.id];
         if (!cr) continue;
-        const d = Math.hypot(cr.position.x - px, cr.position.z - pz);
+        const d = worldDistance(cr.position, pAnchor);
         let mesh = this.ecoMeshes.get(def.id);
         if (d > 220) {
           if (mesh) mesh.visible = false;
@@ -355,8 +366,9 @@ export class SeaMonsterWorld {
           this.ecoMeshes.set(def.id, mesh);
         }
         mesh.visible = true;
-        const wy = ctx.waterHeightAt ? ctx.waterHeightAt(cr.position.x, cr.position.z) : 0;
-        mesh.position.set(cr.position.x, wy + Math.sin(t * 1.4 + (def.scale || 1)) * 0.45 - 0.3, cr.position.z);
+        const nearCr = nearestWorldPosition(pAnchor, cr.position);
+        const wy = ctx.waterHeightAt ? ctx.waterHeightAt(nearCr.x, nearCr.z) : 0;
+        mesh.position.set(nearCr.x, wy + Math.sin(t * 1.4 + (def.scale || 1)) * 0.45 - 0.3, nearCr.z);
         mesh.rotation.y = -(cr.heading || 0);
       }
     }

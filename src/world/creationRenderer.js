@@ -10,6 +10,7 @@ import { V2_NOUN_BINDINGS } from "../data/wordLibrary1000.js";
 import { sampleV2BehaviorPose } from "../systems/creationBehavior.js";
 import { CREATION_MODEL_REGISTRY } from "../data/creationDictionary.js";
 import { SharedAssetRegistry } from "./sharedAssetRegistry.js";
+import { nearestWorldPosition } from "./worldTopology.js";
 import {
   BEHAVIOR_MODES,
   shouldRenderBehavior,
@@ -368,7 +369,7 @@ export class CreationRenderer {
   }
 
   /** Synchronizes 3D prefab groups with authoritative `worldRuntime.state.entities.creations`. */
-  syncFromWorld(creationsMap = {}) {
+  syncFromWorld(creationsMap = {}, renderAnchor = null) {
     const visibleIds = new Set();
     for (const [id, ent] of Object.entries(creationsMap || {})) {
       if (!ent || !ent.modelId) continue;
@@ -398,9 +399,11 @@ export class CreationRenderer {
       }
       // Stylized prefabs are authored with base Y = 0 so they rest directly on ground/table surfaces!
       entry.baseScale = scale;
-      entry.basePos.x = ent.position?.x ?? 0;
+      const rawPos = { x: ent.position?.x ?? 0, z: ent.position?.z ?? 0 };
+      const pos = renderAnchor ? nearestWorldPosition(renderAnchor, rawPos) : rawPos;
+      entry.basePos.x = pos.x;
       entry.basePos.y = ent.position?.y ?? 0;
-      entry.basePos.z = ent.position?.z ?? 0;
+      entry.basePos.z = pos.z;
       entry.baseRot.x = ent.rotation?.x ?? 0;
       entry.baseRot.y = ent.rotation?.y ?? 0;
       entry.baseRot.z = ent.rotation?.z ?? 0;

@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { sampleGround } from "../world/sunlightTerrainV2.js";
 import { buildingColliders } from "./buildingColliderRegistry.js";
+import { WORLD_SIZE, HALF_WORLD, wrapCoord, worldDistance, worldToChunkCoords } from "../world/worldTopology.js";
 
 const _v3 = new THREE.Vector3();
 const _box = new THREE.Box3();
@@ -310,6 +311,34 @@ export function installReadOnlyQaBridge(ctx) {
         phase: ctx.getMachine?.()?.current || "unknown",
         ...(ctx.getFishingDebug?.() || {}),
       };
+    },
+
+    getWorldWrapInfo() {
+      const S = ctx.getState?.();
+      const vx = wrapCoord(Number(S?.vessel?.x ?? 0));
+      const vz = wrapCoord(Number(S?.vessel?.z ?? 0));
+      return {
+        worldSize: WORLD_SIZE,
+        halfWorld: HALF_WORLD,
+        vesselPos: { x: round3(vx), z: round3(vz) },
+        wrappedDistanceFromOrigin: round3(worldDistance({ x: vx, z: vz }, { x: 0, z: 0 })),
+        chunkCoords: worldToChunkCoords(vx, vz),
+      };
+    },
+
+    qaSetVesselNearSeam(x, z, heading = 0) {
+      const enabled =
+        isLocalQaHost() &&
+        typeof window !== "undefined" &&
+        String(window.location?.search || "").includes("qa_wrap_test=1");
+      if (!enabled) {
+        return { ok: false, reason: "QA_WRAP_TEST_DISABLED" };
+      }
+      if (typeof ctx.setVesselNearSeam !== "function") {
+        return { ok: false, reason: "UNAVAILABLE" };
+      }
+      const res = ctx.setVesselNearSeam(x, z, heading);
+      return { ok: true, ...res };
     },
 
     getRuntimeErrors() {

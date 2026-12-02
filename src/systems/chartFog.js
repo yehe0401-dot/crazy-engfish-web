@@ -1,4 +1,4 @@
-import { worldDistanceSquared } from "../world/worldTopology.js";
+import { wrapCoord, worldDistanceSquared } from "../world/worldTopology.js";
 // Pioneer's Sea Chart V1 — Black Sea Fog-of-War & Lighthouse Illumination System
 // Core rule: The entire sea chart starts shrouded in Black Sea fog.
 // ONLY active, built lighthouses dispel chart fog (player movement/sailing/catching NEVER auto-clears fog).
@@ -44,8 +44,8 @@ export function registerLighthouse(state, def) {
     id: String(def.id),
     islandId: def.islandId ?? null,
     name: def.name || "海岛灯塔",
-    x: Number(def.x) || 0,
-    z: Number(def.z) || 0,
+    x: wrapCoord(Number(def.x) || 0),
+    z: wrapCoord(Number(def.z) || 0),
     radius: Math.max(40, Number(def.radius) || 260),
     active: def.active !== false,
   };
@@ -69,12 +69,13 @@ export function setLighthouseActive(state, id, active) {
  */
 export function isChartRevealed(x, z, lighthouses = [], options = null) {
   if (!Array.isArray(lighthouses) || lighthouses.length === 0) return false;
-  const useTorus = options?.topology === "TORUS";
+  const useTorus = options?.topology !== "LEGACY_PLANE";
+  const pt = useTorus ? { x: wrapCoord(x), z: wrapCoord(z) } : { x, z };
   for (const lh of lighthouses) {
     if (!lh || !lh.active) continue;
     const r = lh.radius || 0;
     if (useTorus) {
-      if (worldDistanceSquared({ x, z }, lh) <= r * r) return true;
+      if (worldDistanceSquared(pt, lh) <= r * r) return true;
     } else {
       const dx = x - lh.x;
       const dz = z - lh.z;

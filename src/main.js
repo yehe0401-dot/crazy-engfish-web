@@ -27,6 +27,15 @@ import { INTERACTION_TYPES, isEditableInput, shouldHandleWorldInput, dispatchInt
 import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime } from "./systems/worldRuntime.js";
+import {
+  WORLD_SIZE,
+  HALF_WORLD,
+  wrapCoord,
+  wrapPosition,
+  worldDelta,
+  worldDistance,
+  nearestWorldPosition,
+} from "./world/worldTopology.js";
 import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { IlluminationModal } from "./ui/illuminationModal.js";
@@ -1032,10 +1041,79 @@ const _tmpRoomPos = new THREE.Vector3();
 let _slowFrameAccum = 0;
 let _autoPerfScaled = false;
 
+function applyWorldWrapShift(dxWrap, dzWrap) {
+  if (dxWrap === 0 && dzWrap === 0) return;
+  if (rig) {
+    rig.anchor.x += dxWrap;
+    rig.anchor.z += dzWrap;
+    if (rig._pos) { rig._pos.x += dxWrap; rig._pos.z += dzWrap; }
+    if (rig._look) { rig._look.x += dxWrap; rig._look.z += dzWrap; }
+    if (rig.focus) { rig.focus.x += dxWrap; rig.focus.z += dzWrap; }
+  }
+  if (camera) {
+    camera.position.x += dxWrap;
+    camera.position.z += dzWrap;
+  }
+  if (vessel?.root) {
+    vessel.root.position.x += dxWrap;
+    vessel.root.position.z += dzWrap;
+  } else if (vessel?.group) {
+    vessel.group.position.x += dxWrap;
+    vessel.group.position.z += dzWrap;
+  }
+  if (bobber?.group) {
+    bobber.group.position.x += dxWrap;
+    bobber.group.position.z += dzWrap;
+  }
+  if (lastBobberPos) {
+    lastBobberPos.x += dxWrap;
+    lastBobberPos.z += dzWrap;
+  }
+  if (effects?.group) {
+    effects.group.traverse((child) => {
+      if (child.isPoints && child.geometry?.attributes?.position) {
+        const posAttr = child.geometry.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          posAttr.setX(i, posAttr.getX(i) + dxWrap);
+          posAttr.setZ(i, posAttr.getZ(i) + dzWrap);
+        }
+        posAttr.needsUpdate = true;
+      }
+    });
+  }
+  if (typeof _voyageLastX === "number") _voyageLastX += dxWrap;
+  if (typeof _voyageLastZ === "number") _voyageLastZ += dzWrap;
+}
+
+function wrapVesselState(shiftVisuals = true) {
+  if (!S.vessel) return false;
+  if (dragonBoss?.arenaReturn) {
+    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    return false;
+  }
+  const rawX = S.vessel.x;
+  const rawZ = S.vessel.z;
+  const newX = wrapCoord(rawX);
+  const newZ = wrapCoord(rawZ);
+  const dxWrap = newX - rawX;
+  const dzWrap = newZ - rawZ;
+  S.vessel.x = newX;
+  S.vessel.z = newZ;
+  S.vessel.distance = worldDistance({ x: newX, z: newZ }, { x: 0, z: 0 });
+  if (shiftVisuals && (dxWrap !== 0 || dzWrap !== 0)) {
+    applyWorldWrapShift(dxWrap, dzWrap);
+    return true;
+  }
+  return false;
+}
+
 function ensureVesselState() {
   if (!S.vessel) S.vessel = { stage: 0, distance: 0, x: 0, z: 0, heading: 0, hp: 60, upgrades: { speed: 0, hp: 0, bag: 0 } };
   if (typeof S.vessel.x !== "number") S.vessel.x = 0;
   if (typeof S.vessel.z !== "number") S.vessel.z = -(S.vessel.distance || 0);
+  S.vessel.x = wrapCoord(S.vessel.x);
+  S.vessel.z = wrapCoord(S.vessel.z);
+  S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
   if (typeof S.vessel.heading !== "number") S.vessel.heading = 0;
   economy.ensureVesselUpgrades();
   if (!S.boss) S.boss = { ramDefeated: false, finalCleared: false };
@@ -1833,8 +1911,18 @@ function advanceWaterAvatar(dt) {
     const z = waterAvatar.z + move.y * 4.4 * dt;
     // Tall cliff faces remain solid. The pier ladder is reachable from the water.
     if (!oceanLife.isPointOnLand(x, z)) {
-      waterAvatar.x = x;
-      waterAvatar.z = z;
+      const wrappedX = wrapCoord(x);
+      const wrappedZ = wrapCoord(z);
+      const dxW = wrappedX - x;
+      const dzW = wrappedZ - z;
+      waterAvatar.x = wrappedX;
+      waterAvatar.z = wrappedZ;
+      if (dxW !== 0 || dzW !== 0) {
+        S.vessel.x = wrapCoord(S.vessel.x + dxW);
+        S.vessel.z = wrapCoord(S.vessel.z + dzW);
+        S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
+        applyWorldWrapShift(dxW, dzW);
+      }
     }
     if (swimClimbDelay === 0) {
       const hull = vessel.getHullBounds();
@@ -1868,7 +1956,7 @@ function advanceWaterAvatar(dt) {
     S.vessel.x = lerp(S.vessel.x, targetBx, followK);
     S.vessel.z = lerp(S.vessel.z, targetBz, followK);
     S.vessel.heading = yaw;
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    wrapVesselState(false);
     if (moving && Math.random() < 0.28) {
       effects.wakeEmit(waterAvatar.x, waterAvatar.y + 0.5, waterAvatar.z, yaw, 4.5, 0.25);
     }
@@ -1894,7 +1982,7 @@ function rebuildVessel(stageIdx) {
   if (safeCol.hitIsland) {
     S.vessel.x = safeCol.x;
     S.vessel.z = safeCol.z;
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    wrapVesselState(true);
   }
   vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
   vessel.syncCrewVisuals(S.crew || []);
@@ -4023,7 +4111,7 @@ function tick() {
         }
       }
     }
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    wrapVesselState(true);
   }
   // First two sea zones (tier 1-2) cap speed at 50%; last two sea zones (tier 3+) & boss arenas unlock 100% full speed!
   const curSeaTier = getVoyageZone(S.vessel.distance).maxFishSizeTier;
@@ -4096,6 +4184,7 @@ function tick() {
     const previousZ = S.vessel.z;
     S.vessel.x += fwdX * shipSpeed * dt;
     S.vessel.z += fwdZ * shipSpeed * dt;
+    if (!inDragonArena) wrapVesselState(true);
     if (!inSeparateEncounter && tryEnterDragonArena(previousX, previousZ)) return;
     if (inDragonArena && Math.hypot(S.vessel.x, S.vessel.z) > DRAGON_ARENA_RADIUS) {
       leaveDragonArena("已撤出深渊龙巢。再次驶进入口 500 米范围即可挑战。");
@@ -4202,7 +4291,7 @@ function tick() {
       S.vessel.hp = Math.min(maxVesselHp, S.vessel.hp + totalRepair * dt);
     }
 
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    wrapVesselState(true);
 
     if (!inDragonArena) syncOceanZone(false);
     hud.updateVoyage(S.vessel.distance, S.vessel.stage, true, activeSafeZone, false, shipSpeed, null, nearRock);
@@ -4219,7 +4308,7 @@ function tick() {
     if (moorCol?.hitIsland) {
       S.vessel.x = moorCol.x;
       S.vessel.z = moorCol.z;
-      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      wrapVesselState(true);
     }
   }
 
@@ -4372,7 +4461,7 @@ function tick() {
 
       S.vessel.x = nextX;
       S.vessel.z = nextZ;
-      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      wrapVesselState(true);
       shipSpeed = jump.boardSpeed;
 
       const prevWaterY = sharedWaveField.sample(prevX, prevZ, water.time).height;
@@ -4479,6 +4568,7 @@ function tick() {
     S.vessel.heading = runawayBoard.heading;
     S.vessel.x += Math.sin(runawayBoard.heading) * runawayBoard.speed * dt;
     S.vessel.z += -Math.cos(runawayBoard.heading) * runawayBoard.speed * dt;
+    wrapVesselState(false);
     const distFromOrigin = Math.hypot(S.vessel.x - runawayBoard.originX, S.vessel.z - runawayBoard.originZ);
     const distFromSwimmer = Math.hypot(S.vessel.x - waterAvatar.x, S.vessel.z - waterAvatar.z);
     const reachedMaxDrift = distFromSwimmer >= 50 || distFromOrigin >= 50;
@@ -4493,7 +4583,7 @@ function tick() {
       S.vessel.x = waterAvatar.x + (S.vessel.x - waterAvatar.x) * k;
       S.vessel.z = waterAvatar.z + (S.vessel.z - waterAvatar.z) * k;
     }
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    wrapVesselState(true);
     const bwy = waterHeightAt(S.vessel.x, S.vessel.z);
     effects.wakeEmit(S.vessel.x, bwy, S.vessel.z, runawayBoard.heading, runawayBoard.speed, 0.42);
     const rockHit = !inDragonArena && oceanLife.resolveIslandCollision(S.vessel.x, S.vessel.z, 2.2);
@@ -4617,6 +4707,7 @@ function tick() {
       // Apply Dragon's reverse-fishing line pull onto player's surfboard!
       S.vessel.x += esc.pullX * dt;
       S.vessel.z += esc.pullZ * dt;
+      wrapVesselState(true);
       hud.updateBossBar({
         show: true,
         kind: "escape",
@@ -4955,7 +5046,7 @@ function tick() {
         vessel.root.visible = true;
         S.vessel.x = dropPos.x;
         S.vessel.z = dropPos.z;
-        S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+        wrapVesselState(true);
         S.vessel.moored = false;
         boardVessel(true);
         isSailing = false;
@@ -4968,7 +5059,7 @@ function tick() {
         if (harbor0) {
           S.vessel.x = 3.2;
           S.vessel.z = -6.2;
-          S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+          wrapVesselState(true);
           S.vessel.moored = true;
           disembarkToIsland(harbor0, { x: 8.2, y: 1.85, z: -11.5, yaw: 0 }, true);
         }
@@ -4993,7 +5084,7 @@ function tick() {
       S.vessel.x = _escortSidePos.x;
       S.vessel.z = _escortSidePos.z;
       S.vessel.heading = openingCampaign.escortBoat.rotation.y;
-      S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+      wrapVesselState(true);
       player.root.getWorldPosition(playerWorldPos);
     } else {
       if (player.root.parent === openingCampaign.escortBoat) {
@@ -5018,7 +5109,7 @@ function tick() {
           if (d < minClear && d > 1e-4) {
             S.vessel.x = bx + (dx / d) * minClear;
             S.vessel.z = bz + (dz / d) * minClear;
-            S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+            wrapVesselState(true);
           }
         }
       }
@@ -5097,7 +5188,7 @@ function tick() {
       }
       if (!onIsland && !vessel.capsized && typeof S.vessel?.x === "number" && typeof S.vessel?.z === "number") {
         if (_voyageLastX !== null && _voyageLastZ !== null) {
-          const stepM = Math.hypot(S.vessel.x - _voyageLastX, S.vessel.z - _voyageLastZ);
+          const stepM = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: _voyageLastX, z: _voyageLastZ });
           if (stepM > 0.5 && stepM <= 220) {
             recordAuthenticVoyageDistance(S, stepM, { isTeleport: false });
             const eaVoy = evaluateEpicAchievements(S, { eventId: `ea_voy_${Math.floor((S.epicAchievements?.voyageMeters || 0) / 1000)}`, source: "VOYAGE" });
@@ -5131,9 +5222,7 @@ function tick() {
       now: Date.now(),
       worldContext: { timeSegment: S.weather?.night ? "night" : "day" },
       isObservedFn: (ent) => {
-        const dx = (ent.position?.x || 0) - actorPos.x;
-        const dz = (ent.position?.z || 0) - actorPos.z;
-        return Math.hypot(dx, dz) <= 64;
+        return worldDistance(ent.position || { x: 0, z: 0 }, actorPos) <= 64;
       },
     });
     if (onIsland) {
@@ -5887,4 +5976,19 @@ installReadOnlyQaBridge({
     lastCastDepthM,
     lastCastValidation,
   }),
+  setVesselNearSeam: (x, z, heading = 0) => {
+    if (onIsland || swimming || crossing) boardVessel(true);
+    S.vessel.x = wrapCoord(Number(x) || 0);
+    S.vessel.z = wrapCoord(Number(z) || 0);
+    if (Number.isFinite(heading)) S.vessel.heading = heading;
+    S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
+    isSailing = true;
+    vessel.capsized = false;
+    vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+    vessel.getCenterWorldPos(shipCenterPos);
+    rig.setAnchor(shipCenterPos, true);
+    _voyageLastX = S.vessel.x;
+    _voyageLastZ = S.vessel.z;
+    return { x: S.vessel.x, z: S.vessel.z, heading: S.vessel.heading, distance: S.vessel.distance };
+  },
 });

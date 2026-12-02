@@ -14,6 +14,7 @@ import { sampleWaveHeight } from "./water.js";
 import { getAllSafeZones, getDockPoint, rollCrewProfile, rollRandomCrewSkill } from "../data/vesselData.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { randRange, randInt } from "../utils/utils.js";
+import { wrapCoord, worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
 
 const BOAT_NAMES = [
   "浪花一号", "深海猎手号", "狂涛拖网号", "月光远洋号",
@@ -203,11 +204,14 @@ export class NpcTrafficManager {
   }
 
   updateConstructionSites(x, z, time, waveScale, allowed) {
+    const anchor = { x, z };
     for (const site of this.constructionSites) {
-      const visible = allowed && Math.hypot(x - site.x, z - site.z) < 700;
+      const visible = allowed && worldDistance(anchor, site) < 700;
       site.mesh.visible = site.works.visible = visible;
       if (!visible) continue;
-      site.mesh.position.y = sampleWaveHeight(site.x, site.z, time, waveScale);
+      const nearPt = nearestWorldPosition(anchor, site);
+      site.mesh.position.set(nearPt.x, sampleWaveHeight(nearPt.x, nearPt.z, time, waveScale), nearPt.z);
+      site.works.position.set(nearPt.x + 11, 0, nearPt.z + 3);
       site.mesh.rotation.z = Math.sin(time) * 0.035;
     }
   }
@@ -280,8 +284,8 @@ export class NpcTrafficManager {
 
   /** Moves a boat smoothly toward (tx, tz), returning remaining distance. */
   _steerTowards(b, tx, tz, dt) {
-    const dx = tx - b.x;
-    const dz = tz - b.z;
+    const dx = worldDelta(b.x, tx);
+    const dz = worldDelta(b.z, tz);
     const dist = Math.hypot(dx, dz);
     if (dist > 0.5) {
       const desiredHeading = Math.atan2(dx, -dz);
@@ -290,8 +294,8 @@ export class NpcTrafficManager {
       while (diff < -Math.PI) diff += Math.PI * 2;
       b.heading += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff));
       const step = Math.min(dist, b.speed * dt);
-      b.x += Math.sin(b.heading) * step;
-      b.z -= Math.cos(b.heading) * step;
+      b.x = wrapCoord(b.x + Math.sin(b.heading) * step);
+      b.z = wrapCoord(b.z - Math.cos(b.heading) * step);
     }
     return dist;
   }
@@ -389,19 +393,20 @@ export class NpcTrafficManager {
       } else if (b.state === "leaving") {
         b.rod.visible = false;
         b.leaveTimer -= dt;
-        b.x += Math.sin(b.heading) * b.speed * dt;
-        b.z -= Math.cos(b.heading) * b.speed * dt;
-        if (b.leaveTimer <= 0 || Math.hypot(b.x - shipX, b.z - shipZ) > 220) {
+        b.x = wrapCoord(b.x + Math.sin(b.heading) * b.speed * dt);
+        b.z = wrapCoord(b.z - Math.cos(b.heading) * b.speed * dt);
+        if (b.leaveTimer <= 0 || worldDistance(b, { x: shipX, z: shipZ }) > 220) {
           b.state = "idle";
           b.mesh.visible = false;
         }
       }
 
       if (b.mesh.visible) {
-        const wy = sampleWaveHeight(b.x, b.z, waveTime, waveScale);
-        b.mesh.position.set(b.x, wy - 0.15, b.z);
+        const nearB = nearestWorldPosition({ x: shipX, z: shipZ }, b);
+        const wy = sampleWaveHeight(nearB.x, nearB.z, waveTime, waveScale);
+        b.mesh.position.set(nearB.x, wy - 0.15, nearB.z);
         b.mesh.rotation.y = -b.heading;
-        b.mesh.rotation.z = Math.sin(waveTime * 2.1 + b.x * 0.1) * 0.08 * Math.min(2, waveScale);
+        b.mesh.rotation.z = Math.sin(waveTime * 2.1 + nearB.x * 0.1) * 0.08 * Math.min(2, waveScale);
       }
     }
 
@@ -420,12 +425,13 @@ export class NpcTrafficManager {
     // 2. Safe-Island Visiting Fishing Boats & Settler Boats (natural & custom islands!)
     const allSafe = getAllSafeZones();
     // Pick nearest Safe Island within 280m of player so player actually witnesses boats arriving!
+    const shipAnchor = { x: shipX, z: shipZ };
     let nearbySz = null;
-    let bestD2 = 280 * 280;
+    let bestD = 280;
     for (const sz of allSafe) {
-      const d2 = (sz.x - shipX) ** 2 + (sz.z - shipZ) ** 2;
-      if (d2 < bestD2) {
-        bestD2 = d2;
+      const d = worldDistance(sz, shipAnchor);
+      if (d < bestD) {
+        bestD = d;
         nearbySz = sz;
       }
     }
@@ -503,18 +509,19 @@ export class NpcTrafficManager {
         }
       } else if (b.state === "departing") {
         const d = this._steerTowards(b, b.departX, b.departZ, dt);
-        if (d < 8 || Math.hypot(b.x - b.targetSz.x, b.z - b.targetSz.z) > 155) {
+        if (d < 8 || worldDistance(b, b.targetSz) > 155) {
           this.group.remove(b.mesh);
           this.islandBoats.splice(i, 1);
           continue;
         }
       }
 
-      const localWave = Math.hypot(b.x - b.targetSz.x, b.z - b.targetSz.z) < b.targetSz.radius ? 0.16 : waveScale;
-      const wy = sampleWaveHeight(b.x, b.z, waveTime, localWave);
-      b.mesh.position.set(b.x, wy - 0.15, b.z);
+      const localWave = worldDistance(b, b.targetSz) < b.targetSz.radius ? 0.16 : waveScale;
+      const nearB = nearestWorldPosition(shipAnchor, b);
+      const wy = sampleWaveHeight(nearB.x, nearB.z, waveTime, localWave);
+      b.mesh.position.set(nearB.x, wy - 0.15, nearB.z);
       b.mesh.rotation.y = -b.heading;
-      b.mesh.rotation.z = Math.sin(waveTime * 1.9 + b.x * 0.08) * 0.05;
+      b.mesh.rotation.z = Math.sin(waveTime * 1.9 + nearB.x * 0.08) * 0.05;
     }
   }
 
