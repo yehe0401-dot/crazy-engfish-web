@@ -10,7 +10,8 @@ import { CORAL_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
 import { ensureChartState, isChartRevealed, getLighthouseSignature } from "../systems/chartFog.js";
 import { getSavedSeaRoutes } from "../systems/seaRoutes.js";
 import { clamp } from "../utils/utils.js";
-import { wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
+import { HALF_WORLD, WORLD_SIZE, wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
+import { sampleEcologyField } from "../world/periodicNoise.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,7 +44,7 @@ export class MapUI {
     this.centerZ = -54;
     this.range = 340; // half-height in world meters (smaller = zoomed in)
     this.minRange = 95;
-    this.maxRange = CORAL_SEA_LIMIT * 1.15;
+    this.maxRange = HALF_WORLD;
 
     this.selected = null; // { kind, id, x, z, data }
     this.hitTargets = [];
@@ -184,8 +185,8 @@ export class MapUI {
 
   focusGlobal() {
     this.centerX = 0;
-    this.centerZ = -260;
-    this.range = Math.min(this.maxRange, 1050);
+    this.centerZ = 0;
+    this.range = HALF_WORLD;
     this.draw();
   }
 
@@ -433,7 +434,7 @@ export class MapUI {
     ctx.fillRect(0, 0, w, h);
 
     // Subtle nautical grid lines
-    const gridStep = lod === "far" ? 200 : lod === "mid" ? 100 : 50;
+    const gridStep = this.range > 10000 ? 10000 : this.range > 3000 ? 2000 : lod === "far" ? 200 : lod === "mid" ? 100 : 50;
     const wLeft = this.centerX - (w * 0.5) / pxPerM;
     const wRight = this.centerX + (w * 0.5) / pxPerM;
     const wTop = this.centerZ - (h * 0.5) / pxPerM;
@@ -487,7 +488,32 @@ export class MapUI {
       }
     }
 
-    // ==================== LAYER 2B: Revealed Procedural Islands & Straits ONLY ====================
+    // ==================== LAYER 2B: Noise-Sculpted Continents, Islands & Straits (Masked by Fog) ====================
+    // Sample periodicFBM macro elevation across visible viewport to render real noise continents/archipelagos
+    const worldSeed = this.snapshot?.worldSeed ?? 133742;
+    const stepPx = this.range > 6000 ? 14 : 18;
+    const cols = Math.ceil(w / stepPx);
+    const rows = Math.ceil(h / stepPx);
+    for (let r = 0; r < rows; r++) {
+      const sy = r * stepPx + stepPx * 0.5;
+      for (let c = 0; c < cols; c++) {
+        const sx = c * stepPx + stepPx * 0.5;
+        const wPt = this._screenToWorld(sx, sy, w, h);
+        if (!isChartRevealed(wPt.x, wPt.z, lighthouses)) continue;
+        // Keep Sunlight Island starter bay open; draw macro noise landmasses/archipelagos elsewhere
+        if (worldDistance(wPt, { x: 0, z: -54 }) < 240) continue;
+        const elev = sampleEcologyField(worldSeed, wPt.x, wPt.z, "elevation");
+        if (elev > 0.64) {
+          ctx.fillStyle = elev > 0.72 ? "#4a9c5a" : "#d8c48a";
+          ctx.fillRect(c * stepPx, r * stepPx, stepPx + 0.5, stepPx + 0.5);
+        } else if (elev > 0.58) {
+          ctx.fillStyle = "rgba(42, 138, 158, 0.45)";
+          ctx.fillRect(c * stepPx, r * stepPx, stepPx + 0.5, stepPx + 0.5);
+        }
+      }
+    }
+
+    // Also draw loaded procedural natural_island & strait_cliff entities with lighthouse status
     const procChunks = this.snapshot?.proceduralChunks;
     if (procChunks) {
       for (const entry of procChunks.values()) {
@@ -515,6 +541,18 @@ export class MapUI {
           }
         }
       }
+    }
+
+    // Draw unwrapped 60km x 60km world-map rectangular border when zoomed out
+    if (this.range > 6000) {
+      const nw = this._worldToScreen(-HALF_WORLD + 1, -HALF_WORLD + 1, w, h);
+      const rectW = WORLD_SIZE * pxPerM;
+      const rectH = WORLD_SIZE * pxPerM;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 224, 128, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(nw.x, nw.y, rectW, rectH);
+      ctx.restore();
     }
 
     // ==================== LAYER 3: Revealed Reefs & Known Fishing Spots ONLY ====================

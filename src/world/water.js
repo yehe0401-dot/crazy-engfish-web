@@ -265,7 +265,6 @@ const VERT = /* glsl */ `
   varying float vCrest;
   varying float vFogDepth;
   varying float vDisturb;
-  varying float vDisturb;
 
   const float TWO_PI = 6.28318530718;
   const float WORLD_SIZE = 60000.0;
@@ -401,6 +400,7 @@ const FRAG = /* glsl */ `
   varying vec3 vNormal;
   varying float vCrest;
   varying float vFogDepth;
+  varying float vDisturb;
 
   // Fast loop-free stylized Wind Waker foam interference pattern
   float fastFoamWeb(vec2 p, float t) {

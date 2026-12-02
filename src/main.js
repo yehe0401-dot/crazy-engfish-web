@@ -868,6 +868,7 @@ const mapUI = new MapUI(() => machine.set(Phase.IDLE), () => {
   return {
     position, reefs: oceanLife.getMapReefs(position.x, position.z), landmarks: adventure.landmarks(),
     waypoint: adventure.waypoint, objective: adventureObjective(S), questText: questText(),
+    worldSeed: worldRuntime.state.worldSeed,
     proceduralChunks: worldRuntime.chunks.loadedChunks,
     proceduralClaims: worldRuntime.state.entities.islands,
   };
@@ -5276,8 +5277,10 @@ function tick() {
       waterHeightAt, hud, audio, effects, activeChallengeBossId: wordBossUI.activeBossId,
     });
     water.setWaveDisturbances(smRes.disturbances || []);
-    if (!onIsland && !swimming) {
-      recordSeaRoutePoint(S, S.vessel.x, S.vessel.z);
+    if (!onIsland) {
+      const trailX = swimming ? waterAvatar.x : S.vessel.x;
+      const trailZ = swimming ? waterAvatar.z : S.vessel.z;
+      recordSeaRoutePoint(S, trailX, trailZ);
     } else if (onIsland) {
       endActiveSeaRoute(S);
     }
