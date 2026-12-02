@@ -14,6 +14,7 @@ import {
 import { AST_TYPES, parseEnglishExpression } from "./semanticParser.js";
 import { worldDistance } from "../world/worldTopology.js";
 import { isModelBehaviorCompatible } from "./creationBehavior.js";
+import { FISH_BY_ID, getSizeCrown } from "../data/fishData.js";
 
 export const PREVIEW_STATUSES = Object.freeze({
   READY: "READY",
@@ -26,22 +27,142 @@ export const PREVIEW_STATUSES = Object.freeze({
   CAPACITY_EXCEEDED: "CAPACITY_EXCEEDED",
 });
 
-// Cost policy: formal production costs pending design approval (no invented currency!).
-// Isolated dev test fixtures may pass `{ approved: true, isDevTestFixture: true, unitCosts }`.
+// CORE-COMPLETION-02 (OWNER_APPROVAL: APPROVED): Formal Fish Creation Economy V1.
+// Every created entity costs 3 physical fish by default (no word-length surcharge, no extra wood/stone, no virtual fish coin).
+export const CREATION_ECONOMY_V1_CONFIG = Object.freeze({
+  policyId: "FISH_CREATION_ECONOMY_V1",
+  approved: true,
+  defaultFishCost: 3,
+  recipeOverrides: Object.freeze({}),
+  introduceNewCurrency: false,
+  knowledgeConsumedOnCreation: false,
+  rareRarities: Object.freeze(["rare", "epic", "legendary"]),
+});
+
 export const DEFAULT_CREATION_COST_POLICY = Object.freeze({
-  status: "PENDING_DESIGN_APPROVAL",
-  approved: false,
+  policyId: CREATION_ECONOMY_V1_CONFIG.policyId,
+  status: "APPROVED",
+  approved: CREATION_ECONOMY_V1_CONFIG.approved,
+  defaultFishCost: CREATION_ECONOMY_V1_CONFIG.defaultFishCost,
+  recipeOverrides: CREATION_ECONOMY_V1_CONFIG.recipeOverrides,
   isDevTestFixture: false,
   introduceNewCurrency: false,
   knowledgeConsumedOnCreation: false,
   unitCosts: Object.freeze({
-    default: [{ resourceId: "wood", quantity: 1 }],
-    house: [{ resourceId: "wood", quantity: 3 }, { resourceId: "stone", quantity: 2 }],
-    garden: [{ resourceId: "nature", quantity: 2 }],
-    pond: [{ resourceId: "stone", quantity: 2 }],
-    fishing_rod: [{ resourceId: "wood", quantity: 1 }],
+    default: Object.freeze([{ resourceId: "physical_fish", quantity: CREATION_ECONOMY_V1_CONFIG.defaultFishCost }]),
+    fishing_rod: Object.freeze([{ resourceId: "physical_fish", quantity: CREATION_ECONOMY_V1_CONFIG.defaultFishCost }]),
   }),
 });
+
+/** Returns true if a physical fish is rare/epic/legendary or carries a size crown (protected from auto-preselect). */
+export function isRareOrCrownFish(fish) {
+  if (!fish || typeof fish !== "object") return false;
+  const sp = FISH_BY_ID[fish.speciesId];
+  const rarity = String(fish.rarity || sp?.rarity || "common").toLowerCase();
+  if (CREATION_ECONOMY_V1_CONFIG.rareRarities.includes(rarity)) return true;
+  if (fish.crown === "large" || fish.crown === "small") return true;
+  if (sp && typeof fish.sizeCm === "number") {
+    const c = getSizeCrown(sp, fish.sizeCm);
+    if (c === "large" || c === "small") return true;
+  }
+  return false;
+}
+
+/** Lists selectable physical fish from S.inventory with rare/crown protection metadata. */
+export function listSelectableFish(S) {
+  const inv = Array.isArray(S?.inventory) ? S.inventory : [];
+  return inv.map((fish, index) => {
+    const sp = FISH_BY_ID[fish?.speciesId];
+    const rarity = String(fish?.rarity || sp?.rarity || "common").toLowerCase();
+    const rareOrCrown = isRareOrCrownFish(fish);
+    return {
+      index,
+      speciesId: fish?.speciesId || "unknown",
+      name: fish?.name || sp?.name || fish?.speciesId || "鱼",
+      rarity,
+      letter: fish?.letter || "",
+      isRareOrCrown: rareOrCrown,
+      autoSelectable: !rareOrCrown,
+    };
+  });
+}
+
+/** Auto-preselects up to `neededCount` legal fish, skipping rare/epic/legendary & crown fish by default. */
+export function autoSelectFishIndices(S, neededCount = 3, { includeRare = false } = {}) {
+  const list = listSelectableFish(S);
+  const picked = [];
+  for (const item of list) {
+    if (picked.length >= neededCount) break;
+    if (item.autoSelectable) picked.push(item.index);
+  }
+  if (includeRare && picked.length < neededCount) {
+    for (const item of list) {
+      if (picked.length >= neededCount) break;
+      if (!item.autoSelectable && !picked.includes(item.index)) picked.push(item.index);
+    }
+  }
+  return picked;
+}
+
+/**
+ * Portable physical fish + material inventory adapter (WeChat Mini Game & Web compatible).
+ * Supports explicit player-selected indices (including manually confirmed rare fish),
+ * safe auto-selection skipping rare/crown fish, and atomic rollback on error.
+ */
+export function createPhysicalFishInventoryAdapter(S, { selectedIndices = null, allowRareAutoSelect = false } = {}) {
+  let lastDeductedFish = [];
+  return {
+    isPhysicalFishAdapter: true,
+    getState: () => S,
+    listFish: () => listSelectableFish(S),
+    autoSelect: (qty, opts) => autoSelectFishIndices(S, qty, opts),
+    count: (resourceId) => {
+      if (resourceId === "physical_fish") {
+        return Array.isArray(S?.inventory) ? S.inventory.length : 0;
+      }
+      return Number(S?.materials?.[resourceId] || 0);
+    },
+    deduct: (resourceId, quantity, explicitIndices = null) => {
+      if (resourceId === "physical_fish") {
+        if (!Array.isArray(S?.inventory) || S.inventory.length < quantity) return false;
+        let indices = Array.isArray(explicitIndices) ? explicitIndices
+          : (Array.isArray(selectedIndices) ? selectedIndices : null);
+        if (indices) {
+          const uniq = [...new Set(indices.map((i) => Number(i)).filter((i) => Number.isInteger(i) && i >= 0 && i < S.inventory.length))];
+          if (uniq.length !== quantity) return false;
+          indices = uniq;
+        } else {
+          indices = autoSelectFishIndices(S, quantity, { includeRare: allowRareAutoSelect });
+          if (indices.length < quantity) return false;
+        }
+        const sortedDesc = [...indices].sort((a, b) => b - a);
+        const removed = [];
+        for (const idx of sortedDesc) {
+          const [fish] = S.inventory.splice(idx, 1);
+          if (fish) removed.push({ idx, fish });
+        }
+        lastDeductedFish = removed;
+        return true;
+      }
+      if ((S?.materials?.[resourceId] || 0) < quantity) return false;
+      S.materials[resourceId] -= quantity;
+      return true;
+    },
+    refund: (resourceId, quantity) => {
+      if (resourceId === "physical_fish") {
+        if (Array.isArray(S?.inventory) && lastDeductedFish.length > 0) {
+          const sortedAsc = [...lastDeductedFish].sort((a, b) => a.idx - b.idx);
+          for (const entry of sortedAsc) {
+            S.inventory.splice(Math.min(entry.idx, S.inventory.length), 0, entry.fish);
+          }
+          lastDeductedFish = [];
+        }
+        return;
+      }
+      if (S?.materials) S.materials[resourceId] = (S.materials[resourceId] || 0) + quantity;
+    },
+  };
+}
 
 // P0_CORE_VERTICAL_SLICE_V1: Isolated Playtest Candidate Cost Policy (NOT formal production approval!).
 // DEFAULT_CREATION_COST_POLICY.approved remains strictly `false` until owner approves production economy.
@@ -214,7 +335,10 @@ function flattenPlanEntities(ast, basePlacement, worldCreations, selectedEntityI
 function computePlanResources(planned, costPolicy) {
   const raw = [];
   for (const item of planned) {
-    const costs = costPolicy?.unitCosts?.[item.semanticId] || costPolicy?.unitCosts?.default || [];
+    const override = costPolicy?.recipeOverrides?.[item.semanticId];
+    const costs = override
+      ? (Array.isArray(override) ? override : [{ resourceId: "physical_fish", quantity: Number(override) || 3 }])
+      : (costPolicy?.unitCosts?.[item.semanticId] || costPolicy?.unitCosts?.default || []);
     for (const c of costs) raw.push({ ...c });
   }
   return mergeResourceRequirements(raw);
@@ -528,11 +652,22 @@ export function commitCreation(command, authority, adapters) {
     return { ok: false, reason: "COST_POLICY_UNAPPROVED", plan };
   }
 
+  // CORE-COMPLETION-02: Prevent duplicate equipment crafting from deducting fish when already owned!
+  for (const item of plan.plannedEntities) {
+    if (item.gameplayAdapterId === "EXISTING_ROD_SYSTEM" && adapters.equipmentAdapter?.hasRod?.(item.gearTarget)) {
+      return { ok: false, reason: "ALREADY_OWNED_EQUIPMENT", plan };
+    }
+  }
+
   // Atomic commit: deduct merged resources + create entities / grant equipment + record ledger
   const deducted = [];
   try {
     for (const req of plan.requiredResources) {
-      const ok = adapters.inventoryAdapter.deduct(req.resourceId, req.quantity);
+      const ok = adapters.inventoryAdapter.deduct(
+        req.resourceId,
+        req.quantity,
+        req.resourceId === "physical_fish" ? command.selectedFishIndices : null
+      );
       if (!ok) throw new Error(`DEDUCT_FAILED:${req.resourceId}`);
       deducted.push(req);
     }

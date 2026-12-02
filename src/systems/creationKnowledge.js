@@ -237,3 +237,46 @@ export function grantWorkshopRodKnowledge(S, { eventId = null, now = Date.now() 
   }
   return res;
 }
+
+
+/**
+ * WAVE_01 (G04 · PLAYABLE_V1): Workshop / Knowledge NPC freely teaches missing base words
+ * (SUN, LIGHT, SEA, BIRD, SURF, BOARD) so SUNFLOWER/LIGHTHOUSE/SEABIRD/SURFBOARD are 100% reachable
+ * without affecting real-fishing acquisition of FISH.
+ */
+export const TEMPORARY_NPC_BASE_WORDS = Object.freeze(["SUN", "LIGHT", "SEA", "BIRD", "SURF", "BOARD"]);
+export const TEMPORARY_NPC_DEEP_EXPRESSIONS = Object.freeze(["PHRASE_DANCING", "PHRASE_FLYING", "PHRASE_CAN_FLY", "EXPRESSION_NIGHT_GLOW"]);
+
+export function grantTemporaryBaseWordsFromNpc(S, { now = Date.now() } = {}) {
+  if (!S) return { ok: false, granted: [] };
+  const ck = ensureCreationKnowledgeState(S);
+  const granted = [];
+  for (const wordId of TEMPORARY_NPC_BASE_WORDS) {
+    const res = grantKnowledge(ck, wordId, {
+      source: KNOWLEDGE_SOURCE.NPC_GIFT,
+      eventId: `npc_temp_base_${wordId}`,
+      now,
+    });
+    if (res.ok && !res.alreadyUnlocked) granted.push(wordId);
+  }
+  return { ok: true, granted };
+}
+
+/**
+ * WAVE_03 (G18 · PLAYABLE_V1): Temporary knowledge NPC entry for implemented deep-sea expressions
+ * (DANCE / FLY / GLOW) so players can experience empowerment behaviors immediately.
+ */
+export function grantTemporaryDeepSeaExpressionsFromNpc(S, { now = Date.now() } = {}) {
+  if (!S) return { ok: false, granted: [] };
+  const ck = ensureCreationKnowledgeState(S);
+  const granted = [];
+  for (const exprId of TEMPORARY_NPC_DEEP_EXPRESSIONS) {
+    const res = grantKnowledge(ck, exprId, {
+      source: KNOWLEDGE_SOURCE.NPC_GIFT,
+      eventId: `npc_temp_expr_${exprId}`,
+      now,
+    });
+    if (res.ok && !res.alreadyUnlocked) granted.push(exprId);
+  }
+  return { ok: true, granted };
+}

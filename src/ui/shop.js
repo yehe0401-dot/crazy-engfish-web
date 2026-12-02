@@ -68,7 +68,7 @@ export class ShopUI {
     GEAR[catKey].forEach((item, idx) => {
       const owned = S.gear.owned[catKey].includes(idx);
       const equipped = equippedIdx === idx;
-      const levelOk = S.profile.level >= item.level;
+      const levelOk = true; // CORE-COMPLETION-02: no player level gate
       const afford = S.profile.money >= item.price;
 
       const row = document.createElement("div");

@@ -30,11 +30,11 @@ import { WorldRuntime } from "./systems/worldRuntime.js";
 import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
-import { commitCreation, DEFAULT_CREATION_COST_POLICY, PLAYTEST_CANDIDATE_COST_POLICY } from "./systems/creationEngine.js";
+import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
-import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge } from "./systems/creationKnowledge.js";
+import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge, grantTemporaryBaseWordsFromNpc, grantTemporaryDeepSeaExpressionsFromNpc } from "./systems/creationKnowledge.js";
 import { activateCreationBehavior } from "./systems/creationBehavior.js";
 import { getResidentHeldPlayerCreations, reclaimCreation, giftCreationToResident, tickResidentCreationAutonomy } from "./systems/residentCreationLife.js";
 import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
@@ -226,18 +226,9 @@ const creationUI = new CreationUI({
     playerKnowledge: ensureCreationKnowledgeState(S),
     worldRuntime,
     islandId: activeIslandZone?.id || "harbor_0",
-    // GP-GAP-001: DEFAULT_CREATION_COST_POLICY.approved remains false (PENDING owner approval);
-    // live playtest UI uses the explicitly isolated PLAYTEST_CANDIDATE_COST_POLICY.
-    costPolicy: PLAYTEST_CANDIDATE_COST_POLICY,
-    inventoryAdapter: {
-      count: (rid) => Number(S.materials?.[rid] || 0),
-      deduct: (rid, q) => {
-        if ((S.materials?.[rid] || 0) < q) return false;
-        S.materials[rid] -= q;
-        return true;
-      },
-      refund: (rid, q) => { S.materials[rid] = (S.materials[rid] || 0) + q; },
-    },
+    // CORE-COMPLETION-02 (APPROVED): Formal FISH_CREATION_ECONOMY_V1 (3 physical fish per entity)
+    costPolicy: DEFAULT_CREATION_COST_POLICY,
+    inventoryAdapter: createPhysicalFishInventoryAdapter(S),
     getPlacement: () => ({
       x: onIsland ? player.position.x + 1.8 : 0,
       y: onIsland ? player.position.y : 2.8,
@@ -246,29 +237,26 @@ const creationUI = new CreationUI({
     }),
   }),
   onPreviewChange: (planned) => creationRenderer.showPreview(planned),
-  onConfirmCommit: (preview) => {
+  onConfirmCommit: (preview, selectedFishIndices = null) => {
     const res = commitCreation(
       {
         commandId: `ui_${Date.now()}`,
         rawExpression: preview.normalizedExpression,
         islandId: activeIslandZone?.id || "harbor_0",
         expectedWorldRevision: preview.worldRevision,
+        selectedFishIndices,
       },
       { getAuthenticatedActor: () => ({ id: "local_player" }) },
       {
         worldRuntime,
         playerKnowledge: ensureCreationKnowledgeState(S),
-        costPolicy: PLAYTEST_CANDIDATE_COST_POLICY,
-        inventoryAdapter: {
-          count: (rid) => Number(S.materials?.[rid] || 0),
-          deduct: (rid, q) => {
-            if ((S.materials?.[rid] || 0) < q) return false;
-            S.materials[rid] -= q;
-            return true;
-          },
-          refund: (rid, q) => { S.materials[rid] = (S.materials[rid] || 0) + q; },
-        },
+        costPolicy: DEFAULT_CREATION_COST_POLICY,
+        inventoryAdapter: createPhysicalFishInventoryAdapter(S, { selectedIndices: selectedFishIndices }),
         equipmentAdapter: {
+          hasRod: (gt) => {
+            const idx = typeof gt?.gearIndex === "number" ? gt.gearIndex : 1;
+            return Boolean(S.gear?.owned?.rods?.includes(idx));
+          },
           grantRod: (gt) => {
             const idx = typeof gt?.gearIndex === "number" ? gt.gearIndex : 1;
             if (!S.gear.owned.rods.includes(idx)) S.gear.owned.rods.push(idx);
@@ -282,6 +270,7 @@ const creationUI = new CreationUI({
       }
     );
     if (res.ok) {
+      events.emit("inventory");
       creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
       saveGame();
       hud.toast(`✨ 英语造物成功：${res.result.canonicalExpression}`, "gold");
@@ -293,6 +282,8 @@ const creationUI = new CreationUI({
 let worldRuntimeAccum = 0;
 let nearAutonomyTarget = null;
 let _lastResidentCreationTickAt = 0;
+let _voyageLastX = null;
+let _voyageLastZ = null;
 let autonomySimAccum = 0;
 ensureManagementState(S);
 catchUpWorldSimulation(S);
@@ -627,6 +618,8 @@ function enterPort(type) {
     harborBoard.show(activeIslandZone);
   } else {
     if (type === "shop") {
+      grantTemporaryBaseWordsFromNpc(S);
+      grantTemporaryDeepSeaExpressionsFromNpc(S);
       const rodGift = grantWorkshopRodKnowledge(S);
       if (rodGift.ok && !rodGift.alreadyUnlocked) {
         audio.play("buy");
@@ -4919,6 +4912,21 @@ function tick() {
             hud.toast("🏁 本次岛主导览已圆满结束，岛主已恢复日常自治生活！", "info");
           }
         }
+      }
+      if (!onIsland && !vessel.capsized && typeof S.vessel?.x === "number" && typeof S.vessel?.z === "number") {
+        if (_voyageLastX !== null && _voyageLastZ !== null) {
+          const stepM = Math.hypot(S.vessel.x - _voyageLastX, S.vessel.z - _voyageLastZ);
+          if (stepM > 0.5 && stepM <= 220) {
+            recordAuthenticVoyageDistance(S, stepM, { isTeleport: false });
+            const eaVoy = evaluateEpicAchievements(S, { eventId: `ea_voy_${Math.floor((S.epicAchievements?.voyageMeters || 0) / 1000)}`, source: "VOYAGE" });
+            for (const a of eaVoy.newlyUnlocked) hud.toast(`🏆 史诗成就达成：【${a.title}】+${a.rewardGold} 金币！`, "gold");
+          }
+        }
+        _voyageLastX = S.vessel.x;
+        _voyageLastZ = S.vessel.z;
+      } else {
+        _voyageLastX = null;
+        _voyageLastZ = null;
       }
       const rcNow = Date.now();
       if (rcNow - _lastResidentCreationTickAt >= 15000) {

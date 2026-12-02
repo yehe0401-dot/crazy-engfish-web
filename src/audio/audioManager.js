@@ -609,9 +609,9 @@ class AudioManager {
    */
   _ensureAbcVocalAudio() {
     if (this._abcVocalEl) return this._abcVocalEl;
-    if (typeof globalThis.wx !== "undefined" && typeof globalThis.wx.createInnerAudioContext === "function") {
+    if (typeof (typeof window !== "undefined" ? window : {}).wx !== "undefined" && typeof (typeof window !== "undefined" ? window : {}).wx.createInnerAudioContext === "function") {
       try {
-        const inner = globalThis.wx.createInnerAudioContext();
+        const inner = (typeof window !== "undefined" ? window : {}).wx.createInnerAudioContext();
         inner.src = ABC_SONG_TIMINGS.file;
         inner.loop = true;
         inner.obeyMuteSwitch = false;

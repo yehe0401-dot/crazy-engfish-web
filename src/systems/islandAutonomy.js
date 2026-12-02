@@ -1,3 +1,4 @@
+import { PLAYABLE_V1_RULES } from "../data/playableV1Rules.js";
 // Pure, DOM-free event-driven engine for Island Management & Resident Autonomy V1.
 // Covers:
 // - 5-type English Ore Mining (finite capacity, time regen, synonym support, zero negative/dup settle)
@@ -1103,4 +1104,36 @@ export function pickResidentDialogue(S, residentId, now = Date.now()) {
   const res = au.residents[residentId];
   const actLabel = ACTIVITY_LABELS[res?.activity?.type] || "在岛上散步";
   return { text: `我正在${actLabel}，阳光岛今天的海风真舒服！`, event: null, animalspeak: "比比，波波！" };
+}
+
+
+/**
+ * WAVE_02 (G11 · PLAYABLE_V1): Fallback fish pond seeding & 6-hour cycle settlement
+ * (seed 3 fish -> 6h cycle -> yield 3 fish, host minimum floor >= 1).
+ * Supports isolated test clock (`now`) for FULL_CONTENT_PREVIEW verification without faking real waits.
+ */
+export function seedAndSettlePlayablePond(S, islandId, { seedFishCount = PLAYABLE_V1_RULES.fishPondFallback.seedFishCost, now = Date.now(), advanceCycles = 0 } = {}) {
+  ensureManagementState(S, now);
+  if (!S.fishPonds || typeof S.fishPonds !== "object") S.fishPonds = {};
+  if (!S.fishPonds[islandId]) {
+    S.fishPonds[islandId] = { islandId, capacity: 200, buckets: {}, lastSettledAt: now };
+  }
+  const pond = S.fishPonds[islandId];
+  const cfg = PLAYABLE_V1_RULES.fishPondFallback;
+  const key = "hyrule_bass:F";
+  if (!pond.buckets[key]) {
+    pond.buckets[key] = { speciesId: "hyrule_bass", letter: "F", stock: 0, pendingHarvest: 0, reproductionRemainder: 0 };
+  }
+  if (seedFishCount > 0 && pond.buckets[key].stock === 0) {
+    pond.buckets[key].stock += seedFishCount;
+  }
+  const effectiveCycles = Math.max(0, Math.floor(advanceCycles));
+  if (effectiveCycles > 0 && pond.buckets[key].stock >= cfg.minimumBroodStock) {
+    const cap = pond.capacity || 200;
+    const used = Object.values(pond.buckets).reduce((sum, b) => sum + (b.stock || 0) + (b.pendingHarvest || 0), 0);
+    const add = Math.min(effectiveCycles * cfg.yieldPerCycle, Math.max(0, cap - used));
+    pond.buckets[key].pendingHarvest += add;
+    pond.lastSettledAt = now + effectiveCycles * cfg.cycleMs;
+  }
+  return { ok: true, pond, bucket: pond.buckets[key], cycleMs: cfg.cycleMs };
 }

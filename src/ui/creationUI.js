@@ -111,8 +111,24 @@ export class CreationUI {
            </div>`
         : "";
       const reqResText = p?.requiredResources?.length
-        ? p.requiredResources.map((r) => `${r.resourceId} ×${r.quantity}`).join("，")
+        ? p.requiredResources.map((r) => r.resourceId === "physical_fish" ? `物理鱼 ×${r.quantity}` : `${r.resourceId} ×${r.quantity}`).join("，")
         : "无";
+      const fishReq = p?.requiredResources?.find((r) => r.resourceId === "physical_fish");
+      const neededFish = fishReq ? fishReq.quantity : 0;
+      let fishPickerHtml = "";
+      if (p && neededFish > 0 && ctx.inventoryAdapter?.listFish) {
+        const fishList = ctx.inventoryAdapter.listFish();
+        if (!Array.isArray(this.selectedFishIndices) || this.selectedFishIndices.some((i) => i >= fishList.length)) {
+          this.selectedFishIndices = ctx.inventoryAdapter.autoSelect(neededFish, { includeRare: false });
+        }
+        const pickedSet = new Set(this.selectedFishIndices);
+        const rows = fishList.slice(0, 24).map((f) => {
+          const checked = pickedSet.has(f.index) ? "checked" : "";
+          const badge = f.isRareOrCrown ? ' <span style="color:#ffd859;font-size:11px;">⭐稀有/皇冠(需手动勾选)</span>' : "";
+          return `<label style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,0.06);font-size:12px;cursor:pointer;"><input type="checkbox" class="ce-fish-cb" data-fish-idx="${f.index}" ${checked}/>${f.name}${f.letter ? `[${f.letter}]` : ""}${badge}</label>`;
+        }).join("");
+        fishPickerHtml = `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(0,0,0,0.22);"><div style="font-size:12px;color:#9ed4ff;margin-bottom:4px;">🐟 选择消耗的物理鱼（已选 <b id="ce-fish-count">${pickedSet.size}</b> / 需 <b>${neededFish}</b> 条；默认自动跳过稀有/皇冠鱼）：</div><div style="display:flex;flex-wrap:wrap;gap:5px;max-height:92px;overflow:auto;">${rows || '<span style="color:#ffb3b3;font-size:12px;">背包暂无可用物理鱼，请先去捕鱼！</span>'}</div></div>`;
+      }
       const policyNote = p?.status === PREVIEW_STATUSES.READY
         ? (p.costPolicyApproved
             ? (ctx.costPolicy?.isPlaytestCandidate ? "（试玩候选成本 · 正式经济待负责人批准）" : "")
@@ -125,6 +141,7 @@ export class CreationUI {
              <div><b>所需材料</b>：${reqResText}</div>
              <div><b>预览状态</b>：<code>${p.status}</code>${policyNote}</div>
              ${missingHtml}
+             ${fishPickerHtml}
              <div style="margin-top:10px;display:flex;gap:8px;">
                ${p.status === PREVIEW_STATUSES.READY && p.costPolicyApproved ? `<button id="ce-confirm" style="padding:6px 14px;border-radius:8px;border:none;background:#2bb673;color:#fff;font-weight:700;cursor:pointer;">确认造物</button>` : ""}
                <button id="ce-cancel" style="padding:6px 12px;border-radius:8px;border:1px solid #4d7899;background:transparent;color:#cde8ff;cursor:pointer;">取消预览（不扣材料）</button>
@@ -142,6 +159,7 @@ export class CreationUI {
       const inp = body.querySelector("#ce-input");
       const runPreview = () => {
         const val = inp?.value || "";
+        this.selectedFishIndices = null;
         this.lastPreview = buildCreationPreview({
           rawExpression: val,
           playerKnowledge: ctx.playerKnowledge,
@@ -163,10 +181,21 @@ export class CreationUI {
         this.onPreviewChange?.([]);
         this.render();
       });
+      body.querySelectorAll(".ce-fish-cb").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const picked = [];
+          body.querySelectorAll(".ce-fish-cb:checked").forEach((el) => picked.push(Number(el.dataset.fishIdx)));
+          this.selectedFishIndices = picked;
+          const cntEl = body.querySelector("#ce-fish-count");
+          if (cntEl) cntEl.textContent = String(picked.length);
+        });
+      });
       body.querySelector("#ce-confirm")?.addEventListener("click", () => {
         if (this.lastPreview && this.onConfirmCommit) {
-          this.onConfirmCommit(this.lastPreview);
+          const indices = Array.isArray(this.selectedFishIndices) ? [...this.selectedFishIndices] : null;
+          this.onConfirmCommit(this.lastPreview, indices);
           this.lastPreview = null;
+          this.selectedFishIndices = null;
           this.onPreviewChange?.([]);
           this.render();
         }

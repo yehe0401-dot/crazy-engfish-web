@@ -419,8 +419,12 @@ const NOUN_SPECS = [
   ["BRIDGE", "桥", "/brɪdʒ/", "bridge", "AVAILABLE"],
   ["HAT", "帽子", "/hæt/", "hat", "AVAILABLE"],
   ["CITY", "城市", "/ˈsɪt.i/", null, "PLANNED"],
-  ["SUN", "太阳", "/sʌn/", null, "PLANNED"],
-  ["LIGHT", "灯光", "/laɪt/", null, "PLANNED"],
+  ["SUN", "太阳", "/sʌn/", null, "AVAILABLE"],
+  ["LIGHT", "灯光", "/laɪt/", null, "AVAILABLE"],
+  ["SEA", "海洋", "/siː/", null, "AVAILABLE"],
+  ["BIRD", "海鸟", "/bɜːrd/", null, "AVAILABLE"],
+  ["SURF", "冲浪", "/sɜːrf/", null, "AVAILABLE"],
+  ["BOARD", "板", "/bɔːrd/", null, "AVAILABLE"],
 ];
 
 const ADJECTIVE_SPECS = [
@@ -453,8 +457,12 @@ export const KNOWLEDGE_SOURCE_MAP = Object.freeze({
   POND: { sourceType: "FISHING", fishIds: ["ancient_golden_koi", "luminous_catfish"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
   BRIDGE: { sourceType: "FISHING", fishIds: ["zora_crown_sturgeon", "mighty_porgy"], regions: ["EMERALD_CORAL_SEA"] },
   HAT: { sourceType: "FISHING", fishIds: ["lurelin_porgy", "sizzlefin_trout"], regions: ["EMERALD_CORAL_SEA"] },
-  SUN: { sourceType: "FISHING", fishIds: ["sunshine_perch", "sizzlefin_trout"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },
-  LIGHT: { sourceType: "FISHING", fishIds: ["luminous_catfish", "abyss_lantern"], regions: ["EMERALD_CORAL_SEA", "MOON_ABYSS"] },
+  SUN: { sourceType: "NPC_GIFT", fishIds: ["sunshine_perch", "sizzlefin_trout"], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
+  LIGHT: { sourceType: "NPC_GIFT", fishIds: ["luminous_catfish", "abyss_lantern"], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
+  SEA: { sourceType: "NPC_GIFT", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
+  BIRD: { sourceType: "NPC_GIFT", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
+  SURF: { sourceType: "NPC_GIFT", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
+  BOARD: { sourceType: "NPC_GIFT", fishIds: [], regions: ["SUNLIGHT_SHALLOWS"], npcId: "workshop_owner", provisionalTag: "PLAYABLE_V1" },
 
   BIG: { sourceType: "FISHING", fishIds: ["hyrule_tuna", "zora_crown_sturgeon"], regions: ["EMERALD_CORAL_SEA", "STORM_OCEAN"] },
   SMALL: { sourceType: "FISHING", fishIds: ["sunlit_sardine", "coral_butterfly"], regions: ["SUNLIGHT_SHALLOWS", "EMERALD_CORAL_SEA"] },

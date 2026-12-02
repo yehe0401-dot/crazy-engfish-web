@@ -628,7 +628,6 @@ export function buyGear(catKey, index) {
   const item = GEAR[catKey]?.[index];
   if (!item) return { ok: false, reason: "未知装备" };
   if (S.gear.owned[catKey].includes(index)) return { ok: false, reason: "已经拥有" };
-  if (S.profile.level < item.level) return { ok: false, reason: `需要达到 Lv.${item.level}` };
   if (S.profile.money < item.price) return { ok: false, reason: "金币不足" };
   S.profile.money -= item.price;
   S.gear.owned[catKey].push(index);
@@ -649,7 +648,6 @@ export function equipGear(catKey, index) {
 
 export function canUnlockLocation(loc) {
   if (S.world.unlocked.includes(loc.id)) return { ok: false, reason: "已解锁" };
-  if (S.profile.level < loc.unlock.level) return { ok: false, reason: `需要达到 Lv.${loc.unlock.level}` };
   if (S.profile.money < loc.unlock.cost) return { ok: false, reason: "金币不足" };
   return { ok: true };
 }

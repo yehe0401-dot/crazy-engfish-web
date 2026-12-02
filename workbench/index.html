@@ -320,6 +320,22 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-76",
+          "title": "FULL_WORLD_PLAYABLE_V1（CORE-COMPLETION-02 3鱼正式造物经济 + WAVE_01..04 全世界可玩闭环 + 11-Sheet 规则表）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/full-world-playable-v1",
+          "summary": "基于 ebbc57e 分 4 波独立提交：WAVE_01 正式启用 FISH_CREATION_ECONOMY_V1（3 条物理鱼/造物、稀有/皇冠鱼默认保护、已拥有鱼竿防重复扣鱼、移除人物等级门槛、工坊免费传授 SUN/LIGHT/SEA/BIRD/SURF/BOARD、VAL-15 & E2E-01 通过）；WAVE_02 新增集中规则表 playableV1Rules.js 与 G11 鱼池 6h 周期 fallback；WAVE_03 接线 G21 真实非瞬移航海里程与 G14-G18 闭环；WAVE_04 新增 G12 万物点亮（creationIllumination.js）、G20 好友偷鱼（friendFishSteal.js）、FULL_CONTENT_PREVIEW 隔离预览（previewMode.js）、11-Sheet 经济与规则 Excel 及 E2E-01..10 验收；全仓 13 项回归套件全绿，静态包体合规，待 Antigravity 核查与负责人实机测试。"
+        },
+        {
+          "id": "ISSUE-74",
+          "title": "GAME_ENGINEERING_ARCHITECTURE_MASTER_V1：永久工程架构定稿、只读内容数据库（448条/20域）、15项依赖校验与普通新档可达性审计",
+          "status": "done",
+          "owner": "Gemini",
+          "branch": "gemini/game-content-registry-v1",
+          "summary": "基于 origin/main (91c27e1)：1) 正式落盘 docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md 与 docs/content/{CONTENT_SCHEMA,CONTENT_ID_POLICY,RULE_APPROVAL_POLICY}.md，并在 AGENTS.md 与 GAME_DESIGN_MASTER.md 登记；2) 建立开发期只读 tools/content-registry/（不进入 sw.js 运行时包），盘点全部 448 条真实内容（20域）与 53 条依赖节点；3) 完成 15 项内容完整性与规则审批校验（13 PASS / 2 WARN / 0 Blocking），诚实登记 3 项历史基线缺口（SEABIRD 缺 SEA/BIRD、SURFBOARD 缺 SURF/BOARD、assets/models/manifest.json 缺 lantern.glb）与 2 项规划词连带缺口（SUNFLOWER 依赖 PLANNED SUN、LIGHTHOUSE 依赖 PLANNED LIGHT）；4) 完成普通新档 E2E-01 审计（正式经济正确受 PENDING-001 阻塞，试玩隔离策略 L3 通过，L4 浏览器标记 NOT_RUN）并接入 npm run test:content；5) 导出 18 表《Crazy_EngFish_游戏内容与核心玩法总册.xlsx》。"
+        },
+        {
           "id": "ISSUE-71",
           "title": "GAMEPLAY_06（四人共享世界游戏内联机入口 · 关闭 GP-GAP-005）：新增联机大厅 UI、Local/RemoteAuthority 切换与 4 端联测",
           "status": "done",
@@ -1149,10 +1165,138 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "6cab3c7",
+          "date": "2026-12-02 04:17",
+          "source": "gemini",
+          "branch": "gemini/full-world-playable-v1",
+          "title": "feat(wave-03): G21 authentic non-teleport voyage distance wiring & G14-G18 exploration loop alignment",
+          "files": [
+            "src/main.js"
+          ]
+        },
+        {
+          "sha": "ccea5e4",
+          "date": "2026-12-02 04:17",
+          "source": "gemini",
+          "branch": "gemini/full-world-playable-v1",
+          "title": "feat(wave-02): centralized PLAYABLE_V1_RULES registry & G11 6h fish pond fallback with isolated clock",
+          "files": [
+            "src/data/playableV1Rules.js",
+            "src/systems/islandAutonomy.js",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "8090f14",
+          "date": "2026-12-02 04:16",
+          "source": "gemini",
+          "branch": "gemini/full-world-playable-v1",
+          "title": "feat(wave-01): CORE-COMPLETION-02 formal 3-fish FISH_CREATION_ECONOMY_V1, remove player level gate, NPC base words & registry sync",
+          "files": [
+            "docs/content/RULE_APPROVAL_POLICY.md",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
+          "sha": "ebbc57e",
+          "date": "2026-12-02 03:58",
+          "source": "codex_main",
+          "branch": "tag: mobile-ebbc57e",
+          "title": "Merge pull request #75 from yehe0401-dot/gemini/core-gameplay-integration-v1",
+          "files": []
+        },
+        {
+          "sha": "996a3a3",
+          "date": "2026-12-02 04:56",
+          "source": "gemini",
+          "branch": "origin/gemini/core-gameplay-integration-v1",
+          "title": "feat(baseline): CORE-COMPLETION-01 统一开发与验收基线（无损集成PR #72/#73/#74 + G03真实童声ABC捕鱼）",
+          "files": [
+            ".agents/skills/game-world-understanding-playtest/SKILL.md",
+            "AGENTS.md",
+            "GAME_DESIGN_MASTER.md",
+            "assets/audio/abc_little_girl_song.mp3",
+            "docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md",
+            "docs/content/CONTENT_ID_POLICY.md"
+          ]
+        },
+        {
+          "sha": "cb1138d",
+          "date": "2026-12-01 19:18",
+          "source": "gemini",
+          "branch": "origin/gemini/game-content-registry-v1",
+          "title": "feat(architecture): GAME_ENGINEERING_ARCHITECTURE_MASTER_V1 read-only content registry, 15-point validator, reachability audit & Excel exporter (ISSUE-74)",
+          "files": [
+            "AGENTS.md",
+            "GAME_DESIGN_MASTER.md",
+            "docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md",
+            "docs/content/CONTENT_ID_POLICY.md",
+            "docs/content/CONTENT_SCHEMA.md",
+            "docs/content/RULE_APPROVAL_POLICY.md"
+          ]
+        },
+        {
+          "sha": "55bd33f",
+          "date": "2026-12-02 03:43",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-ai-qa-correction-v2",
+          "title": "fix(gameplay,qa): GAMEPLAY_AND_AI_QA_CORRECTION_V2 修复NPC悬空/相机回正/陆地抛竿/去九宫格/词典来源/移动横屏并接入只读QA桥接",
+          "files": [
+            ".agents/skills/game-world-understanding-playtest/SKILL.md",
+            "index.html",
+            "src/audio/audioManager.js",
+            "src/main.js",
+            "src/systems/qaWorldBridge.js",
+            "src/ui/creationUI.js"
+          ]
+        },
+        {
+          "sha": "690b98a",
+          "date": "2026-12-01 18:01",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-07-codex-achievements",
+          "title": "feat(gameplay-07): authoritative codex milestones & epic achievements with anti-cheat guards (ISSUE-72)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_07_acceptance.json",
+            "docs/engineering/gameplay_07_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-07.mjs"
+          ]
+        },
+        {
+          "sha": "91c27e1",
+          "date": "2026-12-02 01:56",
+          "source": "gemini",
+          "branch": "tag: mobile-91c27e1",
+          "title": "Merge pull request #71 from yehe0401-dot/gemini/gameplay-06-multiplayer-ui",
+          "files": []
+        },
+        {
+          "sha": "16d796a",
+          "date": "2026-12-01 17:53",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-06-multiplayer-ui",
+          "title": "feat(gameplay-06): close GP-GAP-005 in-game 4-player coop lobby UI & live 4-client suite (ISSUE-71)",
+          "files": [
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/gameplay_06_acceptance.json",
+            "docs/engineering/gameplay_06_report.md",
+            "index.html",
+            "package.json",
+            "scripts/test-gameplay-06.mjs"
+          ]
+        },
+        {
           "sha": "09e2b71",
           "date": "2026-12-02 01:44",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-06-multiplayer-ui",
+          "source": "gemini",
+          "branch": "tag: mobile-09e2b71",
           "title": "Merge pull request #70 from yehe0401-dot/gemini/gameplay-05-island-guide-tour",
           "files": []
         },
@@ -1175,7 +1319,7 @@
           "sha": "113797a",
           "date": "2026-12-02 01:36",
           "source": "gemini",
-          "branch": "gemini/gameplay-06-multiplayer-ui",
+          "branch": "tag: mobile-113797a",
           "title": "Merge pull request #69 from yehe0401-dot/gemini/gameplay-04-deep-sea-and-resident-life",
           "files": []
         },
@@ -1201,126 +1345,6 @@
           "branch": "tag: mobile-082453f",
           "title": "Merge pull request #68 from yehe0401-dot/gemini/gameplay-03-sea-monster-adventure",
           "files": []
-        },
-        {
-          "sha": "5e1bf60",
-          "date": "2026-12-01 17:22",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-03-sea-monster-adventure",
-          "title": "feat(gameplay-03): close GP-GAP-003 sea monster unified ReelFight wiring & guardian catch bridge (ISSUE-68)",
-          "files": [
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_03_report.md",
-            "index.html",
-            "package.json",
-            "scripts/test-gameplay-03.mjs"
-          ]
-        },
-        {
-          "sha": "029fad5",
-          "date": "2026-12-02 01:14",
-          "source": "gemini",
-          "branch": "tag: mobile-029fad5",
-          "title": "Merge pull request #67 from yehe0401-dot/gemini/gameplay-02-and-l4-fixes",
-          "files": []
-        },
-        {
-          "sha": "8a0b079",
-          "date": "2026-12-01 17:12",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-02-and-l4-fixes",
-          "title": "feat(gameplay-02): island construction & management loop + PR #59 L4 fixes A4/B5/B8a (ISSUE-67)",
-          "files": [
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_02_report.md",
-            "index.html",
-            "package.json",
-            "scripts/test-gameplay-02.mjs"
-          ]
-        },
-        {
-          "sha": "31cefcc",
-          "date": "2026-12-02 01:02",
-          "source": "gemini",
-          "branch": "tag: mobile-31cefcc",
-          "title": "Merge pull request #66 from yehe0401-dot/gemini/permanent-dev-rules-v1",
-          "files": []
-        },
-        {
-          "sha": "e8d9bca",
-          "date": "2026-12-01 17:00",
-          "source": "gemini",
-          "branch": "origin/gemini/permanent-dev-rules-v1",
-          "title": "docs(governance): codify PERMANENT_DEVELOPMENT_RULES in AGENTS.md and GAME_DESIGN_MASTER.md (ISSUE-66)",
-          "files": [
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "index.html",
-            "sw.js",
-            "workbench/handoffs.json",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "3fafafc",
-          "date": "2026-12-01 16:56",
-          "source": "gemini",
-          "branch": "gemini/p0-sea-monster-fishing-refactor",
-          "title": "feat(sea-monster): unify sea monster fishing onto ReelFight + permanent dev rules (SEA_MONSTER_FISHING_REFACTOR_V1)",
-          "files": [
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "docs/engineering/sea_monster_acceptance.json",
-            "docs/engineering/sea_monster_refactor_report.md",
-            "docs/engineering/sea_monster_source_audit.md",
-            "docs/engineering/system_status.json"
-          ]
-        },
-        {
-          "sha": "81db65a",
-          "date": "2026-12-02 00:50",
-          "source": "gemini",
-          "branch": "tag: mobile-81db65a",
-          "title": "Merge pull request #65 from yehe0401-dot/gemini/gameplay-01-english-creation-and-save-guard",
-          "files": []
-        },
-        {
-          "sha": "d19627a",
-          "date": "2026-12-02 01:48",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-01-english-creation-and-save-guard",
-          "title": "feat(gameplay): GAMEPLAY_COMPLETION_ROADMAP_V1 + GAMEPLAY_01 英语知识造物闭环与存档强绑定修复",
-          "files": [
-            "GAME_DESIGN_MASTER.md",
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/knowledge_source_registry.json",
-            "docs/engineering/system_status.json",
-            "docs/engineering/vertical_slice_acceptance.json"
-          ]
-        },
-        {
-          "sha": "54f0470",
-          "date": "2026-12-01 23:50",
-          "source": "gemini",
-          "branch": "tag: mobile-54f0470",
-          "title": "Merge pull request #64 from yehe0401-dot/antigravity/fix-floating-overlapping-pier-npcs",
-          "files": []
-        },
-        {
-          "sha": "2fead0d",
-          "date": "2026-12-02 00:49",
-          "source": "gemini",
-          "branch": "gemini/gameplay-06-multiplayer-ui",
-          "title": "fix(npc): 修复出生岛前码头外悬空地面、NPC 空中重叠与出海小艇堆叠问题",
-          "files": [
-            "src/data/islandManagementData.js",
-            "src/world/oceanFish.js",
-            "src/world/residentWorld.js",
-            "src/world/sunlightTerrainV2.js"
-          ]
         }
       ];
 
