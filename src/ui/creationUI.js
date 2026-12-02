@@ -159,6 +159,11 @@ export class CreationUI {
       const inp = body.querySelector("#ce-input");
       const runPreview = () => {
         const val = inp?.value || "";
+        if (typeof ctx.onHiddenCommand === "function" && ctx.onHiddenCommand(val)) {
+          this.lastPreview = null;
+          this.render();
+          return;
+        }
         this.selectedFishIndices = null;
         this.lastPreview = buildCreationPreview({
           rawExpression: val,

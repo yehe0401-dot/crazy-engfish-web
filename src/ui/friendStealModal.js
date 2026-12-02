@@ -31,14 +31,26 @@ export class FriendStealModal {
 
     this.currentBatchId = "batch_friend_demo_01";
     this.currentQuizWord = QUIZ_POOL[0];
-    this.friendMockState = { fishPonds: {} };
+    this.isMockHost = false;
+    this.friendMockState = { fishPonds: {}, stealAuthorizedVisitors: ["local_player"], isMockDemo: true };
     seedAndSettlePlayablePond(this.friendMockState, "friend_isle_01", { seedFishCount: 3, now: Date.now() - 6 * 3600 * 1000, advanceCycles: 1 });
 
+    // Security: visitor can NEVER self-authorize by checking a checkbox; auth comes from real host state!
+    if (this.authCheck) {
+      this.authCheck.disabled = true;
+    }
+
     this.submitBtn?.addEventListener("click", () => {
+      const hostState = this.activeHostState || this.friendMockState;
+      const visitorId = "local_player";
+      const hostAuthorized = Boolean(
+        Array.isArray(hostState?.stealAuthorizedVisitors) && hostState.stealAuthorizedVisitors.includes(visitorId)
+      );
       this.submitSteal({
-        authorized: Boolean(this.authCheck?.checked),
+        authorized: hostAuthorized,
         quizAnswer: this.answerInput?.value || "",
         requestedCount: Number(this.countInput?.value || 3),
+        visitorId,
       });
     });
   }
@@ -48,11 +60,25 @@ export class FriendStealModal {
   }
 
   open({ hostState = null, islandId = "friend_isle_01", batchId = null } = {}) {
-    if (hostState) this.activeHostState = hostState;
-    else this.activeHostState = this.friendMockState;
+    if (hostState) {
+      this.activeHostState = hostState;
+      this.isMockHost = Boolean(hostState.isMockDemo);
+    } else {
+      this.activeHostState = this.friendMockState;
+      this.isMockHost = true;
+    }
     this.activeIslandId = islandId;
     if (batchId) this.currentBatchId = batchId;
-    this.currentQuizWord = QUIZ_POOL[Math.floor(Date.now() / 60000) % QUIZ_POOL.length];
+    // Prefer real creations on the host island for the semantic quiz word!
+    const hostCreations = Object.values(this.worldRuntime?.state?.entities?.creations || {}).filter(
+      (c) => c && c.islandId === islandId && (c.canonicalExpression || c.semanticId)
+    );
+    if (hostCreations.length > 0) {
+      const pick = hostCreations[Math.floor(Date.now() / 60000) % hostCreations.length];
+      this.currentQuizWord = String(pick.canonicalExpression || pick.semanticId).toUpperCase();
+    } else {
+      this.currentQuizWord = QUIZ_POOL[Math.floor(Date.now() / 60000) % QUIZ_POOL.length];
+    }
     this.render();
     if (this.dialog && !this.dialog.open) {
       if (typeof document !== "undefined" && document.pointerLockElement) {
@@ -66,10 +92,15 @@ export class FriendStealModal {
     if (this.dialog && this.dialog.open) this.dialog.close();
   }
 
-  submitSteal({ authorized = true, quizAnswer = "", requestedCount = 3, visitorId = "local_player" } = {}) {
+  submitSteal({ authorized = false, quizAnswer = "", requestedCount = 3, visitorId = "local_player" } = {}) {
     const S = this.getState?.();
     const hostState = this.activeHostState || this.friendMockState;
     const islandId = this.activeIslandId || "friend_isle_01";
+    // Normal player saves are STRICTLY forbidden from receiving mock friend demo fish!
+    if ((this.isMockHost || hostState?.isMockDemo) && !S?.isPreviewMode) {
+      this.hud?.toast?.("🛡️ 普通存档禁止领取模拟好友演示鱼获；请在四人联机房间拜访真实授权好友！", "warn");
+      return { ok: false, reason: "NORMAL_SAVE_MOCK_FORBIDDEN", stolenCount: 0 };
+    }
     const res = attemptFriendFishSteal({
       eventId: `fsteal_${Date.now()}_${visitorId}`,
       batchId: this.currentBatchId,

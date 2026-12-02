@@ -16,6 +16,41 @@ function normalizeExpr(str) {
     .trim();
 }
 
+const NEGATION_RE = /\b(NOT|NEVER|NO|WITHOUT|DOESNT|DOES NOT|DONT|DO NOT|CANNOT|CANT)\b/;
+const SEMANTIC_SYNONYM_GROUPS = [
+  ["GLOWING", "SHINING", "BRIGHT", "LUMINOUS", "EMITS LIGHT", "GIVES OFF LIGHT", "GLOWS"],
+  ["BIG", "LARGE", "HUGE", "GIANT"],
+  ["SMALL", "LITTLE", "TINY"],
+  ["FLYING", "FLIES", "CAN FLY", "SOARING"],
+  ["DANCING", "DANCES", "CAN DANCE"],
+  ["TALKING", "SPEAKING", "TALKS", "CAN TALK"],
+];
+
+function canonicalizeSemanticTokens(expr) {
+  let s = normalizeExpr(expr);
+  for (const grp of SEMANTIC_SYNONYM_GROUPS) {
+    const canon = grp[0];
+    for (const alias of grp) {
+      if (alias === canon) continue;
+      s = s.replace(new RegExp(`\\b${alias.replace(/\s+/g, "\\s+")}\\b`, "g"), canon);
+    }
+  }
+  const stop = new Set(["A", "AN", "THE", "THAT", "WHICH", "IS", "ARE", "AT", "NIGHT"]);
+  return s.split(" ").filter((t) => t && !stop.has(t)).sort().join(" ");
+}
+
+export function isSemanticExpressionMatch(targetExpr, playerInput) {
+  const rawAnswer = normalizeExpr(playerInput);
+  const rawTarget = normalizeExpr(targetExpr);
+  if (!rawTarget || !rawAnswer) return false;
+  if (rawAnswer === rawTarget) return true;
+  // Reject explicit negations unless target itself is negated
+  if (NEGATION_RE.test(rawAnswer) && !NEGATION_RE.test(rawTarget)) return false;
+  const cTarget = canonicalizeSemanticTokens(rawTarget);
+  const cAnswer = canonicalizeSemanticTokens(rawAnswer);
+  return Boolean(cTarget && cAnswer && cTarget === cAnswer);
+}
+
 export function isCreationLit(creation, now = Date.now()) {
   if (!creation) return false;
   return Boolean(creation.litUntil && creation.litUntil > now);
@@ -55,7 +90,7 @@ export function illuminateByEnglishExpression({ worldRuntime, islandId, canonica
   if (!targetKey || !worldRuntime?.state?.entities?.creations) {
     return { ok: false, reason: "INVALID_TARGET", deductedFish: 0 };
   }
-  if (answerKey !== targetKey) {
+  if (!isSemanticExpressionMatch(targetKey, answerKey)) {
     return { ok: false, reason: "EXPRESSION_MISMATCH", deductedFish: 0, creationDestroyed: false, knowledgeLost: false };
   }
   const cycleMs = PLAYABLE_V1_RULES.illumination.cycleMs;

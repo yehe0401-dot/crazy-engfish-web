@@ -48,6 +48,7 @@ import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
+import { createIsolatedFullContentPreviewState } from "./systems/previewMode.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
 import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge, grantTemporaryBaseWordsFromNpc, grantTemporaryDeepSeaExpressionsFromNpc } from "./systems/creationKnowledge.js";
 import { activateCreationBehavior, getTalkMessage } from "./systems/creationBehavior.js";
@@ -251,6 +252,32 @@ function computeCreationPlacement() {
   };
 }
 
+let _previewNormalBackup = null;
+function enterFullContentPreviewSession() {
+  if (!S.isPreviewMode) {
+    _previewNormalBackup = JSON.parse(JSON.stringify(S));
+  }
+  const prev = createIsolatedFullContentPreviewState();
+  Object.keys(S).forEach((k) => { delete S[k]; });
+  Object.assign(S, prev);
+  events.emit("inventory");
+  events.emit("gear");
+  events.emit("materials");
+  hud.toast("🧪 已进入隔离全内容体验模式（含26字母鱼+全英语知识+全装备，不污染普通存档）", "gold");
+  return { ok: true, mode: "FULL_CONTENT_PREVIEW", fishCount: S.inventory.length };
+}
+function exitFullContentPreviewSession() {
+  if (!S.isPreviewMode || !_previewNormalBackup) return { ok: false, reason: "NOT_IN_PREVIEW" };
+  Object.keys(S).forEach((k) => { delete S[k]; });
+  Object.assign(S, _previewNormalBackup);
+  _previewNormalBackup = null;
+  events.emit("inventory");
+  events.emit("gear");
+  events.emit("materials");
+  hud.toast("↩️ 已退出体验模式并恢复原普通存档", "info");
+  return { ok: true };
+}
+
 const creationUI = new CreationUI({
   getContext: () => ({
     playerKnowledge: ensureCreationKnowledgeState(S),
@@ -258,6 +285,18 @@ const creationUI = new CreationUI({
     islandId: activeIslandZone?.id || "harbor_0",
     // CORE-COMPLETION-02 (APPROVED): Formal FISH_CREATION_ECONOMY_V1 (3 physical fish per entity)
     costPolicy: DEFAULT_CREATION_COST_POLICY,
+    onHiddenCommand: (raw) => {
+      const cmd = String(raw || "").trim().toLowerCase();
+      if (cmd === "#preview") {
+        enterFullContentPreviewSession();
+        return true;
+      }
+      if (cmd === "#preview-exit") {
+        exitFullContentPreviewSession();
+        return true;
+      }
+      return false;
+    },
     inventoryAdapter: createPhysicalFishInventoryAdapter(S),
     getPlacement: () => computeCreationPlacement(),
   }),
@@ -752,7 +791,11 @@ function enterPort(type) {
         hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
         saveGame();
       } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
-        hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
+        const nowMs = Date.now();
+        if (nowMs - (window.__lastWorkshopRodHintAt || 0) > 1500) {
+          window.__lastWorkshopRodHintAt = nowMs;
+          hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
+        }
       }
     }
     machine.set(type === "shop" ? Phase.SHOP : Phase.VESSEL, { tab: "sell" });
@@ -2821,9 +2864,12 @@ events.on("fight:landed", ({ fish }) => {
   // GAMEPLAY_03 (GP-GAP-003): Bridge real authoritative fishing catch into Island Guardian WORD_FISHING
   const committedCatchEvt = createCommittedCatchEvent(fish, { actorId: "local_player" });
   const localAuth = { getAuthenticatedActor: () => ({ id: "local_player" }) };
-  const gResults = dispatchCommittedCatchToGuardians(committedCatchEvt, worldRuntime, localAuth);
+  const gResultsRaw = dispatchCommittedCatchToGuardians(committedCatchEvt, worldRuntime, localAuth);
+  const gResults = Array.isArray(gResultsRaw)
+    ? gResultsRaw
+    : (gResultsRaw && typeof gResultsRaw === "object" ? [gResultsRaw] : []);
   for (const gr of gResults) {
-    if (gr?.ok && !gr.duplicate && gr.matched) {
+    if (gr?.ok && !gr.duplicate && (gr.matched || gr.consumed)) {
       if (gr.allWordsDone) {
         const comp = completeGuardianChallenge(
           { guardianId: gr.guardianId, eventId: `gwin_${committedCatchEvt.eventId}` },
@@ -3516,7 +3562,11 @@ window.addEventListener("keydown", (e) => {
                 saveGame();
                 return true;
               } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
-                hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
+                const nowMs = Date.now();
+                if (nowMs - (window.__lastWorkshopRodHintAt || 0) > 1500) {
+                  window.__lastWorkshopRodHintAt = nowMs;
+                  hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
+                }
               }
             }
             if (nearWs && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
@@ -3528,7 +3578,7 @@ window.addEventListener("keydown", (e) => {
               S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
               events.emit("gear");
               audio.play("buy");
-              hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
+              hud.toast("🪄 工坊已登记！去码头用初始鱼竿钓起 1 条鱼后回来学【ROD】，再造出英语鱼竿吧！", "info");
               saveGame();
               return true;
             }

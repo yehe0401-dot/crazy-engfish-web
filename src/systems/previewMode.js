@@ -30,20 +30,33 @@ export function createIsolatedFullContentPreviewState({ now = Date.now() } = {})
   previewState.materials.bedrock = 20;
   previewState.materials.crystal = 20;
 
-  // Seed physical fish inventory for testing 3-fish crafting & illumination (marked previewSeeded, NOT fake journal catches!)
-  for (let i = 0; i < 15; i++) {
+  // Seed all 26 letter fish (A-Z) + extra physical fish for testing 3-fish crafting, APPLE island & illumination
+  // (marked previewSeeded, NEVER faking wild journal catches or achievements!)
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for (let i = 0; i < ALPHABET.length; i++) {
     const sp = FISH_SPECIES[i % FISH_SPECIES.length];
     previewState.inventory.push({
       speciesId: sp.id,
       name: sp.name,
       rarity: "common",
-      letter: "A",
+      letter: ALPHABET[i],
       sizeCm: 32,
       weightKg: 1.0,
       value: sp.baseValue || 20,
       previewSeeded: true,
     });
   }
+  // Extra P letter fish so APPLE (A1 P2 L1 E1) is immediately testable
+  previewState.inventory.push({
+    speciesId: FISH_SPECIES[0].id,
+    name: FISH_SPECIES[0].name,
+    rarity: "common",
+    letter: "P",
+    sizeCm: 32,
+    weightKg: 1.0,
+    value: FISH_SPECIES[0].baseValue || 20,
+    previewSeeded: true,
+  });
 
   // Activate hidden #boss + #boss+evething via authoritative dev command handler
   const devAuth = { isAuthorizedDeveloperSession: () => true, getAuthenticatedActor: () => ({ id: "preview_tester" }) };

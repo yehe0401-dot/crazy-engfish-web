@@ -120,10 +120,14 @@ export function installReadOnlyQaBridge(ctx) {
         });
       };
 
-      // 1. Registered building/prop colliders (crisp semantic entities on Sunlight Island)
+      // 1. Registered building/prop colliders (TRUE Three.js world-space bounds via sourceMesh parent transform chain!)
       for (const col of buildingColliders.colliders || []) {
-        const cx = col.x ?? (col.minX !== undefined ? (col.minX + col.maxX) * 0.5 : 0);
-        const cz = col.z ?? (col.minZ !== undefined ? (col.minZ + col.maxZ) * 0.5 : 0);
+        const liveBox = col.sourceMesh ? boxSnap(col.sourceMesh) : null;
+        const wb = liveBox || (col.worldBox && col.worldBox.min && col.worldBox.max ? { min: vec3Snap(col.worldBox.min), max: vec3Snap(col.worldBox.max) } : null);
+        const hasWb = Boolean(wb && Number.isFinite(wb.min.x) && Number.isFinite(wb.max.x));
+        const cx = hasWb ? (wb.min.x + wb.max.x) * 0.5 : (col.x ?? (col.minX !== undefined ? (col.minX + col.maxX) * 0.5 : 0));
+        const cy = hasWb ? wb.min.y : (col.minY ?? 1.45);
+        const cz = hasWb ? (wb.min.z + wb.max.z) * 0.5 : (col.z ?? (col.minZ !== undefined ? (col.minZ + col.maxZ) * 0.5 : 0));
         const dist = Math.hypot(cx - pPos.x, cz - pPos.z);
         if (dist > radius) continue;
         const id = col.id || col.name || `collider_${out.length}`;
@@ -141,14 +145,14 @@ export function installReadOnlyQaBridge(ctx) {
         out.push({
           stableEntityId: id,
           objectName: id,
+          buildingId: col.buildingId || null,
           semanticType: semType,
           sourceFactory: "buildingColliderRegistry",
+          coordSpace: liveBox ? "WORLD_FROM_SOURCE_MESH" : "COLLIDER_BOX",
           visible: true,
           distanceM: round3(dist),
-          positionWorld: { x: round3(cx), y: round3(col.minY ?? 1.45), z: round3(cz) },
-          worldBounds: col.minX !== undefined
-            ? { min: { x: round3(col.minX), y: round3(col.minY ?? 0), z: round3(col.minZ) }, max: { x: round3(col.maxX), y: round3(col.maxY ?? 3), z: round3(col.maxZ) } }
-            : null,
+          positionWorld: { x: round3(cx), y: round3(cy), z: round3(cz) },
+          worldBounds: hasWb ? wb : null,
           colliderRegistered: true,
         });
       }

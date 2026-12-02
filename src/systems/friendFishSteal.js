@@ -54,28 +54,24 @@ export function attemptFriendFishSteal({
 
   const key = bucketKey || Object.keys(pond.buckets).find((k) => {
     const b = pond.buckets[k];
-    return b && ((b.pendingHarvest || 0) + (b.stock || 0)) > cfg.hostMinimumFloorFish;
+    return b && (b.pendingHarvest || 0) > 0 && ((b.pendingHarvest || 0) + (b.stock || 0)) > cfg.hostMinimumFloorFish;
   });
   const bucket = key ? pond.buckets[key] : null;
   if (!bucket) {
     return { ok: false, reason: "HOST_FLOOR_PROTECTED", stolenCount: 0 };
   }
 
-  const totalAvailable = Math.max(0, (bucket.pendingHarvest || 0) + (bucket.stock || 0));
-  const maxStealable = Math.max(0, totalAvailable - cfg.hostMinimumFloorFish);
+  // Strictly steal ONLY from mature harvestable fish (`pendingHarvest`); NEVER touch production fry (`stock`)!
+  const matureAvailable = Math.max(0, Math.floor(bucket.pendingHarvest || 0));
+  const totalAvailable = Math.max(0, matureAvailable + Math.floor(bucket.stock || 0));
+  const maxByFloor = Math.max(0, totalAvailable - cfg.hostMinimumFloorFish);
+  const maxStealable = Math.min(matureAvailable, maxByFloor);
   const take = Math.min(cfg.maxFishPerVisit, Math.max(0, Math.floor(requestedCount)), maxStealable);
   if (take <= 0) {
     return { ok: false, reason: "HOST_FLOOR_PROTECTED", stolenCount: 0 };
   }
 
-  // Deduct from pendingHarvest first, then stock, strictly keeping total >= hostMinimumFloorFish (never negative!)
-  let remaining = take;
-  const fromPending = Math.min(bucket.pendingHarvest || 0, remaining);
-  bucket.pendingHarvest = Math.max(0, (bucket.pendingHarvest || 0) - fromPending);
-  remaining -= fromPending;
-  if (remaining > 0) {
-    bucket.stock = Math.max(cfg.hostMinimumFloorFish, (bucket.stock || 0) - remaining);
-  }
+  bucket.pendingHarvest = Math.max(0, matureAvailable - take);
 
   if (!Array.isArray(visitorState.inventory)) visitorState.inventory = [];
   const sp = FISH_BY_ID[bucket.speciesId];
