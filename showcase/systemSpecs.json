@@ -1,0 +1,1860 @@
+{
+  "version": "GAMEPLAY_SHOWCASE_V2",
+  "ownerNotice": "人工验收结果仅由项目负责人实机操作确认，自动化测试结果不可替代实机验收。",
+  "systems": {
+    "fishing": {
+      "id": "fishing",
+      "title": "钓鱼系统",
+      "priority": true,
+      "statusTag": "核心已实现",
+      "purpose": "作为游戏最核心的基础循环与英语习得入口，让玩家通过抛竿、真实童声 ABC 歌唱节奏与统一收线博弈捕获 100 种海洋鱼类，同时自然拼出英文单词并积累造物物理鱼与金币。",
+      "initialResources": "预装所选鱼竿与对应鱼线（默认 2 阶珊瑚海碳素竿）、15 条普通鱼 + 1 条稀有皇冠鱼、默认停靠冲浪板（避免挡住码头海面视野）、全词条与充足启动金币，人物直接出生阳光岛码头附近。",
+      "steps": [
+        {
+          "id": "fish_1_position",
+          "title": "1. 前往可垂钓水边或停泊礁石/船边",
+          "detail": "操控角色走到阳光岛码头边（或驾船停泊至礁石/远海），确认面向海面且不在移动/游泳/弹窗中。",
+          "triggerHint": "状态：IDLE（待机可抛竿）"
+        },
+        {
+          "id": "fish_2_charge",
+          "title": "2. 长按 E（触控长按「钓鱼」）蓄力抛竿",
+          "detail": "蓄力条随按住时长增长，决定抛竿落点水深与目标海域层。",
+          "triggerHint": "状态：CHARGING（蓄力中）"
+        },
+        {
+          "id": "fish_3_wait_abc",
+          "title": "3. 松手抛竿入水并聆听真实人声 ABC 歌唱",
+          "detail": "浮漂飞行落水后进入等待咬钩阶段，音频引擎按统一时钟播放真实童声 abc_little_girl_song.mp3，连击越高节奏平滑加速且音高不变。",
+          "triggerHint": "状态：FLYING → WAITING"
+        },
+        {
+          "id": "fish_4_bite",
+          "title": "4. 鱼儿咬钩时及时按 E 提竿刺鱼",
+          "detail": "浮漂下沉并触发咬钩提示音与感叹号，需在咬钩窗口内按 E 进入收线博弈。",
+          "triggerHint": "状态：BITE（咬钩窗口）"
+        },
+        {
+          "id": "fish_5_reel",
+          "title": "5. 统一收线博弈（控张力拉进度）",
+          "detail": "按住 E / 空格收线推进进度；鱼儿暴走冲刺时立即松手泄力，避免鱼线张力爆表断线。",
+          "triggerHint": "状态：REELING（收线中）"
+        },
+        {
+          "id": "fish_6_settle",
+          "title": "6. 捕获结算：物理鱼入包 + 字母解锁 + 图鉴/成就",
+          "detail": "成功起鱼后物理鱼进入 S.inventory，自动揭示对应鱼种单词字母（重复字母同亮），拼满整词永久授予造物知识并刷新连击。",
+          "triggerHint": "状态：CATCH（捕获结算）"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "fish_1_position",
+          "label": "站至码头/船边 (IDLE)",
+          "type": "start",
+          "next": [
+            "fish_2_charge"
+          ]
+        },
+        {
+          "id": "fish_2_charge",
+          "label": "长按 E 蓄力 (CHARGING)",
+          "type": "action",
+          "next": [
+            "fish_3_wait_abc"
+          ]
+        },
+        {
+          "id": "fish_3_wait_abc",
+          "label": "落水等鱼 + 真实人声 ABC (WAITING)",
+          "type": "action",
+          "next": [
+            "fish_4_bite",
+            "fish_fail_cancel"
+          ]
+        },
+        {
+          "id": "fish_4_bite",
+          "label": "咬钩窗口按 E 提竿 (BITE)",
+          "type": "decision",
+          "next": [
+            "fish_5_reel",
+            "fish_fail_miss"
+          ]
+        },
+        {
+          "id": "fish_5_reel",
+          "label": "控张力收线 (REELING)",
+          "type": "decision",
+          "next": [
+            "fish_6_settle",
+            "fish_fail_snap"
+          ]
+        },
+        {
+          "id": "fish_6_settle",
+          "label": "起鱼入包 + 单词字母揭示 (CATCH)",
+          "type": "success",
+          "next": [
+            "fish_1_position"
+          ]
+        },
+        {
+          "id": "fish_fail_cancel",
+          "label": "按 R 提前收竿 → 无消耗返 IDLE",
+          "type": "fail",
+          "next": [
+            "fish_1_position"
+          ]
+        },
+        {
+          "id": "fish_fail_miss",
+          "label": "超时未提竿 → 脱钩断连返 IDLE",
+          "type": "fail",
+          "next": [
+            "fish_1_position"
+          ]
+        },
+        {
+          "id": "fish_fail_snap",
+          "label": "张力爆表 → 断线跑鱼断连返 IDLE",
+          "type": "fail",
+          "next": [
+            "fish_1_position"
+          ]
+        }
+      ],
+      "triggers": [
+        "角色处于 Phase.IDLE 且无弹窗打开、未翻船、未游泳、未跨桥。",
+        "面朝海面或处于安全岛码头/可钓鱼礁石/支持海钓的船只甲板。",
+        "已装备有效鱼竿与鱼线。"
+      ],
+      "normalResults": [
+        "成功捕获对应海域/水深/时段的鱼种，生成含尺寸、重量、稀有度、皇冠与字母的物理鱼进入 S.inventory。",
+        "触发真实童声 ABC 连击加速（0.80x→1.60x 不变调），更新 zoneCombo.streak。",
+        "自动同步鱼类图鉴（首次捕获弹出新鱼种提示）并揭示该鱼对应单词的相同字母；整词拼完永久授予造物知识。"
+      ],
+      "failureBranches": [
+        "背对海面或离水太远抛竿：落点校验失败，提示面朝海面重新抛竿（0 消耗）。",
+        "等待阶段按 R：主动收竿取消本次垂钓，不消耗资源。",
+        "咬钩窗口未及时按 E：鱼儿脱钩逃跑，zoneCombo 断连归零。",
+        "收线时鱼儿暴走仍死按 E：鱼线张力超过 100% 触发断线跑鱼，连击归零。",
+        "未拼完单词不会提前授予造物知识；已掌握单词重复捕获不会误报新解锁。"
+      ],
+      "economy": {
+        "cost": [
+          "基础垂钓 0 金币消耗（鱼竿/鱼线为永久装备，无耐久损耗）"
+        ],
+        "reward": [
+          "物理鱼实体（可卖金币、可用于英语造物 3 鱼/件、可用于万物点亮 1 鱼=1 能量、可用于字母建岛）",
+          "永久英语单词与深海表达知识",
+          "新鱼种图鉴记录与史诗成就进度"
+        ]
+      },
+      "relatedSystems": [
+        "英语造物系统（供鱼与供词）",
+        "英语词典及图鉴（100 鱼种与字母揭示）",
+        "海怪与守岛挑战（共用 Phase.REELING 统一收线引擎）",
+        "单词岛建设（特定产地字母鱼）"
+      ],
+      "qaChecklist": [
+        "跳过标题页直接站在阳光岛码头，海面视野未被大邮轮遮挡",
+        "长按 E 蓄力抛竿流畅，落水后真耳能清晰听到真实人声 ABC 歌唱（非旧电子八音盒）",
+        "连续成功起鱼时 ABC 节奏平滑加快且不跑调、不从头重播",
+        "咬钩按 E 进收线，暴走时松手降张力、拉满进度成功起鱼并看到入包与字母提示",
+        "故意在暴走时一直按住 E，确认会触发断线跑鱼且不卡死在收线态"
+      ],
+      "unimplementedAndBugs": [
+        "已核实无阻塞 BUG；自动化仅覆盖 L1–L3，真耳听感与手感节奏需负责人实机验收。",
+        "提示：体验场景为临时隔离存档，捕获的鱼与图鉴在刷新/退出后自动清空。"
+      ]
+    },
+    "creation": {
+      "id": "creation",
+      "title": "英语造物系统",
+      "priority": true,
+      "statusTag": "核心已实现",
+      "purpose": "将玩家通过捕鱼与 NPC 习得的英文词汇/短语转化为真实 3D 世界实体与装备（如 FISH + ROD 造鱼竿、APPLE ON TABLE 空间摆放、A DANCING CAT 动态赋灵），践行「学英语即创造世界」。",
+      "initialResources": "预装 15 条普通鱼 + 1 条稀有皇冠鱼（月影金枪鱼，用于验证稀有鱼保护）、全部基础词 + 工坊 ROD + 临时基础词（SUN/LIGHT/SEA/BIRD/SURF/BOARD）+ 深海行为表达，启动后自动打开造物面板。",
+      "steps": [
+        {
+          "id": "cre_1_open",
+          "title": "1. 打开英语造物面板",
+          "detail": "体验场景自动打开造物面板（正式游戏中可在阳光岛或自建岛按 C / 工坊入口打开）。",
+          "triggerHint": "面板：creationUI 打开"
+        },
+        {
+          "id": "cre_2_compose",
+          "title": "2. 输入英文词组或选择配方并生成空间预览",
+          "detail": "输入如 FISH + ROD、APPLE ON TABLE、A DANCING CAT 等，引擎校验词汇掌握度、空间关系（ON/IN/NEXT TO 等）与岛屿权限，在 3D 地面显示实时预览框。",
+          "triggerHint": "预览规划：planCreation()"
+        },
+        {
+          "id": "cre_3_select_fish",
+          "title": "3. 确认物理鱼支付列表（3 条物理鱼/件）",
+          "detail": "正式经济 FISH_CREATION_ECONOMY_V1 固定消耗 3 条物理鱼；系统自动预选普通鱼并默认跳过 rare/epic/legendary 与皇冠鱼（稀有鱼需手动勾选）。",
+          "triggerHint": "选鱼校验：3 条物理鱼"
+        },
+        {
+          "id": "cre_4_commit",
+          "title": "4. 点击确认造物，原子扣鱼并生成实体/装备",
+          "detail": "提交 commandId 幂等事务：原子扣除所选 3 条物理鱼，在 3D 岛屿落地实体（或直接装备 crafted_english_rod），同步刷新背包与渲染器。",
+          "triggerHint": "结算：造物数量 +1 / 鱼数 -3"
+        },
+        {
+          "id": "cre_5_interact",
+          "title": "5. 在 3D 场景中走近造物并按 B 互动/赋灵",
+          "detail": "关闭面板后走到刚生成的 3D 造物旁，可触发 DANCE/FLY/TALK/GLOW 等深海行为效果，或交由岛民自主互动。",
+          "triggerHint": "场景状态：IDLE 现场交互"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "cre_1_open",
+          "label": "打开造物面板 (creationUI)",
+          "type": "start",
+          "next": [
+            "cre_2_compose"
+          ]
+        },
+        {
+          "id": "cre_2_compose",
+          "label": "输入英文表达式并 3D 预览",
+          "type": "decision",
+          "next": [
+            "cre_3_select_fish",
+            "cre_fail_word",
+            "cre_fail_space"
+          ]
+        },
+        {
+          "id": "cre_3_select_fish",
+          "label": "自动选 3 条普通鱼（跳过稀有/皇冠）",
+          "type": "decision",
+          "next": [
+            "cre_4_commit",
+            "cre_fail_fish",
+            "cre_fail_rod"
+          ]
+        },
+        {
+          "id": "cre_4_commit",
+          "label": "原子扣 3 鱼 + 生成 3D 实体/鱼竿",
+          "type": "success",
+          "next": [
+            "cre_5_interact"
+          ]
+        },
+        {
+          "id": "cre_5_interact",
+          "label": "落地 3D 渲染与深海赋灵互动",
+          "type": "success",
+          "next": [
+            "cre_1_open"
+          ]
+        },
+        {
+          "id": "cre_fail_word",
+          "label": "缺词汇知识 (MISSING_KNOWLEDGE) → 0 扣费",
+          "type": "fail",
+          "next": [
+            "cre_2_compose"
+          ]
+        },
+        {
+          "id": "cre_fail_space",
+          "label": "无权限/碰撞 (ISLAND_PERMISSION_DENIED / INTRA_PLAN_COLLISION) → 0 扣费",
+          "type": "fail",
+          "next": [
+            "cre_2_compose"
+          ]
+        },
+        {
+          "id": "cre_fail_fish",
+          "label": "物理鱼不足 3 条 (INSUFFICIENT_RESOURCE) → 0 扣费",
+          "type": "fail",
+          "next": [
+            "cre_3_select_fish"
+          ]
+        },
+        {
+          "id": "cre_fail_rod",
+          "label": "已拥有造物鱼竿 (ALREADY_OWNED_EQUIPMENT) → 禁重复扣鱼",
+          "type": "fail",
+          "next": [
+            "cre_2_compose"
+          ]
+        }
+      ],
+      "triggers": [
+        "玩家位于有建岛/放置权限的岛屿（阳光岛公共示范区或玩家自建岛）。",
+        "已掌握表达式中所有词条，且物理鱼库存 >= 3 条。",
+        "输入词条属于已注册 23 种造物模型或 FISH + ROD 装备配方。"
+      ],
+      "normalResults": [
+        "原子扣除玩家确认的 3 条物理鱼，触发 inventory 事件刷新 UI。",
+        "在岛屿对应空间位置生成 3D 造物并写入 worldRuntime.state.entities.creations。",
+        "FISH + ROD 生成不可转售（resellable: false, sellValue: 0）的 crafted_english_rod 并自动装备。"
+      ],
+      "failureBranches": [
+        "取消预览、关闭面板或任何前置校验失败：严格 0 扣费，不消耗任何鱼或知识。",
+        "重复打造 FISH + ROD：返回 ALREADY_OWNED_EQUIPMENT，禁止重复扣 3 条鱼。",
+        "存在不兼容行为修饰（如静物配无效动作）：返回 INCOMPATIBLE_MODEL_BEHAVIOR。",
+        "重复提交同一 commandId：事务幂等拦截（COMMAND_ID_CONFLICT），防止双击扣双倍鱼。",
+        "写入异常：触发 TRANSACTION_ROLLBACK 自动回滚库存与实体。"
+      ],
+      "economy": {
+        "cost": [
+          "FISH_CREATION_ECONOMY_V1 正式规则：每件造物固定消耗 3 条物理鱼（不按词长加价、不消耗知识、不收木石）"
+        ],
+        "reward": [
+          "3D 永久造物实体（可被岛民互动、可触发深海行为、可被万物点亮）",
+          "crafted_english_rod 英语工坊鱼竿（首次打造）"
+        ]
+      },
+      "relatedSystems": [
+        "钓鱼系统（鱼与词汇唯一权威来源）",
+        "万物点亮系统（点亮已生成造物）",
+        "岛民生态（岛民自主把玩/保管造物并写双语来信）",
+        "建筑与装饰"
+      ],
+      "qaChecklist": [
+        "进入场景自动弹出造物面板，能看到 15 条普通鱼 + 1 条稀有皇冠鱼（月影金枪鱼）",
+        "默认自动预选的 3 条鱼中不包含稀有皇冠鱼（月影金枪鱼保持未勾选保护态）",
+        "输入 APPLE ON TABLE 或 A DANCING CAT 确认造物后，右侧实时资源鱼数准确 -3，造物数 +1，3D 场景落地可见",
+        "连续两次尝试打造 FISH + ROD，第二次被拦截且不重复扣鱼",
+        "打开造物面板输入字母时，不会误触发背后人物 WASD 移动或 E 抛竿"
+      ],
+      "unimplementedAndBugs": [
+        "历史基线缺口：assets/models/manifest.json 中声明的 lantern.glb 文件缺失（不影响其他 23 种造物预制体）。",
+        "PLANNED 词条（暂未开放的 2 个未来派生词）会明确返回 NOT_IMPLEMENTED 且 0 扣费。"
+      ]
+    },
+    "surfing": {
+      "id": "surfing",
+      "title": "冲浪系统",
+      "priority": true,
+      "statusTag": "核心已实现",
+      "purpose": "提供爽快的海面自由机动与技巧玩法：玩家踩冲浪板利用真实共享海浪场斜切爬浪、浪峰腾空起跳、空中不限圈旋转并精准落板触发红白环连击，同时作为初期无门槛探索近海的方式。",
+      "initialResources": "自动切换为 0 阶冲浪板（boardingUnlocked: true），直接传送至阳光岛南岸冲浪海域（x=0, z=58）并处于登板航行态（isSailing: true），无需解锁前置即可直接开冲。",
+      "steps": [
+        {
+          "id": "surf_1_glide",
+          "title": "1. 操控冲浪板在海面加速滑行",
+          "detail": "按 W/S 或摇杆控制推进，A/D 左右转向，贴着动态海浪面高速滑行并触发速度线反馈。",
+          "triggerHint": "状态：海面冲浪滑行中"
+        },
+        {
+          "id": "surf_2_carve",
+          "title": "2. 斜切爬浪冲向浪峰",
+          "detail": "迎着或斜切大浪坡面爬升至浪尖，积累腾空速度与起跳高度。",
+          "triggerHint": "海浪爬升：共享波浪场采样"
+        },
+        {
+          "id": "surf_3_air",
+          "title": "3. 浪峰按空格起跳并空中旋转",
+          "detail": "到达浪峰按空格（触控点跳跃）腾空跃出水面，空中按 A/D 可不限圈数自由旋转，特技越花哨分数越高。",
+          "triggerHint": "状态：空中腾空（surfAirborne）"
+        },
+        {
+          "id": "surf_4_land",
+          "title": "4. 落水触发红白环与连击加分（或落水救援）",
+          "detail": "平稳落板激发红白浪环反跳与 SURF COMBO 金币奖励；若失误翻板落水，人物游泳追回漂移不超过 50m 的冲浪板或按救援重新上板。",
+          "triggerHint": "结算：完美落板 / 落水游泳救援"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "surf_1_glide",
+          "label": "海面踩板滑行 (isSailing=true)",
+          "type": "start",
+          "next": [
+            "surf_2_carve"
+          ]
+        },
+        {
+          "id": "surf_2_carve",
+          "label": "斜切爬浪至浪峰",
+          "type": "action",
+          "next": [
+            "surf_3_air"
+          ]
+        },
+        {
+          "id": "surf_3_air",
+          "label": "浪峰按空格起跳 + 空中不限圈转",
+          "type": "decision",
+          "next": [
+            "surf_4_land",
+            "surf_fail_wipeout"
+          ]
+        },
+        {
+          "id": "surf_4_land",
+          "label": "红白环完美落板 + SURF COMBO 金币",
+          "type": "success",
+          "next": [
+            "surf_1_glide"
+          ]
+        },
+        {
+          "id": "surf_fail_wipeout",
+          "label": "失误翻板落水 → 冲浪板漂移<=50m / 游泳追回重登",
+          "type": "fail",
+          "next": [
+            "surf_1_glide"
+          ]
+        }
+      ],
+      "triggers": [
+        "当前载具为 0 阶冲浪板（S.vessel.stage === 0）且处于海面航行状态。",
+        "起跳需角色在冲浪板上且未处于已腾空或游泳状态。"
+      ],
+      "normalResults": [
+        "平滑贴合 sharedWaveField 海面波浪起伏，高速时出现动态速度线。",
+        "浪峰起跳后可空中连续 360° 旋转，平稳落板弹出 SURF COMBO 提示、红白浪环特效与金币奖励。"
+      ],
+      "failureBranches": [
+        "落板姿态失误或遭恶鱼/巨浪撞翻：人物落水进入 swimming 状态，冲浪板漂移距离严格限制在 50m 以内，游近自动/按键重新上板，不会丢板死锁。",
+        "强行冲进深海恶劣浪区：高浪导致耐久下降，归零时触发救援回阳光岛避风（0m）。"
+      ],
+      "economy": {
+        "cost": [
+          "0 成本体验，落水不扣装备与鱼获"
+        ],
+        "reward": [
+          "完美落板与空中特技连击金币（如 +10 金币/次起）",
+          "高速近海机动与浪峰探索视角"
+        ]
+      },
+      "relatedSystems": [
+        "远洋航行系统（共用 vessel 体系与 sharedWaveField）",
+        "最终恶龙二阶段反钓冲浪生存战",
+        "60 公里循环世界"
+      ],
+      "qaChecklist": [
+        "点击冲浪场景后直接进入海面踩冲浪板状态，无任何黑屏或 TypeError 报错",
+        "WASD 滑行与斜切爬浪手感顺滑，冲浪板随真实海浪起伏",
+        "在浪峰按空格能顺利腾空起跳，空中按 A/D 可连续旋转",
+        "落水瞬间出现红白浪环、SURF COMBO 与金币增加（右侧实时资源栏同步跳动）",
+        "若发生翻板落水，冲浪板未飞远（<=50m）且能顺利游回重新登板"
+      ],
+      "unimplementedAndBugs": [
+        "已修复 PR #80 发现的 vessel.setStage 报错（现已改用正式 vessel.buildStage + setWorldTransform）。",
+        "实机手感、红白环视觉清晰度与空中旋转节奏需负责人真机确认。"
+      ]
+    },
+    "illumination": {
+      "id": "illumination",
+      "title": "万物点亮系统",
+      "priority": false,
+      "statusTag": "已实现 (G12)",
+      "purpose": "通过复习英语或消耗鱼类能量，把岛上沉睡的造物实体「点亮」焕发活力，兼顾免费英语复习激励与混鱼一键点亮两条路径。",
+      "initialResources": "在阳光岛预置 2 件同语义 APPLE 造物 + 1 件 HOUSE 造物，配齐 16 条物理鱼，启动后自动打开万物点亮弹窗。",
+      "steps": [
+        {
+          "id": "ill_1_open",
+          "title": "1. 打开万物点亮面板",
+          "detail": "场景自动弹出 illuminationModal（正式游戏可在暂停菜单或自建岛面板打开）。",
+          "triggerHint": "面板：illuminationModal"
+        },
+        {
+          "id": "ill_2_choose",
+          "title": "2. 选择同语义分组与点亮方式",
+          "detail": "同语义造物（如 2 件 APPLE）自动合并为 1 组：可选择「免费英语复习答题」或「1 鱼 = 1 能量混鱼支付」。",
+          "triggerHint": "选择：免费复习 / 混鱼支付"
+        },
+        {
+          "id": "ill_3_settle",
+          "title": "3. 提交答案或确认扣鱼完成点亮",
+          "detail": "答对或扣鱼后该组全部造物同步点亮并更新能量状态；答错严格 0 扣减。",
+          "triggerHint": "结果：点亮成功或答错重试"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "ill_1_open",
+          "label": "打开万物点亮弹窗",
+          "type": "start",
+          "next": [
+            "ill_2_choose"
+          ]
+        },
+        {
+          "id": "ill_2_choose",
+          "label": "选择方式：免费英语复习 vs 混鱼支付",
+          "type": "decision",
+          "next": [
+            "ill_3_settle",
+            "ill_fail_wrong",
+            "ill_fail_fish"
+          ]
+        },
+        {
+          "id": "ill_3_settle",
+          "label": "同语义全部造物同步点亮",
+          "type": "success",
+          "next": [
+            "ill_1_open"
+          ]
+        },
+        {
+          "id": "ill_fail_wrong",
+          "label": "英语复习答错 → 0 扣费，可立即重试",
+          "type": "fail",
+          "next": [
+            "ill_2_choose"
+          ]
+        },
+        {
+          "id": "ill_fail_fish",
+          "label": "混鱼支付鱼数不足 → 0 扣费",
+          "type": "fail",
+          "next": [
+            "ill_2_choose"
+          ]
+        }
+      ],
+      "triggers": [
+        "岛上存在已放置的造物实体（worldRuntime.state.entities.creations）。"
+      ],
+      "normalResults": [
+        "同语义多件造物合并点亮（2 件 APPLE 只需答 1 题或付对应能量）。",
+        "右侧实时资源同步显示混鱼扣除变化或免费复习 0 消耗。"
+      ],
+      "failureBranches": [
+        "免费英语复习答错：返回 WRONG_ANSWER，0 扣减鱼获与知识。",
+        "鱼数不足：返回 INSUFFICIENT_FISH，0 扣费。",
+        "已点亮造物不可重复扣费。"
+      ],
+      "economy": {
+        "cost": [
+          "免费英语复习：0 消耗",
+          "混鱼一键点亮：1 条普通鱼 = 1 点能量"
+        ],
+        "reward": [
+          "造物集体点亮发光状态",
+          "巩固对应英文单词记忆"
+        ]
+      },
+      "relatedSystems": [
+        "英语造物系统",
+        "钓鱼系统（提供能量鱼）",
+        "岛民生态"
+      ],
+      "qaChecklist": [
+        "确认 2 件 APPLE 合并为 1 组",
+        "测试答错 1 次确认 0 扣鱼",
+        "测试答对免费点亮 0 扣鱼",
+        "测试对 HOUSE 使用混鱼支付确认扣鱼准确"
+      ],
+      "unimplementedAndBugs": [
+        "3D 造物点亮后的高阶粒子/光晕特效目前为轻量基础表现，可后续打磨。"
+      ]
+    },
+    "sailing": {
+      "id": "sailing",
+      "title": "远洋航行系统",
+      "priority": false,
+      "statusTag": "核心已实现",
+      "purpose": "支撑 5 阶船只成长（冲浪板→木筏→帆船→蒸汽渔轮→终极豪华邮轮）、船员协同作业与四大海域跨海探索。",
+      "initialResources": "默认配备所选船只（默认 3 阶蒸汽渔轮）、抵达所选海域（默认翡翠珊瑚海），同步在海域注册一座灯塔驱散迷雾。",
+      "steps": [
+        {
+          "id": "sail_1_helm",
+          "title": "1. 驾船在目标海域巡航",
+          "detail": "WASD 驾驶船只，观察船体吃水、摇摆与速度反馈；按 M 查看海图与灯塔驱雾范围。",
+          "triggerHint": "状态：isSailing = true"
+        },
+        {
+          "id": "sail_2_dock",
+          "title": "2. 停泊礁石/岛屿或切甲板海钓",
+          "detail": "靠近礁石或岛屿减速停泊，支持全船船员协同开竿。",
+          "triggerHint": "停泊 / 礁石拴船"
+        },
+        {
+          "id": "sail_3_voyage",
+          "title": "3. 累计真实航海里程并规避风浪/海怪",
+          "detail": "真实非瞬移航行累计里程，推动远洋史诗成就。",
+          "triggerHint": "里程与耐久监控"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "sail_1_helm",
+          "label": "驾船出航 (isSailing)",
+          "type": "start",
+          "next": [
+            "sail_2_dock",
+            "sail_3_voyage"
+          ]
+        },
+        {
+          "id": "sail_2_dock",
+          "label": "靠岸登岛 / 礁石拴船海钓",
+          "type": "success",
+          "next": [
+            "sail_1_helm"
+          ]
+        },
+        {
+          "id": "sail_3_voyage",
+          "label": "跨四大海域累计真实里程",
+          "type": "decision",
+          "next": [
+            "sail_1_helm",
+            "sail_fail_sink"
+          ]
+        },
+        {
+          "id": "sail_fail_sink",
+          "label": "耐久归零/翻船 → 救援回阳光岛避风",
+          "type": "fail",
+          "next": [
+            "sail_1_helm"
+          ]
+        }
+      ],
+      "triggers": [
+        "玩家登船且取消锚泊（S.vessel.moored = false）。"
+      ],
+      "normalResults": [
+        "不同船阶具备差异化速度、甲板空间、耐久与鱼竿位。",
+        "按 M 可实时查看船位、海域边界与灯塔驱雾圈。"
+      ],
+      "failureBranches": [
+        "船只耐久归零或被巨浪打翻：触发沉船救援并安全送回阳光岛（0m），未存仓库的临时打捞物丢失。"
+      ],
+      "economy": {
+        "cost": [
+          "正式游戏中升级船只消耗金币/材料；缺失船员规则暂定 3 条鱼（PLAYABLE_V1）"
+        ],
+        "reward": [
+          "解锁更深海域与稀有深海鱼/表达",
+          "真实航海里程史诗成就"
+        ]
+      },
+      "relatedSystems": [
+        "60 公里循环世界",
+        "海怪与和平巨兽",
+        "单词岛建设",
+        "钓鱼系统"
+      ],
+      "qaChecklist": [
+        "切换不同船阶（0–4）与海域启动均无报错",
+        "WASD 航行转向与海浪起伏流畅",
+        "按 M 打开大地图可见自身位置与灯塔驱雾圈"
+      ],
+      "unimplementedAndBugs": [
+        "部分远洋高阶船员专属台词与细分雇佣定价仍使用 PLAYABLE_V1 暂行 3 鱼规则。"
+      ]
+    },
+    "word_island": {
+      "id": "word_island",
+      "title": "单词岛建设",
+      "priority": false,
+      "statusTag": "已实现（含交互差异标注）",
+      "purpose": "让玩家用对应产地的字母鱼拼出英文单词（如 APPLE = A1 P2 L1 E1）配合石料将海上筑岛礁改造为永久私人安全岛，并升级保护基岩、灯塔与围礁。",
+      "initialResources": "预装完整 APPLE 建岛字母鱼（A1 P2 L1 E1）、充足石料/木料/金币，并预建 1 座示范「苹果主题岛 · apple」便于直接上岛体验基岩与灯塔升级。",
+      "steps": [
+        {
+          "id": "wi_1_map",
+          "title": "1. 按 M 打开大地图定位带配方的筑岛礁或示例岛",
+          "detail": "只有带建岛配方的筑岛礁才能建岛（普通保留渔场不可建岛）。",
+          "triggerHint": "按 M 查配方与位置"
+        },
+        {
+          "id": "wi_2_moor",
+          "title": "2. 驾船靠近筑岛礁并停稳（礁石拴船）",
+          "detail": "确保船已停稳（isSailing = false）且紧邻目标礁石。",
+          "triggerHint": "状态：礁石拴船"
+        },
+        {
+          "id": "wi_3_build",
+          "title": "3. 按 I 打开背包点击「打下基岩并建岛」",
+          "detail": "当前源码建岛按钮位于 I 键背包顶部的「采石与建岛」区，点击后扣鱼扣石并原地升起新岛。",
+          "triggerHint": "面板：I 背包 → 建岛按钮"
+        },
+        {
+          "id": "wi_4_upgrade",
+          "title": "4. 登岛升级保护基岩、灯塔驱雾与繁殖渔场",
+          "detail": "登岛后按 I 打开岛屿管理面板，可加固保护基岩（减伤 50%）、建灯塔驱散黑海迷雾。",
+          "triggerHint": "登岛经营与防护"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "wi_1_map",
+          "label": "按 M 找带配方的筑岛礁",
+          "type": "start",
+          "next": [
+            "wi_2_moor"
+          ]
+        },
+        {
+          "id": "wi_2_moor",
+          "label": "靠近礁石停稳（礁石拴船）",
+          "type": "action",
+          "next": [
+            "wi_3_build",
+            "wi_fail_reserved"
+          ]
+        },
+        {
+          "id": "wi_3_build",
+          "label": "按 I 开背包点「打下基岩并建岛」",
+          "type": "decision",
+          "next": [
+            "wi_4_upgrade",
+            "wi_fail_mat"
+          ]
+        },
+        {
+          "id": "wi_4_upgrade",
+          "label": "新岛生成 + 建基岩/灯塔/渔场",
+          "type": "success",
+          "next": [
+            "wi_4_upgrade"
+          ]
+        },
+        {
+          "id": "wi_fail_reserved",
+          "label": "普通保留渔场无配方 → 仅可钓鱼与 Q 采石",
+          "type": "fail",
+          "next": [
+            "wi_1_map"
+          ]
+        },
+        {
+          "id": "wi_fail_mat",
+          "label": "字母鱼或石料不足 → 按钮禁用提示查 M 配方",
+          "type": "fail",
+          "next": [
+            "wi_1_map"
+          ]
+        }
+      ],
+      "triggers": [
+        "船只停泊在未转化、未被占据且具备建岛配方的礁石旁。",
+        "持有对应产地字母鱼与足额石料。"
+      ],
+      "normalResults": [
+        "礁石原地转化为私人安全岛，写入 S.customIslands 并立即渲染。",
+        "建造保护基岩后海怪袭击减伤 50% 且绝不破坏英语知识；建造灯塔永久驱散周边黑海迷雾。"
+      ],
+      "failureBranches": [
+        "普通保留渔场（如燕尾礁无建岛配方）：提示在 M 地图寻找筑岛礁。",
+        "航行中未停稳：建岛逻辑被拦截。",
+        "材料不足：按钮置灰不扣任何资源。"
+      ],
+      "economy": {
+        "cost": [
+          "APPLE 主题岛：A1 P2 L1 E1 字母鱼 + 对应石料",
+          "保护基岩 / 灯塔消耗对应石料木料与金币"
+        ],
+        "reward": [
+          "永久私人安全岛（补给点、避风港、繁殖渔场与导览地）",
+          "黑海迷雾永久驱散视野"
+        ]
+      },
+      "relatedSystems": [
+        "建筑与装饰",
+        "渔业养殖",
+        "守岛挑战（获取守岛开发权）",
+        "远洋航行系统"
+      ],
+      "qaChecklist": [
+        "按 M 查看带配方筑岛礁与示范「苹果主题岛」",
+        "靠近筑岛礁停稳后按 I 背包验证可点击建岛",
+        "登上自建岛验证加固基岩与点亮灯塔驱雾"
+      ],
+      "unimplementedAndBugs": [
+        "【策划与实现差异】负责人已反馈：岛上统一按 B 交互，但海上礁石建岛目前仍挂在 I 键背包内，靠近礁石按 B 无反应（待确认是否统一改为按 B 直出建岛/采石面板）。"
+      ]
+    },
+    "building_decor": {
+      "id": "building_decor",
+      "title": "建筑与装饰",
+      "priority": false,
+      "statusTag": "已实现",
+      "purpose": "在阳光岛与自建岛上建造生产设施与英语造物装饰，严格区分「装饰造物（观赏/赋灵）」与「生产建筑（作物收获/渔场创收）」。",
+      "initialResources": "预装充足木料、石料、金币、物理鱼与示范自建岛，可直接在岛上测试建造与摆件。",
+      "steps": [
+        {
+          "id": "bd_1_island",
+          "title": "1. 位于阳光岛或自建岛地面",
+          "detail": "确保处于 onIsland = true 陆地状态。",
+          "triggerHint": "状态：岛上自由行走"
+        },
+        {
+          "id": "bd_2_build",
+          "title": "2. 打开岛屿建设（I）或造物（C）放置设施/装饰",
+          "detail": "选择生产设施（作物田/基岩/灯塔）或英语造物摆件进行摆放。",
+          "triggerHint": "面板：I 经营 / C 造物"
+        },
+        {
+          "id": "bd_3_harvest",
+          "title": "3. 收获作物创收或触发造物装饰互动",
+          "detail": "生产建筑周期产出并可出售反哺建设；装饰造物支持按 B 互动与岛民自主把玩。",
+          "triggerHint": "收益与互动"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "bd_1_island",
+          "label": "登岛处于陆地状态",
+          "type": "start",
+          "next": [
+            "bd_2_build"
+          ]
+        },
+        {
+          "id": "bd_2_build",
+          "label": "建造生产设施 / 摆放造物装饰",
+          "type": "decision",
+          "next": [
+            "bd_3_harvest",
+            "bd_fail_space"
+          ]
+        },
+        {
+          "id": "bd_3_harvest",
+          "label": "设施创收 / 装饰点亮互动",
+          "type": "success",
+          "next": [
+            "bd_1_island"
+          ]
+        },
+        {
+          "id": "bd_fail_space",
+          "label": "空间冲突或材料不足 → 阻止重叠且 0 扣费",
+          "type": "fail",
+          "next": [
+            "bd_2_build"
+          ]
+        }
+      ],
+      "triggers": [
+        "位于可建造岛屿且具备对应材料与合法空地。"
+      ],
+      "normalResults": [
+        "建筑碰撞体实时重编译（buildingColliders.recompileBuilding），人物不穿模。",
+        "作物成熟可一键收获并售卖换金币。"
+      ],
+      "failureBranches": [
+        "与现有建筑/地形碰撞：拦截放置不扣费。",
+        "自定义花纹贴图（GAMEPLAY_09）：尚未开发。"
+      ],
+      "economy": {
+        "cost": [
+          "生产建筑消耗木/石/金币；装饰造物消耗 3 条物理鱼"
+        ],
+        "reward": [
+          "周期作物收益",
+          "岛屿景观与导览看点"
+        ]
+      },
+      "relatedSystems": [
+        "单词岛建设",
+        "英语造物系统",
+        "岛民生态"
+      ],
+      "qaChecklist": [
+        "在岛上摆放造物后人物走过去有正常阻挡不穿模",
+        "自建岛面板可正常触发作物收获与出售"
+      ],
+      "unimplementedAndBugs": [
+        "自定义花纹（GAMEPLAY_09）按负责人指令已暂缓，未开发。"
+      ]
+    },
+    "fish_farming": {
+      "id": "fish_farming",
+      "title": "渔业养殖",
+      "priority": false,
+      "statusTag": "已实现 (G11)",
+      "purpose": "在自建岛或阳光岛专属鱼池投放鱼苗，按 6 小时真实/模拟周期自然繁殖产出物理鱼，形成挂机反哺造物与经济的良性闭环。",
+      "initialResources": "已用隔离时钟预推进 2 个 6 小时养殖周期，阳光岛鱼池已就绪可直接收获成熟鱼获并重新投苗。",
+      "steps": [
+        {
+          "id": "ff_1_open",
+          "title": "1. 查看岛屿鱼池状态",
+          "detail": "前往鱼池或打开日志/经营面板查看已成熟的繁殖鱼群。",
+          "triggerHint": "隔离时钟已预推进 12 小时"
+        },
+        {
+          "id": "ff_2_harvest",
+          "title": "2. 收获成熟鱼获入包",
+          "detail": "点击收获将成熟养殖鱼直接加入 S.inventory（右侧实时鱼数同步增加）。",
+          "triggerHint": "鱼数实时增加"
+        },
+        {
+          "id": "ff_3_seed",
+          "title": "3. 投放鱼苗开启下一 6 小时周期",
+          "detail": "选择物理鱼投入鱼池作为种鱼，开启新一轮繁殖计数。",
+          "triggerHint": "周期：6 小时/轮"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "ff_1_open",
+          "label": "打开鱼池/经营面板",
+          "type": "start",
+          "next": [
+            "ff_2_harvest"
+          ]
+        },
+        {
+          "id": "ff_2_harvest",
+          "label": "收获成熟鱼获入包",
+          "type": "success",
+          "next": [
+            "ff_3_seed"
+          ]
+        },
+        {
+          "id": "ff_3_seed",
+          "label": "投放种鱼进入 6h 繁殖周期",
+          "type": "decision",
+          "next": [
+            "ff_1_open",
+            "ff_fail_empty"
+          ]
+        },
+        {
+          "id": "ff_fail_empty",
+          "label": "无可用种鱼或未成熟 → 提示等待/先钓鱼",
+          "type": "fail",
+          "next": [
+            "ff_1_open"
+          ]
+        }
+      ],
+      "triggers": [
+        "岛屿已初始化繁殖鱼池且达到 6 小时结算周期。"
+      ],
+      "normalResults": [
+        "成熟鱼获按比例产出并进入背包，同时可被好友在授权前提下进行 G20 语义答题偷鱼（保底留 >=1 条）。"
+      ],
+      "failureBranches": [
+        "未到成熟周期提前收获：返回 0 产出提示继续等待。",
+        "空池未投苗：不产生虚空鱼。"
+      ],
+      "economy": {
+        "cost": [
+          "投苗消耗种鱼"
+        ],
+        "reward": [
+          "每 6 小时稳定繁殖物理鱼，反哺造物与出售"
+        ]
+      },
+      "relatedSystems": [
+        "好友偷鱼（偷取鱼池成熟鱼）",
+        "英语造物系统",
+        "单词岛建设"
+      ],
+      "qaChecklist": [
+        "确认预置成熟鱼池可直接收获且背包鱼数增加",
+        "重新投苗后状态更新无报错"
+      ],
+      "unimplementedAndBugs": [
+        "正式经济中未细化鱼种专属繁殖倍率的品类，当前统一采用 playableV1Rules 6 小时周期暂行规则。"
+      ]
+    },
+    "resident_life": {
+      "id": "resident_life",
+      "title": "岛民生态",
+      "priority": false,
+      "statusTag": "已实现 (GP04/GP05)",
+      "purpose": "让 5 名自治岛民在岛上真实生活——散步、垂钓、自主发现并把玩/保管玩家造物、发送真实事件双语来信，并支持玩家开启完全可选的自由导览。",
+      "initialResources": "阳光岛广场已预置 DANCING CAT 玩家造物，5 名自治岛民在场巡游，15 秒节流自治调度实时运行。",
+      "steps": [
+        {
+          "id": "res_1_observe",
+          "title": "1. 在阳光岛广场观察 5 名岛民自治活动",
+          "detail": "岛民会自主走近 DANCING CAT 等玩家造物进行观赏、触发动作或暂存保管。",
+          "triggerHint": "15s 周期自治模拟"
+        },
+        {
+          "id": "res_2_talk",
+          "title": "2. 走近岛民按 B 交互/取回保管造物/赠予",
+          "detail": "岛民保管造物不转移所有权，按 B 可免费取回；仅玩家明确确认才赠予。",
+          "triggerHint": "按 B 对话/取回"
+        },
+        {
+          "id": "res_3_tour",
+          "title": "3. 与阳光岛主对话可开启完全可选的自由导览",
+          "detail": "导览严格坚持不锁控、不等待、不传送，沿途播报真实玩家造物介绍。",
+          "triggerHint": "自由导览 + 双语来信"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "res_1_observe",
+          "label": "岛民自主散步/发现造物",
+          "type": "start",
+          "next": [
+            "res_2_talk",
+            "res_3_tour"
+          ]
+        },
+        {
+          "id": "res_2_talk",
+          "label": "按 B 免费取回保管造物或确认赠予",
+          "type": "success",
+          "next": [
+            "res_1_observe"
+          ]
+        },
+        {
+          "id": "res_3_tour",
+          "label": "可选岛主自由导览 + 真实事件双语来信",
+          "type": "success",
+          "next": [
+            "res_1_observe"
+          ]
+        }
+      ],
+      "triggers": [
+        "玩家在岛上观察时运行完整 3D 行为；无人观察岛屿自动降级纯数据模拟（DATA_ONLY）。"
+      ],
+      "normalResults": [
+        "岛民互动后自动向日志栏推送真实事件双语来信。",
+        "导览结束自动恢复岛民自治状态。"
+      ],
+      "failureBranches": [
+        "未明确确认赠予：绝不偷偷转走玩家造物所有权。",
+        "游客查词不白嫖永久英语知识。"
+      ],
+      "economy": {
+        "cost": [
+          "0 成本互动，取回保管造物免费"
+        ],
+        "reward": [
+          "双语真实事件来信与英语沉浸语境",
+          "活生生的岛屿生活氛围"
+        ]
+      },
+      "relatedSystems": [
+        "英语造物系统",
+        "日志与茶馆情报",
+        "多人联机（4 游客共享单岛主导览）"
+      ],
+      "qaChecklist": [
+        "在广场等待观察岛民走动与造物互动",
+        "靠近岛民按 B 对话正常、不与座椅冲突",
+        "与阳光岛主对话可开启/退出自由导览且全程不锁移动"
+      ],
+      "unimplementedAndBugs": [
+        "已核实无阻塞 BUG。"
+      ]
+    },
+    "logs_teahouse": {
+      "id": "logs_teahouse",
+      "title": "日志与茶馆情报",
+      "priority": false,
+      "statusTag": "已实现",
+      "purpose": "提供无酒精无赌博的阳光茶馆海洋情报中心与岛民双语日志栏，引导玩家发现海怪、稀有鱼群与海洋生态线索。",
+      "initialResources": "启动后自动打开阳光茶馆情报面板，同时可在岛上按 B 查看岛民日志栏与全部座位坐下体验。",
+      "steps": [
+        {
+          "id": "tea_1_open",
+          "title": "1. 浏览阳光茶馆情报面板",
+          "detail": "查看海怪动向、海域鱼讯与和平巨兽生态传闻（全年龄健康内容，无酒精无赌博）。",
+          "triggerHint": "面板：teahouseModal"
+        },
+        {
+          "id": "tea_2_sit",
+          "title": "2. 关闭面板后可在茶馆木凳/露台按 B 坐下",
+          "detail": "角色播放真实坐下与轻柔摆腿动画，移动/跳跃/按 B 丝滑起身。",
+          "triggerHint": "场景：坐下互动"
+        },
+        {
+          "id": "tea_3_board",
+          "title": "3. 前往广场日志栏按 B 查看岛民双语来信",
+          "detail": "阅读岛民真实互动事件生成的双语信件与捕鱼战报。",
+          "triggerHint": "面板：residentBoard"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "tea_1_open",
+          "label": "打开阳光茶馆情报面板",
+          "type": "start",
+          "next": [
+            "tea_2_sit",
+            "tea_3_board"
+          ]
+        },
+        {
+          "id": "tea_2_sit",
+          "label": "茶馆/露台/长椅按 B 坐下休憩",
+          "type": "success",
+          "next": [
+            "tea_1_open"
+          ]
+        },
+        {
+          "id": "tea_3_board",
+          "label": "广场日志栏阅读双语来信与战报",
+          "type": "success",
+          "next": [
+            "tea_1_open"
+          ]
+        }
+      ],
+      "triggers": [
+        "靠近阳光茶馆/日志栏/座椅按 B 触发，弹窗打开时自动屏蔽背后人物移动与抛竿。"
+      ],
+      "normalResults": [
+        "准确展示当前世界海怪、恶龙线索与岛民事件日志。"
+      ],
+      "failureBranches": [
+        "关闭弹窗后立即恢复世界操控，不出现输入卡死。"
+      ],
+      "economy": {
+        "cost": [
+          "免费浏览情报与日志"
+        ],
+        "reward": [
+          "海怪坐标线索、稀鱼出没时段与英语阅读素材"
+        ]
+      },
+      "relatedSystems": [
+        "海怪与和平巨兽",
+        "岛民生态",
+        "守岛挑战"
+      ],
+      "qaChecklist": [
+        "自动打开的茶馆面板内容健康无酒精/赌博字样",
+        "弹窗开启时按 WASD 不会误动背后人物",
+        "茶馆木凳按 B 可坐下并丝滑起身"
+      ],
+      "unimplementedAndBugs": [
+        "已核实无阻塞 BUG。"
+      ]
+    },
+    "random_events": {
+      "id": "random_events",
+      "title": "随机奇遇",
+      "priority": false,
+      "statusTag": "已实现",
+      "purpose": "通过沙滩漂流瓶、沙滩宝藏挖掘、横跑螃蟹与动态海洋生态奇遇，为探索增添惊喜感与小额资源补给。",
+      "initialResources": "出生阳光岛沙滩附近，可直接寻找沙滩发光宝藏点、漂流瓶与沙滩螃蟹。",
+      "steps": [
+        {
+          "id": "rnd_1_scan",
+          "title": "1. 沿阳光岛沙滩巡查发光点与螃蟹",
+          "detail": "观察沙滩上的宝藏闪光点、漂流瓶与横着爬的沙滩螃蟹。",
+          "triggerHint": "沙滩探索"
+        },
+        {
+          "id": "rnd_2_interact",
+          "title": "2. 走近按 B 挖掘宝藏或逗螃蟹",
+          "detail": "挖掘获得金币/材料或英语漂流瓶；按 B 逗螃蟹会播放比波比波语音并横着逃跑。",
+          "triggerHint": "按 B 互动"
+        },
+        {
+          "id": "rnd_3_sea",
+          "title": "3. 出海偶遇动态海洋生态鱼群/巨兽",
+          "detail": "在海面航行时可随机遭遇动态洄游鱼群与和平巨兽。",
+          "triggerHint": "海面动态生态"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "rnd_1_scan",
+          "label": "沙滩巡查宝藏/漂流瓶/螃蟹",
+          "type": "start",
+          "next": [
+            "rnd_2_interact",
+            "rnd_3_sea"
+          ]
+        },
+        {
+          "id": "rnd_2_interact",
+          "label": "按 B 挖掘奖励 / 触发比波比波螃蟹",
+          "type": "success",
+          "next": [
+            "rnd_1_scan"
+          ]
+        },
+        {
+          "id": "rnd_3_sea",
+          "label": "出海偶遇动态鱼群与和平巨兽",
+          "type": "success",
+          "next": [
+            "rnd_1_scan"
+          ]
+        }
+      ],
+      "triggers": [
+        "靠近沙滩宝藏点/螃蟹按 B 交互；出海进入对应海域触发海洋生态刷新。"
+      ],
+      "normalResults": [
+        "获得金币、材料或英语彩蛋提示；螃蟹播放 bibobibo.mp3 并横向逃离。"
+      ],
+      "failureBranches": [
+        "宝藏点挖完后进入冷却刷新，不会无限原地重复刷取。"
+      ],
+      "economy": {
+        "cost": [
+          "0 消耗"
+        ],
+        "reward": [
+          "金币、木石材料、趣味语音彩蛋"
+        ]
+      },
+      "relatedSystems": [
+        "远洋航行系统",
+        "钓鱼系统"
+      ],
+      "qaChecklist": [
+        "找到沙滩螃蟹按 B 能听到比波比波声音并看到螃蟹横跑",
+        "沙滩宝藏点可正常按 B 挖掘并增加资源"
+      ],
+      "unimplementedAndBugs": [
+        "更多远洋随机天气/商船奇遇可按后续规划扩展。"
+      ]
+    },
+    "sea_monsters": {
+      "id": "sea_monsters",
+      "title": "海怪与和平巨兽",
+      "priority": false,
+      "statusTag": "已实现 (GP03)",
+      "purpose": "将所有固定海怪 Boss 统一纳入权威 Phase.REELING + ReelFight 捕鱼引擎（彻底移除旧独立弹窗），让玩家用真实控张力收线迎战海怪，并与 8 种和平海洋巨兽共存。",
+      "initialResources": "默认配备 2 阶远洋帆船 + 3 阶狂风海竿（可启动前自由切换海怪目标与装备），直接传送至目标海怪领地旁并点亮周边灯塔视野。",
+      "steps": [
+        {
+          "id": "mon_1_approach",
+          "title": "1. 驾船靠近目标海怪领地",
+          "detail": "确认目标海怪（如苹果巨蟹、碧海巨蛇、深海章鱼）出现在前方海面。",
+          "triggerHint": "海面接近海怪"
+        },
+        {
+          "id": "mon_2_engage",
+          "title": "2. 靠近海怪按 B 触发统一收线迎战",
+          "detail": "直接进入 Phase.REELING，鱼线挂钩 3D 海怪模型并同步挣扎表现。",
+          "triggerHint": "状态：REELING（海怪博弈）"
+        },
+        {
+          "id": "mon_3_victory",
+          "title": "3. 拉满进度击败/捕获海怪并结算奖励",
+          "detail": "收线成功后结算高额奖励、图鉴/成就进度与海域安全状态。",
+          "triggerHint": "状态：CATCH（胜利结算）"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "mon_1_approach",
+          "label": "驾船抵达海怪领地",
+          "type": "start",
+          "next": [
+            "mon_2_engage"
+          ]
+        },
+        {
+          "id": "mon_2_engage",
+          "label": "按 B 进入统一 Phase.REELING 博弈",
+          "type": "decision",
+          "next": [
+            "mon_3_victory",
+            "mon_fail_snap"
+          ]
+        },
+        {
+          "id": "mon_3_victory",
+          "label": "成功收线击败海怪 + 解锁奖励",
+          "type": "success",
+          "next": [
+            "mon_1_approach"
+          ]
+        },
+        {
+          "id": "mon_fail_snap",
+          "label": "断线或船体被撞翻 → 脱战可重整再战",
+          "type": "fail",
+          "next": [
+            "mon_1_approach"
+          ]
+        }
+      ],
+      "triggers": [
+        "驾船进入海怪交互半径并按 B；无旧 WordBossChallengeUI 独立小游戏。"
+      ],
+      "normalResults": [
+        "3D 海怪实时随收线张力挣扎，拉满进度无空模型异常，正常结算奖励。",
+        "和平巨兽（如鲸鱼等）仅作生态伴游与观赏，不主动攻击。"
+      ],
+      "failureBranches": [
+        "张力爆表断线：海怪脱钩，玩家可调整船位再次挑战。",
+        "海怪撞击自建岛：有保护基岩减伤 50%，且绝不破坏玩家英语知识。"
+      ],
+      "economy": {
+        "cost": [
+          "0 门票，仅需应对船体耐久与张力博弈"
+        ],
+        "reward": [
+          "高额金币、海怪击败记录、最终恶龙线索推进"
+        ]
+      },
+      "relatedSystems": [
+        "钓鱼系统（共用 ReelFight 引擎）",
+        "守岛挑战",
+        "日志与茶馆情报"
+      ],
+      "qaChecklist": [
+        "在体验中心切换不同海怪启动均能直接看到海怪并无报错",
+        "靠近按 B 进入统一收线 UI（确认无旧弹窗小游戏）",
+        "拉满进度击败海怪后结算正常无报错"
+      ],
+      "unimplementedAndBugs": [
+        "已关闭 GP-GAP-003；实机 3D 挂钩点视觉贴合度需负责人真机确认。"
+      ]
+    },
+    "guardian_challenge": {
+      "id": "guardian_challenge",
+      "title": "守岛挑战",
+      "priority": false,
+      "statusTag": "已实现 (GP03)",
+      "purpose": "通过「3 波恶鱼 + 3 单词」权威捕鱼挑战考验玩家实战与词汇掌握，通关后授予对应岛屿开发权与最终深渊恶龙线索。",
+      "initialResources": "已直接激活守岛海怪 3 波恶鱼 + 3 单词挑战，配备远洋船只与高阶鱼竿，无需前置跑图。",
+      "steps": [
+        {
+          "id": "grd_1_active",
+          "title": "1. 确认守岛挑战波次与目标单词提示",
+          "detail": "界面提示当前第 1/3 波恶鱼及所需拼成的目标单词。",
+          "triggerHint": "守岛挑战激活中"
+        },
+        {
+          "id": "grd_2_fight",
+          "title": "2. 通过真实捕鱼 fight:landed 击退 3 波恶鱼",
+          "detail": "每次真实收线捕获推进波次与单词解锁（绝不伪造模拟结果）。",
+          "triggerHint": "状态：REELING → CATCH"
+        },
+        {
+          "id": "grd_3_clear",
+          "title": "3. 3 波全清获得岛屿开发权与恶龙线索",
+          "detail": "通关解锁该岛合法开发资格并推进最终恶龙关卡门禁。",
+          "triggerHint": "挑战通关结算"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "grd_1_active",
+          "label": "激活 3 波恶鱼 + 3 单词守岛挑战",
+          "type": "start",
+          "next": [
+            "grd_2_fight"
+          ]
+        },
+        {
+          "id": "grd_2_fight",
+          "label": "真实捕鱼收线推进波次 (1→2→3)",
+          "type": "decision",
+          "next": [
+            "grd_3_clear",
+            "grd_fail_wave"
+          ]
+        },
+        {
+          "id": "grd_3_clear",
+          "label": "通关获得岛屿开发权 + 恶龙线索",
+          "type": "success",
+          "next": [
+            "grd_3_clear"
+          ]
+        },
+        {
+          "id": "grd_fail_wave",
+          "label": "断线/沉船 → 挑战重置可重开",
+          "type": "fail",
+          "next": [
+            "grd_1_active"
+          ]
+        }
+      ],
+      "triggers": [
+        "已调用 startGuardianChallenge 激活守岛状态并触发真实 fight:landed 事件。"
+      ],
+      "normalResults": [
+        "3 波恶鱼 + 3 单词全部完成后授予岛屿开发权并记录恶龙门禁进度。"
+      ],
+      "failureBranches": [
+        "中途撤离或沉船：不授予开发权，可随时重新挑战。"
+      ],
+      "economy": {
+        "cost": [
+          "0 门票"
+        ],
+        "reward": [
+          "岛屿开发权",
+          "最终恶龙挑战线索与解锁进度"
+        ]
+      },
+      "relatedSystems": [
+        "钓鱼系统",
+        "海怪与和平巨兽",
+        "单词岛建设"
+      ],
+      "qaChecklist": [
+        "进入场景确认守岛挑战已激活",
+        "通过真实抛竿收线推进恶鱼波次进度"
+      ],
+      "unimplementedAndBugs": [
+        "恶龙终极两阶段关卡（一阶段超长拉锯 + 二阶段冲浪反钓生存 45 秒）可由完整正式游戏或 #boss 入口进入验真。"
+      ]
+    },
+    "torus_world": {
+      "id": "torus_world",
+      "title": "60公里循环世界",
+      "priority": false,
+      "statusTag": "已实现",
+      "purpose": "构建无空气墙的 60 公里超大环形无缝海洋世界，包含阳光浅滩湾、翡翠珊瑚海、狂风怒涛洋、月影无尽渊四大海域与灯塔驱雾探索体验。",
+      "initialResources": "默认配 3 阶蒸汽渔轮（支持前选 4 阶大邮轮），直接传送至月影无尽渊外海并点亮一座导航灯塔。",
+      "steps": [
+        {
+          "id": "tor_1_sail",
+          "title": "1. 驾船朝任意方向持续远航",
+          "detail": "感受不同海域的水色、浪高与昼夜光影变化。",
+          "triggerHint": "海面远航"
+        },
+        {
+          "id": "tor_2_map",
+          "title": "2. 按 M 打开大地图查看四大海域与黑海迷雾",
+          "detail": "观察 60km 世界坐标、已驱散视野圈与岛屿/礁石分布。",
+          "triggerHint": "面板：M 海图"
+        },
+        {
+          "id": "tor_3_wrap",
+          "title": "3. 跨越边界体验环形无缝回绕",
+          "detail": "到达世界边缘不会撞空气墙，坐标平滑环绕衔接。",
+          "triggerHint": "环形世界回绕"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "tor_1_sail",
+          "label": "深海启航（月影无尽渊）",
+          "type": "start",
+          "next": [
+            "tor_2_map",
+            "tor_3_wrap"
+          ]
+        },
+        {
+          "id": "tor_2_map",
+          "label": "按 M 查看四大海域与驱雾圈",
+          "type": "success",
+          "next": [
+            "tor_1_sail"
+          ]
+        },
+        {
+          "id": "tor_3_wrap",
+          "label": "跨边界无缝环形回绕（无空气墙）",
+          "type": "success",
+          "next": [
+            "tor_1_sail"
+          ]
+        }
+      ],
+      "triggers": [
+        "处于航行状态即可自由跨海域探索。"
+      ],
+      "normalResults": [
+        "无空气墙硬阻挡；灯塔驱雾与真实航海里程持续记录。"
+      ],
+      "failureBranches": [
+        "深渊巨浪未及时转向或低阶船硬闯：耐久快速下降触发避风救援。"
+      ],
+      "economy": {
+        "cost": [
+          "无"
+        ],
+        "reward": [
+          "深海专属鱼种与整句深海表达",
+          "远洋里程成就"
+        ]
+      },
+      "relatedSystems": [
+        "远洋航行系统",
+        "单词岛建设（灯塔驱雾）",
+        "英语词典及图鉴"
+      ],
+      "qaChecklist": [
+        "按 M 能看到四大海域分区与灯塔亮区",
+        "选不同海域启动能直观看到水色与海况差异"
+      ],
+      "unimplementedAndBugs": [
+        "全 60km 完整绕圈耗时较长，建议结合 M 海图与多海域快捷入口分段验真。"
+      ]
+    },
+    "dictionary_codex": {
+      "id": "dictionary_codex",
+      "title": "英语词典及图鉴",
+      "priority": false,
+      "statusTag": "已实现 (GP01/GP07)",
+      "purpose": "单源统一展示 100 种海洋鱼类图鉴、40+ 造物英语词条来源（精确到鱼种/NPC）与 5 项权威史诗成就，让学习进度一目了然。",
+      "initialResources": "已解锁全部基础词汇与深海表达，启动后自动打开英语图鉴与词典面板（Phase.JOURNAL）。",
+      "steps": [
+        {
+          "id": "cod_1_open",
+          "title": "1. 浏览自动打开的图鉴与词典面板",
+          "detail": "查看 100 鱼种的字母进度、海域/时段分布与尺寸皇冠记录。",
+          "triggerHint": "状态：Phase.JOURNAL"
+        },
+        {
+          "id": "cod_2_vocab",
+          "title": "2. 核查造物词汇来源与反查索引",
+          "detail": "确认每个英文词条均标注真实获取来源（特定鱼种或工坊 NPC）。",
+          "triggerHint": "单源词典校验"
+        },
+        {
+          "id": "cod_3_ach",
+          "title": "3. 查看 5 项权威史诗成就进度",
+          "detail": "核查图鉴收集、真实航海里程、造物大师等史诗成就解锁状态（不伪造虚假成就）。",
+          "triggerHint": "史诗成就展示"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "cod_1_open",
+          "label": "打开图鉴面板 (Phase.JOURNAL)",
+          "type": "start",
+          "next": [
+            "cod_2_vocab",
+            "cod_3_ach"
+          ]
+        },
+        {
+          "id": "cod_2_vocab",
+          "label": "查阅 100 鱼种与词汇单源出处",
+          "type": "success",
+          "next": [
+            "cod_1_open"
+          ]
+        },
+        {
+          "id": "cod_3_ach",
+          "label": "查阅 5 项权威史诗成就",
+          "type": "success",
+          "next": [
+            "cod_1_open"
+          ]
+        }
+      ],
+      "triggers": [
+        "按 J 或菜单按钮打开 Phase.JOURNAL；体验场景自动打开。"
+      ],
+      "normalResults": [
+        "100/100 鱼种与词汇单源零断层展示；关闭面板立即返回 Phase.IDLE。"
+      ],
+      "failureBranches": [
+        "预览模式严格不伪造真实捕获/目击/成就记录。"
+      ],
+      "economy": {
+        "cost": [
+          "0 消耗"
+        ],
+        "reward": [
+          "清晰的学习与收集路线指引",
+          "图鉴奖励与史诗成就荣誉"
+        ]
+      },
+      "relatedSystems": [
+        "钓鱼系统",
+        "英语造物系统",
+        "远洋航行系统"
+      ],
+      "qaChecklist": [
+        "自动弹出图鉴面板，翻页与切换标签流畅无报错",
+        "关闭图鉴后人物立刻恢复正常操控"
+      ],
+      "unimplementedAndBugs": [
+        "2 个 PLANNED 未来扩展词条在词典中明确标注未开放。"
+      ]
+    },
+    "multiplayer": {
+      "id": "multiplayer",
+      "title": "多人联机",
+      "priority": false,
+      "statusTag": "本地服务端已实现 / 公网未托管",
+      "purpose": "支持最多 4 人同游共享海洋世界，通过权威服务端同步造物、导览与好友互访，异常时安全回退单人离线模式。",
+      "initialResources": "启动后自动打开四人联机大厅弹窗（coopLobbyModal），可查看房间连接配置、单人/联机切换与好友偷鱼入口。",
+      "steps": [
+        {
+          "id": "mp_1_lobby",
+          "title": "1. 查看自动打开的四人联机大厅",
+          "detail": "查看当前权限模式（LocalAuthority 单人离线 vs RemoteAuthority 四人共享）。",
+          "triggerHint": "面板：coopLobbyModal"
+        },
+        {
+          "id": "mp_2_connect",
+          "title": "2. 填写本地服务端地址并创建/加入房间（最多 4 人）",
+          "detail": "需在本地运行 node server/sharedWorldServer.mjs 后连接；第 5 人自动被 ROOM_FULL 拦截。",
+          "triggerHint": "连接共享服务端"
+        },
+        {
+          "id": "mp_3_fallback",
+          "title": "3. 断开或退出房间自动安全回退离线",
+          "detail": "网络不可达或退出房间时无缝切回 LocalAuthority，绝不卡死或损毁存档。",
+          "triggerHint": "断线安全回退"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "mp_1_lobby",
+          "label": "打开四人联机大厅",
+          "type": "start",
+          "next": [
+            "mp_2_connect",
+            "mp_fail_offline"
+          ]
+        },
+        {
+          "id": "mp_2_connect",
+          "label": "连接本地共享服务端（<=4 人）",
+          "type": "decision",
+          "next": [
+            "mp_3_fallback",
+            "mp_fail_full"
+          ]
+        },
+        {
+          "id": "mp_3_fallback",
+          "label": "4 人同步同游 / 退出安全回离线",
+          "type": "success",
+          "next": [
+            "mp_1_lobby"
+          ]
+        },
+        {
+          "id": "mp_fail_offline",
+          "label": "未启动服务端 → 报错提示并保持单人离线",
+          "type": "fail",
+          "next": [
+            "mp_1_lobby"
+          ]
+        },
+        {
+          "id": "mp_fail_full",
+          "label": "第 5 人入房 → ROOM_FULL 拦截",
+          "type": "fail",
+          "next": [
+            "mp_1_lobby"
+          ]
+        }
+      ],
+      "triggers": [
+        "暂停菜单「四人联机大厅」或体验中心自动弹出。"
+      ],
+      "normalResults": [
+        "本地 4 客户端可实时共享世界快照、指令幂等去重与 4 游客共享单岛主导览。"
+      ],
+      "failureBranches": [
+        "纯静态 GitHub Pages 环境下无公网联机后端，直接点连接会安全报错并保持离线不崩溃。",
+        "超过 4 人返回 ROOM_FULL。"
+      ],
+      "economy": {
+        "cost": [
+          "0 消耗"
+        ],
+        "reward": [
+          "4 人协作游览、好友鱼池语义答题互动"
+        ]
+      },
+      "relatedSystems": [
+        "好友偷鱼",
+        "岛民生态（4 游客共享导览）"
+      ],
+      "qaChecklist": [
+        "确认联机大厅弹窗正常打开且不穿透键盘输入",
+        "未连服务端点连接时有明确失败提示且游戏不崩溃"
+      ],
+      "unimplementedAndBugs": [
+        "【未部署公网服】server/sharedWorldServer.mjs 已通过本地 4 客户端并发自动化联测，但尚未部署公网服务器，静态网页端无法跨设备公网直连。"
+      ]
+    },
+    "friend_steal": {
+      "id": "friend_steal",
+      "title": "好友偷鱼",
+      "priority": false,
+      "statusTag": "已实现 (G20)",
+      "purpose": "趣味社交英语激励：访客在获得好友授权的前提下，通过回答英语语义题从好友成熟鱼池偷取少量鱼获，同时严格保护岛主鱼池保底不空。",
+      "initialResources": "启动后自动打开 G20 好友鱼池偷鱼弹窗（friendStealModal），内置可交互演示好友鱼池与语义考题。",
+      "steps": [
+        {
+          "id": "st_1_open",
+          "title": "1. 打开好友鱼池偷鱼面板",
+          "detail": "查看好友授权状态、对方成熟鱼池数量与本批剩余可偷次数。",
+          "triggerHint": "面板：friendStealModal"
+        },
+        {
+          "id": "st_2_quiz",
+          "title": "2. 回答英语语义题并选择偷鱼数量（最多 3 条）",
+          "detail": "校验好友授权、非本人自授权、每批每访客限 1 次与岛主保底 >=1 条。",
+          "triggerHint": "授权 + 语义答题"
+        },
+        {
+          "id": "st_3_settle",
+          "title": "3. 答对成功偷鱼入包 / 答错 0 扣减",
+          "detail": "成功偷取的鱼实时进入访客背包，同时锁定本批不再重复偷取。",
+          "triggerHint": "结算：鱼数实时变化"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "st_1_open",
+          "label": "打开好友偷鱼面板",
+          "type": "start",
+          "next": [
+            "st_2_quiz",
+            "st_fail_auth"
+          ]
+        },
+        {
+          "id": "st_2_quiz",
+          "label": "英语语义答题（<=3 条且岛主保底>=1）",
+          "type": "decision",
+          "next": [
+            "st_3_settle",
+            "st_fail_wrong",
+            "st_fail_limit"
+          ]
+        },
+        {
+          "id": "st_3_settle",
+          "label": "偷鱼成功入包 + 本批标记已偷",
+          "type": "success",
+          "next": [
+            "st_1_open"
+          ]
+        },
+        {
+          "id": "st_fail_auth",
+          "label": "未授权或自偷 → AUTHORIZATION_REQUIRED / SELF_STEAL_FORBIDDEN",
+          "type": "fail",
+          "next": [
+            "st_1_open"
+          ]
+        },
+        {
+          "id": "st_fail_wrong",
+          "label": "语义题答错 → 0 偷取 0 扣减",
+          "type": "fail",
+          "next": [
+            "st_2_quiz"
+          ]
+        },
+        {
+          "id": "st_fail_limit",
+          "label": "同批重复偷或岛主仅剩 1 条 → 拦截保护",
+          "type": "fail",
+          "next": [
+            "st_1_open"
+          ]
+        }
+      ],
+      "triggers": [
+        "联机大厅内点击「好友鱼池偷鱼」或体验中心自动打开。"
+      ],
+      "normalResults": [
+        "答对后最多偷取 3 条成熟鱼并严格保证岛主鱼池剩余 >=1 条。",
+        "每批每访客仅允许成功偷取 1 次。"
+      ],
+      "failureBranches": [
+        "无好友授权或尝试偷自己：直接拦截。",
+        "答错英语题：0 收获且不损毁任何资产。",
+        "岛主池仅剩 1 条：触发保底保护禁止再偷。"
+      ],
+      "economy": {
+        "cost": [
+          "0 金币消耗，需答对英语语义题"
+        ],
+        "reward": [
+          "每次最多 3 条成熟物理鱼"
+        ]
+      },
+      "relatedSystems": [
+        "渔业养殖",
+        "多人联机",
+        "英语造物系统"
+      ],
+      "qaChecklist": [
+        "确认自动打开好友偷鱼弹窗",
+        "测试答错英语题确认 0 偷取",
+        "测试答对后偷鱼 <=3 条、岛主保底 >=1 条且同批无法二次重复偷"
+      ],
+      "unimplementedAndBugs": [
+        "跨设备真实在线偷鱼依赖公网联机后端（当前静态站仅可测单机演示面板逻辑）。"
+      ]
+    },
+    "full_game": {
+      "id": "full_game",
+      "title": "完整正式游戏",
+      "priority": false,
+      "statusTag": "正式游戏入口",
+      "purpose": "进入完整《疯狂捉英鱼》正式游戏（含标题页、3 独立离线存档槽与真实成长流程），用于端到端验收新档开局、存档读写与全流程体验。",
+      "initialResources": "使用正式游戏真实存档槽（槽位 1/2/3），不注入任何体验中心预设资源；如需隐藏全内容测试可按既有规范在背包密令框输入 #boss 或 #boss+evething。",
+      "steps": [
+        {
+          "id": "fg_1_menu",
+          "title": "1. 标题页选择 3 个独立离线存档槽之一",
+          "detail": "确认之前在体验中心游玩其他 17 个场景后，这里 3 个正式存档槽数据完全未被污染。",
+          "triggerHint": "状态：Phase.MENU"
+        },
+        {
+          "id": "fg_2_play",
+          "title": "2. 进入正式自由开局体验完整成长循环",
+          "detail": "自由捕鱼→学词→工坊领 ROD→3 鱼造物→升级船只→建岛→迎战海怪与恶龙。",
+          "triggerHint": "状态：Phase.IDLE（正式存档）"
+        }
+      ],
+      "flowchart": [
+        {
+          "id": "fg_1_menu",
+          "label": "正式标题页（核对 3 存档槽零污染）",
+          "type": "start",
+          "next": [
+            "fg_2_play"
+          ]
+        },
+        {
+          "id": "fg_2_play",
+          "label": "真实游玩与本地 3 槽安全持久化",
+          "type": "success",
+          "next": [
+            "fg_1_menu"
+          ]
+        }
+      ],
+      "triggers": [
+        "无 ?showcase= 隔离参数，走正式游戏完整生命周期。"
+      ],
+      "normalResults": [
+        "3 独立存档槽正常读写、切槽防串写保护生效、完整开发更新日志展示最新 10 条。"
+      ],
+      "failureBranches": [
+        "存档损坏时自动进入 RECOVERY_REQUIRED 写保护并保留备份。"
+      ],
+      "economy": {
+        "cost": [
+          "遵循正式游戏与 FISH_CREATION_ECONOMY_V1 规则"
+        ],
+        "reward": [
+          "完整永久存档进度"
+        ]
+      },
+      "relatedSystems": [
+        "统筹全部 17 个子系统"
+      ],
+      "qaChecklist": [
+        "核对 3 个正式存档槽未被体验中心其他场景污染",
+        "新开空槽能直接自由捕鱼与冲浪，无非法人物等级限制"
+      ],
+      "unimplementedAndBugs": [
+        "微信小游戏真包同步与自定义花纹按负责人指令暂缓。"
+      ]
+    }
+  }
+}
