@@ -10,6 +10,7 @@ import { audio } from "../audio/audioManager.js";
 import { saveGame } from "../state/saveLoad.js";
 import { FISH_BY_ID } from "../data/fishData.js";
 import { getBagCapacity, grantTeahouseGiftFish } from "../economy/economy.js";
+import { getTeahouseMonsterDirectionRumors, getLastPatrolTime } from "../systems/seaMonsterPatrol.js";
 import {
   CREATURE_ECOLOGY_BY_ID,
   OWNER_DIALOGUE,
@@ -130,6 +131,11 @@ export class TeahouseModal {
 
   _renderOffers(body, eco, now) {
     const reports = Object.values(eco.teahouseReports).filter((r) => r.islandId === this.islandId);
+    const monsterRumors = getTeahouseMonsterDirectionRumors(getLastPatrolTime() || (now / 1000));
+    const monsterRumorHtml = `<div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,.10);border:1px solid rgba(125,211,252,.22)">
+      <div style="font-size:12px;font-weight:700;color:#7dd3fc;margin-bottom:4px">🌊 渔民海况闲谈（海怪动向 · 仅报大致方向）</div>
+      ${monsterRumors.map((rm) => `<div style="font-size:12px;opacity:.92;line-height:1.45;margin-top:3px">• ${rm.text}</div>`).join("")}
+    </div>`;
     const eligibleFish = (S.inventory || []).filter((f) => canPayWithFish(f, FISH_BY_ID));
 
     const fishPickerHtml = eligibleFish.length < 3
@@ -147,7 +153,7 @@ export class TeahouseModal {
         </div>`;
 
     if (!reports.length) {
-      body.innerHTML = `${fishPickerHtml}<p style="opacity:.78;font-size:13px">${OWNER_DIALOGUE.noIntel}</p>`;
+      body.innerHTML = `${monsterRumorHtml}${fishPickerHtml}<p style="opacity:.78;font-size:13px">${OWNER_DIALOGUE.noIntel}</p>`;
     } else {
       const rows = reports.map((r) => {
         const obs = eco.observationRegistry[r.latestObservationId];
@@ -169,7 +175,7 @@ export class TeahouseModal {
           </div>
         `;
       }).join("");
-      body.innerHTML = fishPickerHtml + rows;
+      body.innerHTML = monsterRumorHtml + fishPickerHtml + rows;
     }
 
     body.querySelectorAll(".thm-fish-btn").forEach((btn) => {

@@ -8,7 +8,7 @@ import { FISH_BY_ID } from "../data/fishData.js";
 import { isBuildSite, islandRecipe, checkIslandRecipe, coordinateLabel } from "../data/islandRecipes.js";
 import { CORAL_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
 import { ensureChartState, isChartRevealed, getLighthouseSignature } from "../systems/chartFog.js";
-import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
+import { getSavedSeaRoutes } from "../systems/seaRoutes.js";
 import { clamp } from "../utils/utils.js";
 import { wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
 
@@ -289,13 +289,7 @@ export class MapUI {
     if (hit.kind === "lighthouse") {
       p1.textContent = `💡 已点亮灯塔 · 照明半径 ${Math.round(hit.data.radius)} 米 · 距你 ${dist} 米`;
       this.detailBody.append(p1);
-    } else if (hit.kind === "monster") {
-      const m = hit.data;
-      const cleared = isMonsterTerritoryCleared(S, m.id);
-      p1.textContent = cleared
-        ? `🏆 已征服海怪领地 · 单词 ${m.word}（${m.meaningZh}）· 距你 ${dist} 米（可再次挑战）`
-        : `⚠️ 固定海怪领地 · ${m.word.length} 字母英语挑战 · 距你 ${dist} 米（靠近按 B 挑战）`;
-      this.detailBody.append(p1);
+
     } else if (hit.kind === "island") {
       const isl = hit.data;
       const wordTag = isl.word ? ` · 词汇岛 [${String(isl.word).toUpperCase()}]` : " · 天然安全岛";
@@ -525,38 +519,47 @@ export class MapUI {
       }
     }
 
-    // ==================== LAYER 3B: Revealed Fixed Sea Monster Territories ONLY ====================
-    for (const mon of SEA_MONSTERS) {
-      if (!isChartRevealed(mon.position.x, mon.position.z, lighthouses)) continue;
-      const p = this._worldToScreen(mon.position.x, mon.position.z, w, h);
-      const rPx = Math.max(10, mon.territoryRadius * pxPerM);
-      const cleared = isMonsterTerritoryCleared(S, mon.id);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = cleared ? "rgba(82, 255, 168, 0.52)" : "rgba(255, 107, 87, 0.65)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rPx, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = cleared ? "#3cd08a" : "#e85346";
-      ctx.strokeStyle = "#fff8dc";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = "11px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(cleared ? "✓" : "!", p.x, p.y + 4);
-      if (lod !== "far") {
-        ctx.font = "600 11px system-ui, sans-serif";
-        ctx.fillStyle = cleared ? "#8effc8" : "#ff9d92";
-        ctx.fillText(cleared ? `${mon.name}（已征服）` : `⚠️ ${mon.name}`, p.x, p.y + 22);
-      }
-      this.hitTargets.push({ kind: "monster", id: mon.id, name: `${mon.icon} ${mon.name}`, x: mon.position.x, z: mon.position.z, sx: p.x, sy: p.y, data: mon });
-    }
-
     // ==================== LAYER 4: BLACK SEA FOG MASK (Cached Offscreen Union!) ====================
     this._ensureFogMask(w, h, dpr, lighthouses);
     if (this._fogCanvas) ctx.drawImage(this._fogCanvas, 0, 0, w, h);
+
+    // ==================== LAYER 4B: Personal Sea Routes (Max 3 thin trails, silent) ====================
+    const savedRoutes = getSavedSeaRoutes(S);
+    if (savedRoutes.length) {
+      const styles = [
+        { stroke: "rgba(126, 224, 240, 0.30)", width: 1.25 },
+        { stroke: "rgba(156, 238, 248, 0.50)", width: 1.45 },
+        { stroke: "rgba(255, 234, 158, 0.80)", width: 1.75 },
+      ];
+      const offset = styles.length - savedRoutes.length;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let rIdx = 0; rIdx < savedRoutes.length; rIdx++) {
+        const pts = savedRoutes[rIdx]?.points;
+        if (!pts || pts.length < 2) continue;
+        const st = styles[Math.min(styles.length - 1, rIdx + offset)];
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        let prevScreen = null;
+        let prevWorld = null;
+        for (let i = 0; i < pts.length; i++) {
+          const pt = pts[i];
+          const sp = this._worldToScreen(pt.x, pt.z, w, h);
+          const breakSeg = !prevScreen
+            || Math.abs(sp.x - prevScreen.x) > w * 0.45
+            || Math.abs(sp.y - prevScreen.y) > h * 0.45
+            || (prevWorld && worldDistance(prevWorld, pt) > 15000);
+          if (breakSeg) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+          prevScreen = sp;
+          prevWorld = pt;
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // ==================== LAYER 5: Pre-Reserved Shipping Routes + Golden Lighthouse Beacons ====================
     if (Array.isArray(S.seaRoutes) && S.seaRoutes.length) {

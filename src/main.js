@@ -132,6 +132,7 @@ import { createCore } from "./core/scene.js";
 import { GameClock } from "./core/time.js";
 import { CameraRig } from "./core/cameraRig.js";
 import { WaterSurface, sampleWaveHeight, sampleWaveField, createWaveFieldSampler } from "./world/water.js";
+import { recordSeaRoutePoint, endActiveSeaRoute } from "./systems/seaRoutes.js";
 import {
   SURF_CONFIG,
   SurfPhase,
@@ -5163,6 +5164,12 @@ function tick() {
       playerZ: onIsland ? player.position.z : (swimming ? waterAvatar.z : S.vessel.z),
       waterHeightAt, hud, audio, effects, activeChallengeBossId: wordBossUI.activeBossId,
     });
+    water.setWaveDisturbances(smRes.disturbances || []);
+    if (!onIsland && !swimming) {
+      recordSeaRoutePoint(S, S.vessel.x, S.vessel.z);
+    } else if (onIsland) {
+      endActiveSeaRoute(S);
+    }
     nearSeaMonster = smRes.nearEntry;
     if (smRes.promptText && machine.is(Phase.IDLE) && !wordBossUI.active) hud.setPrompt(smRes.promptText);
     autonomySimAccum += dt;

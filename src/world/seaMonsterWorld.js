@@ -7,6 +7,7 @@ import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js"
 import { CREATURE_ECOLOGY } from "../systems/oceanEcology.js";
 import { getSunlightMaterials, createFacetedRockGeometry } from "./stylizedGeometry.js";
 import { worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
+import { evaluateSeaMonsterPatrol, setLastPatrolTime } from "../systems/seaMonsterPatrol.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
@@ -246,6 +247,8 @@ export class SeaMonsterWorld {
     const { S, playerX, playerZ, waterHeightAt, hud, audio, effects, activeChallengeBossId } = ctx;
     let promptText = "";
     let nearEntry = null;
+    const disturbances = [];
+    setLastPatrolTime(t);
 
     for (const e of this.entries) {
       const { spec, mesh, ring, ringMat } = e;
@@ -254,45 +257,58 @@ export class SeaMonsterWorld {
       ringMat.opacity = cleared ? 0.25 : 0.42;
 
       const playerAnchor = { x: playerX, z: playerZ };
-      const distToCenter = worldDistance(playerAnchor, spec.position);
-      const inTerritory = distToCenter <= spec.territoryRadius;
-      const inTrigger = worldDistance(playerAnchor, mesh.position) <= spec.triggerRadius;
+      const patrol = evaluateSeaMonsterPatrol(spec.id, t, { activeChallengeBossId });
+      const liveCenter = patrol ? { x: patrol.x, z: patrol.z } : spec.position;
+      const isVisible = patrol ? patrol.active : true;
+      mesh.visible = isVisible;
+      ring.visible = isVisible;
 
-      // Territory entry warning (only once per entry, gentle audio cue, never chases outside territory!)
+      if (patrol && patrol.active && patrol.intensity > 0.01) {
+        disturbances.push({
+          id: patrol.id,
+          name: patrol.name,
+          seaZoneName: patrol.seaZoneName,
+          x: patrol.x,
+          z: patrol.z,
+          radius: patrol.radius,
+          intensity: patrol.intensity,
+          swirlDir: patrol.swirlDir,
+          phaseSeed: patrol.phaseSeed,
+        });
+      }
+
+      if (!isVisible) {
+        e.alertedInTerritory = false;
+        e.state = "SUBMERGED";
+        continue;
+      }
+
+      const distToCenter = worldDistance(playerAnchor, liveCenter);
+      const inTerritory = distToCenter <= spec.territoryRadius;
+      const nearLive = nearestWorldPosition(playerAnchor, liveCenter);
+      const inTrigger = distToCenter <= spec.triggerRadius;
+
       if (inTerritory && !e.alertedInTerritory && !activeChallengeBossId) {
         e.alertedInTerritory = true;
         if (!cleared) {
           audio?.play?.("click");
-          hud?.toast?.(`⚠️ 已进入【${spec.name}】固定领地！靠近按 B 发起英语单词挑战（可随时撤离）`, "warn");
+          hud?.toast?.(`⚠️ 遭遇巡游海怪【${spec.name}】！靠近按 B 发起英语单词挑战（可随时撤离）`, "warn");
         }
       } else if (!inTerritory && e.alertedInTerritory) {
         e.alertedInTerritory = false;
       }
 
       if (activeChallengeBossId === spec.id) {
-        // Face player during active challenge
-        const nearPos = nearestWorldPosition(playerAnchor, mesh.position);
-        mesh.position.x = nearPos.x;
-        mesh.position.z = nearPos.z;
+        mesh.position.x = nearLive.x;
+        mesh.position.z = nearLive.z;
         mesh.rotation.y = Math.atan2(worldDelta(mesh.position.x, playerX), worldDelta(mesh.position.z, playerZ));
       } else {
-        e.state = inTrigger ? "ALERT" : "IDLE";
-        if (!inTrigger) {
-          // Gentle patrol strictly inside fixed territory
-          e.patrolAngle += dt * 0.32;
-          const rPatrol = Math.min(8.5, spec.triggerRadius * 0.45);
-          const rawTx = spec.position.x + Math.cos(e.patrolAngle) * rPatrol;
-          const rawTz = spec.position.z + Math.sin(e.patrolAngle) * rPatrol;
-          const nearT = nearestWorldPosition(playerAnchor, { x: rawTx, z: rawTz });
-          mesh.rotation.y = Math.atan2(nearT.x - mesh.position.x, nearT.z - mesh.position.z);
-          mesh.position.x = nearT.x;
-          mesh.position.z = nearT.z;
-        } else {
-          const nearPos = nearestWorldPosition(playerAnchor, mesh.position);
-          mesh.position.x = nearPos.x;
-          mesh.position.z = nearPos.z;
-          mesh.rotation.y = Math.atan2(worldDelta(mesh.position.x, playerX), worldDelta(mesh.position.z, playerZ));
-        }
+        e.state = inTrigger ? "ALERT" : "PATROL";
+        mesh.position.x = nearLive.x;
+        mesh.position.z = nearLive.z;
+        mesh.rotation.y = inTrigger
+          ? Math.atan2(worldDelta(mesh.position.x, playerX), worldDelta(mesh.position.z, playerZ))
+          : (patrol?.yaw ?? mesh.rotation.y);
       }
 
       // Bob on wave surface + hit/miss/repel feedback animations
@@ -372,7 +388,7 @@ export class SeaMonsterWorld {
         mesh.rotation.y = -(cr.heading || 0);
       }
     }
-    return { nearEntry, promptText };
+    return { nearEntry, promptText, disturbances };
   }
 
   getEntryById(bossId) {

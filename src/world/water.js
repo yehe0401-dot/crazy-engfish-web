@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 
-import { WORLD_SIZE } from "./worldTopology.js";
+import { WORLD_SIZE, worldDelta } from "./worldTopology.js";
 
 export const WAVE_ORIGIN = Object.freeze({ x: 0, z: -54 });
 
@@ -52,20 +52,82 @@ function fract(v) {
  *   with zero seam discontinuity and matches Sunlight Island coastal practice waves.
  * - Secondary cross-swell (~+0.80, -0.60) provides a diagonal return swell for carving back.
  */
-export function sampleWaveField(wx, wz, t, waveScale) {
+const ABYSS_BLEND_START = 2300;
+const ABYSS_BLEND_END = 2900;
+const MAX_MONSTER_DISTURBANCES = 3;
+
+// Deterministic Moon Abyss current-swell harmonics (fixed on 60km torus; feels organic/random, actually fixed unless disturbed by sea monsters)
+const ABYSS_WARP_A_NX = 17;
+const ABYSS_WARP_A_NZ = -13;
+const ABYSS_WARP_B_NX = 11;
+const ABYSS_WARP_B_NZ = 19;
+const ABYSS_SW1_NX = 412;
+const ABYSS_SW1_NZ = 528;
+const ABYSS_SW1_KX = ABYSS_SW1_NX * TORUS_K_UNIT;
+const ABYSS_SW1_KZ = ABYSS_SW1_NZ * TORUS_K_UNIT;
+const ABYSS_SW2_NX = -590;
+const ABYSS_SW2_NZ = 340;
+const ABYSS_SW2_KX = ABYSS_SW2_NX * TORUS_K_UNIT;
+const ABYSS_SW2_KZ = ABYSS_SW2_NZ * TORUS_K_UNIT;
+
+let _activeDisturbances = [];
+
+export function setGlobalWaveDisturbances(list) {
+  if (!Array.isArray(list)) {
+    _activeDisturbances = [];
+    return;
+  }
+  _activeDisturbances = list.slice(0, MAX_MONSTER_DISTURBANCES).map((d) => ({
+    x: Number(d.x) || 0,
+    z: Number(d.z) || 0,
+    radius: Math.max(1, Number(d.radius) || 350),
+    intensity: Math.max(0, Number(d.intensity) || 0),
+    swirlDir: (Number(d.swirlDir) || 1) >= 0 ? 1 : -1,
+    phaseSeed: Number(d.phaseSeed) || 0,
+  }));
+}
+
+export function getGlobalWaveDisturbances() {
+  return _activeDisturbances;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const v = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return v * v * (3 - 2 * v);
+}
+
+/**
+ * Shared CPU/GPU Ocean Wave Field Sampler (WORLD_WRAP_V1 + Moon Abyss Current + Sea Monster Distortion).
+ * - Shallow/mid seas: coherent periodic dual-swell across 60km torus (zero boundary clash)
+ * - Moon Abyss (r >= 2600m): transitions into fixed toroidal domain-warped current swells
+ *   (feels organic/random, actually deterministic & learnable on saved routes unless a sea monster arrives)
+ * - Active sea monsters distort nearby wave height (surge up to ~2.1x) and scramble wave direction
+ */
+export function sampleWaveField(wx, wz, t, waveScale, disturbances = _activeDisturbances) {
   const scale = Math.max(0, Number(waveScale) || 0);
   const ux = fract(wx / WORLD_SIZE);
   const uz = fract(wz / WORLD_SIZE);
 
+  // Torus distance from Sunlight Island origin for smooth Moon Abyss current transition
+  const ox = worldDelta(WAVE_ORIGIN.x, wx);
+  const oz = worldDelta(WAVE_ORIGIN.z, wz);
+  const distFromOrigin = Math.hypot(ox, oz);
+  const abyssBlend = smoothstep(ABYSS_BLEND_START, ABYSS_BLEND_END, distFromOrigin);
+
+  // Fixed toroidal domain-warp in Moon Abyss (creates organic current feel while remaining 100% deterministic)
+  const warpPhiA = TWO_PI * fract(ABYSS_WARP_A_NX * ux + ABYSS_WARP_A_NZ * uz);
+  const warpPhiB = TWO_PI * fract(ABYSS_WARP_B_NX * ux + ABYSS_WARP_B_NZ * uz);
+  const warpPhase = abyssBlend * (1.65 * Math.sin(warpPhiA) + 1.25 * Math.cos(warpPhiB));
+
   // Component 1 (dominant toroidal trade-wind swell)
-  const p1 = TWO_PI * fract(WAVE1_NX * ux + WAVE1_NZ * uz) - t * WAVE1_OMEGA;
+  const p1 = TWO_PI * fract(WAVE1_NX * ux + WAVE1_NZ * uz) + warpPhase * 0.65 - t * WAVE1_OMEGA;
   const s1 = Math.sin(p1) * 0.5 + 0.5;
   const c1 = Math.cos(p1);
   const wall1 = Math.pow(s1, 2.35) * 2.2 - 0.72;
   const dWall1dP = 2.35 * Math.pow(Math.max(s1, 0.0001), 1.35) * (0.5 * c1) * 2.2;
 
   // Component 2 (secondary diagonal cross-swell for carving & return routes)
-  const p2 = TWO_PI * fract(WAVE2_NX * ux + WAVE2_NZ * uz) - t * WAVE2_OMEGA;
+  const p2 = TWO_PI * fract(WAVE2_NX * ux + WAVE2_NZ * uz) - warpPhase * 0.45 - t * WAVE2_OMEGA;
   const s2 = Math.sin(p2) * 0.5 + 0.5;
   const c2 = Math.cos(p2);
   const wall2 = Math.pow(s2, 2.0) * 0.85 - 0.3;
@@ -76,26 +138,82 @@ export function sampleWaveField(wx, wz, t, waveScale) {
   const chop = Math.sin(p3) * 0.09;
   const dChopdP = Math.cos(p3) * 0.09;
 
-  const height = (wall1 * 1.18 + wall2 * 0.5 + chop) * scale;
+  // Moon Abyss fixed multi-directional current swells (blended in smoothly past 2300m-2900m)
+  let abyssHeight = 0;
+  let abyssGradX = 0;
+  let abyssGradZ = 0;
+  let abyssVel = 0;
+  if (abyssBlend > 0.0001) {
+    const ap1 = TWO_PI * fract(ABYSS_SW1_NX * ux + ABYSS_SW1_NZ * uz) + warpPhase - t * 0.54;
+    const ap2 = TWO_PI * fract(ABYSS_SW2_NX * ux + ABYSS_SW2_NZ * uz) - warpPhase * 0.85 - t * 0.71;
+    const aH1 = Math.sin(ap1) * 0.95;
+    const aH2 = Math.cos(ap2) * 0.72;
+    abyssHeight = (aH1 + aH2) * abyssBlend;
+    abyssGradX = (Math.cos(ap1) * 0.95 * ABYSS_SW1_KX - Math.sin(ap2) * 0.72 * ABYSS_SW2_KX) * abyssBlend;
+    abyssGradZ = (Math.cos(ap1) * 0.95 * ABYSS_SW1_KZ - Math.sin(ap2) * 0.72 * ABYSS_SW2_KZ) * abyssBlend;
+    abyssVel = (-Math.cos(ap1) * 0.95 * 0.54 + Math.sin(ap2) * 0.72 * 0.71) * abyssBlend;
+  }
 
-  const g1 = dWall1dP * 1.18 * scale;
-  const g2 = dWall2dP * 0.5 * scale;
-  const g3 = dChopdP * scale;
+  // Sea monster real-time disturbance (height surge + direction scrambling)
+  let disturbStrength = 0;
+  let disturbRotAngle = 0;
+  let disturbExtraY = 0;
+  let disturbGradX = 0;
+  let disturbGradZ = 0;
+  if (disturbances && disturbances.length) {
+    for (let i = 0; i < disturbances.length && i < MAX_MONSTER_DISTURBANCES; i++) {
+      const m = disturbances[i];
+      if (!m || m.intensity <= 0.001) continue;
+      const mdx = worldDelta(m.x, wx);
+      const mdz = worldDelta(m.z, wz);
+      const md = Math.hypot(mdx, mdz);
+      if (md >= m.radius) continue;
+      const wFactor = smoothstep(m.radius, m.radius * 0.15, md) * m.intensity;
+      disturbStrength = Math.min(1.5, disturbStrength + wFactor);
+      const swirl = (m.swirlDir || 1);
+      disturbRotAngle += wFactor * (1.85 * swirl + 0.65 * Math.sin(t * 0.45 + (m.phaseSeed || 0)));
+      const chaosPhase = md * 0.095 - t * 1.45 + (m.phaseSeed || 0);
+      const chaosWave = Math.sin(chaosPhase) * 1.25 * wFactor;
+      disturbExtraY += chaosWave;
+      if (md > 0.01) {
+        const dChaos = Math.cos(chaosPhase) * 0.095 * 1.25 * wFactor;
+        disturbGradX += dChaos * (mdx / md);
+        disturbGradZ += dChaos * (mdz / md);
+      }
+    }
+  }
 
-  const gradientX = g1 * WAVE1_KX + g2 * WAVE2_KX + g3 * WAVE3_KX;
-  const gradientZ = g1 * WAVE1_KZ + g2 * WAVE2_KZ + g3 * WAVE3_KZ;
+  const heightGain = 1.0 + Math.min(1.25, disturbStrength * 0.95);
+  const baseHeight = wall1 * (1.18 - abyssBlend * 0.28) + wall2 * 0.5 + chop + abyssHeight;
+  const height = (baseHeight * heightGain + disturbExtraY) * scale;
+
+  const g1 = dWall1dP * (1.18 - abyssBlend * 0.28) * heightGain * scale;
+  const g2 = dWall2dP * 0.5 * heightGain * scale;
+  const g3 = dChopdP * heightGain * scale;
+
+  const rawGradX = g1 * WAVE1_KX + g2 * WAVE2_KX + g3 * WAVE3_KX + abyssGradX * heightGain * scale + disturbGradX * scale;
+  const rawGradZ = g1 * WAVE1_KZ + g2 * WAVE2_KZ + g3 * WAVE3_KZ + abyssGradZ * heightGain * scale + disturbGradZ * scale;
+
+  // Apply directional rotation when inside a sea monster disturbance zone (and subtle fixed current angle in Moon Abyss)
+  const totalRot = abyssBlend * 0.45 * Math.sin(warpPhiA) + disturbRotAngle;
+  const cosR = Math.cos(totalRot);
+  const sinR = Math.sin(totalRot);
+  const dirX = WAVE1_DIR_X * cosR - WAVE1_DIR_Z * sinR;
+  const dirZ = WAVE1_DIR_X * sinR + WAVE1_DIR_Z * cosR;
+  const gradientX = rawGradX * cosR - rawGradZ * sinR;
+  const gradientZ = rawGradX * sinR + rawGradZ * cosR;
 
   const verticalVelocity = (
-    -dWall1dP * WAVE1_OMEGA * 1.18
+    (-dWall1dP * WAVE1_OMEGA * (1.18 - abyssBlend * 0.28)
     - dWall2dP * WAVE2_OMEGA * 0.5
     - dChopdP * WAVE3_OMEGA
+    + abyssVel) * heightGain
   ) * scale;
 
-  const amplitude = scale * 1.65;
+  const amplitude = scale * 1.65 * heightGain;
   const phaseSpeed = WAVE1_OMEGA / WAVE1_K;
 
-  // Local crest & face quality indicators
-  const slopeAlongDir = gradientX * WAVE1_DIR_X + gradientZ * WAVE1_DIR_Z;
+  const slopeAlongDir = gradientX * dirX + gradientZ * dirZ;
   const crestScore = scale > 0.01
     ? Math.max(0, Math.min(1, s1 * s1 * (1 - Math.min(1, Math.abs(slopeAlongDir) / 0.22))))
     : 0;
@@ -108,10 +226,12 @@ export function sampleWaveField(wx, wz, t, waveScale) {
     gradientX,
     gradientZ,
     verticalVelocity,
-    directionX: WAVE1_DIR_X,
-    directionZ: WAVE1_DIR_Z,
+    directionX: dirX,
+    directionZ: dirZ,
     secondaryDirectionX: WAVE2_DIR_X,
     secondaryDirectionZ: WAVE2_DIR_Z,
+    abyssBlend,
+    disturbance: disturbStrength,
     amplitude,
     phaseSpeed,
     crestScore,
@@ -136,15 +256,25 @@ const VERT = /* glsl */ `
   uniform float uTime;
   uniform float uWaveScale;
   uniform vec2 uVesselPos;
+  uniform vec4 uMonsterDisturb[3];
+  uniform vec4 uMonsterMeta[3];
+  uniform int uMonsterCount;
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
   varying float vFogDepth;
+  varying float vDisturb;
+  varying float vDisturb;
 
   const float TWO_PI = 6.28318530718;
   const float WORLD_SIZE = 60000.0;
+  const float HALF_WORLD = 30000.0;
   const float TORUS_K_UNIT = 6.28318530718 / 60000.0;
+
+  vec2 torusDelta(vec2 fromP, vec2 toP) {
+    return mod(toP - fromP + HALF_WORLD, WORLD_SIZE) - HALF_WORLD;
+  }
 
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -154,9 +284,15 @@ const VERT = /* glsl */ `
     float mask = 1.0 - smoothstep(105.0, 145.0, d);
 
     vec2 u = fract(wp.xz / WORLD_SIZE);
+    float distFromOrigin = length(torusDelta(vec2(0.0, -54.0), wp.xz));
+    float abyssBlend = smoothstep(2300.0, 2900.0, distFromOrigin);
+
+    float warpPhiA = TWO_PI * fract(17.0 * u.x - 13.0 * u.y);
+    float warpPhiB = TWO_PI * fract(11.0 * u.x + 19.0 * u.y);
+    float warpPhase = abyssBlend * (1.65 * sin(warpPhiA) + 1.25 * cos(warpPhiB));
 
     // Component 1: primary toroidal trade-wind swell (nx=12, nz=630)
-    float p1 = TWO_PI * fract(12.0 * u.x + 630.0 * u.y) - t * 0.62;
+    float p1 = TWO_PI * fract(12.0 * u.x + 630.0 * u.y) + warpPhase * 0.65 - t * 0.62;
     float s1 = sin(p1) * 0.5 + 0.5;
     float c1 = cos(p1);
     float wall1 = pow(s1, 2.35) * 2.2 - 0.72;
@@ -165,7 +301,7 @@ const VERT = /* glsl */ `
     float k1z = 630.0 * TORUS_K_UNIT;
 
     // Component 2: secondary diagonal return cross-swell (nx=573, nz=-430)
-    float p2 = TWO_PI * fract(573.0 * u.x - 430.0 * u.y) - t * 0.78;
+    float p2 = TWO_PI * fract(573.0 * u.x - 430.0 * u.y) - warpPhase * 0.45 - t * 0.78;
     float s2 = sin(p2) * 0.5 + 0.5;
     float c2 = cos(p2);
     float wall2 = pow(s2, 2.0) * 0.85 - 0.3;
@@ -180,19 +316,64 @@ const VERT = /* glsl */ `
     float k3x = 955.0 * TORUS_K_UNIT;
     float k3z = 2674.0 * TORUS_K_UNIT;
 
-    float rawY = (wall1 * 1.18 + wall2 * 0.5 + chop) * uWaveScale;
-    float curlX = (c1 * 0.028 + c2 * 0.44) * uWaveScale * 0.52;
-    float curlZ = (c1 * 1.45 - c2 * 0.33) * uWaveScale * 0.52;
+    // Moon Abyss fixed current swells
+    float ap1 = TWO_PI * fract(412.0 * u.x + 528.0 * u.y) + warpPhase - t * 0.54;
+    float ap2 = TWO_PI * fract(-590.0 * u.x + 340.0 * u.y) - warpPhase * 0.85 - t * 0.71;
+    float abyssH = (sin(ap1) * 0.95 + cos(ap2) * 0.72) * abyssBlend;
+    float abyssGX = (cos(ap1) * 0.95 * (412.0 * TORUS_K_UNIT) - sin(ap2) * 0.72 * (-590.0 * TORUS_K_UNIT)) * abyssBlend;
+    float abyssGZ = (cos(ap1) * 0.95 * (528.0 * TORUS_K_UNIT) - sin(ap2) * 0.72 * (340.0 * TORUS_K_UNIT)) * abyssBlend;
+
+    // Sea monster real-time disturbance
+    float disturbStrength = 0.0;
+    float disturbRot = 0.0;
+    float disturbExtraY = 0.0;
+    float disturbGX = 0.0;
+    float disturbGZ = 0.0;
+    for (int i = 0; i < 3; i++) {
+      if (i >= uMonsterCount) break;
+      vec4 md = uMonsterDisturb[i];
+      vec4 mm = uMonsterMeta[i];
+      if (md.w <= 0.001) continue;
+      vec2 relM = torusDelta(md.xy, wp.xz);
+      float distM = length(relM);
+      if (distM < md.z) {
+        float wf = smoothstep(md.z, md.z * 0.15, distM) * md.w;
+        disturbStrength = min(1.5, disturbStrength + wf);
+        disturbRot += wf * (1.85 * mm.x + 0.65 * sin(t * 0.45 + mm.y));
+        float cp = distM * 0.095 - t * 1.45 + mm.y;
+        disturbExtraY += sin(cp) * 1.25 * wf;
+        if (distM > 0.01) {
+          float dcp = cos(cp) * 0.095 * 1.25 * wf;
+          disturbGX += dcp * (relM.x / distM);
+          disturbGZ += dcp * (relM.y / distM);
+        }
+      }
+    }
+
+    float heightGain = 1.0 + min(1.25, disturbStrength * 0.95);
+    float w1Weight = 1.18 - abyssBlend * 0.28;
+    float rawY = ((wall1 * w1Weight + wall2 * 0.5 + chop + abyssH) * heightGain + disturbExtraY) * uWaveScale;
+    float totalRot = abyssBlend * 0.45 * sin(warpPhiA) + disturbRot;
+    float cosR = cos(totalRot);
+    float sinR = sin(totalRot);
+
+    float baseCurlX = (c1 * 0.028 + c2 * 0.44) * uWaveScale * 0.52 * heightGain;
+    float baseCurlZ = (c1 * 1.45 - c2 * 0.33) * uWaveScale * 0.52 * heightGain;
+    float curlX = baseCurlX * cosR - baseCurlZ * sinR;
+    float curlZ = baseCurlX * sinR + baseCurlZ * cosR;
 
     wp.y += rawY * mask;
     wp.x += curlX * mask;
     wp.z += curlZ * mask;
 
-    float slopeX = (dWall1dP * k1x * 1.18 + dWall2dP * k2x * 0.5 + dChopdP * k3x) * uWaveScale * mask;
-    float slopeZ = (dWall1dP * k1z * 1.18 + dWall2dP * k2z * 0.5 + dChopdP * k3z) * uWaveScale * mask;
+    float rawSX = ((dWall1dP * k1x * w1Weight + dWall2dP * k2x * 0.5 + dChopdP * k3x + abyssGX) * heightGain + disturbGX) * uWaveScale * mask;
+    float rawSZ = ((dWall1dP * k1z * w1Weight + dWall2dP * k2z * 0.5 + dChopdP * k3z + abyssGZ) * heightGain + disturbGZ) * uWaveScale * mask;
+    float slopeX = rawSX * cosR - rawSZ * sinR;
+    float slopeZ = rawSX * sinR + rawSZ * cosR;
     vNormal = normalize(vec3(-slopeX, 1.0, -slopeZ));
 
     vCrest = clamp((rawY / max(0.4, uWaveScale * 1.65)) * 0.5 + 0.42, 0.0, 1.0);
+    vDisturb = clamp(disturbStrength, 0.0, 1.0);
     vWorldPos = wp.xyz;
 
     vec4 mvPos = viewMatrix * wp;
@@ -255,7 +436,7 @@ const FRAG = /* glsl */ `
     vec2 uFrag = fract(wp / 60000.0);
     float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;
     float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
-    float foam = clamp(web + ridgeFoam, 0.0, 0.96);
+    float foam = clamp(web + ridgeFoam + vDisturb * 0.24 * smoothstep(0.35, 0.85, vCrest), 0.0, 0.98);
 
     vec3 H = normalize(L + V);
     float spec = pow(max(dot(N, H), 0.0), 46.0);
@@ -331,6 +512,9 @@ export class WaterSurface {
         uHarborLight: { value: new THREE.Vector3() },
         uFoamScale: { value: 1.0 },
         uVesselPos: { value: new THREE.Vector2(0, 0) },
+        uMonsterDisturb: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },
+        uMonsterMeta: { value: [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] },
+        uMonsterCount: { value: 0 },
       },
     });
     this.material = material;
@@ -419,6 +603,25 @@ export class WaterSurface {
 
   setHarborLight(light) {
     this.material.uniforms.uHarborLight.value.set(light?.x ?? 0, light?.z ?? 0, light?.radius ?? 0);
+  }
+
+  setWaveDisturbances(list) {
+    setGlobalWaveDisturbances(list);
+    if (!this.material?.uniforms?.uMonsterDisturb) return;
+    const arr = getGlobalWaveDisturbances();
+    const uDist = this.material.uniforms.uMonsterDisturb.value;
+    const uMeta = this.material.uniforms.uMonsterMeta.value;
+    this.material.uniforms.uMonsterCount.value = arr.length;
+    for (let i = 0; i < MAX_MONSTER_DISTURBANCES; i++) {
+      const m = arr[i];
+      if (m) {
+        uDist[i].set(m.x, m.z, m.radius, m.intensity);
+        uMeta[i].set(m.swirlDir, m.phaseSeed, 0, 0);
+      } else {
+        uDist[i].set(0, 0, 1, 0);
+        uMeta[i].set(1, 0, 0, 0);
+      }
+    }
   }
 
   setVesselCenter(x, z) {
