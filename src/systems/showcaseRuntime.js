@@ -11,6 +11,8 @@ import { SEA_MONSTERS } from "../data/seaMonsters.js";
 import { GUARDIAN_CONFIGS } from "../data/islandGuardianConfig.js";
 import { startGuardianChallenge } from "./islandGuardianChallenge.js";
 import { grantTemporaryBaseWordsFromNpc, grantTemporaryDeepSeaExpressionsFromNpc, grantWorkshopRodKnowledge, ensureCreationKnowledgeState, grantKnowledge, KNOWLEDGE_SOURCE } from "./creationKnowledge.js";
+import { getAllV2UnlockableWordIds } from "../data/wordLibrary1000.js";
+import { ALL_EXPRESSIONS } from "../data/creationDictionary.js";
 
 export const SHOWCASE_SEA_PRESETS = Object.freeze({
   sunlight: { name: "阳光浅滩湾", x: 0, z: 62 },
@@ -34,6 +36,7 @@ export function parseShowcaseParams(searchStr = null) {
     sea: sp.get("sea") || null,
     monster: sp.get("monster") || null,
     fish: sp.get("fish") || null,
+    expr: sp.get("expr") || null,
   };
 }
 
@@ -66,6 +69,13 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
   grantWorkshopRodKnowledge(base, { eventId: "sc_rod_init", now });
   grantTemporaryBaseWordsFromNpc(base, { now });
   grantTemporaryDeepSeaExpressionsFromNpc(base, { now });
+  // Unlock all V2 1000-word vocabulary & animated expressions for Creation Showcase
+  for (const wid of getAllV2UnlockableWordIds()) {
+    grantKnowledge(ck, wid, { source: KNOWLEDGE_SOURCE.NPC, eventId: `sc_v2_${wid}`, now });
+  }
+  for (const ex of ALL_EXPRESSIONS) {
+    grantKnowledge(ck, ex.id, { source: KNOWLEDGE_SOURCE.NPC, eventId: `sc_ex_${ex.id}`, now });
+  }
 
   // Apply explicit user selector overrides
   if (Number.isInteger(params.rod) && params.rod >= 0) {
@@ -91,7 +101,21 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
     case "creation": {
       startMode = "island";
       openPanel = "creation";
-      toast = "🪄 【英语造物体验】已备齐 15 条普通鱼 + 1 条稀有皇冠鱼与全部词条！试试 FISH + ROD、APPLE ON TABLE 或 A DANCING CAT！";
+      // Add abundant A-Z letter fish (26 common fish) so all semantic combinations can be tested under real 3-fish economy
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (let i = 0; i < letters.length; i++) {
+        base.inventory.push({
+          speciesId: `sc_letter_${letters[i].toLowerCase()}`,
+          name: `字母鱼-${letters[i]}`,
+          rarity: "common",
+          letter: letters[i],
+          sizeCm: 28,
+          weightKg: 1.2,
+          value: 15,
+          previewSeeded: true,
+        });
+      }
+      toast = "🪄 【1000词英语造物体验】已解锁全部 1000 词条并配齐 A–Z 字母鱼 + 1 条稀有皇冠鱼！试试 APPLE、BIG RED APPLE、THREE APPLES、APPLE ON TABLE、CAT UNDER TREE、A RUNNING DOG！";
       break;
     }
     case "surfing": {
@@ -139,6 +163,7 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
     }
     case "fish_farming": {
       startMode = "island";
+      openPanel = "fish_farm";
       seedAndSettlePlayablePond(base, "harbor_0", { seedFishCount: 6, now: now - 12 * 3600 * 1000, advanceCycles: 2 });
       toast = "🐟 【渔业养殖体验】已用隔离时钟预推进 2 个 6 小时养殖周期，前往渔场或日志栏即可收获与投苗！";
       break;
@@ -207,7 +232,7 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
   }
 
   assignState(base);
-  return { ok: true, sceneId: params.sceneId, startMode, openPanel, toast, state: base };
+  return { ok: true, sceneId: params.sceneId, startMode, openPanel, initialExpr: params.expr || null, toast, state: base };
 }
 
 

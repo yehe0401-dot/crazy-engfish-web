@@ -1,3 +1,4 @@
+import { V2_NOUN_BINDINGS, V2_ADJ_BINDINGS, V2_NUM_BINDINGS, V2_SAFETY_BLOCKED_WORDS } from "./wordLibrary1000.js";
 // BATCH_03: ENGLISH_CREATION_ENGINE_V1 — Compact Authoritative Creation Dictionary,
 // Morphology/Compound Registry, Reserved Deep-Sea Expressions (RESERVED_BATCH05),
 // and Prefabricated Model & Capability Registry.
@@ -101,14 +102,27 @@ export const REGISTERED_COMPOUNDS = Object.freeze({
 
 export const ATTRIBUTE_COMPONENTS = Object.freeze({
   COLOR: Object.freeze({
-    allowedValues: ["RED", "BLUE", "GREEN", "YELLOW"],
-    hexMap: Object.freeze({ RED: 0xe64a45, BLUE: 0x3b96e8, GREEN: 0x46b868, YELLOW: 0xf4cf45 }),
+    allowedValues: ["RED", "BLUE", "GREEN", "YELLOW", "BLACK", "WHITE", "BROWN", "GRAY", "PINK", "PURPLE", "SILVER", "ORANGE", "GOLD"],
+    hexMap: Object.freeze({
+      RED: 0xe64a45, BLUE: 0x3b96e8, GREEN: 0x46b868, YELLOW: 0xf4cf45,
+      BLACK: 0x1e293b, WHITE: 0xf8fafc, BROWN: 0x92400e, GRAY: 0x94a3b8,
+      PINK: 0xf472b6, PURPLE: 0xa855f7, SILVER: 0xcbd5e1, ORANGE: 0xf97316, GOLD: 0xfbbf24,
+    }),
     applyMode: "SHARED_MATERIAL_PARAMETER",
   }),
   SIZE: Object.freeze({
-    allowedValues: ["BIG", "SMALL"],
-    scaleMap: Object.freeze({ BIG: 1.55, SMALL: 0.65 }),
+    allowedValues: ["BIG", "SMALL", "HUGE", "TALL", "SHORT", "LONG"],
+    scaleMap: Object.freeze({ BIG: 1.55, SMALL: 0.65, HUGE: 1.95, TALL: 1.4, SHORT: 0.72, LONG: 1.35 }),
     applyMode: "BOUNDED_SCALE",
+  }),
+  SHAPE: Object.freeze({
+    allowedValues: ["ROUND", "SQUARE", "WIDE", "TALL"],
+    scaleVecMap: Object.freeze({ ROUND: [1.1, 1.0, 1.1], SQUARE: [1.0, 1.0, 1.0], WIDE: [1.35, 0.85, 1.0], TALL: [0.85, 1.45, 0.85] }),
+    applyMode: "BOUNDED_SCALE",
+  }),
+  EFFECT: Object.freeze({
+    allowedValues: ["GLOWING", "DARK", "COLD", "HOT", "TRANSPARENT", "HAPPY", "FAST", "SLOW"],
+    applyMode: "VISUAL_STATE_PARAMETER",
   }),
 });
 
@@ -120,6 +134,11 @@ export const RELATION_RULES = Object.freeze({
   WITH: { id: "WITH", meaningZh: "带有 / 和……一起", operation: "COMPOSE_GROUP", requiresValidGroupLayout: true, example: "HOUSE WITH GARDEN" },
   TO: { id: "TO", meaningZh: "通向 / 到……", operation: "CREATE_DIRECTIONAL_RELATION", example: "CAT TO DOG" },
   FROM: { id: "FROM", meaningZh: "来自 / 从……", operation: "DEFINE_RELATION_ORIGIN", example: "BOAT FROM CAT TO DOG" },
+  ABOVE: { id: "ABOVE", meaningZh: "在……上方", operation: "PLACE_ABOVE", example: "BIRD ABOVE TREE" },
+  BEHIND: { id: "BEHIND", meaningZh: "在……后面", operation: "PLACE_BEHIND", example: "CAT BEHIND HOUSE" },
+  IN_FRONT_OF: { id: "IN_FRONT_OF", meaningZh: "在……前面", operation: "PLACE_IN_FRONT", example: "DOG IN FRONT OF HOUSE" },
+  LEFT_OF: { id: "LEFT_OF", meaningZh: "在……左侧", operation: "PLACE_LEFT", example: "CHAIR LEFT TABLE" },
+  RIGHT_OF: { id: "RIGHT_OF", meaningZh: "在……右侧", operation: "PLACE_RIGHT", example: "CHAIR RIGHT TABLE" },
 });
 
 // Reserved deep-sea expression components (parsed & permission-checked in BATCH_03; runtime animations in BATCH_05)
@@ -196,8 +215,21 @@ export const EXPRESSION_REGISTRY = Object.freeze([
   },
 ]);
 
+const V2_BEHAVIOR_EXPRESSIONS = [
+  { id: "PHRASE_RUNNING", display: "A RUNNING ...", meaningZh: "一个正在奔跑的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "RUNNING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "RUN", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_WALKING", display: "A WALKING ...", meaningZh: "一个正在行走的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "WALKING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "WALK", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_JUMPING", display: "A JUMPING ...", meaningZh: "一个正在跳跃的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "JUMPING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "JUMP", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_SWIMMING", display: "A SWIMMING ...", meaningZh: "一个正在游泳的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "SWIMMING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "SWIM", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_SPINNING", display: "A SPINNING ...", meaningZh: "一个正在旋转的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "SPINNING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "SPIN", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_GLOWING", display: "A GLOWING ...", meaningZh: "一个正在发光的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "GLOWING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "GLOW", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_WAVING", display: "A WAVING ...", meaningZh: "一个正在挥手摇摆的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "WAVING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "WAVE", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_SLEEPING", display: "A SLEEPING ...", meaningZh: "一个正在睡觉的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "SLEEPING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "SLEEP", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+  { id: "PHRASE_GROWING", display: "A GROWING ...", meaningZh: "一个正在生长的……", type: KNOWLEDGE_TYPES.BEHAVIOR_PHRASE, matchPrefix: ["A", "GROWING"], optionalArticle: true, slot: "TARGET_ENTITY", behaviorModuleId: "GROW", runtimeMode: "INTERACTION", implementationStatus: "AVAILABLE" },
+];
+export const ALL_EXPRESSIONS = Object.freeze([...EXPRESSION_REGISTRY, ...V2_BEHAVIOR_EXPRESSIONS]);
+
 export const EXPRESSION_BY_ID = Object.freeze(
-  Object.fromEntries(EXPRESSION_REGISTRY.map((e) => [e.id, e]))
+  Object.fromEntries(ALL_EXPRESSIONS.map((e) => [e.id, e]))
 );
 
 // Prefabricated Model & Semantic Capability Registry
@@ -605,23 +637,81 @@ export function getAvailableDictionaryEntries() {
   return CREATION_DICTIONARY.filter((e) => e.availability === "AVAILABLE");
 }
 
+function buildV2NounEntry(upper, tuple) {
+  const [zh, modelId, archetype, color, scale] = tuple;
+  return {
+    id: upper,
+    canonical: upper,
+    semanticId: modelId,
+    meaningZh: zh,
+    type: KNOWLEDGE_TYPES.NOUN,
+    modelId,
+    v2Archetype: archetype || modelId,
+    defaultColor: color,
+    defaultScale: scale || 1.0,
+    availability: "AVAILABLE",
+    gameplayAdapterId: "DECORATION",
+    isV2Word: true,
+  };
+}
+
 export function resolveNounEntry(token) {
   if (!token) return null;
   const upper = String(token).toUpperCase();
+  if (V2_SAFETY_BLOCKED_WORDS.includes(upper)) return null;
   const direct = DICTIONARY_BY_ID[upper];
   if (direct && (direct.type === KNOWLEDGE_TYPES.NOUN || direct.type === KNOWLEDGE_TYPES.COMPOUND)) {
-    return { entry: direct, plural: false };
+    if (direct.modelId || !V2_NOUN_BINDINGS[upper]) {
+      return { entry: direct, plural: false };
+    }
+    return { entry: { ...direct, ...buildV2NounEntry(upper, V2_NOUN_BINDINGS[upper]) }, plural: false };
   }
   const singular = PLURAL_TO_SINGULAR[upper];
   if (singular && DICTIONARY_BY_ID[singular]) {
     return { entry: DICTIONARY_BY_ID[singular], plural: upper !== "FISH" };
   }
+  if (V2_NOUN_BINDINGS[upper]) {
+    return { entry: buildV2NounEntry(upper, V2_NOUN_BINDINGS[upper]), plural: false };
+  }
+  // Auto-singularize regular plurals for all 259 V2 nouns
+  const candidates = [];
+  if (upper.endsWith("IES") && upper.length > 4) candidates.push(upper.slice(0, -3) + "Y");
+  if (upper.endsWith("ES") && upper.length > 3) candidates.push(upper.slice(0, -2));
+  if (upper.endsWith("S") && upper.length > 2) candidates.push(upper.slice(0, -1));
+  for (const cand of candidates) {
+    if (DICTIONARY_BY_ID[cand] && DICTIONARY_BY_ID[cand].type === KNOWLEDGE_TYPES.NOUN) {
+      return { entry: DICTIONARY_BY_ID[cand], plural: true };
+    }
+    if (V2_NOUN_BINDINGS[cand]) {
+      return { entry: buildV2NounEntry(cand, V2_NOUN_BINDINGS[cand]), plural: true };
+    }
+  }
   return null;
 }
 
 export function resolveAttributeEntry(token) {
-  const entry = DICTIONARY_BY_ID[String(token || "").toUpperCase()];
+  const upper = String(token || "").toUpperCase();
+  const entry = DICTIONARY_BY_ID[upper];
   if (entry && entry.type === KNOWLEDGE_TYPES.ADJECTIVE) return entry;
+  if (V2_ADJ_BINDINGS[upper]) {
+    const [zh, attrType, value] = V2_ADJ_BINDINGS[upper];
+    return {
+      id: upper,
+      canonical: upper,
+      meaningZh: zh,
+      type: KNOWLEDGE_TYPES.ADJECTIVE,
+      attributeKey: attrType,
+      attributeValue: value,
+      availability: "AVAILABLE",
+      isV2Word: true,
+    };
+  }
+  return null;
+}
+
+export function resolveV2NumberWord(token) {
+  const upper = String(token || "").toUpperCase();
+  if (V2_NUM_BINDINGS[upper]) return V2_NUM_BINDINGS[upper][1];
   return null;
 }
 

@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-82",
+          "title": "CREATION_ENGINE_V2 1000词真实英语造物系统（259 真实3D低模 + 语义组合 + 1000词3D图鉴）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/creation-engine-v2",
+          "summary": "导入 Crazy_EngFish_1000词分类词库.xlsx（1000 词/17 类，保留 NDL 1.1 与 CC BY-SA 4.0 署名）；构建参数化 Three.js 低模工厂 creationAssetFactory.js 真实实现 259 个具体名词 3D 轮廓、29 动作动词、37 属性修饰、25 空间介词与 16 数词（共 366 已实现 / 223 部分实现 / 411 未实现含 gun 禁造）；打通 APPLE / BIG RED APPLE / THREE APPLES / APPLE ON TABLE / CAT UNDER TREE / A RUNNING DOG / A FLYING BIRD / A GLOWING FLOWER / FISH + ROD 全部语义组合与 3 鱼正式经济；上线 /showcase/gallery.html 1000词交互词典与3D素材图鉴并接入造物体验岛清空/一键试造；全仓 15 套件回归全绿，微信 4 MB 主包合规。"
+        },
+        {
           "id": "ISSUE-81",
           "title": "GAMEPLAY_SHOWCASE_V2 可交互游戏系统说明书（左右分栏 + 18系统01-12策划流程 + 实时只读遥测）",
           "status": "ready_for_review",
@@ -1189,10 +1197,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "7ba49fd",
+          "date": "2026-12-02 17:58",
+          "source": "codex_main",
+          "branch": "gemini/creation-engine-v2",
+          "title": "Merge pull request #81 from yehe0401-dot/gemini/gameplay-showcase-v2",
+          "files": []
+        },
+        {
+          "sha": "cc6d140",
+          "date": "2026-12-02 09:57",
+          "source": "gemini",
+          "branch": "gemini/creation-engine-v2",
+          "title": "feat(showcase): upgrade to GAMEPLAY_SHOWCASE_V2 interactive system manual (18 systems + live telemetry)",
+          "files": [
+            "index.html",
+            "scripts/test-showcase.mjs",
+            "showcase/index.html",
+            "showcase/systemSpecs.json",
+            "src/main.js",
+            "src/systems/showcaseRuntime.js"
+          ]
+        },
+        {
           "sha": "d8ec43f",
           "date": "2026-12-02 17:47",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-showcase-v2",
+          "source": "gemini",
+          "branch": "tag: mobile-d8ec43f",
           "title": "Merge pull request #80 from yehe0401-dot/gemini/showcase-hotfix-vessel",
           "files": []
         },
@@ -1200,7 +1231,7 @@
           "sha": "6c1d0b9",
           "date": "2026-12-02 09:47",
           "source": "gemini",
-          "branch": "origin/gemini/showcase-hotfix-vessel",
+          "branch": "gemini/creation-engine-v2",
           "title": "fix(showcase): use vessel.buildStage & setWorldTransform to fix surf/sail scene launch",
           "files": [
             "src/main.js",
@@ -1211,7 +1242,7 @@
           "sha": "1237eb9",
           "date": "2026-12-02 17:34",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v2",
+          "branch": "tag: mobile-1237eb9",
           "title": "Merge pull request #79 from yehe0401-dot/gemini/gameplay-showcase-v1",
           "files": []
         },
@@ -1246,7 +1277,7 @@
           "sha": "091b402",
           "date": "2026-12-02 15:23",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v2",
+          "branch": "gemini/creation-engine-v2",
           "title": "feat(qa,playability): AI_PLAYABILITY_INTEGRATION_V3 真实世界坐标/全内容#preview入口/G12语义点亮/G20防自授权与鱼苗保护/工坊单次Toast",
           "files": [
             "scripts/test-full-world-playable.mjs",
@@ -1307,7 +1338,7 @@
           "sha": "6cab3c7",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v2",
+          "branch": "gemini/creation-engine-v2",
           "title": "feat(wave-03): G21 authentic non-teleport voyage distance wiring & G14-G18 exploration loop alignment",
           "files": [
             "src/main.js"
@@ -1317,7 +1348,7 @@
           "sha": "ccea5e4",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v2",
+          "branch": "gemini/creation-engine-v2",
           "title": "feat(wave-02): centralized PLAYABLE_V1_RULES registry & G11 6h fish pond fallback with isolated clock",
           "files": [
             "src/data/playableV1Rules.js",
@@ -1329,7 +1360,7 @@
           "sha": "8090f14",
           "date": "2026-12-02 04:16",
           "source": "gemini",
-          "branch": "gemini/gameplay-showcase-v2",
+          "branch": "gemini/creation-engine-v2",
           "title": "feat(wave-01): CORE-COMPLETION-02 formal 3-fish FISH_CREATION_ECONOMY_V1, remove player level gate, NPC base words & registry sync",
           "files": [
             "docs/content/RULE_APPROVAL_POLICY.md",
@@ -1338,29 +1369,6 @@
             "docs/engineering/gameplay_03_acceptance.json",
             "docs/engineering/gameplay_04_acceptance.json",
             "docs/engineering/gameplay_05_acceptance.json"
-          ]
-        },
-        {
-          "sha": "ebbc57e",
-          "date": "2026-12-02 03:58",
-          "source": "gemini",
-          "branch": "tag: mobile-ebbc57e",
-          "title": "Merge pull request #75 from yehe0401-dot/gemini/core-gameplay-integration-v1",
-          "files": []
-        },
-        {
-          "sha": "996a3a3",
-          "date": "2026-12-02 04:56",
-          "source": "gemini",
-          "branch": "origin/gemini/core-gameplay-integration-v1",
-          "title": "feat(baseline): CORE-COMPLETION-01 统一开发与验收基线（无损集成PR #72/#73/#74 + G03真实童声ABC捕鱼）",
-          "files": [
-            ".agents/skills/game-world-understanding-playtest/SKILL.md",
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "assets/audio/abc_little_girl_song.mp3",
-            "docs/architecture/GAME_ENGINEERING_ARCHITECTURE.md",
-            "docs/content/CONTENT_ID_POLICY.md"
           ]
         }
       ];

@@ -1,3 +1,6 @@
+import { EXPRESSION_BY_ID } from "../data/creationDictionary.js";
+import { getAllV2UnlockableWordIds } from "../data/wordLibrary1000.js";
+const V2_UNLOCKABLE_SET = new Set(getAllV2UnlockableWordIds());
 // BATCH_03: ENGLISH_CREATION_ENGINE_V1 — Permanent Player Creation Knowledge Permissions,
 // Missing-Knowledge Tracking, and Canonical Composition Discovery Records.
 // Strictly separate from physical fish inventory: selling a fish NEVER erases learned knowledge,
@@ -88,7 +91,7 @@ export function grantKnowledge(knowledge, knowledgeId, {
   if (source === KNOWLEDGE_SOURCE.DEV_TEST && !allowDevTest) {
     return { ok: false, reason: "DEV_TEST_FORBIDDEN_IN_RELEASE" };
   }
-  const entry = DICTIONARY_BY_ID[knowledgeId];
+  const entry = DICTIONARY_BY_ID[knowledgeId] || EXPRESSION_BY_ID[knowledgeId] || (V2_UNLOCKABLE_SET.has(knowledgeId) ? { id: knowledgeId } : null);
   if (!entry) return { ok: false, reason: "UNKNOWN_KNOWLEDGE_ID" };
 
   const isExpression = entry.id.startsWith("PHRASE_") || entry.id.startsWith("EXPRESSION_");

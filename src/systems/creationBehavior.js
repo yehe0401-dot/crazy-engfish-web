@@ -50,6 +50,12 @@ export const BEHAVIOR_MODULES = Object.freeze({
     enablesBInteraction: true,
     defaultMode: BEHAVIOR_MODES.INTERACTION,
   }),
+  RUN: Object.freeze({ id: "RUN", status: "AVAILABLE", labelZh: "奔跑", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 4500, cooldownMs: 500, requiresObserved: true, disallowedCategories: ["ANCHORED_STRUCTURE"] }),
+  SWIM: Object.freeze({ id: "SWIM", status: "AVAILABLE", labelZh: "游泳", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 4500, cooldownMs: 500, requiresObserved: true, disallowedCategories: ["ANCHORED_STRUCTURE"] }),
+  SPIN: Object.freeze({ id: "SPIN", status: "AVAILABLE", labelZh: "旋转", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 4000, cooldownMs: 500, requiresObserved: true, disallowedCategories: [] }),
+  WAVE: Object.freeze({ id: "WAVE", status: "AVAILABLE", labelZh: "摇摆", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 3600, cooldownMs: 500, requiresObserved: true, disallowedCategories: [] }),
+  SLEEP: Object.freeze({ id: "SLEEP", status: "AVAILABLE", labelZh: "休息", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 5000, cooldownMs: 500, requiresObserved: true, disallowedCategories: [] }),
+  GROW: Object.freeze({ id: "GROW", status: "AVAILABLE", labelZh: "生长", defaultMode: BEHAVIOR_MODES.INTERACTION, durationMs: 4000, cooldownMs: 500, requiresObserved: true, disallowedCategories: [] }),
   GLOW: Object.freeze({
     id: "GLOW",
     labelZh: "发光",
@@ -79,12 +85,22 @@ export function evaluateRegisteredCondition(conditionId, worldContext) {
   return Boolean(def.evaluate(worldContext));
 }
 
+const V2_DYNAMIC_BEHAVIORS = new Set(["RUN", "WALK", "JUMP", "SWIM", "SPIN", "WAVE", "SLEEP", "GROW"]);
 export function isModelBehaviorCompatible(modelId, moduleId) {
   const mod = BEHAVIOR_MODULES[moduleId];
-  if (!mod || mod.status !== "AVAILABLE") return false;
+  if (!mod) return false;
+  const isV2Beh = V2_DYNAMIC_BEHAVIORS.has(moduleId);
+  if (!isV2Beh && mod.status !== "AVAILABLE") return false;
   const mDef = CREATION_MODEL_REGISTRY[modelId];
-  if (!mDef) return false;
+  if (!mDef) {
+    // V2 procedural model: allow all V2/standard behaviors except flying anchored structures
+    return Boolean(modelId);
+  }
   const caps = mDef.capabilities || {};
+  if (isV2Beh) {
+    if (caps.anchoredStructure && ["RUN", "WALK", "JUMP", "SWIM"].includes(moduleId)) return false;
+    return true;
+  }
   if (Array.isArray(caps.behaviorCompatible) && caps.behaviorCompatible.includes(moduleId)) {
     return true;
   }
@@ -278,4 +294,56 @@ export function attachBehaviorToCreation({
   entity.revision = (entity.revision || 0) + 1;
   worldRuntime.state.revision += 1;
   return { ok: true, entity };
+}
+
+
+export function sampleV2BehaviorPose(moduleId, elapsedSeconds, out = {}) {
+  const t = Math.max(0, Number(elapsedSeconds) || 0);
+  out.offsetX = 0; out.offsetY = 0; out.offsetZ = 0;
+  out.rotX = 0; out.rotY = 0; out.rotZ = 0; out.scaleMul = 1;
+  switch (moduleId) {
+    case "RUN":
+      out.offsetX = Math.sin(t * 4.5) * 0.42;
+      out.offsetZ = Math.cos(t * 4.5) * 0.42;
+      out.offsetY = Math.abs(Math.sin(t * 11.0)) * 0.14;
+      out.rotY = Math.atan2(Math.cos(t * 4.5), -Math.sin(t * 4.5));
+      out.rotX = Math.sin(t * 11.0) * 0.1;
+      break;
+    case "WALK":
+      out.offsetX = Math.sin(t * 2.0) * 0.35;
+      out.offsetZ = Math.cos(t * 2.0) * 0.35;
+      out.offsetY = Math.abs(Math.sin(t * 5.2)) * 0.06;
+      out.rotY = Math.atan2(Math.cos(t * 2.0), -Math.sin(t * 2.0));
+      out.rotZ = Math.sin(t * 5.2) * 0.07;
+      break;
+    case "JUMP":
+      out.offsetY = Math.abs(Math.sin(t * 4.8)) * 0.58;
+      out.scaleMul = 1 + Math.sin(t * 9.6) * 0.06;
+      break;
+    case "SWIM":
+      out.offsetX = Math.sin(t * 2.4) * 0.48;
+      out.offsetZ = Math.sin(t * 4.8) * 0.22;
+      out.offsetY = 0.14 + Math.sin(t * 3.5) * 0.08;
+      out.rotY = Math.sin(t * 4.8) * 0.28;
+      out.rotZ = Math.cos(t * 3.5) * 0.12;
+      break;
+    case "SPIN":
+      out.rotY = t * 4.2;
+      out.offsetY = 0.05 + Math.abs(Math.sin(t * 3.0)) * 0.06;
+      break;
+    case "WAVE":
+      out.rotZ = Math.sin(t * 6.5) * 0.26;
+      out.offsetY = Math.abs(Math.sin(t * 6.5)) * 0.05;
+      break;
+    case "SLEEP":
+      out.rotZ = 0.32;
+      out.scaleMul = 1 + Math.sin(t * 2.0) * 0.04;
+      break;
+    case "GROW":
+      out.scaleMul = 0.85 + (0.5 + 0.5 * Math.sin(t * 2.6)) * 0.55;
+      break;
+    default:
+      return sampleDancePose(t, out);
+  }
+  return out;
 }

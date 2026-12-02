@@ -5,6 +5,9 @@
 // - Zero independent AnimationMixers for static creations; observation-driven behavior gating preserved.
 
 import * as THREE from "three";
+import { getProceduralAssetSpec } from "./creationAssetFactory.js";
+import { V2_NOUN_BINDINGS } from "../data/wordLibrary1000.js";
+import { sampleV2BehaviorPose } from "../systems/creationBehavior.js";
 import { CREATION_MODEL_REGISTRY } from "../data/creationDictionary.js";
 import { SharedAssetRegistry } from "./sharedAssetRegistry.js";
 import {
@@ -219,11 +222,20 @@ export function getStylizedPrefabSpec(modelId) {
         { k: "lantern", g: "cylinder", d: [0.76, 0.76, 0.9, 10], p: [0, 7.05, 0], tint: 0xfef08a },
         { k: "cupola", g: "cone", d: [0.98, 0.95, 10], p: [0, 7.98, 0], tint: "primary" },
       ];
-    default:
+    default: {
+      const directProc = getProceduralAssetSpec(modelId);
+      if (directProc) return directProc;
+      const v2 = V2_NOUN_BINDINGS[String(modelId || "").toUpperCase()];
+      if (v2) {
+        const arch = v2[2] || v2[1];
+        const proc = getProceduralAssetSpec(arch);
+        if (proc) return proc;
+      }
       return [
-        { k: "base", g: "box", d: [0.8, 0.65, 0.8], p: [0, 0.325, 0], tint: "primary" },
-        { k: "top", g: "box", d: [0.6, 0.25, 0.6], p: [0, 0.775, 0], tint: 0xfff8e7 },
+        { k: "base", g: "dodecahedron", d: [0.34, 0], p: [0, 0.32, 0], tint: "primary" },
+        { k: "cap", g: "sphere", d: [0.16, 8, 6], p: [0, 0.62, 0], tint: 0xfff8e7 },
       ];
+    }
   }
 }
 
@@ -245,7 +257,8 @@ export class CreationRenderer {
   }
 
   _acquirePrefab(modelId, colorHex, isPreview = false) {
-    const def = CREATION_MODEL_REGISTRY[modelId] || CREATION_MODEL_REGISTRY.apple;
+    const v2 = V2_NOUN_BINDINGS[String(modelId || "").toUpperCase()];
+    const def = CREATION_MODEL_REGISTRY[modelId] || (v2 ? { defaultColor: v2[3] } : CREATION_MODEL_REGISTRY.apple);
     const resolvedHex = colorHex ?? def.defaultColor;
     const spec = getStylizedPrefabSpec(modelId);
     const group = new THREE.Group();
@@ -447,6 +460,22 @@ export class CreationRenderer {
           entry.mesh.rotation.set(entry.baseRot.x + _poseBuf.rotationX, entry.baseRot.y, entry.baseRot.z + _poseBuf.rotationZ);
         } else if (beh.moduleId === "GLOW") {
           anyGlowActive = true;
+        } else if (["RUN", "WALK", "JUMP", "SWIM", "SPIN", "WAVE", "SLEEP", "GROW"].includes(beh.moduleId)) {
+          anyMotionActive = true;
+          sampleV2BehaviorPose(beh.moduleId, elapsed, _poseBuf);
+          entry.mesh.position.set(
+            entry.basePos.x + (_poseBuf.offsetX || 0),
+            entry.basePos.y + (_poseBuf.offsetY || 0),
+            entry.basePos.z + (_poseBuf.offsetZ || 0)
+          );
+          entry.mesh.rotation.set(
+            entry.baseRot.x + (_poseBuf.rotX || 0),
+            entry.baseRot.y + (_poseBuf.rotY || 0),
+            entry.baseRot.z + (_poseBuf.rotZ || 0)
+          );
+          if (_poseBuf.scaleMul && _poseBuf.scaleMul !== 1) {
+            entry.mesh.scale.setScalar(entry.baseScale * _poseBuf.scaleMul);
+          }
         }
       }
 

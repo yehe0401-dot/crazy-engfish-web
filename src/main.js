@@ -5489,12 +5489,46 @@ if (showcaseParams) {
       showcaseTelemetry.pushEvent("info", msg);
       return origMoorTip(msg, durationMs);
     };
+    window.addEventListener("message", (ev) => {
+      if (!ev.data || typeof ev.data !== "object") return;
+      if (ev.data.type === "ENGFISH_SHOWCASE_FILL_EXPR" && ev.data.expr) {
+        creationUI.open();
+        setTimeout(() => {
+          const inp = document.querySelector("#creation-ui-overlay input[type='text'], #creation-spell-input, .creation-input");
+          if (inp) {
+            inp.value = String(ev.data.expr);
+            inp.dispatchEvent(new Event("input", { bubbles: true }));
+            inp.focus();
+          }
+        }, 60);
+      } else if (ev.data.type === "ENGFISH_SHOWCASE_CLEAR_CREATIONS") {
+        if (worldRuntime?.state?.entities?.creations) {
+          for (const k of Object.keys(worldRuntime.state.entities.creations)) {
+            delete worldRuntime.state.entities.creations[k];
+          }
+          creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+          hud.toast("🧹 已清空当前体验展示岛上的全部造物", "info");
+        }
+      }
+    });
     if (scRes.toast) hud.toast(scRes.toast, "success");
     if (scRes.openPanel) {
       setTimeout(() => {
-        if (scRes.openPanel === "creation") creationUI.open();
+        if (scRes.openPanel === "creation") {
+          creationUI.open();
+          if (scRes.initialExpr) {
+            setTimeout(() => {
+              const inp = document.querySelector("#creation-ui-overlay input[type='text'], #creation-spell-input, .creation-input");
+              if (inp) {
+                inp.value = scRes.initialExpr;
+                inp.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+            }, 80);
+          }
+        }
         else if (scRes.openPanel === "illumination") illuminationModal.open();
         else if (scRes.openPanel === "teahouse") teahouseModal.open("harbor_0");
+        else if (scRes.openPanel === "fish_farm") miningModal.openFishFarm("harbor_0");
         else if (scRes.openPanel === "journal") machine.set(Phase.JOURNAL);
         else if (scRes.openPanel === "coop") coopLobby.open();
         else if (scRes.openPanel === "friend_steal") friendStealModal.open();

@@ -6,6 +6,7 @@ import {
   DICTIONARY_BY_ID,
   CREATION_MODEL_REGISTRY,
   ATTRIBUTE_COMPONENTS,
+  resolveNounEntry,
 } from "../data/creationDictionary.js";
 import {
   resolveMissingKnowledge,
@@ -229,10 +230,16 @@ function flattenPlanEntities(ast, basePlacement, worldCreations, selectedEntityI
   const baseZ = basePlacement?.z ?? 14;
 
   const makeItem = (node, pos, opts = {}) => {
-    const entry = DICTIONARY_BY_ID[node.nounId];
+    const entry = (DICTIONARY_BY_ID[node.nounId]?.modelId ? DICTIONARY_BY_ID[node.nounId] : resolveNounEntry(node.nounId)?.entry) || DICTIONARY_BY_ID[node.nounId] || null;
     const modelId = entry?.modelId || null;
-    const modelDef = modelId ? CREATION_MODEL_REGISTRY[modelId] : null;
-    const scale = getEntityScale(node.attributes);
+    const baseDef = modelId ? CREATION_MODEL_REGISTRY[modelId] : null;
+    const modelDef = baseDef || (entry?.isV2Word ? {
+      defaultColor: entry.defaultColor ?? 0x38bdf8,
+      gameplayAdapterId: entry.gameplayAdapterId || "DECORATION",
+      bounds: { width: 0.9 * (entry.defaultScale || 1), height: 0.9 * (entry.defaultScale || 1), depth: 0.9 * (entry.defaultScale || 1) },
+      complexityScore: 1,
+    } : null);
+    const scale = getEntityScale(node.attributes) * (entry?.defaultScale || 1.0);
     const colorHex = getEntityColorHex(modelDef, node.attributes);
     return {
       tempId: `plan_${planned.length}`,
@@ -256,7 +263,9 @@ function flattenPlanEntities(ast, basePlacement, worldCreations, selectedEntityI
             depth: modelDef.bounds.depth * scale,
           }
         : { width: 1, height: 1, depth: 1 },
-      behavior: opts.behavior || { mode: "STATIC", expressionId: null, moduleId: null, activeUntil: null, conditionId: null },
+      behavior: opts.behavior || ((node.attributes || []).some((a) => a?.value === "GLOWING")
+        ? { mode: "INTERACTION", expressionId: "PHRASE_GLOWING", moduleId: "GLOW", isActive: true, activeUntil: null, conditionId: null }
+        : { mode: "STATIC", expressionId: null, moduleId: null, activeUntil: null, conditionId: null }),
       supportEntityId: opts.supportEntityId || null,
     };
   };
@@ -307,6 +316,19 @@ function flattenPlanEntities(ast, basePlacement, worldCreations, selectedEntityI
       subPos.y = targetPos.y + surfY;
     } else if (relId === "UNDER") {
       subPos.y = targetPos.y;
+      if (ast.target.semanticId === "tree" || ast.target.semanticId === "palm") {
+        subPos.x = targetPos.x + 0.55;
+      }
+    } else if (relId === "ABOVE") {
+      subPos.y = targetPos.y + (targetModelDef?.bounds?.height ?? 1.2) + 0.65;
+    } else if (relId === "BEHIND") {
+      subPos.z = targetPos.z - 1.55;
+    } else if (relId === "IN_FRONT_OF") {
+      subPos.z = targetPos.z + 1.55;
+    } else if (relId === "LEFT_OF") {
+      subPos.x = targetPos.x - 1.55;
+    } else if (relId === "RIGHT_OF") {
+      subPos.x = targetPos.x + 1.55;
     } else if (relId === "IN") {
       const vol = targetModelDef?.containerVolumes?.[0];
       subPos.y = targetPos.y + (vol ? vol.minY : 0.1);

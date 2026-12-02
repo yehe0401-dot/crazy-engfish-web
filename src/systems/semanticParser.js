@@ -8,11 +8,13 @@ import {
   REGISTERED_DERIVATIONS,
   REGISTERED_COMPOUNDS,
   RELATION_RULES,
-  EXPRESSION_REGISTRY,
+  ALL_EXPRESSIONS,
   DICTIONARY_BY_ID,
   resolveNounEntry,
   resolveAttributeEntry,
+  resolveV2NumberWord,
 } from "../data/creationDictionary.js";
+import { V2_SAFETY_BLOCKED_WORDS } from "../data/wordLibrary1000.js";
 
 export const INPUT_LIMITS = Object.freeze({
   maxCharacters: 256,
@@ -60,7 +62,27 @@ export function normalizeEnglishInput(raw) {
     return { ok: false, reason: "TOO_MANY_TOKENS" };
   }
 
-  const tokens = rawTokens.map((t) => WORD_ALIASES[t] || t);
+  const mapped = rawTokens.map((t) => WORD_ALIASES[t] || t);
+  const tokens = [];
+  for (let i = 0; i < mapped.length; i++) {
+    if (mapped[i] === "NEXT" && mapped[i + 1] === "TO") {
+      tokens.push("NEAR");
+      i += 1;
+    } else if (mapped[i] === "IN" && mapped[i + 1] === "FRONT" && mapped[i + 2] === "OF") {
+      tokens.push("IN_FRONT_OF");
+      i += 2;
+    } else if (mapped[i] === "BELOW") {
+      tokens.push("UNDER");
+    } else if (mapped[i] === "OVER") {
+      tokens.push("ABOVE");
+    } else if (mapped[i] === "INSIDE" || mapped[i] === "INTO") {
+      tokens.push("IN");
+    } else if (mapped[i] === "ONTO") {
+      tokens.push("ON");
+    } else {
+      tokens.push(mapped[i]);
+    }
+  }
   return { ok: true, original: raw, normalized, tokens };
 }
 
@@ -68,6 +90,8 @@ export function parseQuantityToken(token) {
   if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, token)) {
     return NUMBER_WORDS[token];
   }
+  const v2Num = resolveV2NumberWord(token);
+  if (v2Num !== null) return v2Num;
   if (/^[0-9]+$/.test(token)) {
     const count = Number(token);
     if (Number.isSafeInteger(count) && count >= 1 && count <= INPUT_LIMITS.maxPreviewEntities) {
@@ -253,7 +277,7 @@ function parseEntitySegment(items, depth = 1) {
 
 function matchDeepSeaExpression(items) {
   // Only match string tokens at prefix/suffix
-  for (const ex of EXPRESSION_REGISTRY) {
+  for (const ex of ALL_EXPRESSIONS) {
     if (ex.matchPrefix) {
       const pref = ex.matchPrefix;
       const startsFull = items.length > pref.length && pref.every((t, idx) => items[idx] === t);
@@ -314,7 +338,7 @@ function formatCanonicalEnglish(ast) {
     return [qtyWord, attrs, nounWord].filter(Boolean).join(" ");
   }
   if (ast.type === AST_TYPES.BEHAVIOR) {
-    const ex = EXPRESSION_REGISTRY.find((e) => e.id === ast.expressionId);
+    const ex = ALL_EXPRESSIONS.find((e) => e.id === ast.expressionId);
     const targetStr = formatCanonicalEnglish(ast.target);
     if (ex?.matchPrefix) return `${ex.matchPrefix.join(" ")} ${targetStr}`;
     if (ex?.matchSuffix) return `${targetStr} ${ex.matchSuffix.join(" ")}`;
@@ -338,7 +362,7 @@ function formatFriendlyInterpretationZh(ast) {
     return `${qtyZh}${attrZh}${nounZh}`;
   }
   if (ast.type === AST_TYPES.BEHAVIOR) {
-    const ex = EXPRESSION_REGISTRY.find((e) => e.id === ast.expressionId);
+    const ex = ALL_EXPRESSIONS.find((e) => e.id === ast.expressionId);
     return `${ex?.meaningZh?.replace("……", "") || ""}${formatFriendlyInterpretationZh(ast.target)}`;
   }
   if (ast.type === AST_TYPES.RELATION) {
@@ -367,6 +391,13 @@ export function parseEnglishExpression(raw) {
     };
   }
 
+  if (norm.tokens.some((t) => V2_SAFETY_BLOCKED_WORDS.includes(t))) {
+    return {
+      ok: false,
+      reason: "SAFETY_BLOCKED",
+      feedbackZh: "该词条仅用于英语词汇学习，游戏内不制作武器类物品。",
+    };
+  }
   const prep = preprocessMorphologyAndCompounds(norm.tokens);
   if (!prep.ok) {
     return {
