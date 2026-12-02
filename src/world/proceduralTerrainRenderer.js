@@ -1,9 +1,5 @@
-// WORLD TERRAIN V2.0 — Continuous Heightfield Chunk Renderer, LOD, Natural Ecology & Swept Shore Collision
-// - Streams 125m torus terrain chunks around the player (skipping deep open ocean chunks)
-// - 3 LOD tiers (0-200m: 16x16 + ecology; 200-550m: 8x8; 550-1500m: 4x4) + forward preloading
-// - Smooth multi-factor vertex colors (height + slope + biome + local noise)
-// - Lightweight shared low-poly ecology props (trees, palms, mangroves, bushes, shore rocks, corals)
-// - Continuous swept vessel shore collision + walkable ground & beach landing
+// WORLD-V3.2 — Continuous Heightfield Chunk Renderer, Spatial-Index Coverage,
+// Budgeted Streaming, Real 3D Rock Arch Bridges & Swept Shore Collision
 
 import * as THREE from "three";
 import {
@@ -22,6 +18,11 @@ import {
   sampleWorldTerrainHeight,
   sampleTerrainInfo,
 } from "./worldTerrainField.js";
+import {
+  chunkOverlapsAnyIsland,
+  getArchIslandsNear,
+  sampleArchPillarObstacles,
+} from "./worldGeographyV3.js";
 import { hash01 } from "./periodicNoise.js";
 import { getSunlightMaterials } from "./stylizedGeometry.js";
 
@@ -79,7 +80,9 @@ function computeVertexColor(h, slope, biome, noiseTint, outColor) {
   return outColor;
 }
 
+// V3.2: Uses periodic spatial index bounding coverage first so small S-tier islets/reefs are never missed
 function chunkHasVisibleTerrain(cx, cz, seed, config) {
+  if (chunkOverlapsAnyIsland(cx, cz, seed, config)) return true;
   const center = chunkCenterWorld(cx, cz, config);
   const half = config.chunkSize * 0.5;
   const pts = [
@@ -88,18 +91,50 @@ function chunkHasVisibleTerrain(cx, cz, seed, config) {
     [center.x + half, center.z - half],
     [center.x - half, center.z + half],
     [center.x + half, center.z + half],
-    [center.x, center.z - half],
-    [center.x, center.z + half],
-    [center.x - half, center.z],
-    [center.x + half, center.z],
   ];
-  let maxH = -Infinity;
   for (let i = 0; i < pts.length; i++) {
-    const h = sampleWorldTerrainHeight(pts[i][0], pts[i][1], seed, config);
-    if (h > maxH) maxH = h;
-    if (h > -2.5) return true;
+    if (sampleWorldTerrainHeight(pts[i][0], pts[i][1], seed, config) > -2.5) return true;
   }
-  return maxH > -2.5;
+  return false;
+}
+
+function addArchBridgeToChunk(group, center, cx, cz, seed, config) {
+  const arches = getArchIslandsNear(center.x, center.z, config.chunkSize * 0.65, seed, config);
+  if (arches.length === 0) return;
+  const m = getSunlightMaterials();
+  const rockMat = m.stone || new THREE.MeshLambertMaterial({ color: 0x7c848c });
+  const half = config.chunkSize * 0.5;
+
+  for (let i = 0; i < arches.length; i++) {
+    const t = arches[i].archTunnel;
+    if (!t) continue;
+    const near = nearestWorldPosition(center, { x: t.centerX, z: t.centerZ }, {}, config);
+    const lx = near.x - center.x;
+    const lz = near.z - center.z;
+    // Render arch bridge only inside the chunk containing its center to prevent duplicates
+    if (Math.abs(lx) > half || Math.abs(lz) > half) continue;
+
+    const archGroup = new THREE.Group();
+    archGroup.position.set(lx, 0, lz);
+    archGroup.rotation.y = -t.rot;
+
+    const pillarOffset = t.clearWidth * 0.62;
+    const pH = t.clearHeight + 3;
+    const leftP = new THREE.Mesh(CYL, rockMat);
+    leftP.position.set(-pillarOffset, pH * 0.5 - 2, 0);
+    leftP.scale.set(t.pillarRadius * 1.4, pH, t.pillarRadius * 1.4);
+
+    const rightP = new THREE.Mesh(CYL, rockMat);
+    rightP.position.set(pillarOffset, pH * 0.5 - 2, 0);
+    rightP.scale.set(t.pillarRadius * 1.4, pH, t.pillarRadius * 1.4);
+
+    const spanMesh = new THREE.Mesh(BOX, rockMat);
+    spanMesh.position.set(0, t.clearHeight + t.bridgeThickness * 0.35, 0);
+    spanMesh.scale.set(pillarOffset * 2 + t.pillarRadius, t.bridgeThickness, Math.max(10, t.pillarRadius * 1.35));
+
+    archGroup.add(leftP, rightP, spanMesh);
+    group.add(archGroup);
+  }
 }
 
 function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, islandClaims) {
@@ -137,6 +172,9 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
 
   const disposableGeos = [geo];
 
+  // Attach real 3D rock arch bridge meshes if an ARCH island is centered in this chunk
+  addArchBridgeToChunk(group, center, cx, cz, seed, config);
+
   // Lightweight deterministic ecology decoration on high-detail near chunks
   if (includeEcology) {
     const m = getSunlightMaterials();
@@ -150,7 +188,6 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
       const info = sampleTerrainInfo(wx, wz, seed, config);
 
       if (info.height >= 2.2 && info.height <= 36 && info.slope < 0.55) {
-        // Trees / Tropical Palms / Bushes on coastal plains & hills
         const isPalm = info.height < 6.5 || info.biome === TERRAIN_BIOMES.MANGROVE_COAST;
         const sc = 0.75 + hash01(seed, cx, cz, 4200 + k) * 0.65;
         const trunk = new THREE.Mesh(CYL, m.wood);
@@ -161,13 +198,11 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
         crown.scale.set((isPalm ? 1.85 : 1.55) * sc, (isPalm ? 0.72 : 1.75) * sc, (isPalm ? 1.85 : 1.55) * sc);
         group.add(trunk, crown);
       } else if (info.height >= 0.15 && info.height < 2.2 && info.slope < 0.45 && k % 2 === 0) {
-        // Coastal small rocks / shells on sandy beaches
         const pebble = new THREE.Mesh(ORB, m.stone);
         pebble.position.set(rx, info.height + 0.14, rz);
         pebble.scale.set(0.75, 0.38, 0.65);
         group.add(pebble);
       } else if (info.height >= -3.8 && info.height <= -0.4 && info.biome === TERRAIN_BIOMES.CORAL_LAGOON) {
-        // Underwater shallow coral clusters in Coral Lagoons
         const coral = new THREE.Mesh(CONE, coralMat);
         coral.position.set(rx, info.height + 0.32, rz);
         coral.scale.set(0.85, 0.75, 0.85);
@@ -176,24 +211,28 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
     }
   }
 
-  // Render any shared sovereignty lighthouse claimed in this chunk
+  // Render any shared sovereignty lighthouse claimed in this chunk (legacy chunk key or stable islandId)
   const cKey = chunkKey(cx, cz, config);
-  const claim = islandClaims?.[`terrain_${cKey}`];
+  const centerInfo = sampleTerrainInfo(center.x, center.z, seed, config);
+  const claim = islandClaims?.[`terrain_${cKey}`] || (centerInfo.islandId ? islandClaims?.[centerInfo.islandId] : null);
   if (claim?.lighthouseBuilt && claim.position) {
-    const m = getSunlightMaterials();
-    const lx = claim.position.x - center.x;
-    const lz = claim.position.z - center.z;
-    const ly = sampleWorldTerrainHeight(claim.position.x, claim.position.z, seed, config);
-    const tower = new THREE.Mesh(CYL, m.trimWhite);
-    tower.position.set(lx, ly + 3.4, lz);
-    tower.scale.set(1.2, 6.8, 1.2);
-    const cap = new THREE.Mesh(CONE, m.roofRed || m.roofWarm);
-    cap.position.set(lx, ly + 7.4, lz);
-    cap.scale.set(1.55, 1.45, 1.55);
-    const lantern = new THREE.Mesh(BOX, m.glow);
-    lantern.position.set(lx, ly + 6.4, lz);
-    lantern.scale.set(1.05, 0.88, 1.05);
-    group.add(tower, cap, lantern);
+    const nearPos = nearestWorldPosition(center, claim.position, {}, config);
+    const lx = nearPos.x - center.x;
+    const lz = nearPos.z - center.z;
+    if (Math.abs(lx) <= size * 0.5 && Math.abs(lz) <= size * 0.5) {
+      const m = getSunlightMaterials();
+      const ly = sampleWorldTerrainHeight(claim.position.x, claim.position.z, seed, config);
+      const tower = new THREE.Mesh(CYL, m.trimWhite);
+      tower.position.set(lx, ly + 3.4, lz);
+      tower.scale.set(1.2, 6.8, 1.2);
+      const cap = new THREE.Mesh(CONE, m.roofRed || m.roofWarm);
+      cap.position.set(lx, ly + 7.4, lz);
+      cap.scale.set(1.55, 1.45, 1.55);
+      const lantern = new THREE.Mesh(BOX, m.glow);
+      lantern.position.set(lx, ly + 6.4, lz);
+      lantern.scale.set(1.05, 0.88, 1.05);
+      group.add(tower, cap, lantern);
+    }
   }
 
   group.userData = { disposableGeos, center };
@@ -212,6 +251,7 @@ export class ProceduralTerrainRenderer {
     this._lastUpdateX = null;
     this._lastUpdateZ = null;
     this.lastGenMs = 0;
+    this.lastBuiltCount = 0;
   }
 
   _disposeEntry(entry) {
@@ -232,8 +272,7 @@ export class ProceduralTerrainRenderer {
     const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
     const islandClaims = this.worldRuntime?.state?.entities?.islands || {};
 
-    // Forward-predictive streaming center for high-speed sailing
-    const lead = Math.min(260, Math.max(0, speed * 1.1));
+    const lead = Math.min(280, Math.max(0, speed * 1.2));
     const predX = wrapCoord(playerX + forwardX * lead);
     const predZ = wrapCoord(playerZ + forwardZ * lead);
 
@@ -257,7 +296,7 @@ export class ProceduralTerrainRenderer {
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     const grid = getChunkGrid(config);
     const { cx: pCx, cz: pCz } = worldToChunkCoords(predX, predZ, config);
-    const span = 6; // +/- 750m streaming radius (covers near high-detail + mid + far contours)
+    const span = 6;
     const desired = new Map();
 
     for (let dx = -span; dx <= span; dx++) {
@@ -270,7 +309,7 @@ export class ProceduralTerrainRenderer {
         if (!chunkHasVisibleTerrain(ccx, ccz, seed, config)) continue;
         const lod = d <= 240 ? 16 : d <= 560 ? 8 : 4;
         const k = chunkKey(ccx, ccz, config);
-        desired.set(k, { cx: ccx, cz: ccz, lod, center: cCenter });
+        desired.set(k, { cx: ccx, cz: ccz, lod, center: cCenter, dist: d });
       }
     }
 
@@ -281,9 +320,13 @@ export class ProceduralTerrainRenderer {
       }
     }
 
+    // Prioritize closest & forward chunks so strict build budget never leaves near gaps
+    const orderedSpecs = Array.from(desired.entries()).sort((a, b) => a[1].dist - b[1].dist);
     let builtThisPass = 0;
-    const maxBuildPerPass = force ? 64 : 10; // Frame-budgeted generation
-    for (const [k, spec] of desired.entries()) {
+    const maxBuildPerPass = force ? 64 : 8;
+
+    for (let i = 0; i < orderedSpecs.length; i++) {
+      const [k, spec] = orderedSpecs[i];
       const claim = islandClaims[`terrain_${k}`];
       const claimSig = claim ? `${claim.claimedBy || ""}:${Boolean(claim.lighthouseBuilt)}` : "";
       const existing = this.chunks.get(k);
@@ -292,9 +335,11 @@ export class ProceduralTerrainRenderer {
         existing.mesh.position.set(near.x, 0, near.z);
         continue;
       }
-      if (builtThisPass >= maxBuildPerPass && existing) {
-        const near = nearestWorldPosition(anchor, existing.center, {}, config);
-        existing.mesh.position.set(near.x, 0, near.z);
+      if (builtThisPass >= maxBuildPerPass) {
+        if (existing) {
+          const near = nearestWorldPosition(anchor, existing.center, {}, config);
+          existing.mesh.position.set(near.x, 0, near.z);
+        }
         continue;
       }
       if (existing) {
@@ -317,6 +362,7 @@ export class ProceduralTerrainRenderer {
       this.chunks.set(k, { mesh, cx: spec.cx, cz: spec.cz, lod: spec.lod, claimSig, center: spec.center });
       builtThisPass++;
     }
+    this.lastBuiltCount = builtThisPass;
     const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
     this.lastGenMs = +(t1 - t0).toFixed(2);
   }
@@ -334,7 +380,6 @@ export class ProceduralTerrainRenderer {
       const t = s / steps;
       const sx = prevX + dx * t;
       const sz = prevZ + dz * t;
-      // Probe center + forward/lateral hull rim
       const probes = [
         [sx, sz],
         [sx + hullRadius * 0.7, sz],
@@ -376,7 +421,7 @@ export class ProceduralTerrainRenderer {
     const info = sampleTerrainInfo(wx, wz, seed, config);
     if (info.landable) {
       const { cx, cz } = worldToChunkCoords(wx, wz, config);
-      const id = `terrain_${chunkKey(cx, cz, config)}`;
+      const id = info.islandId || `terrain_${chunkKey(cx, cz, config)}`;
       return { x: wx, y: info.height, z: wz, id, info };
     }
     for (let a = 0; a < 8; a++) {
@@ -386,7 +431,7 @@ export class ProceduralTerrainRenderer {
       const pInfo = sampleTerrainInfo(px, pz, seed, config);
       if (pInfo.landable) {
         const { cx, cz } = worldToChunkCoords(px, pz, config);
-        const id = `terrain_${chunkKey(cx, cz, config)}`;
+        const id = pInfo.islandId || `terrain_${chunkKey(cx, cz, config)}`;
         return { x: px, y: pInfo.height, z: pz, id, info: pInfo };
       }
     }
@@ -405,8 +450,12 @@ export class ProceduralTerrainRenderer {
     return { valid: true, y: info.height, surfaceId: `terrain_${info.biome}` };
   }
 
-  getSolidObstaclesNear() {
-    return [];
+  /** Returns solid 3D arch rock pillars near (wx, wz) while leaving the arch tunnel passable. */
+  getSolidObstaclesNear(wx, wz, radius = 140) {
+    if (!Number.isFinite(wx) || !Number.isFinite(wz)) return [];
+    const config = this.worldRuntime?.config || WORLD_CONFIG;
+    const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
+    return sampleArchPillarObstacles(wx, wz, radius, seed, config);
   }
 
   findNearestNaturalIsland(wx, wz, maxDist = 18) {
