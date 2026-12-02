@@ -388,9 +388,10 @@
       </div>
     </div>
     <div class="meta-badges">
-      <span class="badge" id="build-sha-badge">SHA: 7ba49fd</span>
+      <span class="badge" id="build-sha-badge">SHA: 6db2f56</span>
       <span class="badge ok">独立临时隔离存档</span>
       <span class="badge warn">每次仅运行 1 个场景</span>
+      <a class="btn btn-gold btn-sm" href="./gallery.html">📚 1000词素材图鉴</a>
     </div>
   </header>
 
@@ -414,6 +415,8 @@
         <span class="badge" id="stage-phase-badge">等待遥测...</span>
       </div>
       <div class="stage-actions">
+        <a class="btn btn-secondary btn-sm" id="btn-gallery-stage" href="./gallery.html" style="display:none">📚 1000词素材图鉴</a>
+        <button class="btn btn-secondary btn-sm" id="btn-clear-creations" style="display:none">🧹 清空造物</button>
         <button class="btn btn-secondary btn-sm" id="btn-fullscreen">⛶ 全屏</button>
         <button class="btn btn-gold btn-sm" id="btn-restart">🔄 重新体验</button>
         <button class="btn btn-secondary btn-sm" id="btn-exit">🏠 返回首页（释放资源）</button>
@@ -550,6 +553,14 @@
           </div>
         </div>
 
+        ${scene.id === "creation" ? `
+        <section class="spec-sec">
+          <h3>⚡ 1000词语义组合一键填入试造（仍走真实 3 鱼确认流程）</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:6px" id="quick-expr-chips">
+            ${["APPLE", "BIG APPLE", "BIG RED APPLE", "THREE APPLES", "APPLE ON TABLE", "CAT UNDER TREE", "A RUNNING DOG", "A FLYING BIRD", "A GLOWING FLOWER", "FISH + ROD", "CASTLE", "ELEPHANT", "PIZZA", "WINDMILL"].map((ex) => `<button class="btn btn-secondary btn-sm" data-expr="${ex}">${ex}</button>`).join("")}
+          </div>
+        </section>` : ""}
+
         <section class="spec-sec">
           <h3>01 系统设计目的 <span class="tag">${esc(spec.statusTag || "")}</span></h3>
           <p>${esc(spec.purpose)}</p>
@@ -617,6 +628,14 @@
         </section>
       `;
 
+      manualPanel.querySelectorAll("#quick-expr-chips button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const iframe = frameHost.querySelector("iframe");
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({ type: "ENGFISH_SHOWCASE_FILL_EXPR", expr: btn.dataset.expr }, "*");
+          }
+        });
+      });
       manualPanel.querySelectorAll(".qa-item").forEach((label) => {
         const idx = label.dataset.qaIdx;
         const cb = label.querySelector("input");
@@ -698,6 +717,9 @@
           })();
 
       stageTitle.textContent = `${scene.icon} ${scene.title}`;
+      const isCreation = scene.id === "creation";
+      document.getElementById("btn-gallery-stage").style.display = isCreation ? "inline-flex" : "none";
+      document.getElementById("btn-clear-creations").style.display = isCreation ? "inline-flex" : "none";
       stageIsolationBadge.textContent = isFull ? "正式 3 槽存档" : "临时隔离存档";
       stageIsolationBadge.className = isFull ? "badge warn" : "badge ok";
       stagePhaseBadge.textContent = isFull ? "正式模式（无隔离）" : "加载中...";
@@ -721,6 +743,12 @@
       btnFullscreen.textContent = nextFull ? "◫ 显示说明书" : "⛶ 全屏";
     });
 
+    document.getElementById("btn-clear-creations").addEventListener("click", () => {
+      const iframe = frameHost.querySelector("iframe");
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: "ENGFISH_SHOWCASE_CLEAR_CREATIONS" }, "*");
+      }
+    });
     document.getElementById("btn-restart").addEventListener("click", () => {
       if (activeLaunch) launchScene(activeLaunch.scene, activeLaunch.params);
     });
@@ -782,6 +810,12 @@
     for (const scene of SHOWCASE_SCENES) {
       if (scene.priority) priorityEl.appendChild(renderCard(scene));
       catalogEl.appendChild(renderCard(scene));
+    }
+    const urlParams = new URLSearchParams(window.location.search);
+    const autoLaunchId = urlParams.get("launch");
+    if (autoLaunchId) {
+      const target = SHOWCASE_SCENES.find((s) => s.id === autoLaunchId);
+      if (target) launchScene(target, { expr: urlParams.get("expr") || "" });
     }
   </script>
 </body>
