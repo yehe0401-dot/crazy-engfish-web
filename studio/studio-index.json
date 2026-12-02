@@ -38,7 +38,7 @@
       "BATCH_06",
       "BATCH_07"
     ],
-    "developmentEfficiencyV2": "# DEVELOPMENT_EFFICIENCY_V2\n\n> 本节为《疯狂捉英鱼 / Crazy EngFish》永久开发提效与执行规范（V2）。所有后续会话与 AI Agent 必须直接从本节读取并执行，无需在工单中重复粘贴全仓背景。\n\n## AI 协作角色分工（GPT / Ant / Gemini）\n- **GPT**：策划与规则（游戏设计总纲、玩法规则、经济与决策边界维护）\n- **Ant**：代码设计与审查（技术方案设计、单任务拆分、代码审查与验收把关）\n- **Gemini**：代码执行与素材生产（按最小作用域高效编码、自动化验证与 3D/音画资产生产）\n\n## 配额分级与超时守卫（Quota & Timeout Rules）\n- **外部 CLI 与轻量模型优先**：优先使用外部 Gemini / Codex CLI 执行编码与批量任务；小任务、单文件查询、简单校验优先使用 `flash`（或轻量模型），仅复杂架构/多模块联调使用主力模型，严禁浪费高配额模型执行机械检索。\n- **严格超时上限**：单条 shell 命令严格 `<= 90s`；浏览器/Playwright 操作严格 `<= 120s`；严禁交互式阻塞等待。\n- **最小 DoD（Minimal Definition of Done）**：仅修改当前单任务允许范围内的文件、重建对应索引并跑通对应门禁；严禁顺手重构无关代码、严禁擅自生成未要求的 Excel 或 ZIP。\n\n## 13 条永久执行规则（13 Execution Rules）\n1. **单任务单上下文**：每次只执行一个明确系统与任务（优先通过 Studio 导出 00–12 标准交接），禁止全仓盲扫无关历史报告。\n2. **先读规范再动手**：动代码前依次确认 `AGENTS.md`（含本节与 `PERMANENT_DEVELOPMENT_RULES`）、`GAME_DESIGN_MASTER.md` 及目标系统源码与当前 Git SHA。\n3. **修改边界与隔离**：严禁未授权改动 `src/` 正式玩法或把 `studio/`、`showcase/`、`workbench/`、`docs/`、`tools/` 打入 `sw.js` 与微信 4MB 静态包。\n4. **外部 CLI 与 Flash 优先**：高并发/批处理优先外部 Gemini/Codex；小改动与快速查验优先 `flash` 降本提效。\n5. **90s / 120s 超时红线**：所有 shell 命令 `<= 90s`，浏览器/Playwright 检查 `<= 120s`，超时立即中止并如实上报。\n6. **最小 DoD 交付**：只交付当前任务要求的代码、索引与验证结果，不额外产生 Excel/ZIP 等未指定产物。\n7. **仓库与分支铁律**：私仓 `yehe0401-dot/crazy-fishing-world` 保持 Private；Gemini 仅推 `gemini/*`，Codex 仅推 `codex/*`，严禁碰 `main`、严禁自动合并或擅自发布。\n8. **微信生态兼容性前置**：改写运行时代码前必查微信官方 API 与 `<= 4,000,000 B`（4096 KB）主包红线，Web 与微信独立发行、公共算法保持可移植。\n9. **单一权威引擎与未批冻结**：捕鱼/冲浪/知识/结算保持单一权威引擎；未获负责人批准的数值（如 `PENDING-001..007`）继续保持 `PENDING`。\n10. **阶段与阻塞严格解耦**：8 态阶段（`DESIGN | TECH_DESIGN | ASSETS | DEVELOPMENT | PLAYABLE | REVIEW | ACCEPTED | RELEASED`）与独立阻塞布尔 `blocked` + `blockerReason` 分离，绝不用阻塞覆盖 `stage`，绝不将未实现系统标为 `PLAYABLE`。\n11. **诚实四态与禁假数据**：测试仅允许 `PASS / FAIL / BLOCKED / NOT_RUN`（及 `HUMAN_ART_REVIEW`），禁止虚假完成百分比、假截图或假 FPS。\n12. **实机测试主动提醒（`REAL_DEVICE_TEST`）**：每次开发交付末尾必须附带 `【以下内容需要您进行实机测试】`（测试项、步骤、预期结果）；`manualAcceptance`（`PENDING / ACCEPTED / REJECTED`）仅由项目负责人在实机验证后裁定。\n13. **标准 00–12 交接闭环**：跨会话/跨 AI 交接必须使用 Studio 导出的 00–12 标准 Markdown，确保版本快照、阻塞、素材与验收证据真实同步。",
+    "developmentEfficiencyV2": "# DEVELOPMENT_EFFICIENCY_V2\r\n\r\n> 本节为《疯狂捉英鱼 / Crazy EngFish》永久开发提效与执行规范（V2）。所有后续会话与 AI Agent 必须直接从本节读取并执行，无需在工单中重复粘贴全仓背景。\r\n\r\n## AI 协作角色分工（GPT / Ant / Gemini）\r\n- **GPT**：策划与规则（游戏设计总纲、玩法规则、经济与决策边界维护）\r\n- **Ant**：代码设计与审查（技术方案设计、单任务拆分、代码审查与验收把关）\r\n- **Gemini**：代码执行与素材生产（按最小作用域高效编码、自动化验证与 3D/音画资产生产）\r\n\r\n## 配额分级与超时守卫（Quota & Timeout Rules）\r\n- **外部 CLI 与轻量模型优先**：优先使用外部 Gemini / Codex CLI 执行编码与批量任务；小任务、单文件查询、简单校验优先使用 `flash`（或轻量模型），仅复杂架构/多模块联调使用主力模型，严禁浪费高配额模型执行机械检索。\r\n- **严格超时上限**：单条 shell 命令严格 `<= 90s`；浏览器/Playwright 操作严格 `<= 120s`；严禁交互式阻塞等待。\r\n- **最小 DoD（Minimal Definition of Done）**：仅修改当前单任务允许范围内的文件、重建对应索引并跑通对应门禁；严禁顺手重构无关代码、严禁擅自生成未要求的 Excel 或 ZIP。\r\n\r\n## 13 条永久执行规则（13 Execution Rules）\r\n1. **单任务单上下文**：每次只执行一个明确系统与任务（优先通过 Studio 导出 00–12 标准交接），禁止全仓盲扫无关历史报告。\r\n2. **先读规范再动手**：动代码前依次确认 `AGENTS.md`（含本节与 `PERMANENT_DEVELOPMENT_RULES`）、`GAME_DESIGN_MASTER.md` 及目标系统源码与当前 Git SHA。\r\n3. **修改边界与隔离**：严禁未授权改动 `src/` 正式玩法或把 `studio/`、`showcase/`、`workbench/`、`docs/`、`tools/` 打入 `sw.js` 与微信 4MB 静态包。\r\n4. **外部 CLI 与 Flash 优先**：高并发/批处理优先外部 Gemini/Codex；小改动与快速查验优先 `flash` 降本提效。\r\n5. **90s / 120s 超时红线**：所有 shell 命令 `<= 90s`，浏览器/Playwright 检查 `<= 120s`，超时立即中止并如实上报。\r\n6. **最小 DoD 交付**：只交付当前任务要求的代码、索引与验证结果，不额外产生 Excel/ZIP 等未指定产物。\r\n7. **仓库与分支铁律**：私仓 `yehe0401-dot/crazy-fishing-world` 保持 Private；Gemini 仅推 `gemini/*`，Codex 仅推 `codex/*`，严禁碰 `main`、严禁自动合并或擅自发布。\r\n8. **微信生态兼容性前置**：改写运行时代码前必查微信官方 API 与 `<= 4,000,000 B`（4096 KB）主包红线，Web 与微信独立发行、公共算法保持可移植。\r\n9. **单一权威引擎与未批冻结**：捕鱼/冲浪/知识/结算保持单一权威引擎；未获负责人批准的数值（如 `PENDING-001..007`）继续保持 `PENDING`。\r\n10. **阶段与阻塞严格解耦**：8 态阶段（`DESIGN | TECH_DESIGN | ASSETS | DEVELOPMENT | PLAYABLE | REVIEW | ACCEPTED | RELEASED`）与独立阻塞布尔 `blocked` + `blockerReason` 分离，绝不用阻塞覆盖 `stage`，绝不将未实现系统标为 `PLAYABLE`。\r\n11. **诚实四态与禁假数据**：测试仅允许 `PASS / FAIL / BLOCKED / NOT_RUN`（及 `HUMAN_ART_REVIEW`），禁止虚假完成百分比、假截图或假 FPS。\r\n12. **实机测试主动提醒（`REAL_DEVICE_TEST`）**：每次开发交付末尾必须附带 `【以下内容需要您进行实机测试】`（测试项、步骤、预期结果）；`manualAcceptance`（`PENDING / ACCEPTED / REJECTED`）仅由项目负责人在实机验证后裁定。\r\n13. **标准 00–12 交接闭环**：跨会话/跨 AI 交接必须使用 Studio 导出的 00–12 标准 Markdown，确保版本快照、阻塞、素材与验收证据真实同步。",
     "stages": [
       "DESIGN",
       "TECH_DESIGN",
@@ -51,17 +51,17 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-02T11:14:33.725Z",
+      "generatedAt": "2026-12-02T14:19:04.518Z",
       "gitBranch": "main",
-      "gitSha": "5b79a73",
-      "gitFullSha": "5b79a73b1216a88be4c3e81cb57973b208c4a543",
-      "wechatStaticKb": 3743.6,
+      "gitSha": "090ed2a",
+      "gitFullSha": "090ed2a6da63776c0e190f965407928a1b7145cc",
+      "wechatStaticKb": 3807.7,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
-        "assets": 987,
+        "assets": 987.1,
         "vendor": 737.3,
-        "src": 1876.3,
-        "root": 143
+        "src": 1938.9,
+        "root": 144.4
       },
       "wechatFileCount": 160,
       "stages": [
@@ -274,7 +274,7 @@
         ],
         "verifiedCount": 3,
         "missingCount": 0,
-        "totalBytes": 36543
+        "totalBytes": 36577
       }
     ],
     "worldConfig": {
@@ -3565,7 +3565,7 @@
       "path": "assets/models/manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 31,
+      "sizeBytes": 34,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3747,7 +3747,7 @@
       "path": "assets/data/english_content_manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 698,
+      "sizeBytes": 729,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": [
@@ -4467,15 +4467,15 @@
   ],
   "version": {
     "gitBranch": "main",
-    "gitSha": "5b79a73",
-    "gitFullSha": "5b79a73b1216a88be4c3e81cb57973b208c4a543",
-    "wechatStaticKb": 3743.6,
+    "gitSha": "090ed2a",
+    "gitFullSha": "090ed2a6da63776c0e190f965407928a1b7145cc",
+    "wechatStaticKb": 3807.7,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
-      "assets": 987,
+      "assets": 987.1,
       "vendor": 737.3,
-      "src": 1876.3,
-      "root": 143
+      "src": 1938.9,
+      "root": 144.4
     },
     "wechatFileCount": 160,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -4484,6 +4484,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-02T11:14:33.725Z"
+    "generatedAt": "2026-12-02T14:19:04.518Z"
   }
 }

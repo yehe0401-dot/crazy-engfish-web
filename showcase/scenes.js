@@ -241,3 +241,153 @@ export const SELECTOR_OPTIONS = {
     { value: "boss_octopus_003", label: "深海章鱼" },
   ],
 };
+
+// =========================================================================
+// Shared Pending Updates Backlog (Studio V1 Module 11 + Showcase Sync)
+// Excluded from sw.js and the 4 MB WeChat Mini Game main package.
+// =========================================================================
+export const PENDING_UPDATES_STORAGE_KEY = "engfish_studio_pending_updates_v1";
+
+export const DEFAULT_PENDING_UPDATES = [
+  {
+    id: "UPD-P0-01",
+    priority: "P0",
+    systemId: "fish_farming",
+    title: "渔业养殖与真实 3D 鱼池建造闭环",
+    content: "当前鱼池仅为数字倒计时表格弹窗，3D 世界里没有实体鱼池与活鱼。待更新为：玩家亲自采石，在岛边用基岩/石块围出封闭鱼池（环岛围堰或封闭长方体水池），形成真实 3D 水体；捕鱼回来可直接把活鱼扔进池中，鱼在池内真实游动、繁殖、可观测且可再次捞出或垂钓。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P0-02",
+    priority: "P0",
+    systemId: "creation",
+    title: "英语造物去玩具化（世界原生化改造）",
+    content: "当前造物是用鱼凭空变出带碰撞盒的静态 3D 摆件，像脱离世界的玩具。待参考《我的世界》重构造物定位：石头、基岩、木头等本就是游戏世界的一部分，造物应通过英语语义组织与改造世界原生材料，产出真正可用的方块、围墙、工具装备、功能家具与生产设施，并反哺核心玩法；另需补齐自定义花纹贴图编辑。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P0-03",
+    priority: "P0",
+    systemId: "building_decor",
+    title: "建筑与装饰实体功能化与拼接建造",
+    content: "当前建筑与装饰造物大多只能观赏或挡路，缺乏与岛屿生产的耦合。待更新为支持玩家在岛上自由规划拼接功能性结构（围墙挡恶鱼、工坊/储鱼容器、码头与室内外可交互设施），区分观赏摆件与真正产生世界效果的生产/防御建筑。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P0-04",
+    priority: "P0",
+    systemId: "word_island",
+    title: "单词岛实体建造与采石实景化",
+    content: "当前采石是拼词弹窗加抽象数字，建岛与升级基岩/围礁/灯塔是面板一键刷预设模型。待打通「真实采石获得实体建材 → 在自建岛亲手垒基岩围礁、围鱼池、搭设施 → 设施反哺资源产出」的沙盒建造与经济闭环。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-01",
+    priority: "P1",
+    systemId: "illumination",
+    title: "万物点亮正式版接线与 3D 发光生效闭环",
+    content: "当前点亮仅停留在体验区弹窗改状态位，正式版未完整接线且对 3D 场景无真实光照/功能反馈。待打通：沉睡灰暗的 3D 造物在玩家输入正确英文或付费后，于世界内实时点亮发光、激活对应功能/产出，并同步清理未合并的 PR #78 变更。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-02",
+    priority: "P1",
+    systemId: "deep_sea_empowerment",
+    title: "深海赋灵与通用行为模组闭环",
+    content: "当前仍停留在设计态，缺少体验区与正式版接入。待打通「出海深海探索获取完整英文表达与通用行为模组 → 回到岛上赋予造物真正活体行为（会帮忙捕鱼、看守鱼池、移动互动）」，让浅海死物在深海阶段真正活起来。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-03",
+    priority: "P1",
+    systemId: "torus_world",
+    title: "60 公里循环世界合入正式版与海域递进驱力",
+    content: "当前正式版 main 尚未接入 worldTopology 循环坐标（实现仍悬在未合入的 PR #82），体验区仅传送坐标并弹提示。待合入并打通四大海域的真实资源阶梯，让玩家有明确动力升级船只与装备向更深海域探索。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-04",
+    priority: "P1",
+    systemId: "guardian_challenge",
+    title: "守岛挑战到最终深渊恶龙终局贯通",
+    content: "当前守岛体验区靠脚本强行激活，最终深渊恶龙线索门禁仍在设计态。待打通自然游玩下的「建设护岛防御 → 3 波恶鱼 + 3 单词权威捕鱼守岛 → 获取有效线索 → 解锁深渊恶龙开战 → 击败后改变海域生态与发放终局奖励」完整主线闭环。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-05",
+    priority: "P1",
+    systemId: "logs_teahouse",
+    title: "茶馆情报与真实海上目标强联动",
+    content: "当前茶馆买情报仅停留在阅读文字面板。待打通「3 鱼购得情报 → 海上真实生成或定位对应稀有鱼群、隐藏奇遇或海怪线索 → 玩家出海真能找到并带回稀缺产出」的因果探索闭环。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P1-06",
+    priority: "P1",
+    systemId: "random_events",
+    title: "随机奇遇与海怪生态回报闭环",
+    content: "当前随机奇遇体验区无保障生成实体，仅弹提示文案。待完善沙滩漂流瓶、宝藏、海上动态奇遇与和平巨兽的真实触发机制，并明确其掉落物如何反哺造物词条、鱼池育种或建岛材料。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P2-01",
+    priority: "P2",
+    systemId: "friend_steal",
+    title: "好友偷鱼实景化（依托真实 3D 鱼池）",
+    content: "当前偷鱼仅是独立网页表单答题扣数字，且正式数值（PENDING-005）待定。待在真实 3D 鱼池完成后，升级为「登好友岛 → 潜入好友围建的真实鱼池边 → 应对英语守卫把池内游动的鱼偷走」，形成真实沙盒社交乐趣。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P2-02",
+    priority: "P2",
+    systemId: "resident_life",
+    title: "岛民生态、岛主导览与角色装扮联动",
+    content: "当前岛民偏静态散步与对话，导览路线与角色装扮仍在设计态。待打通岛民真实使用玩家建造的鱼池/建筑/造物、协助照看或提供有效出海情报，并补齐角色换装与岛主导览的展示体验闭环。",
+    status: "pending",
+  },
+  {
+    id: "UPD-P2-03",
+    priority: "P2",
+    systemId: "multiplayer",
+    title: "四人共享世界联机公网部署与财产规则定稿",
+    content: "当前仅支持手填本地服务端地址联测，公网生产服未部署，跨存档财产规则（PENDING-003/007）待定。待核心单人沙盒与鱼池造物闭环成型后，统一补齐公网联机接入与四人合作建岛/偷鱼规则。",
+    status: "pending",
+  },
+];
+
+export const PRIORITY_ORDER = { P0: 0, P1: 1, P2: 2, P3: 3 };
+
+export function sortPendingUpdates(list) {
+  return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+    const doneA = a.status === "done" ? 1 : 0;
+    const doneB = b.status === "done" ? 1 : 0;
+    if (doneA !== doneB) return doneA - doneB;
+    const pA = PRIORITY_ORDER[a.priority] ?? 9;
+    const pB = PRIORITY_ORDER[b.priority] ?? 9;
+    if (pA !== pB) return pA - pB;
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
+}
+
+export function loadPendingUpdates() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(PENDING_UPDATES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return sortPendingUpdates(parsed);
+      }
+    }
+  } catch {}
+  return sortPendingUpdates(DEFAULT_PENDING_UPDATES.map((item) => ({ ...item })));
+}
+
+export function savePendingUpdates(list) {
+  const sorted = sortPendingUpdates(list);
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(PENDING_UPDATES_STORAGE_KEY, JSON.stringify(sorted));
+    }
+  } catch {}
+  return sorted;
+}

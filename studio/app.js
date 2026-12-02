@@ -1,6 +1,12 @@
 // 《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1 (Vanilla ESM)
 // Strictly isolated from production sw.js and the 4MB WeChat Mini Game package.
 
+import {
+  DEFAULT_PENDING_UPDATES,
+  loadPendingUpdates,
+  savePendingUpdates,
+} from "../showcase/scenes.js";
+
 const MODULE_META = [
   { id: "overview", label: "01 游戏总览" },
   { id: "design", label: "02 游戏策划库" },
@@ -12,6 +18,7 @@ const MODULE_META = [
   { id: "playtest", label: "08 玩法体验中心" },
   { id: "qa", label: "09 BUG与人工验收" },
   { id: "monitor", label: "10 版本与效率监控" },
+  { id: "pending", label: "11 待更新内容事项" },
 ];
 
 const ACCEPTANCE_STORAGE_KEY = "engfish_studio_acceptance_v1";
@@ -33,6 +40,10 @@ const state = {
   ownerUnlocked: false,
   acceptanceMap: loadJsonStorage(ACCEPTANCE_STORAGE_KEY, {}),
   customBugs: loadJsonStorage(CUSTOM_BUGS_STORAGE_KEY, []),
+  pendingUpdates: loadPendingUpdates(),
+  pendingFilter: { query: "", priority: "ALL", systemId: "ALL", status: "pending" },
+  pendingEditingId: null,
+  pendingAddOpen: false,
   previewCleanup: null,
   playtestEmbedUrl: null,
   playtestEmbedTitle: "",
@@ -1096,9 +1107,47 @@ function renderWorldConfig() {
 // =========================================================================
 // 08 玩法体验中心
 // =========================================================================
+function getPendingForSystem(systemId) {
+  return (state.pendingUpdates || []).filter(
+    (item) => item.status !== "done" && item.systemId === systemId
+  );
+}
+
+function getSystemDisplayName(systemId) {
+  const sys = state.index?.systems?.find((s) => s.id === systemId);
+  return sys ? `${sys.icon} ${sys.name}` : systemId;
+}
+
+function formatPendingChineseText(item) {
+  const sysLabel = getSystemDisplayName(item.systemId);
+  return [
+    `【待更新内容｜${item.priority}】${item.title}`,
+    `关联系统：${sysLabel} (${item.systemId})`,
+    `更新要求：`,
+    item.content,
+  ].join("\n");
+}
+
+function buildPendingGoalLine(item) {
+  return `[${item.priority}] ${item.title}：${item.content}`;
+}
+
 function renderPlaytestCenter() {
   const scenes = state.index.showcaseScenes;
+  const activePendingCount = (state.pendingUpdates || []).filter((x) => x.status !== "done").length;
+
   rootEl.innerHTML = `
+    <div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+      <div>
+        <strong>🎮 玩法体验中心 · 未闭环标注已联动</strong>
+        <div class="kpi-sub">以下卡片自动同步「11 待更新内容事项」（当前共 ${activePendingCount} 项待更新），一眼看清哪些玩法还没做完。</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-gold" id="btn-playtest-add-pending" type="button">➕ 添加待更新内容</button>
+        <button class="btn btn-sm btn-primary" id="btn-playtest-open-pending" type="button">📝 管理全部待更新 (${activePendingCount})</button>
+      </div>
+    </div>
+
     <div id="playtest-embed-host">
       ${state.playtestEmbedUrl ? `
         <div class="iframe-wrap">
@@ -1115,25 +1164,64 @@ function renderPlaytestCenter() {
     </div>
 
     <div class="grid-cards">
-      ${scenes.map((sc) => `
-        <div class="card" style="${sc.priority ? "border-color:rgba(251,191,36,0.55)" : ""}">
+      ${scenes.map((sc) => {
+        const pendings = getPendingForSystem(sc.id);
+        const topPrio = pendings[0]?.priority || "";
+        const onlyP2 = pendings.length > 0 && !pendings.some((p) => p.priority === "P0" || p.priority === "P1");
+        return `
+        <div class="card" style="${pendings.length ? "border-color:rgba(248,113,113,0.48)" : (sc.priority ? "border-color:rgba(251,191,36,0.55)" : "")}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
             <strong>${esc(sc.icon)} ${esc(sc.title)}</strong>
-            <span class="pill ${sc.status === "PLAYABLE" ? "ok" : "warn"}">${esc(sc.status)}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+              ${pendings.length ? `<span class="prio-pill prio-${esc(topPrio)}">🚧 待更新 ${pendings.length}</span>` : ""}
+              <span class="pill ${sc.status === "PLAYABLE" ? "ok" : "warn"}">${esc(sc.status)}</span>
+            </div>
           </div>
           <div class="kpi-sub">${esc(sc.category)}</div>
           <p style="font-size:0.82rem;color:var(--muted);margin:8px 0">${esc(sc.summary)}</p>
           <div class="kpi-sub" style="margin-bottom:8px">操作：${esc(sc.controls)}</div>
           ${sc.unimplementedNotes ? `<div class="kpi-sub" style="color:var(--red);margin-bottom:8px">⚠️ ${esc(sc.unimplementedNotes)}</div>` : ""}
+          ${pendings.length ? `
+            <div class="playtest-pending-box ${onlyP2 ? "only-p2" : ""}">
+              <div class="playtest-pending-head">
+                <span>🚧 待更新内容（未闭环 · ${pendings.length} 项）</span>
+                <button class="btn btn-sm" data-goto-pending-sys="${esc(sc.id)}" type="button" style="padding:2px 7px;font-size:0.7rem">去编辑/交接</button>
+              </div>
+              ${pendings.map((p) => `
+                <div class="playtest-pending-item">
+                  <span class="prio-pill prio-${esc(p.priority)}" style="padding:0 6px;font-size:0.66rem;min-width:26px">${esc(p.priority)}</span>
+                  <strong>${esc(p.title)}</strong>：${esc(p.content.length > 66 ? `${p.content.slice(0, 66)}…` : p.content)}
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             <a class="btn btn-sm btn-primary" href="${esc(sc.showcaseUrl)}">📖 说明书试玩</a>
             <a class="btn btn-sm btn-green" href="${esc(sc.gameUrl)}">▶ 直进游戏</a>
             <button class="btn btn-sm" data-embed-url="${esc(sc.gameUrl)}" data-embed-title="${esc(sc.title)}" type="button">◫ 内嵌预览</button>
           </div>
         </div>
-      `).join("")}
+      `;
+      }).join("")}
     </div>
   `;
+
+  document.getElementById("btn-playtest-add-pending")?.addEventListener("click", () => {
+    state.pendingAddOpen = true;
+    state.pendingFilter.systemId = "ALL";
+    setModule("pending");
+  });
+  document.getElementById("btn-playtest-open-pending")?.addEventListener("click", () => {
+    state.pendingFilter.systemId = "ALL";
+    setModule("pending");
+  });
+  rootEl.querySelectorAll("[data-goto-pending-sys]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.pendingFilter.systemId = btn.dataset.gotoPendingSys || "ALL";
+      state.pendingFilter.status = "pending";
+      setModule("pending");
+    });
+  });
 
   document.getElementById("btn-close-embed")?.addEventListener("click", () => {
     state.playtestEmbedUrl = null;
@@ -1531,7 +1619,7 @@ function generateHandoffMarkdown(systemId, taskId, customGoal) {
   return lines.filter((item) => item !== null).join("\n");
 }
 
-function openHandoffModal(preselectSystemId = null, preselectTaskId = null) {
+function openHandoffModal(preselectSystemId = null, preselectTaskId = null, prefillCustomGoal = "") {
   const modal = document.getElementById("handoff-modal");
   const sysSelect = document.getElementById("handoff-sys-select");
   const taskSelect = document.getElementById("handoff-task-select");
@@ -1557,7 +1645,9 @@ function openHandoffModal(preselectSystemId = null, preselectTaskId = null) {
       ...tasks.map((t) => `<option value="${esc(t.id)}">[${esc(t.stage)}] ${esc(t.title)}</option>`),
       `<option value="__CUSTOM__">✏️ 自定义单行任务目标...</option>`,
     ].join("");
-    if (preselectTaskId && tasks.some((t) => t.id === preselectTaskId)) {
+    if (prefillCustomGoal) {
+      taskSelect.value = "__CUSTOM__";
+    } else if (preselectTaskId && tasks.some((t) => t.id === preselectTaskId)) {
       taskSelect.value = preselectTaskId;
     }
   };
@@ -1574,7 +1664,7 @@ function openHandoffModal(preselectSystemId = null, preselectTaskId = null) {
   };
 
   populateTasks();
-  if (customInput) customInput.value = "";
+  if (customInput) customInput.value = prefillCustomGoal || "";
   refreshPreview();
 
   sysSelect.onchange = () => {
@@ -1592,6 +1682,290 @@ function openHandoffModal(preselectSystemId = null, preselectTaskId = null) {
   }
 
   modal.classList.remove("hidden");
+}
+
+// =========================================================================
+// 11 待更新内容事项（P0→P3 排序 · 在线编辑中文 · 一键复制中文/标准交接 · 联动体验中心）
+// =========================================================================
+function renderPendingUpdates() {
+  const systems = state.index.systems.map(getEffectiveSystem);
+  const allItems = state.pendingUpdates || [];
+  const pendingItems = allItems.filter((x) => x.status !== "done");
+  const p0Count = pendingItems.filter((x) => x.priority === "P0").length;
+  const p1Count = pendingItems.filter((x) => x.priority === "P1").length;
+  const p2Count = pendingItems.filter((x) => x.priority === "P2").length;
+  const doneCount = allItems.filter((x) => x.status === "done").length;
+
+  const { query, priority, systemId, status } = state.pendingFilter;
+  const q = (query || "").trim().toLowerCase();
+  const filtered = allItems.filter((item) => {
+    if (priority !== "ALL" && item.priority !== priority) return false;
+    if (systemId !== "ALL" && item.systemId !== systemId) return false;
+    if (status === "pending" && item.status === "done") return false;
+    if (status === "done" && item.status !== "done") return false;
+    if (q) {
+      const hay = `${item.id} ${item.priority} ${item.systemId} ${getSystemDisplayName(item.systemId)} ${item.title} ${item.content}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const systemOptionsHtml = (selectedId) => systems.map((s) => (
+    `<option value="${esc(s.id)}" ${s.id === selectedId ? "selected" : ""}>${esc(s.icon)} ${esc(s.name)} (${esc(s.id)})</option>`
+  )).join("");
+
+  rootEl.innerHTML = `
+    <div class="kpi-grid" style="margin-bottom:14px">
+      <div class="card"><div class="kpi-label">待更新总计</div><div class="kpi-value">${pendingItems.length}</div><div class="kpi-sub">已同步至玩法体验中心</div></div>
+      <div class="card"><div class="kpi-label">P0 核心闭环</div><div class="kpi-value" style="color:var(--red)">${p0Count}</div><div class="kpi-sub">优先打通世界本体闭环</div></div>
+      <div class="card"><div class="kpi-label">P1 主干断链</div><div class="kpi-value" style="color:var(--gold)">${p1Count}</div><div class="kpi-sub">正式版接线与长线推进</div></div>
+      <div class="card"><div class="kpi-label">P2 生态社交 / 已完成</div><div class="kpi-value" style="color:var(--accent)">${p2Count} / <span style="color:var(--green)">${doneCount}</span></div><div class="kpi-sub">支持随时新增、编辑与复制</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar" style="margin-bottom:0">
+        <input id="pending-q" class="input" type="search" placeholder="搜索中文标题、内容或系统..." value="${esc(query)}" />
+        <select id="pending-prio" class="select">
+          <option value="ALL" ${priority === "ALL" ? "selected" : ""}>全部优先级</option>
+          <option value="P0" ${priority === "P0" ? "selected" : ""}>P0（最高优先）</option>
+          <option value="P1" ${priority === "P1" ? "selected" : ""}>P1（主干闭环）</option>
+          <option value="P2" ${priority === "P2" ? "selected" : ""}>P2（生态/联机）</option>
+          <option value="P3" ${priority === "P3" ? "selected" : ""}>P3（体验优化）</option>
+        </select>
+        <select id="pending-sys" class="select">
+          <option value="ALL" ${systemId === "ALL" ? "selected" : ""}>全部关联系统</option>
+          ${systemOptionsHtml(systemId)}
+        </select>
+        <select id="pending-status" class="select">
+          <option value="pending" ${status === "pending" ? "selected" : ""}>仅看未完成</option>
+          <option value="ALL" ${status === "ALL" ? "selected" : ""}>全部状态</option>
+          <option value="done" ${status === "done" ? "selected" : ""}>仅看已完成</option>
+        </select>
+        <button id="btn-toggle-add-pending" class="btn btn-gold" type="button">${state.pendingAddOpen ? "▲ 收起新增表单" : "➕ 添加待更新内容"}</button>
+        <button id="btn-export-pending" class="btn btn-sm" type="button">⬇ 导出 JSON</button>
+        <button id="btn-reset-pending" class="btn btn-sm btn-danger" type="button">🔄 恢复默认清单</button>
+      </div>
+    </div>
+
+    ${state.pendingAddOpen ? `
+      <div class="card" style="margin-bottom:14px;border-color:rgba(251,191,36,0.6)">
+        <h3 style="margin-top:0">➕ 新增待更新内容事项</h3>
+        <div class="pending-edit-grid">
+          <select id="new-pending-prio" class="select">
+            <option value="P0">P0（最高优先）</option>
+            <option value="P1" selected>P1（主干闭环）</option>
+            <option value="P2">P2（生态/联机）</option>
+            <option value="P3">P3（体验优化）</option>
+          </select>
+          <select id="new-pending-sys" class="select">
+            ${systemOptionsHtml(systemId !== "ALL" ? systemId : "fish_farming")}
+          </select>
+          <input id="new-pending-title" class="input" type="text" placeholder="输入中文标题（例如：真实鱼池基岩围建）" />
+        </div>
+        <textarea id="new-pending-content" class="pending-textarea" placeholder="写下你希望实现的中文玩法闭环要求（保存后会自动同步到对应玩法体验中心，并可直接一键复制标准交接）..."></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+          <button id="btn-cancel-new-pending" class="btn btn-sm" type="button">取消</button>
+          <button id="btn-save-new-pending" class="btn btn-sm btn-primary" type="button">💾 保存并加入列表</button>
+        </div>
+      </div>
+    ` : ""}
+
+    <div class="pending-list">
+      ${filtered.length === 0 ? `
+        <div class="card" style="text-align:center;color:var(--muted);padding:28px">
+          当前筛选条件下暂无待更新事项。点击上方「➕ 添加待更新内容」即可新建。
+        </div>
+      ` : filtered.map((item) => {
+        const isEditing = state.pendingEditingId === item.id;
+        const isDone = item.status === "done";
+        return `
+          <div class="pending-card prio-border-${esc(item.priority)} ${isDone ? "is-done" : ""}" data-pending-id="${esc(item.id)}">
+            <div>
+              ${isEditing ? `
+                <div class="pending-edit-grid">
+                  <select class="select" data-edit-prio="${esc(item.id)}">
+                    ${["P0", "P1", "P2", "P3"].map((p) => `<option value="${p}" ${item.priority === p ? "selected" : ""}>${p}</option>`).join("")}
+                  </select>
+                  <select class="select" data-edit-sys="${esc(item.id)}">
+                    ${systemOptionsHtml(item.systemId)}
+                  </select>
+                  <input class="input" type="text" data-edit-title="${esc(item.id)}" value="${esc(item.title)}" />
+                </div>
+                <textarea class="pending-textarea" data-edit-content="${esc(item.id)}">${esc(item.content)}</textarea>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn btn-sm btn-primary" data-save-edit="${esc(item.id)}" type="button">💾 保存中文修改</button>
+                  <button class="btn btn-sm" data-cancel-edit="${esc(item.id)}" type="button">取消</button>
+                </div>
+              ` : `
+                <div class="pending-card-head">
+                  <span class="prio-pill prio-${esc(item.priority)}">${esc(item.priority)}</span>
+                  <span class="pill">${esc(getSystemDisplayName(item.systemId))}</span>
+                  <span class="pending-card-title">${esc(item.title)}</span>
+                  ${isDone ? `<span class="pill ok">✅ 已完成</span>` : `<span class="pill warn">🚧 待更新</span>`}
+                </div>
+                <p class="pending-card-body">${esc(item.content)}</p>
+              `}
+            </div>
+
+            <div class="pending-card-side">
+              <div class="pending-side-label">一键复制 · 任务标准交接（00–12 模板）</div>
+              <div class="pending-side-btns">
+                <button class="btn btn-sm btn-primary" data-copy-cn="${esc(item.id)}" type="button">📋 复制中文</button>
+                <button class="btn btn-sm btn-gold" data-copy-std="${esc(item.id)}" type="button">📋 复制标准交接</button>
+              </div>
+              <div class="pending-side-btns">
+                <button class="btn btn-sm" data-open-std="${esc(item.id)}" type="button">📄 预览交接</button>
+                <button class="btn btn-sm" data-start-edit="${esc(item.id)}" type="button">✏️ 编辑中文</button>
+                <button class="btn btn-sm ${isDone ? "" : "btn-green"}" data-toggle-done="${esc(item.id)}" type="button">${isDone ? "↩ 恢复" : "✅ 完成"}</button>
+                <button class="btn btn-sm btn-danger" data-del-pending="${esc(item.id)}" type="button">🗑</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+
+  document.getElementById("pending-q")?.addEventListener("input", (e) => {
+    state.pendingFilter.query = e.target.value;
+    renderPendingUpdates();
+  });
+  document.getElementById("pending-prio")?.addEventListener("change", (e) => {
+    state.pendingFilter.priority = e.target.value;
+    renderPendingUpdates();
+  });
+  document.getElementById("pending-sys")?.addEventListener("change", (e) => {
+    state.pendingFilter.systemId = e.target.value;
+    renderPendingUpdates();
+  });
+  document.getElementById("pending-status")?.addEventListener("change", (e) => {
+    state.pendingFilter.status = e.target.value;
+    renderPendingUpdates();
+  });
+
+  document.getElementById("btn-toggle-add-pending")?.addEventListener("click", () => {
+    state.pendingAddOpen = !state.pendingAddOpen;
+    renderPendingUpdates();
+  });
+  document.getElementById("btn-cancel-new-pending")?.addEventListener("click", () => {
+    state.pendingAddOpen = false;
+    renderPendingUpdates();
+  });
+  document.getElementById("btn-save-new-pending")?.addEventListener("click", () => {
+    const prio = document.getElementById("new-pending-prio")?.value || "P1";
+    const sysId = document.getElementById("new-pending-sys")?.value || "fish_farming";
+    const title = (document.getElementById("new-pending-title")?.value || "").trim();
+    const content = (document.getElementById("new-pending-content")?.value || "").trim();
+    if (!title || !content) {
+      showToast("请填写中文标题与待更新内容");
+      return;
+    }
+    const newItem = {
+      id: `UPD-${prio}-${Date.now().toString(36).toUpperCase().slice(-4)}`,
+      priority: prio,
+      systemId: sysId,
+      title,
+      content,
+      status: "pending",
+    };
+    state.pendingUpdates = savePendingUpdates([...state.pendingUpdates, newItem]);
+    state.pendingAddOpen = false;
+    state.pendingFilter.status = "pending";
+    showToast(`已新增 [${prio}] ${title}，并同步至玩法体验中心`);
+    renderPendingUpdates();
+  });
+
+  document.getElementById("btn-export-pending")?.addEventListener("click", () => {
+    downloadJson("engfish_pending_updates.json", state.pendingUpdates);
+    showToast("已导出待更新内容清单 JSON");
+  });
+  document.getElementById("btn-reset-pending")?.addEventListener("click", () => {
+    if (!window.confirm("确定恢复为默认 13 项待更新内容清单吗？（你手动新增/编辑的本地条目将被覆盖）")) return;
+    state.pendingUpdates = savePendingUpdates(DEFAULT_PENDING_UPDATES.map((x) => ({ ...x })));
+    state.pendingEditingId = null;
+    showToast("已恢复默认待更新清单");
+    renderPendingUpdates();
+  });
+
+  rootEl.querySelectorAll("[data-copy-cn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = state.pendingUpdates.find((x) => x.id === btn.dataset.copyCn);
+      if (!item) return;
+      copyText(formatPendingChineseText(item), `已复制中文内容：${item.title}`);
+    });
+  });
+
+  rootEl.querySelectorAll("[data-copy-std]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = state.pendingUpdates.find((x) => x.id === btn.dataset.copyStd);
+      if (!item) return;
+      const md = generateHandoffMarkdown(item.systemId, "__CUSTOM__", buildPendingGoalLine(item));
+      copyText(md, `已复制 [${item.priority}] 00–12 任务标准交接`);
+    });
+  });
+
+  rootEl.querySelectorAll("[data-open-std]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = state.pendingUpdates.find((x) => x.id === btn.dataset.openStd);
+      if (!item) return;
+      openHandoffModal(item.systemId, "__CUSTOM__", buildPendingGoalLine(item));
+    });
+  });
+
+  rootEl.querySelectorAll("[data-start-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.pendingEditingId = btn.dataset.startEdit;
+      renderPendingUpdates();
+    });
+  });
+  rootEl.querySelectorAll("[data-cancel-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.pendingEditingId = null;
+      renderPendingUpdates();
+    });
+  });
+  rootEl.querySelectorAll("[data-save-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.saveEdit;
+      const prio = rootEl.querySelector(`[data-edit-prio="${CSS.escape(id)}"]`)?.value || "P1";
+      const sysId = rootEl.querySelector(`[data-edit-sys="${CSS.escape(id)}"]`)?.value || "fish_farming";
+      const title = (rootEl.querySelector(`[data-edit-title="${CSS.escape(id)}"]`)?.value || "").trim();
+      const content = (rootEl.querySelector(`[data-edit-content="${CSS.escape(id)}"]`)?.value || "").trim();
+      if (!title || !content) {
+        showToast("标题与中文内容不能为空");
+        return;
+      }
+      state.pendingUpdates = savePendingUpdates(
+        state.pendingUpdates.map((x) => (x.id === id ? { ...x, priority: prio, systemId: sysId, title, content } : x))
+      );
+      state.pendingEditingId = null;
+      showToast("已保存中文修改并同步到玩法体验中心");
+      renderPendingUpdates();
+    });
+  });
+
+  rootEl.querySelectorAll("[data-toggle-done]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.toggleDone;
+      state.pendingUpdates = savePendingUpdates(
+        state.pendingUpdates.map((x) => (x.id === id ? { ...x, status: x.status === "done" ? "pending" : "done" } : x))
+      );
+      showToast("状态已更新");
+      renderPendingUpdates();
+    });
+  });
+
+  rootEl.querySelectorAll("[data-del-pending]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.delPending;
+      const item = state.pendingUpdates.find((x) => x.id === id);
+      if (!item || !window.confirm(`确定删除「${item.title}」吗？`)) return;
+      state.pendingUpdates = savePendingUpdates(state.pendingUpdates.filter((x) => x.id !== id));
+      if (state.pendingEditingId === id) state.pendingEditingId = null;
+      showToast("已删除该待更新事项");
+      renderPendingUpdates();
+    });
+  });
 }
 
 function initHandoffModal() {
@@ -1628,6 +2002,7 @@ function renderActiveModule() {
     case "playtest": return renderPlaytestCenter();
     case "qa": return renderBugsAndAcceptance();
     case "monitor": return renderMonitor();
+    case "pending": return renderPendingUpdates();
     default: return renderOverview();
   }
 }

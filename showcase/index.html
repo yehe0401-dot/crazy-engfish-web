@@ -147,6 +147,46 @@
     .btn-gold { background: var(--gold); color: #1d1400; }
     .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
 
+    /* ===== Synced Pending Updates Box (From Studio V1 Module 11) ===== */
+    .pending-box {
+      background: rgba(248, 113, 113, 0.11);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 6px 0 10px;
+      font-size: 0.78rem;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+    .pending-box.only-p2 {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+    .pending-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #fecaca;
+      margin-bottom: 4px;
+    }
+    .pending-box.only-p2 .pending-head { color: #bae6fd; }
+    .pending-item { margin-top: 4px; }
+    .prio-tag {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .prio-P0 { background: rgba(248, 113, 113, 0.28); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.65); }
+    .prio-P1 { background: rgba(251, 191, 36, 0.25); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.6); }
+    .prio-P2 { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.55); }
+    .prio-P3 { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
+
     /* ===== V2 Detail Stage (Split Left Game + Right Interactive Manual) ===== */
     #stage {
       position: fixed;
@@ -403,7 +443,7 @@
       </div>
     </div>
     <div class="meta-badges">
-      <span class="badge" id="build-sha-badge">SHA: 5b79a73</span>
+      <span class="badge" id="build-sha-badge">SHA: 6db2f56</span>
       <span class="badge ok">独立临时隔离存档</span>
       <span class="badge warn">每次仅运行 1 个场景</span>
       <button class="btn btn-gold btn-sm" id="btn-open-1000-dict">📚 1000词库·点击即造</button>
@@ -445,7 +485,29 @@
   </div>
 
   <script type="module">
-    import { SHOWCASE_SCENES, SELECTOR_OPTIONS } from "./scenes.js";
+    import { SHOWCASE_SCENES, SELECTOR_OPTIONS, loadPendingUpdates } from "./scenes.js";
+
+    function getPendingForScene(sceneId) {
+      return loadPendingUpdates().filter((item) => item.status !== "done" && item.systemId === sceneId);
+    }
+
+    function renderPendingBoxHtml(sceneId, { compact = false } = {}) {
+      const items = getPendingForScene(sceneId);
+      if (!items.length) return "";
+      const onlyP2 = !items.some((x) => x.priority === "P0" || x.priority === "P1");
+      return `
+        <div class="pending-box ${onlyP2 ? "only-p2" : ""}">
+          <div class="pending-head">
+            <span>🚧 待更新内容（尚未闭环 · ${items.length} 项）</span>
+            <span style="font-size:0.7rem;opacity:0.85">来自开发台 11 模块</span>
+          </div>
+          ${items.map((p) => {
+            const text = compact && p.content.length > 64 ? `${p.content.slice(0, 64)}…` : p.content;
+            return `<div class="pending-item"><span class="prio-tag prio-${esc(p.priority)}">${esc(p.priority)}</span><strong>${esc(p.title)}</strong>：${esc(text)}</div>`;
+          }).join("")}
+        </div>
+      `;
+    }
 
     const BUILD_SHA = (document.getElementById("build-sha-badge")?.textContent || "").replace(/^SHA:\s*/i, "").trim();
     const priorityEl = document.getElementById("priority-grid");
@@ -579,6 +641,8 @@
             <div class="ev-item">已连接实时事件监听，游玩时将自动高亮当前交互步骤并记录真实结果/失败原因。</div>
           </div>
         </div>
+
+        ${renderPendingBoxHtml(scene.id, { compact: false })}
 
         ${scene.id === "creation" ? `
         <section class="spec-sec" id="v2-dict-panel">
@@ -866,6 +930,7 @@
       iframe.src = url;
       iframe.title = scene.title;
       iframe.allow = "pointer-lock; fullscreen; autoplay";
+      iframe.addEventListener("load", () => { try { iframe.contentWindow?.focus(); } catch {} });
       frameHost.appendChild(iframe);
       stageEl.classList.remove("fullscreen-game");
       btnFullscreen.textContent = "⛶ 全屏";
@@ -912,14 +977,22 @@
       const card = document.createElement("div");
       card.className = "card" + (scene.priority ? " priority" : "");
       const spec = specsData.systems?.[scene.id];
-      const statusLabel = spec?.statusTag || scene.tag;
+      const statusLabel = spec?.statusTag || scene.tag || scene.status;
+      const pendings = getPendingForScene(scene.id);
+      const topPrio = pendings[0]?.priority || "";
+      const descText = scene.desc || scene.summary || "";
+      const unimplText = scene.unimplemented || scene.unimplementedNotes || "";
       card.innerHTML = `
         <div class="card-head">
           <div class="card-title"><span>${scene.icon}</span><span>${esc(scene.title)}</span></div>
-          <span class="tag ${scene.priority ? "gold" : ""}">${esc(statusLabel)}</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+            ${pendings.length ? `<span class="prio-tag prio-${esc(topPrio)}">🚧 待更新 ${pendings.length}</span>` : ""}
+            <span class="tag ${scene.priority ? "gold" : ""}">${esc(statusLabel)}</span>
+          </div>
         </div>
-        <p class="card-desc">${esc(scene.desc)}</p>
-        ${scene.unimplemented ? `<div class="unimpl">⚠️ ${esc(scene.unimplemented)}</div>` : ""}
+        <p class="card-desc">${esc(descText)}</p>
+        ${unimplText ? `<div class="unimpl">⚠️ ${esc(unimplText)}</div>` : ""}
+        ${renderPendingBoxHtml(scene.id, { compact: true })}
       `;
 
       const selValues = {};

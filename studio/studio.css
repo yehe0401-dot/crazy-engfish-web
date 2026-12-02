@@ -509,8 +509,139 @@ tr:hover td { background: rgba(56, 189, 248, 0.04); }
   gap: 10px;
 }
 
+/* Module 11: Pending Updates Backlog & Playtest Pending Badges */
+.prio-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  font-family: var(--mono);
+}
+.prio-P0 { background: rgba(248, 113, 113, 0.22); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.6); }
+.prio-P1 { background: rgba(251, 191, 36, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.55); }
+.prio-P2 { background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.5); }
+.prio-P3 { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+
+.pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pending-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 1fr 270px;
+  gap: 14px;
+  align-items: start;
+}
+.pending-card.prio-border-P0 { border-left-color: var(--red); }
+.pending-card.prio-border-P1 { border-left-color: var(--gold); }
+.pending-card.prio-border-P2 { border-left-color: var(--accent); }
+.pending-card.prio-border-P3 { border-left-color: var(--muted); }
+.pending-card.is-done {
+  opacity: 0.62;
+  border-left-color: var(--green);
+}
+.pending-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pending-card-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.pending-card-body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: #d6e6f5;
+  white-space: pre-wrap;
+}
+.pending-card-side {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pending-side-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.pending-side-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pending-edit-grid {
+  display: grid;
+  grid-template-columns: 120px 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pending-textarea {
+  width: 100%;
+  min-height: 92px;
+  background: #06101b;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  resize: vertical;
+  font-family: inherit;
+}
+.playtest-pending-box {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin: 8px 0 10px;
+}
+.playtest-pending-box.only-p2 {
+  background: rgba(56, 189, 248, 0.09);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.playtest-pending-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fecaca;
+  margin-bottom: 5px;
+}
+.playtest-pending-box.only-p2 .playtest-pending-head {
+  color: #bae6fd;
+}
+.playtest-pending-item {
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+
 @media (max-width: 1100px) {
   .kanban { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+  .pending-card { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
   .mobile-only { display: inline-flex; }
@@ -524,4 +655,5 @@ tr:hover td { background: rgba(56, 189, 248, 0.04); }
   .split-view { grid-template-columns: 1fr; }
   .kanban { grid-template-columns: 1fr; }
   .handoff-controls { grid-template-columns: 1fr; }
+  .pending-edit-grid { grid-template-columns: 1fr; }
 }
