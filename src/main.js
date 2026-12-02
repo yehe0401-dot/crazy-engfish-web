@@ -4545,17 +4545,18 @@ function tick() {
   const surfRatio = S.vessel.stage === 0 ? clamp((shipSpeed - 12) / 36, 0, 1) : 0;
   // High-speed hydroplaning stabilizes the surfboard on bigger waves!
   const surfStab = S.vessel.stage === 0 ? 1 - surfRatio * 0.55 : 1;
+  const flyInAir = Boolean(_bossFlyActive || _bossFlyAlt > 0.05);
   const { justCapsized, tiltRatio } = vessel.update(dt, {
     sailing: steeringActive && !vessel.capsized,
     waveTime: water.time,
-    waveScale,
+    waveScale: flyInAir ? 0 : waveScale,
     danger: gameplay && !onIsland && !swimming && !crossing && !_bossFlyActive && _bossFlyAlt <= 0.05 ? danger * surfStab : 0,
     turnInput,
     headOn,
     nightFactor,
     surfRatio,
   });
-  if (_bossFlyAlt > 0.01 && vessel.root) vessel.root.position.y += _bossFlyAlt;
+  if (_bossFlyAlt > 0.01 && vessel.root) vessel.root.position.y = _bossFlyAlt;
 
   // Emit V-shaped foam wake behind moving surfboard or vessel
   if (gameplay && !onIsland && !surfAirborne && !vessel.capsized && Math.abs(shipSpeed) > 1.8) {
