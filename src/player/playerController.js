@@ -305,6 +305,9 @@ export class PlayerController {
     this.sitSeat = null;
     this.sitStandPos = null;
     this.sitT = 0;
+    this.isHoldingBook = false;
+    this.bookT = 0;
+    this.magicBookGroup = null;
 
     // Anchor where the fishing rod handle attaches in character's right paw
     this.handAnchor = new THREE.Object3D();
@@ -371,7 +374,63 @@ export class PlayerController {
     return true;
   }
 
+  _ensureMagicBookMesh() {
+    if (!this.bodyPivot) return null;
+    if (this.magicBookGroup && this.magicBookGroup.parent === this.bodyPivot) return this.magicBookGroup;
+    const g = new THREE.Group();
+    g.name = "player_magic_book";
+    const coverMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+    const pageMat = new THREE.MeshLambertMaterial({ color: 0xfef9c3 });
+    const goldMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0x78350f });
+
+    // Spine
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.34), goldMat);
+    g.add(spine);
+    // Left cover & page (opened at readable V-angle)
+    const leftCover = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.34), coverMat);
+    leftCover.position.set(-0.13, 0.03, 0);
+    leftCover.rotation.z = -0.28;
+    g.add(leftCover);
+    const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.025, 0.3), pageMat);
+    leftPage.position.set(-0.125, 0.052, 0);
+    leftPage.rotation.z = -0.28;
+    g.add(leftPage);
+    // Right cover & page
+    const rightCover = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.34), coverMat);
+    rightCover.position.set(0.13, 0.03, 0);
+    rightCover.rotation.z = 0.28;
+    g.add(rightCover);
+    const rightPage = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.025, 0.3), pageMat);
+    rightPage.position.set(0.125, 0.052, 0);
+    rightPage.rotation.z = 0.28;
+    g.add(rightPage);
+    // Glowing magic gem hovering slightly above the open pages
+    const gem = new THREE.Mesh(new THREE.DodecahedronGeometry(0.055, 0), goldMat);
+    gem.position.set(0, 0.17, 0);
+    gem.name = "magic_book_gem";
+    g.add(gem);
+
+    g.position.set(0, 0.92, -0.48);
+    g.rotation.set(0.42, 0, 0);
+    g.visible = Boolean(this.isHoldingBook);
+    this.bodyPivot.add(g);
+    this.magicBookGroup = g;
+    return g;
+  }
+
+  setHoldingBook(active) {
+    const next = Boolean(active);
+    if (next && this.isSitting) this.standUp();
+    this.isHoldingBook = next;
+    this.bookT = 0;
+    const g = this._ensureMagicBookMesh();
+    if (g) g.visible = next;
+    if (next) this.squash = 0.9;
+    return this.isHoldingBook;
+  }
+
   hop() {
+    if (this.isHoldingBook) this.setHoldingBook(false);
     if (this.isSitting) {
       this.standUp();
     }
@@ -917,6 +976,23 @@ export class PlayerController {
       if (this.keys.d) ix += 1;
     }
 
+    if (this.isHoldingBook) {
+      if (ix !== 0 || iz !== 0 || opts.sailingSpot || !canMove || this.jumpY > 0.05) {
+        this.setHoldingBook(false);
+      } else {
+        this.bookT += dt;
+        const bg = this._ensureMagicBookMesh();
+        if (bg) {
+          bg.visible = true;
+          bg.position.y = 0.92 + Math.sin(this.bookT * 3.2) * 0.024;
+          const gem = bg.getObjectByName("magic_book_gem");
+          if (gem) {
+            gem.rotation.y = this.bookT * 2.4;
+            gem.position.y = 0.17 + Math.sin(this.bookT * 4.5) * 0.02;
+          }
+        }
+      }
+    }
     if (this.isSitting) {
       if (ix !== 0 || iz !== 0 || opts.sailingSpot || !canMove) {
         this.standUp();

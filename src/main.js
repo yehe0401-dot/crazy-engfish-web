@@ -31,6 +31,7 @@ import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { IlluminationModal } from "./ui/illuminationModal.js";
 import { FriendStealModal } from "./ui/friendStealModal.js";
+import { MagicBookModal } from "./ui/magicBookModal.js";
 import { parseShowcaseParams, applyShowcaseScene, installShowcaseTelemetryBridge } from "./systems/showcaseRuntime.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
@@ -426,6 +427,15 @@ const illuminationModal = new IlluminationModal({
   hud,
   onInventoryChanged: () => events.emit("inventory"),
   onSave: () => saveGame(),
+});
+const magicBookModal = new MagicBookModal({
+  onOpenCreation: () => creationUI.open(),
+  onOpenIllumination: () => illuminationModal.open(),
+  onOpenJournal: () => machine.set(Phase.JOURNAL),
+  onOpenBag: () => machine.set(Phase.BAG),
+  onOpenMap: () => machine.set(Phase.MAP),
+  onOpenCustomize: () => characterCustomUI.open(),
+  onClose: () => { if (player.isHoldingBook) player.setHoldingBook(false); },
 });
 const friendStealModal = new FriendStealModal({
   getState: () => S,
@@ -2168,6 +2178,7 @@ window.__isWorldInputBlocked = () => Boolean(
   (typeof duel !== "undefined" && duel?.open) ||
   (typeof harborBoard !== "undefined" && harborBoard?.open) ||
   (typeof creationUI !== "undefined" && creationUI?.active) ||
+  (typeof magicBookModal !== "undefined" && magicBookModal?.isOpen) ||
   (typeof characterCustomUI !== "undefined" && characterCustomUI?.active) ||
   (typeof teahouseModal !== "undefined" && teahouseModal?.active) ||
   (typeof miningModal !== "undefined" && miningModal?.active) ||
@@ -3529,12 +3540,23 @@ window.addEventListener("keydown", (e) => {
           type: INTERACTION_TYPES.FALLBACK_MENU,
           priority: 10,
           enabled: Boolean(
-            machine.is(Phase.IDLE) && !miningModal.active &&
+            machine.is(Phase.IDLE) && !paused && !miningModal.active &&
             !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
             !wordBossUI.active && !creationUI.active && !characterCustomUI.active && !residentBoard.isOpen
           ),
           run: () => {
-            setPaused(!paused);
+            if (magicBookModal.isOpen) {
+              magicBookModal.close();
+              return true;
+            }
+            if (!player.isHoldingBook) {
+              player.setHoldingBook(true);
+              audio.play("click");
+              hud.toast("📖 已拿出魔法书 · 再按一次 B 翻开魔法与个人图鉴（移动自动收起）", "gold");
+              return true;
+            }
+            magicBookModal.open();
+            audio.play("click");
             return true;
           },
         },
