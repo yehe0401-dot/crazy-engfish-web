@@ -2953,23 +2953,13 @@ function pressUp() {
 const camHintEl = document.getElementById("hud-cam-hint");
 function updateCamLockHint() {
   if (!camHintEl) return;
-  const locked = Boolean(document.pointerLockElement);
-  camHintEl.textContent = locked
-    ? "🔒 鼠标已锁定 · 自由 360° 转视角 · Esc 释放"
-    : "🖱️ 点击画面锁定鼠标 · 自由 360° 转视角";
+  camHintEl.textContent = "🖱️ 鼠标常驻 · 按住右键拖动 360° 转视角";
 }
-document.addEventListener("pointerlockchange", updateCamLockHint);
 updateCamLockHint();
 
 function requestGamePointerLock() {
-  if (mobileControls.enabled || paused || vessel.capsized) return;
-  if (window.__isWorldInputBlocked?.()) return;
-  if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
-  const target = core.renderer?.domElement || container;
-  try {
-    const p = target.requestPointerLock?.();
-    if (p && typeof p.catch === "function") p.catch(() => {});
-  } catch {}
+  // Always-visible cursor mode: never lock or hide the mouse cursor; orbit camera via right-mouse drag.
+  if (document.pointerLockElement) document.exitPointerLock?.();
 }
 
 window.addEventListener("pointerdown", (e) => {
@@ -3027,7 +3017,7 @@ window.addEventListener("pointerup", (e) => {
 
 window.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") return;
-  if (mobileControls.isOrbiting || paused || harborDialogue.open || adventure.open || duel.open || harborBoard.open || vessel.capsized || !isGameplayPhase(machine.current)) {
+  if (mobileControls.isOrbiting || window.__isWorldInputBlocked?.() || vessel.capsized || !isGameplayPhase(machine.current)) {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
     return;
