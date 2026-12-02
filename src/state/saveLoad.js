@@ -74,11 +74,23 @@ if (storageOk) {
 }
 SaveRuntime.activeSlot = activeSlot;
 
+
+export function isShowcaseSession(stateOverride = null) {
+  if (stateOverride && stateOverride.isShowcaseSession) return true;
+  if (S && S.isShowcaseSession) return true;
+  if (typeof window !== "undefined" && window.location) {
+    const qs = String(window.location.search || "");
+    if (qs.includes("showcase=") && !qs.includes("showcase=full_game")) return true;
+  }
+  return false;
+}
+
 export function getActiveSlot() {
   return activeSlot;
 }
 
 export function setActiveSlot(idx) {
+  if (isShowcaseSession()) return activeSlot;
   const clamped = Math.max(0, Math.min(SAVE_SLOT_COUNT - 1, idx | 0));
   activeSlot = clamped;
   SaveRuntime.activeSlot = clamped;
@@ -177,6 +189,9 @@ export function setVesselSavePosition(position) {
  * or when target slot does not match the currently loaded slot in memory.
  */
 export function safeWriteSlot(slotIdx = activeSlot, stateOverride = null, customStorage = null) {
+  if (isShowcaseSession(stateOverride)) {
+    return { ok: false, reason: "SHOWCASE_ISOLATED", slot: slotIdx };
+  }
   if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= SAVE_SLOT_COUNT) {
     return { ok: false, reason: "INVALID_SLOT", slot: slotIdx };
   }

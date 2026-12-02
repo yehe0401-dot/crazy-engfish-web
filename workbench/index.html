@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-78",
+          "title": "GAMEPLAY_SHOWCASE_V1 独立玩法体验中心（18场景单入口 + 零存档污染 + 资源自动释放）",
+          "status": "ready_for_review",
+          "owner": "Gemini",
+          "branch": "gemini/gameplay-showcase-v1",
+          "summary": "基于主干 432778b：新增独立体验网页入口 showcase/index.html 与 18 场景配置 showcase/scenes.js，复用现有正式引擎与 FULL_CONTENT_PREVIEW（src/systems/showcaseRuntime.js）；优先置顶钓鱼、英语造物、冲浪三大核心场景并全量覆盖 18 个玩法系统；在 saveLoad.js 强制隔离 showcase 会话禁止任何 localStorage 写入（0 污染 3 正式存档槽）；单 iframe 一次运行一场景并在退出/重开时销毁释放资源；showcase/ 严格不进入 sw.js 与 4 MB 微信主包，页面展示真实 Git 构建 SHA。"
+        },
+        {
           "id": "ISSUE-77",
           "title": "补齐 G12 万物点亮与 G20 好友偷鱼游戏内交互 UI 弹窗与防输入穿透门禁",
           "status": "ready_for_review",
@@ -1173,10 +1181,60 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "e8c9857",
+          "date": "2026-12-02 15:54",
+          "source": "gemini",
+          "branch": "origin/gemini/ai-playability-integration-v3",
+          "title": "fix(fishing,coop): fix P0 gResults catch settlement crash and add authoritative two-client G20 steal handlers",
+          "files": [
+            "scripts/test-catch-settlement-p0.mjs",
+            "server/sharedWorldServer.mjs",
+            "src/main.js"
+          ]
+        },
+        {
+          "sha": "091b402",
+          "date": "2026-12-02 15:23",
+          "source": "gemini",
+          "branch": "gemini/gameplay-showcase-v1",
+          "title": "feat(qa,playability): AI_PLAYABILITY_INTEGRATION_V3 真实世界坐标/全内容#preview入口/G12语义点亮/G20防自授权与鱼苗保护/工坊单次Toast",
+          "files": [
+            "scripts/test-full-world-playable.mjs",
+            "src/main.js",
+            "src/systems/creationIllumination.js",
+            "src/systems/friendFishSteal.js",
+            "src/systems/previewMode.js",
+            "src/systems/qaWorldBridge.js"
+          ]
+        },
+        {
+          "sha": "432778b",
+          "date": "2026-12-02 12:41",
+          "source": "codex_main",
+          "branch": "gemini/gameplay-showcase-v1",
+          "title": "Merge pull request #77 from yehe0401-dot/gemini/gameplay-ui-illumination-steal",
+          "files": []
+        },
+        {
+          "sha": "4482beb",
+          "date": "2026-12-02 04:37",
+          "source": "gemini",
+          "branch": "origin/gemini/gameplay-ui-illumination-steal",
+          "title": "feat(gameplay-ui): add in-game interactive UI modals for G12 creation illumination & G20 friend fish steal (ISSUE-77)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "index.html",
+            "scripts/test-full-world-playable.mjs",
+            "src/main.js",
+            "src/ui/friendStealModal.js",
+            "src/ui/hud.js"
+          ]
+        },
+        {
           "sha": "c15abc9",
           "date": "2026-12-02 12:32",
-          "source": "codex_main",
-          "branch": "gemini/gameplay-ui-illumination-steal",
+          "source": "gemini",
+          "branch": "tag: mobile-c15abc9",
           "title": "Merge pull request #76 from yehe0401-dot/gemini/full-world-playable-v1",
           "files": []
         },
@@ -1199,7 +1257,7 @@
           "sha": "6cab3c7",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-ui-illumination-steal",
+          "branch": "gemini/gameplay-showcase-v1",
           "title": "feat(wave-03): G21 authentic non-teleport voyage distance wiring & G14-G18 exploration loop alignment",
           "files": [
             "src/main.js"
@@ -1209,7 +1267,7 @@
           "sha": "ccea5e4",
           "date": "2026-12-02 04:17",
           "source": "gemini",
-          "branch": "gemini/gameplay-ui-illumination-steal",
+          "branch": "gemini/gameplay-showcase-v1",
           "title": "feat(wave-02): centralized PLAYABLE_V1_RULES registry & G11 6h fish pond fallback with isolated clock",
           "files": [
             "src/data/playableV1Rules.js",
@@ -1221,7 +1279,7 @@
           "sha": "8090f14",
           "date": "2026-12-02 04:16",
           "source": "gemini",
-          "branch": "gemini/gameplay-ui-illumination-steal",
+          "branch": "gemini/gameplay-showcase-v1",
           "title": "feat(wave-01): CORE-COMPLETION-02 formal 3-fish FISH_CREATION_ECONOMY_V1, remove player level gate, NPC base words & registry sync",
           "files": [
             "docs/content/RULE_APPROVAL_POLICY.md",
@@ -1306,52 +1364,6 @@
           "source": "gemini",
           "branch": "tag: mobile-91c27e1",
           "title": "Merge pull request #71 from yehe0401-dot/gemini/gameplay-06-multiplayer-ui",
-          "files": []
-        },
-        {
-          "sha": "16d796a",
-          "date": "2026-12-01 17:53",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-06-multiplayer-ui",
-          "title": "feat(gameplay-06): close GP-GAP-005 in-game 4-player coop lobby UI & live 4-client suite (ISSUE-71)",
-          "files": [
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_06_acceptance.json",
-            "docs/engineering/gameplay_06_report.md",
-            "index.html",
-            "package.json",
-            "scripts/test-gameplay-06.mjs"
-          ]
-        },
-        {
-          "sha": "09e2b71",
-          "date": "2026-12-02 01:44",
-          "source": "gemini",
-          "branch": "tag: mobile-09e2b71",
-          "title": "Merge pull request #70 from yehe0401-dot/gemini/gameplay-05-island-guide-tour",
-          "files": []
-        },
-        {
-          "sha": "6d68b4b",
-          "date": "2026-12-01 17:41",
-          "source": "gemini",
-          "branch": "origin/gemini/gameplay-05-island-guide-tour",
-          "title": "feat(gameplay-05): close GP-GAP-004 island guide & tour in-game entry points and main-loop stepping (ISSUE-70)",
-          "files": [
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/gameplay_05_acceptance.json",
-            "docs/engineering/gameplay_05_report.md",
-            "index.html",
-            "package.json",
-            "scripts/test-gameplay-05.mjs"
-          ]
-        },
-        {
-          "sha": "113797a",
-          "date": "2026-12-02 01:36",
-          "source": "gemini",
-          "branch": "tag: mobile-113797a",
-          "title": "Merge pull request #69 from yehe0401-dot/gemini/gameplay-04-deep-sea-and-resident-life",
           "files": []
         }
       ];

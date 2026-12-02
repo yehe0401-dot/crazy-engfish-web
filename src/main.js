@@ -31,6 +31,7 @@ import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
 import { IlluminationModal } from "./ui/illuminationModal.js";
 import { FriendStealModal } from "./ui/friendStealModal.js";
+import { parseShowcaseParams, applyShowcaseScene } from "./systems/showcaseRuntime.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
@@ -5417,7 +5418,47 @@ hydrateCustomIslands();
 player.setSkinIndex(S.profile.skinIndex ?? 0);
 applySettings();
 travelTo(S.world.current, true);
-machine.set(Phase.MENU);
+const showcaseParams = parseShowcaseParams();
+if (showcaseParams) {
+  const scRes = applyShowcaseScene(showcaseParams, { S, worldRuntime });
+  if (scRes.ok) {
+    worldRuntime.bindSaveState(S);
+    ensureCreationKnowledgeState(S);
+    creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+    hydrateCustomIslands();
+    scene.updateMatrixWorld(true);
+    buildingColliders.recompileBuilding();
+    player.setSkinIndex(S.profile.skinIndex ?? 0);
+    applySettings();
+    travelTo(S.world.current, true);
+    gclock.hours = S.world.hour;
+    if (scRes.startMode === "surf" || scRes.startMode === "sail") {
+      vessel.setStage(S.vessel.stage);
+      vessel.group.position.set(S.vessel.x, 0, S.vessel.z);
+      S.vessel.moored = false;
+      boardVessel(true);
+      isSailing = true;
+    }
+    audio.init();
+    machine.set(Phase.IDLE);
+    hud.refreshAll();
+    if (scRes.toast) hud.toast(scRes.toast, "success");
+    if (scRes.openPanel) {
+      setTimeout(() => {
+        if (scRes.openPanel === "creation") creationUI.open();
+        else if (scRes.openPanel === "illumination") illuminationModal.open();
+        else if (scRes.openPanel === "teahouse") teahouseModal.open("harbor_0");
+        else if (scRes.openPanel === "journal") machine.set(Phase.JOURNAL);
+        else if (scRes.openPanel === "coop") coopLobby.open();
+        else if (scRes.openPanel === "friend_steal") friendStealModal.open();
+      }, 120);
+    }
+  } else {
+    machine.set(Phase.MENU);
+  }
+} else {
+  machine.set(Phase.MENU);
+}
 
 window.addEventListener("beforeunload", () => {
   if (dragonBoss.finalMode === "none" && !machine.is(Phase.MENU)) saveGame();
