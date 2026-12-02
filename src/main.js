@@ -225,6 +225,18 @@ const characterCustomUI = new CharacterCustomizationUI({
   onSave: () => saveGame(),
 });
 creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+function computeCreationPlacement() {
+  player.getWorldPos(playerWorldPos);
+  const yaw = Number.isFinite(player.facingYaw) ? player.facingYaw : 0;
+  const dist = 2.2;
+  return {
+    x: Number((playerWorldPos.x + Math.sin(yaw) * dist).toFixed(2)),
+    y: Number((onIsland ? playerWorldPos.y : 2.8).toFixed(2)),
+    z: Number((playerWorldPos.z + Math.cos(yaw) * dist).toFixed(2)),
+    yaw,
+  };
+}
+
 const creationUI = new CreationUI({
   getContext: () => ({
     playerKnowledge: ensureCreationKnowledgeState(S),
@@ -233,15 +245,11 @@ const creationUI = new CreationUI({
     // CORE-COMPLETION-02 (APPROVED): Formal FISH_CREATION_ECONOMY_V1 (3 physical fish per entity)
     costPolicy: DEFAULT_CREATION_COST_POLICY,
     inventoryAdapter: createPhysicalFishInventoryAdapter(S),
-    getPlacement: () => ({
-      x: onIsland ? player.position.x + 1.8 : 0,
-      y: onIsland ? player.position.y : 2.8,
-      z: onIsland ? player.position.z - 1.8 : -40,
-      yaw: 0,
-    }),
+    getPlacement: () => computeCreationPlacement(),
   }),
   onPreviewChange: (planned) => creationRenderer.showPreview(planned),
   onConfirmCommit: (preview, selectedFishIndices = null) => {
+    const requestedPlacement = computeCreationPlacement();
     const res = commitCreation(
       {
         commandId: `ui_${Date.now()}`,
@@ -249,6 +257,7 @@ const creationUI = new CreationUI({
         islandId: activeIslandZone?.id || "harbor_0",
         expectedWorldRevision: preview.worldRevision,
         selectedFishIndices,
+        requestedPlacement,
       },
       { getAuthenticatedActor: () => ({ id: "local_player" }) },
       {
@@ -275,6 +284,7 @@ const creationUI = new CreationUI({
     );
     if (res.ok) {
       events.emit("inventory");
+      creationRenderer.showPreview([]);
       creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
       saveGame();
       hud.toast(`✨ 英语造物成功：${res.result.canonicalExpression}`, "gold");
@@ -2952,12 +2962,7 @@ updateCamLockHint();
 
 function requestGamePointerLock() {
   if (mobileControls.enabled || paused || vessel.capsized) return;
-  if (
-    harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
-    creationUI.active || teahouseModal.active || miningModal.active || residentBoard.isOpen || wordBossUI.active
-  ) {
-    return;
-  }
+  if (window.__isWorldInputBlocked?.()) return;
   if (!isGameplayPhase(machine.current) || document.pointerLockElement) return;
   const target = core.renderer?.domElement || container;
   try {
@@ -3814,6 +3819,9 @@ function tick() {
   }
   const dt = Math.min(elapsed, 0.05);
   const phase = machine.current;
+  if (document.pointerLockElement && (!isGameplayPhase(phase) || window.__isWorldInputBlocked?.())) {
+    document.exitPointerLock?.();
+  }
   const gameplay = isGameplayPhase(phase) && !paused && !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open;
 
   const inFinalEscape = dragonBoss.finalMode === "phase2_escape";
