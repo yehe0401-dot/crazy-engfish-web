@@ -462,7 +462,7 @@ export class PortFauna {
   }
 
   /** Finds nearest visible interactive beach crab within `maxDist` meters of (x, z). */
-  getNearestInteractiveCrab(x, z, maxDist = 3.4) {
+  getNearestInteractiveCrab(x, z, maxDist = 2.6) {
     if (!this.group.visible) return null;
     let best = null;
     let bestD = maxDist;

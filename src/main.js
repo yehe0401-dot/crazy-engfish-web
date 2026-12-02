@@ -3105,50 +3105,18 @@ window.addEventListener("pointermove", (e) => {
     lastMouseY = e.clientY;
     return;
   }
-  const hasLock = Boolean(document.pointerLockElement);
-  const dx = hasLock
-    ? e.movementX || 0
-    : lastMouseX === null
-      ? 0
-      : e.clientX - lastMouseX;
-  const dy = hasLock
-    ? e.movementY || 0
-    : lastMouseY === null
-      ? 0
-      : e.clientY - lastMouseY;
+  const dx = lastMouseX === null ? 0 : e.clientX - lastMouseX;
+  const dy = lastMouseY === null ? 0 : e.clientY - lastMouseY;
   lastMouseX = e.clientX;
   lastMouseY = e.clientY;
 
-  if (!hasLock && !rmbOrbitDragging && !(e.target instanceof Node && container.contains(e.target))) return;
+  // Classic MMO Free-Cursor Drag-to-Orbit:
+  // Moving the visible cursor freely NEVER spins the camera; hold RMB anywhere to orbit 360° smoothly around the character.
+  if (!rmbOrbitDragging) return;
   if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
 
-  if (rmbOrbitDragging) {
-    camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.0042);
-    camOrbitPitch = clamp(camOrbitPitch + dy * 0.003, -0.24, 0.46);
-    return;
-  }
-
-  const viewW = Math.max(1, window.innerWidth || 1280);
-  const viewH = Math.max(1, window.innerHeight || 720);
-  if (!hasLock) {
-    const inCenterBox =
-      e.clientX >= viewW * 0.32 &&
-      e.clientX <= viewW * 0.68 &&
-      e.clientY >= viewH * 0.32 &&
-      e.clientY <= viewH * 0.86;
-    if (!inCenterBox) return;
-  }
-
-  // Center comfort box (or pointer lock): full 360° horizontal look across 0.36 * innerWidth!
-  const yawDelta = hasLock ? dx * 0.0038 : (dx / (viewW * 0.36)) * Math.PI * 2;
-  if (hasLock) {
-    camOrbitPitch = clamp(camOrbitPitch + dy * 0.0026, -0.24, 0.46);
-  }
-  if (isSailing && machine.is(Phase.IDLE)) {
-    S.vessel.heading += hasLock ? dx * 0.0032 : yawDelta;
-  } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
-    charLookYaw += yawDelta;
-  }
+  camOrbitYaw = wrapOrbitYaw(camOrbitYaw + dx * 0.0068);
+  camOrbitPitch = clamp(camOrbitPitch + dy * 0.0034, -0.24, 0.46);
 });
 
 window.addEventListener("blur", () => {

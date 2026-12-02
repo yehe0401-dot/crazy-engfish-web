@@ -1468,7 +1468,7 @@ export class OceanLifeManager {
   }
 
   /** Returns the nearest un-hired recruit NPC standing next to the player on an island. */
-  getNearestIslandNpc(px, pz, maxDist = 4.8) {
+  getNearestIslandNpc(px, pz, maxDist = 2.6) {
     let best = null;
     let bestD2 = maxDist * maxDist;
     for (const npc of this.npcAnglers) {
