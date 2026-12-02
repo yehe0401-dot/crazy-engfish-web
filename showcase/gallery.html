@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《疯狂捉英鱼》1000词交互词典与 3D 素材图鉴 · CREATION_ENGINE_V2</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../vendor/three/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #071928;
+      --panel: #0e2a42;
+      --panel-2: #0a2033;
+      --border: rgba(125, 211, 252, 0.25);
+      --text: #eaf6ff;
+      --muted: #9bc3de;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --warn: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #123b5e 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 12px 20px;
+      background: rgba(6, 20, 33, 0.92);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.12rem; }
+    header small { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .btn {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; }
+    .btn-gold { background: var(--gold); color: #1d1400; }
+    .btn-secondary { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--border); }
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 20px;
+      background: rgba(10, 32, 51, 0.85);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .stat-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 20, 33, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .stat-pill b { color: var(--text); }
+    .stat-pill.ok b { color: var(--green); }
+    .stat-pill.warn b { color: var(--gold); }
+    .layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .left-col {
+      flex: 1 1 56%;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filters input, .filters select {
+      background: #081c2e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+    .filters input { flex: 1 1 180px; }
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      max-height: 68vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .word-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.12s, transform 0.12s;
+    }
+    .word-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .word-card.active { border-color: var(--gold); background: rgba(251, 191, 36, 0.14); }
+    .wc-en { font-weight: 700; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
+    .wc-zh { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wc-meta { font-size: 0.68rem; display: flex; justify-content: space-between; gap: 4px; }
+    .st-implemented { color: var(--green); }
+    .st-partial { color: var(--gold); }
+    .st-unimplemented { color: var(--warn); }
+
+    .right-col {
+      flex: 0 0 44%;
+      max-width: 560px;
+      min-width: 340px;
+      padding: 14px 18px;
+      border-left: 1px solid var(--border);
+      background: rgba(7, 25, 40, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #preview-wrap {
+      width: 100%;
+      height: 310px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 35%, #194d78 0%, #061523 80%);
+      position: relative;
+      overflow: hidden;
+    }
+    #preview-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #preview-canvas:active { cursor: grabbing; }
+    .preview-overlay {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: rgba(6, 20, 33, 0.72);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .detail-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .detail-head h2 { margin: 0; font-size: 1.25rem; }
+    .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .detail-kv { font-size: 0.82rem; color: var(--muted); line-height: 1.55; }
+    .detail-kv b { color: var(--text); }
+    footer {
+      padding: 10px 20px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: rgba(6, 20, 33, 0.9);
+    }
+    @media (max-width: 960px) {
+      .layout { flex-direction: column-reverse; }
+      .right-col { max-width: none; min-width: 0; border-left: 0; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>📚 1000词交互词典与 3D 素材图鉴（CREATION_ENGINE_V2）</h1>
+      <small>复用真实 Three.js 造物资产工厂 · 支持拖动旋转/滚轮缩放 · 动词/属性/介词/数词实时 3D 演示</small>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-gold" href="./index.html?launch=creation">🪄 进入造物体验场景</a>
+      <a class="btn btn-secondary" href="./index.html">🏠 返回体验中心</a>
+    </div>
+  </header>
+
+  <div class="stats-bar" id="stats-bar">正在加载 1000 词库与覆盖统计...</div>
+
+  <div class="layout">
+    <section class="left-col">
+      <div class="filters">
+        <input id="q-search" type="search" placeholder="搜索英文或中文（如 apple / 苹果 / run / red / on）..." />
+        <select id="f-cat"><option value="">全部 17 类</option></select>
+        <select id="f-status">
+          <option value="">全部实现状态</option>
+          <option value="implemented">✅ 已实现（可造/可驱动）</option>
+          <option value="partial">🟡 部分实现（知识/语法）</option>
+          <option value="unimplemented">⬜ 未实现（含禁造词）</option>
+        </select>
+        <select id="f-pos">
+          <option value="">全部词性</option>
+          <option value="noun">名词 (3D物体)</option>
+          <option value="verb">动词 (行为动作)</option>
+          <option value="adjective">形容词 (属性修饰)</option>
+          <option value="preposition">介词 (空间关系)</option>
+          <option value="number">数词 (数量控制)</option>
+          <option value="abstract">抽象/语法词</option>
+        </select>
+      </div>
+      <div id="result-count" style="font-size:0.78rem;color:var(--muted)"></div>
+      <div id="word-grid" class="word-grid"></div>
+    </section>
+
+    <aside class="right-col">
+      <div id="preview-wrap">
+        <canvas id="preview-canvas"></canvas>
+        <div class="preview-overlay" id="preview-hint">拖动旋转 360° · 滚轮缩放 · 实时 Three.js 渲染</div>
+      </div>
+      <div class="detail-box" id="detail-box">
+        <p style="margin:0;color:var(--muted)">点击左侧任意词条查看真实 3D 模型/行为/属性/空间演示。</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer id="license-footer">词库来源加载中...</footer>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { getStylizedPrefabSpec } from "../src/world/creationRenderer.js";
+    import { sampleDancePose, sampleFlightPose, sampleV2BehaviorPose } from "../src/systems/creationBehavior.js";
+    import { ATTRIBUTE_COMPONENTS } from "../src/data/creationDictionary.js";
+
+    const res = await fetch("./wordLibrary1000.json");
+    const data = await res.json();
+    const { meta, words } = data;
+
+    // Render honest coverage stats
+    const byK = meta.summary.byBindingKind || {};
+    const total3d = (byK["3D_MODEL_EXISTING"] || 0) + (byK["3D_MODEL_PROCEDURAL"] || 0);
+    document.getElementById("stats-bar").innerHTML = `
+      <span class="stat-pill">总词库 <b>${meta.totalWords}</b> 词 / <b>${meta.categoriesCount}</b> 类</span>
+      <span class="stat-pill ok">真实 3D 模型 <b>${total3d}</b>（复用 ${byK["3D_MODEL_EXISTING"] || 0} + 程序化低模 ${byK["3D_MODEL_PROCEDURAL"] || 0}）</span>
+      <span class="stat-pill ok">动作动词 <b>${byK["BEHAVIOR_ACTION"] || 0}</b> · 属性词 <b>${byK["ATTRIBUTE_MODIFIER"] || 0}</b> · 空间介词 <b>${byK["SPATIAL_RELATION"] || 0}</b> · 数词 <b>${byK["NUMBER_QUANTIFIER"] || 0}</b></span>
+      <span class="stat-pill warn">部分实现(知识表达) <b>${meta.summary.partial}</b></span>
+      <span class="stat-pill">未实现(含禁造词) <b>${meta.summary.unimplemented}</b></span>
+    `;
+    document.getElementById("license-footer").innerHTML = `
+      <b>词库来源与署名：</b>${meta.source} · ${meta.license} · 官方原文：<a style="color:var(--accent)" href="${meta.officialTextUrl}" target="_blank" rel="noopener">NDL 1.1</a>
+    `;
+
+    // Populate 17 categories
+    const catSelect = document.getElementById("f-cat");
+    for (const [cat, st] of Object.entries(meta.summary.byCategory || {})) {
+      const o = document.createElement("option");
+      o.value = cat;
+      o.textContent = `${cat} (${st.implemented}/${st.total})`;
+      catSelect.appendChild(o);
+    }
+
+    // ===== Three.js Live 3D Preview Engine =====
+    const canvas = document.getElementById("preview-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+    let camYaw = 0.65, camPitch = 0.38, camDist = 3.2;
+
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 1.15);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.05);
+    dir.position.set(4, 7, 5);
+    scene.add(dir);
+
+    // Subtle ground turntable
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.6, 0.08, 24),
+      new THREE.MeshLambertMaterial({ color: 0x1e4d6b })
+    );
+    disc.position.y = -0.04;
+    scene.add(disc);
+
+    const previewRoot = new THREE.Group();
+    scene.add(previewRoot);
+
+    function resizeRenderer() {
+      const w = canvas.parentElement.clientWidth || 400;
+      const h = canvas.parentElement.clientHeight || 310;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resizeRenderer);
+    resizeRenderer();
+
+    // Pointer orbit & wheel zoom
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lastX) * 0.012;
+      camPitch = Math.max(0.08, Math.min(1.25, camPitch + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      camDist = Math.max(1.5, Math.min(8.5, camDist + e.deltaY * 0.003));
+    }, { passive: false });
+
+    function makeGeo(g, d = []) {
+      if (g === "sphere") return new THREE.SphereGeometry(d[0] || 0.25, d[1] || 12, d[2] || 10);
+      if (g === "cylinder") return new THREE.CylinderGeometry(d[0] || 0.1, d[1] || 0.1, d[2] || 0.5, d[3] || 8);
+      if (g === "cone") return new THREE.ConeGeometry(d[0] || 0.2, d[1] || 0.5, d[2] || 8);
+      if (g === "torus") return new THREE.TorusGeometry(d[0] || 0.2, d[1] || 0.05, 8, 16);
+      if (g === "capsule") return new THREE.CapsuleGeometry(d[0] || 0.06, d[1] || 0.2, 6, 8);
+      if (g === "dodecahedron") return new THREE.DodecahedronGeometry(d[0] || 0.28, d[1] || 0);
+      return new THREE.BoxGeometry(d[0] || 0.5, d[1] || 0.5, d[2] || 0.5);
+    }
+
+    function buildMesh(modelId, colorHex = 0x38bdf8, opts = {}) {
+      const spec = getStylizedPrefabSpec(modelId) || [];
+      const group = new THREE.Group();
+      for (const p of spec) {
+        const hex = p.tint === "primary" ? colorHex : p.tint;
+        const mat = new THREE.MeshLambertMaterial({
+          color: hex,
+          emissive: opts.glowing ? new THREE.Color(hex).multiplyScalar(0.45) : 0x000000,
+          transparent: Boolean(opts.transparent),
+          opacity: opts.transparent ? 0.52 : 1.0,
+        });
+        const m = new THREE.Mesh(makeGeo(p.g, p.d), mat);
+        if (p.p) m.position.set(p.p[0], p.p[1], p.p[2]);
+        if (p.s) m.scale.set(p.s[0], p.s[1], p.s[2]);
+        if (p.r) m.rotation.set(p.r[0], p.r[1], p.r[2]);
+        group.add(m);
+      }
+      if (opts.scale) group.scale.setScalar(opts.scale);
+      if (opts.scaleVec) group.scale.set(opts.scaleVec[0], opts.scaleVec[1], opts.scaleVec[2]);
+      return group;
+    }
+
+    let activeAnim = null;
+    function clearPreview() {
+      while (previewRoot.children.length > 0) {
+        const c = previewRoot.children[0];
+        previewRoot.remove(c);
+      }
+      activeAnim = null;
+    }
+
+    function previewWord(entry) {
+      clearPreview();
+      const hint = document.getElementById("preview-hint");
+      if (entry.bindingKind === "3D_MODEL_EXISTING" || entry.bindingKind === "3D_MODEL_PROCEDURAL") {
+        const b = entry.binding;
+        const m = buildMesh(b.archetype || b.modelId, b.color, { scale: b.scale || 1 });
+        previewRoot.add(m);
+        hint.textContent = `真实 3D 模型预览：${entry.en} (${entry.zh}) · 拖动旋转 / 滚轮缩放`;
+      } else if (entry.bindingKind === "BEHAVIOR_ACTION") {
+        const beh = entry.binding.behaviorId;
+        const demoModel = beh === "FLY" ? "seabird" : (beh === "RUN" ? "dog" : (beh === "SWIM" ? "fish" : (beh === "GLOW" ? "flower" : "cat")));
+        const demoColor = beh === "GLOW" ? 0xf472b6 : 0xf2a65a;
+        const m = buildMesh(demoModel, demoColor, { glowing: beh === "GLOW" });
+        previewRoot.add(m);
+        activeAnim = { mesh: m, moduleId: beh, start: performance.now() };
+        hint.textContent = `动作行为演示：${entry.en} → ${beh}（实时动画）`;
+      } else if (entry.bindingKind === "ATTRIBUTE_MODIFIER") {
+        const { attrType, value } = entry.binding;
+        let color = 0xe64a45, scale = 1.0, glowing = false, transparent = false, scaleVec = null;
+        if (attrType === "COLOR") color = ATTRIBUTE_COMPONENTS.COLOR.hexMap[value] || 0xe64a45;
+        if (attrType === "SIZE") scale = ATTRIBUTE_COMPONENTS.SIZE.scaleMap[value] || 1.0;
+        if (attrType === "SHAPE") scaleVec = ATTRIBUTE_COMPONENTS.SHAPE.scaleVecMap[value] || null;
+        if (attrType === "EFFECT") {
+          if (value === "GLOWING") glowing = true;
+          if (value === "TRANSPARENT") transparent = true;
+          if (value === "COLD") color = 0x7dd3fc;
+          if (value === "HOT") { color = 0xf97316; glowing = true; }
+          if (value === "DARK") color = 0x1e293b;
+        }
+        const m = buildMesh("apple", color, { scale, glowing, transparent, scaleVec });
+        previewRoot.add(m);
+        hint.textContent = `属性变化演示：${entry.en} APPLE（${attrType}=${value}）`;
+      } else if (entry.bindingKind === "SPATIAL_RELATION") {
+        const rel = entry.binding.relationId;
+        if (rel === "UNDER") {
+          previewRoot.add(buildMesh("tree", 0x46b868, { scale: 0.72 }));
+          const c = buildMesh("cat", 0xf2a65a, { scale: 0.8 });
+          c.position.set(0.45, 0, 0.25);
+          previewRoot.add(c);
+          hint.textContent = `空间关系演示：CAT ${entry.en} TREE`;
+        } else if (rel === "ON" || rel === "ABOVE") {
+          previewRoot.add(buildMesh("table", 0xb47b47, { scale: 0.85 }));
+          const a = buildMesh("apple", 0xe64a45, { scale: 0.9 });
+          a.position.set(0, rel === "ABOVE" ? 1.35 : 0.76, 0);
+          previewRoot.add(a);
+          hint.textContent = `空间关系演示：APPLE ${entry.en} TABLE`;
+        } else {
+          const h = buildMesh("house", 0xf59e0b, { scale: 0.48 });
+          h.position.set(-0.55, 0, 0);
+          const c = buildMesh("cat", 0xf2a65a, { scale: 0.85 });
+          c.position.set(0.75, 0, 0);
+          previewRoot.add(h, c);
+          hint.textContent = `空间关系演示：CAT ${entry.en} HOUSE`;
+        }
+      } else if (entry.bindingKind === "NUMBER_QUANTIFIER") {
+        const cnt = Math.min(6, entry.binding.count || 3);
+        for (let i = 0; i < cnt; i++) {
+          const a = buildMesh("apple", 0xe64a45, { scale: 0.85 });
+          const ang = (i / cnt) * Math.PI * 2;
+          const r = cnt === 1 ? 0 : 0.65;
+          a.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+          previewRoot.add(a);
+        }
+        hint.textContent = `数词组合演示：${entry.en} APPLES（生成 ${cnt} 个苹果）`;
+      } else {
+        hint.textContent = entry.safetyBlocked
+          ? `安全禁造词：${entry.en} 仅用于词汇学习，不生成 3D 武器`
+          : `${entry.en} 当前为「${entry.status === "partial" ? "知识/表达词" : "未实现词条"}」，不以方块占位冒充 3D 成品`;
+      }
+    }
+
+    function speakWord(word) {
+      if (typeof speechSynthesis === "undefined") return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = "en-US";
+        u.rate = 0.9;
+        speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function getSuggestedExpr(entry) {
+      if (entry.bindingKind === "3D_MODEL_EXISTING" || entry.bindingKind === "3D_MODEL_PROCEDURAL") return entry.en;
+      if (entry.bindingKind === "ATTRIBUTE_MODIFIER") return `${entry.en} APPLE`;
+      if (entry.bindingKind === "BEHAVIOR_ACTION") {
+        const ing = entry.en.endsWith("E") ? entry.en.slice(0, -1) + "ING" : (entry.en === "RUN" ? "RUNNING" : (entry.en === "SWIM" ? "SWIMMING" : entry.en + "ING"));
+        return `A ${ing} DOG`;
+      }
+      if (entry.bindingKind === "SPATIAL_RELATION") return entry.en === "UNDER" ? "CAT UNDER TREE" : "APPLE ON TABLE";
+      if (entry.bindingKind === "NUMBER_QUANTIFIER") return `${entry.en} APPLES`;
+      return entry.en;
+    }
+
+    function renderDetail(entry) {
+      previewWord(entry);
+      const expr = getSuggestedExpr(entry);
+      const stLabel = entry.status === "implemented" ? "✅ 已实现" : (entry.status === "partial" ? "🟡 部分实现（知识/语法）" : "⬜ 未实现");
+      const box = document.getElementById("detail-box");
+      box.innerHTML = `
+        <div class="detail-head">
+          <h2>${entry.en} <span style="font-size:0.95rem;color:var(--muted);font-weight:400">${entry.zh}</span></h2>
+          <span class="st-${entry.status}" style="font-weight:700;font-size:0.84rem">${stLabel}</span>
+        </div>
+        <div class="detail-kv">
+          <b>主题分类：</b>${entry.category} · <b>词性：</b>${entry.pos} · <b>编号：</b>#${entry.id}<br/>
+          <b>实现方式：</b><code>${entry.bindingKind}</code>（策划建议：${entry.implAdvice}）<br/>
+          <b>词汇来源：</b>${entry.source}
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-secondary" id="btn-speak">🔊 英语朗读</button>
+          ${entry.status === "implemented"
+            ? `<a class="btn btn-primary" href="./index.html?launch=creation&expr=${encodeURIComponent(expr)}">🪄 填入造物体验：${expr}</a>`
+            : `<span style="font-size:0.78rem;color:var(--warn)">${entry.safetyBlocked ? "⚠️ 仅词汇学习，禁造武器" : "当前词条为知识/未建模项，不强制造 3D 模型"}</span>`}
+        </div>
+      `;
+      document.getElementById("btn-speak")?.addEventListener("click", () => speakWord(entry.word));
+    }
+
+    // Filter & render list
+    const gridEl = document.getElementById("word-grid");
+    const countEl = document.getElementById("result-count");
+    let selectedId = null;
+
+    function renderList() {
+      const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
+      const cat = document.getElementById("f-cat").value;
+      const st = document.getElementById("f-status").value;
+      const pos = document.getElementById("f-pos").value;
+
+      const filtered = words.filter((w) => {
+        if (cat && w.category !== cat) return false;
+        if (st && w.status !== st) return false;
+        if (pos && w.pos !== pos) return false;
+        if (q && !w.word.includes(q) && !w.zh.toLowerCase().includes(q) && !w.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      countEl.textContent = `当前筛选匹配 ${filtered.length} / ${words.length} 词`;
+      gridEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (const w of filtered) {
+        const div = document.createElement("div");
+        div.className = "word-card" + (w.id === selectedId ? " active" : "");
+        const dot = w.status === "implemented" ? "✅" : (w.status === "partial" ? "🟡" : "⬜");
+        div.innerHTML = `
+          <div class="wc-en"><span>${w.en}</span><span>${dot}</span></div>
+          <div class="wc-zh">${w.zh}</div>
+          <div class="wc-meta"><span style="color:var(--accent)">${w.category}</span><span class="st-${w.status}">${w.pos}</span></div>
+        `;
+        div.addEventListener("click", () => {
+          selectedId = w.id;
+          gridEl.querySelectorAll(".word-card.active").forEach((el) => el.classList.remove("active"));
+          div.classList.add("active");
+          renderDetail(w);
+        });
+        frag.appendChild(div);
+      }
+      gridEl.appendChild(frag);
+    }
+
+    for (const id of ["q-search", "f-cat", "f-status", "f-pos"]) {
+      document.getElementById(id).addEventListener("input", renderList);
+      document.getElementById(id).addEventListener("change", renderList);
+    }
+    renderList();
+
+    // Auto-select APPLE on load
+    const firstApple = words.find((w) => w.word === "apple") || words[0];
+    if (firstApple) {
+      selectedId = firstApple.id;
+      renderList();
+      renderDetail(firstApple);
+    }
+
+    // Animation loop
+    const poseBuf = {};
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!dragging) camYaw += 0.004;
+      camera.position.set(
+        Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+        Math.sin(camPitch) * camDist + 0.4,
+        Math.cos(camYaw) * Math.cos(camPitch) * camDist
+      );
+      camera.lookAt(0, 0.4, 0);
+
+      if (activeAnim) {
+        const elapsed = (performance.now() - activeAnim.start) / 1000;
+        const m = activeAnim.mesh;
+        if (activeAnim.moduleId === "DANCE") {
+          sampleDancePose(elapsed, poseBuf);
+          m.position.set(poseBuf.offsetX || 0, poseBuf.offsetY || 0, poseBuf.offsetZ || 0);
+          m.rotation.set(poseBuf.rotationX || 0, 0, poseBuf.rotationZ || 0);
+        } else if (activeAnim.moduleId === "FLY") {
+          sampleFlightPose(elapsed % 5, 5, 0.75, 0.9, poseBuf);
+          m.position.set(poseBuf.offsetX || 0, poseBuf.offsetY || 0, poseBuf.offsetZ || 0);
+          m.rotation.set(poseBuf.rotationX || 0, 0, poseBuf.rotationZ || 0);
+        } else if (activeAnim.moduleId !== "GLOW") {
+          sampleV2BehaviorPose(activeAnim.moduleId, elapsed, poseBuf);
+          m.position.set(poseBuf.offsetX || 0, poseBuf.offsetY || 0, poseBuf.offsetZ || 0);
+          m.rotation.set(poseBuf.rotX || 0, poseBuf.rotY || 0, poseBuf.rotZ || 0);
+          if (poseBuf.scaleMul) m.scale.setScalar(poseBuf.scaleMul);
+        }
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
