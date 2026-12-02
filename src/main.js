@@ -29,6 +29,8 @@ import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } f
 import { WorldRuntime } from "./systems/worldRuntime.js";
 import { LocalAuthority } from "./network/authorityAdapter.js";
 import { CoopLobbyModal } from "./ui/coopLobbyModal.js";
+import { IlluminationModal } from "./ui/illuminationModal.js";
+import { FriendStealModal } from "./ui/friendStealModal.js";
 import { ensureCreationKnowledgeState } from "./systems/creationKnowledge.js";
 import { commitCreation, DEFAULT_CREATION_COST_POLICY, createPhysicalFishInventoryAdapter } from "./systems/creationEngine.js";
 import { CreationRenderer } from "./world/creationRenderer.js";
@@ -415,6 +417,28 @@ const coopLobby = new CoopLobbyModal({
 });
 document.getElementById("pause-coop")?.addEventListener("click", () => {
   coopLobby.open();
+});
+const illuminationModal = new IlluminationModal({
+  getState: () => S,
+  worldRuntime,
+  getIslandId: () => activeIslandZone?.id || "harbor_0",
+  hud,
+  onInventoryChanged: () => events.emit("inventory"),
+  onSave: () => saveGame(),
+});
+const friendStealModal = new FriendStealModal({
+  getState: () => S,
+  worldRuntime,
+  hud,
+  onInventoryChanged: () => events.emit("inventory"),
+  onSave: () => saveGame(),
+});
+document.getElementById("pause-illumination")?.addEventListener("click", () => {
+  illuminationModal.open();
+});
+document.getElementById("coop-friend-steal-btn")?.addEventListener("click", () => {
+  coopLobby.close();
+  friendStealModal.open();
 });
 // GAMEPLAY_03 (GP-GAP-003): Single unified fishing engine — sea monsters reuse Phase.REELING + ReelFight (no duplicate WordBossChallengeUI!)
 const wordBossUI = {
@@ -1314,6 +1338,9 @@ function improveFrontierIsland(island, type) {
         hud.toast(`🧭 【${island.name}】岛主导览已开启！岛主将沿安全路线自动介绍沿途造物，你随时可自由走动。`, "gold");
       }
     }
+  } else if (type === "open_illumination") {
+    illuminationModal.open();
+    return;
   } else return;
   saveGame();
 }
@@ -2134,6 +2161,8 @@ window.__isWorldInputBlocked = () => Boolean(
   paused ||
   (typeof harborDialogue !== "undefined" && harborDialogue?.open) ||
   (typeof coopLobby !== "undefined" && coopLobby?.isOpen) ||
+  (typeof illuminationModal !== "undefined" && illuminationModal?.isOpen) ||
+  (typeof friendStealModal !== "undefined" && friendStealModal?.isOpen) ||
   (typeof adventure !== "undefined" && adventure?.open) ||
   (typeof duel !== "undefined" && duel?.open) ||
   (typeof harborBoard !== "undefined" && harborBoard?.open) ||
@@ -5420,7 +5449,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, evaluateEpicAchievements, recordAuthenticVoyageDistance, getActiveAuthority: () => activeAuthority, coopLobby, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
+window.TIDELINE = { S, machine, version: 1, evaluateEpicAchievements, recordAuthenticVoyageDistance, getActiveAuthority: () => activeAuthority, coopLobby, illuminationModal, friendStealModal, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
 installReadOnlyQaBridge({
   getState: () => S,
   getMachine: () => machine,

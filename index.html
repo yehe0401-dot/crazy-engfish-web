@@ -192,6 +192,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>G12 万物点亮与 G20 好友偷鱼游戏内交互 UI 上线（PR #77）</b>：新增 <code>src/ui/illuminationModal.js</code>（暂停菜单与自建岛面板一键打开，支持同语义造物合并免费英语复习点亮与 1 鱼=1 能量混鱼一键点亮，答错 0 扣减）与 <code>src/ui/friendStealModal.js</code>（联机大厅内打开，支持好友授权核验、英语语义答题、每次最多偷 3 条、岛主保底留 >=1 条与每批每访客限 1 次），并接入弹窗输入防穿透门禁。</li>
           <li><b>FULL_WORLD_PLAYABLE_V1 全世界可玩闭环与 3 鱼正式造物经济（PR #76）</b>：正式启用 <code>FISH_CREATION_ECONOMY_V1</code>（每件造物消耗 3 条物理鱼，默认跳过稀有/皇冠鱼，重复造竿防扣鱼），移除商店与海域人物等级限制，工坊免费临时传授 <code>SUN/LIGHT/SEA/BIRD/SURF/BOARD</code> 与深海表达；新增集中规则表 <code>playableV1Rules.js</code>、G12 万物点亮（同语义合并免费复习/混鱼支付）、G20 好友偷鱼（授权+语义答题+岛主保底）、<code>FULL_CONTENT_PREVIEW</code> 隔离体验模式及 11-Sheet 规则经济配置 Excel；全仓 13 套件回归全绿。</li>
           <li><b>GAMEPLAY_06 四人共享世界游戏内联机大厅（PR #71 · 关闭 GP-GAP-005）</b>：新增 <code>src/ui/coopLobbyModal.js</code> 并在暂停菜单上线「🌐 四人联机大厅（最多 4 人）」入口，支持游戏内一键切换 <code>LocalAuthority</code>（单人离线）与 <code>RemoteAuthority</code>（四人共享世界）、手动同步世界快照及异常安全回退离线；通过真实服务端 4 客户端并发入房、第 5 人 <code>ROOM_FULL</code> 拦截、指令幂等去重与退出恢复离线自动化联测。</li>
           <li><b>GAMEPLAY_05 岛主及导览闭环（PR #70 · 关闭 GP-GAP-004）</b>：在阳光岛主对话框新增完全可选的「开启阳光岛自由导览」入口，在自建安全岛面板新增「指定岛主并开启导览」入口，并在主循环接入 <code>stepIslandTour()</code> 自动播报沿途真实玩家造物介绍；严格坚持不锁控、不等待、不传送、4 游客共享单岛主与游客查词不白嫖永久知识，导览结束自动恢复岛民自治。</li>
@@ -303,6 +304,7 @@
       <div class="menu-buttons">
         <button id="pause-resume" class="btn btn-primary btn-big">继续垂钓</button>
         <button id="pause-coop" class="btn">🌐 四人联机大厅（最多 4 人）</button>
+        <button id="pause-illumination" class="btn">✨ 万物点亮（英语免费复习 / 混鱼点亮）</button>
         <button id="pause-settings" class="btn">游戏设置</button>
         <button id="pause-howto" class="btn">玩法指南</button>
         <button id="pause-quit" class="btn btn-danger-ghost">保存并返回主菜单</button>
@@ -578,6 +580,42 @@
       <button id="coop-join-btn" class="btn btn-primary btn-sm" type="button">🏠 创建 / 加入四人房间</button>
       <button id="coop-resync-btn" class="btn btn-sm" type="button" disabled>🔄 同步世界快照</button>
       <button id="coop-leave-btn" class="btn btn-danger-ghost btn-sm" type="button" disabled>⛵ 退出返回单人离线</button>
+      <button id="coop-friend-steal-btn" class="btn btn-buy btn-sm" type="button">🎣 好友鱼池偷鱼（语义答题）</button>
+    </div>
+  </dialog>
+
+  <dialog id="illumination-dialog" class="harbor-dialog" aria-labelledby="illumination-title">
+    <header class="harbor-dialog-head">
+      <div class="harbor-portrait" aria-hidden="true">✨</div>
+      <h2 id="illumination-title">万物点亮（G12 · 同语义合并复习）</h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <p style="font-size:.85rem;opacity:.88;margin:4px 0 8px">输入正确英语表达即可免费点亮同语义造物（答错 0 扣减）；也可一键消耗普通物理鱼点亮（1 鱼 = 1 能量，稀有/皇冠鱼自动保护）。</p>
+    <div id="illumination-body" style="max-height:240px;overflow:auto;margin-bottom:10px"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button id="illumination-pay-all-btn" class="btn btn-buy btn-sm" type="button">🐟 混鱼一键点亮全部</button>
+    </div>
+  </dialog>
+
+  <dialog id="friend-steal-dialog" class="harbor-dialog" aria-labelledby="fsteal-title">
+    <header class="harbor-dialog-head">
+      <div class="harbor-portrait" aria-hidden="true">🎣</div>
+      <h2 id="fsteal-title">好友鱼池偷鱼（G20 · 英语语义守卫）</h2>
+      <form method="dialog"><button class="btn btn-sm" type="submit">关闭</button></form>
+    </header>
+    <p id="fsteal-status" aria-live="polite" style="font-size:.88rem;margin:6px 0"></p>
+    <div style="display:grid;gap:8px;margin-bottom:10px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:.85rem">
+        <input id="fsteal-auth-ok" type="checkbox" checked /> 已获好友岛主授权拜访
+      </label>
+      <div style="font-size:.88rem">英语守卫题目：请输入对应单词 <b id="fsteal-quiz-word" style="color:#ffd859">FISH</b></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
+        <input id="fsteal-answer" type="text" placeholder="输入英文单词回答" autocomplete="off" />
+        <input id="fsteal-count" type="number" min="1" max="3" value="3" />
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="fsteal-submit-btn" class="btn btn-primary btn-sm" type="button">🎣 语义答题偷鱼（最多 3 条）</button>
     </div>
   </dialog>
 
