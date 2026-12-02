@@ -6,7 +6,7 @@
 import { S } from "../state/gameState.js";
 import { FISH_BY_ID } from "../data/fishData.js";
 import { isBuildSite, islandRecipe, checkIslandRecipe, coordinateLabel } from "../data/islandRecipes.js";
-import { CORAL_SEA_LIMIT, STORM_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
+import { SHALLOWS_LIMIT, CORAL_SEA_LIMIT, STORM_SEA_LIMIT, getAllSafeZones } from "../data/vesselData.js";
 import { ensureChartState, isChartRevealed, getLighthouseSignature } from "../systems/chartFog.js";
 import { getSavedSeaRoutes } from "../systems/seaRoutes.js";
 import { clamp } from "../utils/utils.js";
@@ -581,9 +581,9 @@ export class MapUI {
       ctx.setLineDash([5, 6]);
       ctx.lineWidth = 1;
       const zoneRings = [
-        { r: CORAL_SEA_LIMIT, label: "翡翠珊瑚海", col: "rgba(94, 234, 212, 0.22)" },
-        { r: STORM_SEA_LIMIT, label: "狂风怒涛洋", col: "rgba(125, 211, 252, 0.20)" },
-        { r: 6144, label: "月影无尽渊", col: "rgba(167, 139, 250, 0.18)" },
+        { r: SHALLOWS_LIMIT, label: "阳光浅滩湾 · 4.8km", col: "rgba(94, 234, 212, 0.26)" },
+        { r: CORAL_SEA_LIMIT, label: "翡翠珊瑚海 · 24km", col: "rgba(125, 211, 252, 0.24)" },
+        { r: STORM_SEA_LIMIT, label: "狂风怒涛洋 · 28.8km", col: "rgba(167, 139, 250, 0.22)" },
       ];
       for (const zr of zoneRings) {
         const rp = zr.r * pxPerM;

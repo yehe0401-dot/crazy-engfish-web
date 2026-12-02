@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "./assetLoader.js";
 import { sampleWaveHeight } from "./water.js";
-import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getCustomIslandEngineering, hasMatureGuardFish, getAttractedFishCount, ISLAND_REEF, REEF_STONE_LIMIT, SAFE_ZONES, getAllSafeZones, rollCrewProfile } from "../data/vesselData.js";
+import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getVoyageZoneAt, getCustomIslandEngineering, hasMatureGuardFish, getAttractedFishCount, ISLAND_REEF, REEF_STONE_LIMIT, SAFE_ZONES, getAllSafeZones, rollCrewProfile } from "../data/vesselData.js";
 import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
@@ -1099,7 +1099,7 @@ export class OceanLifeManager {
     for (const [i, [qx, qz]] of candidates.entries()) {
       const x = cx * REEF_CELL_SIZE + (qx + 0.2 + reefRandom(cx, cz, i * 4 + 1) * 0.6) * spacing;
       const z = cz * REEF_CELL_SIZE + (qz + 0.2 + reefRandom(cx, cz, i * 4 + 2) * 0.6) * spacing;
-      const depth = getVoyageZone(Math.hypot(x, z)).maxFishSizeTier;
+      const depth = getVoyageZoneAt(x, z).maxFishSizeTier;
       if (i >= depth - 1 || this._isNearAnySafeZone(x, z, 24)
           || FIXED_REEFS.some(reef => Math.hypot(reef.x - x, reef.z - z) < 48)) continue;
       const profile = reefProfile({
@@ -1217,7 +1217,7 @@ export class OceanLifeManager {
     }
     if (!active || !island) return null;
     const siege = island.siege ??= { integrity: 100, clock: 0, remaining: 0, wave: 0 };
-    const tier = Math.max(2, getVoyageZone(Math.hypot(island.x, island.z)).maxFishSizeTier);
+    const tier = Math.max(2, getVoyageZoneAt(island.x, island.z).maxFishSizeTier);
     let started = false;
     if (siege.remaining === 0) {
       siege.clock += dt;

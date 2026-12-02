@@ -1,5 +1,5 @@
 import { LOCATION_BY_ID } from "./locationData.js";
-import { getVoyageZone, INTRO_REEF, ISLAND_BUILD_STONE } from "./vesselData.js";
+import { getVoyageZone, getVoyageZoneAt, INTRO_REEF, ISLAND_BUILD_STONE } from "./vesselData.js";
 
 export const REEF_LETTER_GROUPS = ["abcdefg", "hijklm", "nopqrst", "uvwxyz"];
 export const STARTER_REEF = { ...INTRO_REEF, id: "tutorial-reef", name: "教学礁石", bank: 0, letters: "a" };
@@ -26,7 +26,7 @@ export const FIXED_REEFS = [
 ];
 
 export function reefProfile(reef) {
-  const zone = getVoyageZone(Math.hypot(reef.x, reef.z));
+  const zone = getVoyageZoneAt(reef.x, reef.z);
   const location = LOCATION_BY_ID[zone.locId];
   const fishTable = reef.id === STARTER_REEF.id
     ? location.fishTable.filter(([id]) => ["hyrule_bass", "sunshine_perch", "sanke_carp"].includes(id))

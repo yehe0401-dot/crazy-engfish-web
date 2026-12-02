@@ -124,6 +124,8 @@ import {
   setCustomSafeZones,
   getAllSafeZones,
   getVoyageZone,
+  getAmbientDayFactor,
+  getVesselWaveExcess,
   getSafeZoneAt,
   getDockAt,
   getDockPoint,
@@ -881,7 +883,7 @@ function teleportToSafeIsland(sz, { allowDuringRescue = false } = {}) {
   S.vessel.z = dock.z;
   S.vessel.heading = dock.heading ?? 0;
   S.vessel.moored = true;
-  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
   disembarkToIsland(sz, null, true);
   machine.set(Phase.IDLE);
   audio.init();
@@ -1176,7 +1178,7 @@ function applyWorldWrapShift(dxWrap, dzWrap) {
 function wrapVesselState(shiftVisuals = true) {
   if (!S.vessel) return false;
   if (dragonBoss?.arenaReturn) {
-    S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+    S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
     return false;
   }
   const rawX = S.vessel.x;
@@ -1351,7 +1353,7 @@ function failFinalStage(reason) {
   S.vessel.x = dp.x;
   S.vessel.z = dp.z + 2.5;
   S.vessel.heading = 0;
-  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
   isSailing = false;
   surfBonusSpeed = 0;
   vessel.rightVessel();
@@ -1374,7 +1376,7 @@ function completeFinalVictory() {
   S.vessel.x = dp.x;
   S.vessel.z = dp.z + 2.5;
   S.vessel.heading = 0;
-  S.vessel.distance = Math.hypot(S.vessel.x, S.vessel.z);
+  S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
   isSailing = false;
   surfBonusSpeed = 0;
   vessel.rightVessel();
@@ -1915,7 +1917,7 @@ function rememberAvatar() {
 }
 
 function openWaterScaleAt(x, z) {
-  const distance = Math.hypot(x, z);
+  const distance = worldDistance({ x, z }, { x: 0, z: 0 });
   if (S.boss?.ramDefeated && distance < FIRST_SEA_LIMIT) return 0;
   const shelter = getSafeZoneAt(x, z);
   const scale = getSeaWaveScale(distance);
@@ -4587,11 +4589,7 @@ function tick() {
     ? 0.08
     : calmWorld
       ? 1.0
-      : distM <= CORAL_SEA_LIMIT
-        ? 1.0
-        : distM <= STORM_SEA_LIMIT
-          ? lerp(1.0, 0.22, (distM - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT))
-          : lerp(0.22, 0.0, clamp((distM - STORM_SEA_LIMIT) / 350, 0, 1));
+      : getAmbientDayFactor(distM);
   const nightFactor = 1 - spatialDayFactor;
   const deepNightWave = getSeaWaveScale(distM);
   nearRock = inSeparateEncounter ? null : oceanLife.getNearFishingRock(S.vessel.x, S.vessel.z, S.vessel.stage);
@@ -4602,14 +4600,14 @@ function tick() {
   const waveScale = inDragonArena ? DRAGON_ARENA_WAVE_SCALE : inFinalEscape ? 4.6 : calmHere ? 0 : protectedMooring ? 0.14
     : lerp(deepNightWave, 0.14, activeSafeZone?.isCustom
       ? (activeSafeZone.breakwater ? safeEdgeFactor : safeEdgeFactor * 0.45) : safeEdgeFactor);
-  const overDepth = Math.max(0, distM - curStage.safeDepth);
+  const waveExcess = getVesselWaveExcess(curStage.stage, waveScale);
   const totalWaveStab = crewB.waveStab;
   const danger = inDragonArena ? 0.35 : inFinalEscape
     ? 0.92
     : calmWorld
       ? 0
-      : !protectedWaters && overDepth > 0
-        ? clamp(overDepth / 180, 0, 1) * (1 - totalWaveStab) / attrs.waveResistance
+      : !protectedWaters && waveExcess > 0
+        ? clamp(waveExcess / 1.15, 0, 1) * (1 - totalWaveStab) / attrs.waveResistance
         : 0;
 
   vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);

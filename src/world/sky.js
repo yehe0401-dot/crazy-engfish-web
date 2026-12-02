@@ -110,22 +110,22 @@ export class SkySystem {
     this._zoneExposure = 1.08;
     this._zoneInitialized = false;
     this._duskTint = new THREE.Color(0xffa96b);
-    this._hemiSkyNight = new THREE.Color(0x21365e);
-    this._hemiGndNight = new THREE.Color(0x101c28);
+    this._hemiSkyNight = new THREE.Color(0x3a5d96);
+    this._hemiGndNight = new THREE.Color(0x1e3554);
     this._sunWarm = new THREE.Color(0xffb563);
     this._sunWhite = new THREE.Color(0xfff6e0);
     this._moonBlue = new THREE.Color(0x98c2ff);
 
     this._topDay = new THREE.Color(0x2783e6);
-    this._topNight = new THREE.Color(0x09132b);
+    this._topNight = new THREE.Color(0x13264d);
     this._midDay = new THREE.Color(0x6dc7f7);
-    this._midNight = new THREE.Color(0x13244a);
+    this._midNight = new THREE.Color(0x1e3b6e);
     this._horDay = new THREE.Color(0xcbf4f2);
     this._horDusk = new THREE.Color(0xffba78);
-    this._horNight = new THREE.Color(0x1b3054);
+    this._horNight = new THREE.Color(0x2f5388);
     this._cloudDay = new THREE.Color(0xfffcf5);
     this._cloudDusk = new THREE.Color(0xffd2a6);
-    this._cloudNight = new THREE.Color(0x2d4368);
+    this._cloudNight = new THREE.Color(0x4c6e9e);
     this._tmpColor = new THREE.Color();
   }
 
@@ -234,7 +234,7 @@ export class SkySystem {
 
     // Subtle atmospheric twilight warmth right at the transition between bright Coral Sea and dark Storm Sea
     const horizonWarmth = forcedDayFactor !== null
-      ? Math.sin(df * Math.PI) * 0.45
+      ? smoothstep01((0.94 - df) / 0.24) * smoothstep01((df - 0.42) / 0.28) * 0.24
       : clamp(1 - Math.abs(elevDeg) / 22, 0, 1) * df;
 
     // Update painterly sky colors
@@ -259,15 +259,15 @@ export class SkySystem {
     this.cloudMat.opacity = lerp(0.55, 0.92, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
 
     // Directional sun/moon light blended with sea-zone warm/cool tint
-    if (df > 0.5) {
+    if (df >= 0.5) {
       this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.55).lerp(this._sunWarm, horizonWarmth);
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = lerp(0.45, 2.35, df) * (1 - cloud * 0.25);
+      this.sunLight.intensity = lerp(0.95, 2.35, (df - 0.5) * 2) * (1 - cloud * 0.2);
       this.sunLight.position.copy(this.sunDir).multiplyScalar(120);
     } else {
-      this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);
+      this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.35);
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = 0.72 * (1 - cloud * 0.2);
+      this.sunLight.intensity = lerp(0.58, 0.95, df * 2) * (1 - cloud * 0.16);
       this.sunLight.position.copy(this.moonDir).multiplyScalar(120);
     }
     u.uSunColor.value.copy(this.sunColor);
@@ -275,8 +275,8 @@ export class SkySystem {
     // Hemisphere light synthesizes day/night + active sea-zone cool/warm contrast
     this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df);
     this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df);
-    this.hemiLight.intensity = lerp(0.52, 1.02, df) * (1 - cloud * 0.15);
-    this.ambient.intensity = lerp(0.22, 0.3, df);
+    this.hemiLight.intensity = lerp(0.68, 1.08, df) * (1 - cloud * 0.12);
+    this.ambient.intensity = lerp(0.28, 0.34, df);
 
     // Fog: smoothly blended per sea zone + day/night + weather
     this._fogDay.copy(this._zoneFogDay);
@@ -284,9 +284,9 @@ export class SkySystem {
     this._fogMix.copy(this._fogNight).lerp(this._fogDay, df);
     if (df > 0.5) this._fogMix.lerp(this._duskTint, horizonWarmth * 0.35);
     this.scene.fog.color.copy(this._fogMix);
-    this.scene.fog.density = this._zoneFogDensity * lerp(2.0, 1.0, df) * (1 + cloud * 0.2);
+    this.scene.fog.density = this._zoneFogDensity * lerp(1.24, 1.0, df) * (1 + cloud * 0.16);
 
-    this.renderer.toneMappingExposure = lerp(0.92, this._zoneExposure, df);
+    this.renderer.toneMappingExposure = lerp(0.96, this._zoneExposure, df);
     this.stars.material.opacity = (1 - df) * (1 - cloud * 0.7) * 0.98;
 
     // Sync water specular reflections to active Sun or Full Moon!

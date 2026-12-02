@@ -8,7 +8,7 @@ import {
   VESSEL_STAGES,
   PLAYER_ATTR_DEFS,
   CAPTAIN_ATTRIBUTE_BONUSES,
-  getVoyageZone,
+  getVoyageZone, getVoyageZoneAt,
   getCrewGearTier,
   crewCatchesToNext,
   rollRandomCrewSkill,
@@ -358,7 +358,7 @@ export function registerIslandCrewIncome(member, island) {
   const luckBonus = (member.luckPct ?? 0) / 100;
   const fish = rollFish({
     location: loc,
-    seaTier: getVoyageZone(Math.hypot(island.x, island.z)).maxFishSizeTier,
+    seaTier: getVoyageZoneAt(island.x, island.z).maxFishSizeTier,
     zone,
     hours: 22,
     weather: S.world.weather || "clear",

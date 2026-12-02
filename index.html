@@ -193,6 +193,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>WORLD V3.1 四大海域尺度与明亮海洋光照统一重构</b>：基于 48 m/s 航速与黄金五分钟体验重整 60km 环形世界四大海域半径（阳光浅滩湾 <code>0–4.8km</code>、翡翠珊瑚海 <code>4.8–24km</code>、狂风怒涛洋 <code>24–28.8km</code>、月影无尽渊 <code>28.8km–42.43km</code>）；接入 <code>getAmbientDayFactor()</code> 平滑光照曲线（1.00 → 0.95 → 0.75 → 0.45）并协同调优天空、雾效与水体月光可见度，光照与恶鱼/巨浪难度彻底解耦；完整保留旧安全港坐标、三槽存档、冲浪弹射与终局恶龙机制，并同步更新 <code>M</code> 键海图海域环带。</li>
           <li><b>WORLD TERRAIN V2.0 全世界连续自然大陆/海岸与新版 M 键海图（当前分支）</b>：全面淘汰旧版满海散落灰石头模型，基于 <code>worldTerrainField.js</code> 单一权威连续高度场+距离场+Domain Warping 生成 60km 四大海域连续大陆、沙滩、海崖、泻湖、红树林、火山脊与海底地貌；<code>proceduralTerrainRenderer.js</code> 实现 125m 区块 3 级 LOD 流式加载、航向预加载、无缝扫掠防卡岸碰撞、自然沙滩登陆与生态植被；按 <code>M</code> 打开新版开拓者海图与 3D 地形 1:1 同源对齐，支持全局 60km 矩形边界与海域轮廓引导，并新增可点击 <b>🛤️ 显示航线</b> 开关按钮。</li>
           <li><b>测试指令直通造物魔法框与 #boss+fly 300 m/s 飞行（PR #104–#107）</b>：按 <code>C</code> 打开造物魔法框即可直接输入 <code>#boss</code>、<code>#boss+evething</code>、<code>#boss+fly</code> 与 <code>#preview</code>（弹窗内显示明确绿色成功横幅，无需再连点 10 次属性）；开启 <code>#boss+fly</code> 后航行按住空格升至海鸥高度（+10.5m）以 <code>300 m/s</code> 飞越 60km 环形世界且免疫撞船/巨浪/恶鱼；<code>Shift</code> 冲刺突破当前最高速 +20% 且仅满速显示冲刺线；同步修复启动 <code>INVALID_WORLD_COORDINATE</code> 异常。</li>
           <li><b>真实 3D 分层鱼群/散鱼、三色定深蓄力与单点随机快钓（PR #103）</b>：全面替换旧版小青锥为多部件风格化 3D 游鱼模型，按上/中/下三层渲染活跃鱼群与玩家周边散鱼（静止不动不外刷，NPC 保持纯动作+岛民日志）；蓄力条改为「轻蓄上层(青绿)→中蓄中层(海蓝)→满蓄下层(深紫)」三色三层，单点 <code>E</code> 或鼠标左键直接随机快钓；活跃鱼群捕获量在原有翻倍几率上再 ×2。</li>

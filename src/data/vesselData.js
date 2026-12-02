@@ -1,9 +1,12 @@
 // 5-Stage Raft-to-Grand-Steamer Vessel Progression with Safe Sea Depth Ratings
 // (Small boats rock violently and capsize in deep waves — collect regional salvage to upgrade!)
 
-export const SHALLOWS_LIMIT = 430;
-export const CORAL_SEA_LIMIT = 1300;
-export const STORM_SEA_LIMIT = 2600;
+import { WORLD_CONFIG, WORLD_SIZE, HALF_WORLD, worldDistance } from "../world/worldTopology.js";
+
+export const SHALLOWS_LIMIT = 4800;
+export const CORAL_SEA_LIMIT = 24000;
+export const STORM_SEA_LIMIT = 28800;
+export const MAX_TORUS_RADIUS = Math.hypot(HALF_WORLD, HALF_WORLD);
 
 export const VESSEL_STAGES = [
   {
@@ -141,11 +144,14 @@ export const VOYAGE_ZONES = [
     name: "阳光浅滩湾",
     minDist: 0,
     maxDist: SHALLOWS_LIMIT,
+    daylightStart: 1.00,
+    daylightEnd: 1.00,
+    targetPlaytimeRatio: 0.40,
     waveHeight: 0.72,
     maxFishSizeTier: 1,
     water: { color: 0x26d0be, deepColor: 0x0f7a8f, foamColor: 0xf4ffff, distortion: 1.15, foamScale: 1.0, timeScale: 0.85 },
-    fog: { day: 0xbaf3f7, night: 0x102542, density: 0.00108 },
-    atmosphere: { hemiSky: 0xa4ebff, hemiGnd: 0x4ca687, sunTint: 0xfff8e6, exposure: 1.10 },
+    fog: { day: 0xbaf3f7, night: 0x1d3b66, density: 0.00102 },
+    atmosphere: { hemiSky: 0xa8eeff, hemiGnd: 0x52ad8d, sunTint: 0xfff8e6, exposure: 1.12 },
     blurb: "阳光明媚的碧绿浅海，大岛林立、无鲨鱼威胁，适合新手安心摸鱼起家。",
   },
   {
@@ -154,12 +160,15 @@ export const VOYAGE_ZONES = [
     name: "翡翠珊瑚海",
     minDist: SHALLOWS_LIMIT,
     maxDist: CORAL_SEA_LIMIT,
+    daylightStart: 1.00,
+    daylightEnd: 0.95,
+    targetPlaytimeRatio: 0.40,
     waveHeight: 1.45,
     maxFishSizeTier: 2,
-    water: { color: 0x1cc7db, deepColor: 0x0a6696, foamColor: 0xeafdff, distortion: 1.85, foamScale: 1.15, timeScale: 1.05 },
-    fog: { day: 0xa6ecfa, night: 0x0c213d, density: 0.00106 },
-    atmosphere: { hemiSky: 0x8ce0ff, hemiGnd: 0x3b8ea8, sunTint: 0xfff2d6, exposure: 1.08 },
-    blurb: "晴朗暖流珊瑚海，需【近海小渔船】稳航，暗礁凶鲨开始出没，撞杀可收获双倍鱼获！",
+    water: { color: 0x1ccbe0, deepColor: 0x0b6fa0, foamColor: 0xecfdff, distortion: 1.85, foamScale: 1.15, timeScale: 1.05 },
+    fog: { day: 0xa8eefb, night: 0x19355c, density: 0.00096 },
+    atmosphere: { hemiSky: 0x92e4ff, hemiGnd: 0x4298b2, sunTint: 0xfff4dc, exposure: 1.10 },
+    blurb: "晴朗广阔的暖流珊瑚海，阳光充沛，暗礁凶鲨出没，撞杀可收获双倍鱼获！",
   },
   {
     id: "storm_sea",
@@ -167,54 +176,90 @@ export const VOYAGE_ZONES = [
     name: "狂风怒涛洋",
     minDist: CORAL_SEA_LIMIT,
     maxDist: STORM_SEA_LIMIT,
+    daylightStart: 0.95,
+    daylightEnd: 0.75,
+    targetPlaytimeRatio: 0.15,
     waveHeight: 2.35,
     maxFishSizeTier: 3,
-    water: { color: 0x158cc9, deepColor: 0x07417a, foamColor: 0xdef7ff, distortion: 2.65, foamScale: 1.05, timeScale: 1.25 },
-    fog: { day: 0x8ec4e2, night: 0x0a1932, density: 0.00105 },
-    atmosphere: { hemiSky: 0x70a9d8, hemiGnd: 0x264e78, sunTint: 0xdceeff, exposure: 1.01 },
-    blurb: "天色渐暗、明月初升的风暴远洋，需【疾风远洋帆船】抗浪，电光深海鳗潜伏浪中！",
+    water: { color: 0x1a96d4, deepColor: 0x0c4e8a, foamColor: 0xe2f8ff, distortion: 2.65, foamScale: 1.05, timeScale: 1.25 },
+    fog: { day: 0x9bcce8, night: 0x1d385e, density: 0.00092 },
+    atmosphere: { hemiSky: 0x8cc2eb, hemiGnd: 0x35618e, sunTint: 0xe6f2ff, exposure: 1.05 },
+    blurb: "壮观冷色调的风暴远洋，巨浪奔涌而视野依然清晰，电光深海鳗潜伏浪中！",
   },
   {
     id: "ancient_abyss",
     locId: "ocean",
     name: "月影无尽渊",
     minDist: STORM_SEA_LIMIT,
-    maxDist: FIRST_SEA_LIMIT,
+    maxDist: MAX_TORUS_RADIUS,
+    daylightStart: 0.75,
+    daylightEnd: 0.45,
+    targetPlaytimeRatio: 0.05,
     waveHeight: 4.2,
     maxFishSizeTier: 4,
-    water: { color: 0x0f65b3, deepColor: 0x052659, foamColor: 0xd4f2ff, distortion: 3.5, foamScale: 0.9, timeScale: 1.45 },
-    fog: { day: 0x78a9cc, night: 0x071329, density: 0.00098 },
-    atmosphere: { hemiSky: 0x5280ba, hemiGnd: 0x183259, sunTint: 0xc4e0ff, exposure: 0.96 },
-    blurb: "满月高悬的无尽深海！仅【双桅探险战舰 / 终极蒸汽大邮轮】可稳渡，传说巨兽栖息于此！",
-  },
-  {
-    id: "outer_frontier",
-    locId: "ocean",
-    name: "第一海域外缘",
-    minDist: FIRST_SEA_LIMIT,
-    maxDist: Infinity,
-    waveHeight: 5.2,
-    maxFishSizeTier: 5,
-    water: { color: 0x104e8c, deepColor: 0x05132b, foamColor: 0xe0eeff, distortion: 3.8, foamScale: 1, timeScale: 1.5 },
-    fog: { day: 0x6c96b8, night: 0x061024, density: 0.00102 },
-    atmosphere: { hemiSky: 0x4872ab, hemiGnd: 0x14294a, sunTint: 0xb8d6ff, exposure: 0.94 },
-    blurb: "已驶出第一海域，浪更高，天然礁石更密集，巨型鱼出没。",
+    water: { color: 0x1c75c8, deepColor: 0x0d3670, foamColor: 0xdcf4ff, distortion: 3.5, foamScale: 0.9, timeScale: 1.45 },
+    fog: { day: 0x8cb8e0, night: 0x19315e, density: 0.00086 },
+    atmosphere: { hemiSky: 0x7aa6e3, hemiGnd: 0x2c4d80, sunTint: 0xd8ebff, exposure: 1.00 },
+    blurb: "银蓝月光映照的梦幻无尽深海，远景轮廓清晰可辨，传说巨兽栖息于此！",
   },
 ];
 
-export function getVoyageZone(distanceMeters) {
-  for (let i = VOYAGE_ZONES.length - 1; i >= 0; i--) {
-    if (distanceMeters >= VOYAGE_ZONES[i].minDist) return VOYAGE_ZONES[i];
+export const WORLD_PROFILE_V31 = Object.freeze({
+  worldSize: WORLD_SIZE,
+  topology: "TORUS_2D",
+  preserveExistingTopology: true,
+  referenceSpeed: 48,
+  goldenExperienceSeconds: 300,
+  maxTorusDistance: MAX_TORUS_RADIUS,
+  zones: VOYAGE_ZONES,
+});
+
+function _smoothstep01(v) {
+  const t = v < 0 ? 0 : v > 1 ? 1 : v;
+  return t * t * (3 - 2 * t);
+}
+
+export function getAmbientDayFactor(distanceMeters) {
+  const d = Math.max(0, Number(distanceMeters) || 0);
+  if (d <= SHALLOWS_LIMIT) return 1.00;
+  if (d <= CORAL_SEA_LIMIT) {
+    return 1.00 + (0.95 - 1.00) * _smoothstep01((d - SHALLOWS_LIMIT) / (CORAL_SEA_LIMIT - SHALLOWS_LIMIT));
   }
-  return VOYAGE_ZONES[0];
+  if (d <= STORM_SEA_LIMIT) {
+    return 0.95 + (0.75 - 0.95) * _smoothstep01((d - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT));
+  }
+  const span = Math.max(1, MAX_TORUS_RADIUS - STORM_SEA_LIMIT);
+  return 0.75 + (0.45 - 0.75) * _smoothstep01((d - STORM_SEA_LIMIT) / span);
+}
+
+export function getVoyageZone(distanceMeters) {
+  const d = Math.max(0, Number(distanceMeters) || 0);
+  if (d < SHALLOWS_LIMIT) return VOYAGE_ZONES[0];
+  if (d < CORAL_SEA_LIMIT) return VOYAGE_ZONES[1];
+  if (d < STORM_SEA_LIMIT) return VOYAGE_ZONES[2];
+  return VOYAGE_ZONES[3];
+}
+
+export function getVoyageZoneAt(x, z) {
+  const dist = worldDistance({ x: Number(x) || 0, z: Number(z) || 0 }, WORLD_CONFIG.originIsland, WORLD_CONFIG);
+  return getVoyageZone(dist);
 }
 
 export function getSeaWaveScale(distance) {
-  if (distance <= SHALLOWS_LIMIT) return 0.14 + Math.max(0, distance) / SHALLOWS_LIMIT * 0.35;
-  if (distance <= CORAL_SEA_LIMIT) return 0.49 + (distance - SHALLOWS_LIMIT) / (CORAL_SEA_LIMIT - SHALLOWS_LIMIT) * 1.06;
-  if (distance <= STORM_SEA_LIMIT) return 1.55 + (distance - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT) * 1.85;
-  if (distance <= FIRST_SEA_LIMIT) return 3.4 + (distance - STORM_SEA_LIMIT) / (FIRST_SEA_LIMIT - STORM_SEA_LIMIT) * 1.6;
-  return Math.min(6.4, 5 + (distance - FIRST_SEA_LIMIT) / 30000);
+  const d = Math.max(0, Number(distance) || 0);
+  if (d <= SHALLOWS_LIMIT) return 0.14 + (d / SHALLOWS_LIMIT) * 0.35;
+  if (d <= CORAL_SEA_LIMIT) return 0.49 + ((d - SHALLOWS_LIMIT) / (CORAL_SEA_LIMIT - SHALLOWS_LIMIT)) * 1.06;
+  if (d <= STORM_SEA_LIMIT) return 1.55 + ((d - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT)) * 1.85;
+  const span = Math.max(1, MAX_TORUS_RADIUS - STORM_SEA_LIMIT);
+  return Math.min(5.6, 3.4 + ((d - STORM_SEA_LIMIT) / span) * 1.8);
+}
+
+// Unified wave-based vessel safety check (decoupled from legacy 510m/1380m safeDepth constants
+// so vessels sail smoothly across V3.1 expanded bright seas without mutating legacy stage numbers)
+const STAGE_SAFE_WAVE_SCALE = [0.62, 1.72, 3.55, 99, 99];
+export function getVesselWaveExcess(stageIndex, waveScale) {
+  const safeWave = STAGE_SAFE_WAVE_SCALE[stageIndex] ?? 99;
+  return Math.max(0, (Number(waveScale) || 0) - safeWave);
 }
 
 export const REEF_STONE_LIMIT = 300;
@@ -222,7 +267,7 @@ export const ISLAND_BUILD_STONE = 3000;
 export const BREAKWATER_BUILD_STONE = 6000;
 
 export function getIslandEngineering(x, z) {
-  const wave = getSeaWaveScale(Math.hypot(x, z));
+  const wave = getSeaWaveScale(worldDistance({ x, z }, WORLD_CONFIG.originIsland));
   // Maximum crest from the combined wave trains, plus clearance at the deck.
   const crest = wave * 2.12;
   return {
