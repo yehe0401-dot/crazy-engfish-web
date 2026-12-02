@@ -277,6 +277,23 @@ function renderOverview() {
   const blockedCount = systems.filter((s) => s.blocked).length;
 
   rootEl.innerHTML = `
+    <section class="card" id="overview-gameplay-principles" style="margin-bottom:16px" aria-labelledby="overview-gameplay-principles-title">
+      <h2 id="overview-gameplay-principles-title">十条最高玩法原则</h2>
+      <p class="kpi-sub">以后所有玩法更新，都应该接受这十条规则的审查。</p>
+      <ol style="padding-left:24px;line-height:1.8;margin:10px 0 0">
+        <li>不懂英语的小朋友也能进入游戏并获得快乐。</li>
+        <li>不完成任务也可以自由游玩。</li>
+        <li>基础操作简单，但熟练操作具有深度。</li>
+        <li>学习的直接回报是获得新的创造能力。</li>
+        <li>世界中的物品尽可能支持真实互动。</li>
+        <li>允许玩家用不同方法实现同一个目标。</li>
+        <li>失败不摧毁玩家长期积累的知识和创造。</li>
+        <li>经营不能变成强制上线的日常劳动。</li>
+        <li>探索过程本身就应该有乐趣。</li>
+        <li>玩家的想象力决定游戏的内容上限。</li>
+      </ol>
+    </section>
+
     <div class="grid-cards">
       <div class="card">
         <div class="kpi-label">《疯狂捉英鱼 / Crazy EngFish》系统总数</div>
