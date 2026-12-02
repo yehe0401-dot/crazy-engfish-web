@@ -17,7 +17,7 @@ const MODULE_META = [
 const ACCEPTANCE_STORAGE_KEY = "engfish_studio_acceptance_v1";
 const CUSTOM_BUGS_STORAGE_KEY = "engfish_studio_bugs_v1";
 const GATE_STORAGE_KEY = "engfish_studio_gate_unlocked";
-const DEFAULT_PUBLIC_PASSCODE = "engfish2026";
+const DEFAULT_PUBLIC_PASSCODE = "yetianyang1";
 
 const state = {
   index: null,
