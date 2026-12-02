@@ -249,7 +249,7 @@ export class ResidentWorldManager {
       if (!m.def.onIsland && onIsland) continue;
       m.group.getWorldPosition(this._tmpVec);
       const dist = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
-      if (dist <= (onIsland ? 4.4 : 11.5)) {
+      if (dist <= (onIsland ? 3.2 : 11.5)) {
         return { kind: "mine", mine: m.def, dist };
       }
     }
@@ -257,19 +257,19 @@ export class ResidentWorldManager {
     if (onIsland && this.fishFarmMesh) {
       this.fishFarmMesh.getWorldPosition(this._tmpVec);
       const dist = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
-      if (dist <= 5.2) {
+      if (dist <= 3.2) {
         return { kind: "fish_farm", islandId: "harbor_0", dist };
       }
     }
     // 3. Check nearby autonomous resident on Sunlight Island
     if (onIsland) {
       let best = null;
-      let bestD = 3.8;
+      let bestD = 2.6;
       for (const [id, r] of this.residents.entries()) {
         if (!r.rig.visible) continue;
         r.rig.getWorldPosition(this._tmpVec);
         const d = Math.hypot(actorPos.x - this._tmpVec.x, actorPos.z - this._tmpVec.z);
-        if (d < bestD) {
+        if (d <= bestD) {
           bestD = d;
           best = { kind: "resident", residentId: id, def: r.def, dist: d, activity: S.autonomy?.residents?.[id]?.activity };
         }
@@ -280,7 +280,7 @@ export class ResidentWorldManager {
       const boardWorldX = -6.6;
       const boardWorldZ = this.islandToWorld(-6.6, 0, 22.8).z;
       const boardDist = Math.hypot(actorPos.x - boardWorldX, actorPos.z - boardWorldZ);
-      if (boardDist <= 4.2) {
+      if (boardDist <= 2.6) {
         return { kind: "log_board", label: "阳光日志栏", dist: boardDist };
       }
     }

@@ -39,7 +39,7 @@ import { CreationRenderer } from "./world/creationRenderer.js";
 import { CreationUI } from "./ui/creationUI.js";
 import { submitSpellInput } from "./systems/developerCommands.js";
 import { grantCreationKnowledgeFromCatch, grantWorkshopRodKnowledge, grantTemporaryBaseWordsFromNpc, grantTemporaryDeepSeaExpressionsFromNpc } from "./systems/creationKnowledge.js";
-import { activateCreationBehavior } from "./systems/creationBehavior.js";
+import { activateCreationBehavior, getTalkMessage } from "./systems/creationBehavior.js";
 import { getResidentHeldPlayerCreations, reclaimCreation, giftCreationToResident, tickResidentCreationAutonomy } from "./systems/residentCreationLife.js";
 import { resolveAppearanceToSkin } from "./data/appearanceRegistry.js";
 import { ensurePlayerAppearanceState, ensureResidentAppearance } from "./systems/characterAppearance.js";
@@ -646,12 +646,79 @@ function localDuel() {
   return onIsland && round?.islandId === activeIslandZone?.id ? round : null;
 }
 
+function isInsideOrNearDoorway(group, halfW, halfD, doorZ, maxDoorDist = 3.2) {
+  if (!group) return false;
+  group.updateMatrixWorld?.(true);
+  const local = group.worldToLocal(portPosition.set(player.position.x, player.position.y, player.position.z));
+  const inside = Math.abs(local.x) <= halfW && Math.abs(local.z) <= halfD;
+  const doorDist = Math.hypot(local.x, local.z - doorZ);
+  return inside || doorDist <= maxDoorDist;
+}
+
 function nearPort(type) {
   if (!onIsland || !activeIslandZone) return false;
+  if (activeIslandZone.id === "harbor_0") {
+    if (type === "shop") {
+      const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+      if (wsRoom?.group) {
+        return window.__lastInsideBuildingId === "workshop" ||
+          isInsideOrNearDoorway(wsRoom.group, wsRoom.halfW ?? 4.9, wsRoom.halfD ?? 3.9, 4.1, 3.2);
+      }
+    }
+    if (type === "tavern") {
+      const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
+      if (tvRoom?.group) {
+        return window.__lastInsideBuildingId === "tavern" ||
+          isInsideOrNearDoorway(tvRoom.group, tvRoom.halfW ?? 4.98, tvRoom.halfD ?? 3.88, 4.2, 3.2);
+      }
+    }
+  }
   const node = oceanLife.getPortNode(activeIslandZone.id, type);
   if (!node) return false;
   node.getWorldPosition(portPosition);
-  return Math.hypot(portPosition.x - player.position.x, portPosition.z - player.position.z) < 5.2;
+  const maxDist = type === "board" ? 2.6 : 3.2;
+  return Math.hypot(portPosition.x - player.position.x, portPosition.z - player.position.z) <= maxDist;
+}
+
+let creationOverheadBubble = null;
+const CREATION_EMOJI = {
+  apple: "🍎", banana: "🍌", cake: "🍰", cat: "🐱", dog: "🐶", fish: "🐟",
+  house: "🏠", tree: "🌳", flower: "🌸", sunflower: "🌻", table: "🪑", chair: "🪑",
+  boat: "⛵", surfboard: "🏄", lighthouse: "🗼", bridge: "🌉", rock: "🪨",
+  ball: "⚽", hat: "👒", cloud: "☁️", garden: "🌿", pond: "🪷", rod: "🎣", fishing_rod: "🎣",
+};
+function formatCreationPromptLabel(ent) {
+  if (!ent) return "✨ 造物";
+  const mid = String(ent.modelId || "").toLowerCase();
+  const icon = CREATION_EMOJI[mid] || "✨";
+  const name = ent.canonicalExpression || mid.toUpperCase() || "OBJECT";
+  return `${icon} ${name}`;
+}
+function findNearestPlacedCreation(px, pz, maxDist = 2.6, islandId = null, preferInteractive = false) {
+  const creations = worldRuntime.state.entities.creations || {};
+  let best = null;
+  let bestD = maxDist;
+  let bestInteractive = null;
+  let bestInteractiveD = maxDist;
+  for (const c of Object.values(creations)) {
+    if (!c || !c.modelId) continue;
+    const cState = c.custody?.custodyState || c.custody?.state || "PLACED";
+    if (cState === "HELD_BY_RESIDENT" || cState === "CONSUMED") continue;
+    if (islandId && c.islandId && c.islandId !== islandId) continue;
+    const d = Math.hypot((c.position?.x || 0) - px, (c.position?.z || 0) - pz);
+    if (d <= bestD) {
+      bestD = d;
+      best = { entity: c, dist: d };
+    }
+    if (preferInteractive) {
+      const behs = Array.isArray(c.behaviors) && c.behaviors.length ? c.behaviors : (c.behavior?.moduleId ? [c.behavior] : []);
+      if (behs.some((b) => b.mode === "INTERACTION") && d <= bestInteractiveD) {
+        bestInteractiveD = d;
+        bestInteractive = { entity: c, dist: d };
+      }
+    }
+  }
+  return (preferInteractive && bestInteractive) ? bestInteractive : best;
 }
 
 function enterPort(type) {
@@ -1382,6 +1449,9 @@ const harborOwnerMarkerScreen = { x: 0, y: 0 };
 const adventureMarker = document.getElementById("adventure-marker");
 const adventureMarkerWorld = new THREE.Vector3();
 const adventureMarkerScreen = { x: 0, y: 0 };
+const interactOverheadMarker = document.getElementById("interact-overhead-marker");
+const interactOverheadWorld = new THREE.Vector3();
+const interactOverheadScreen = { x: 0, y: 0 };
 
 function harborDirections() {
   const dock = getDockPoint(SAFE_ZONES[0]);
@@ -1443,7 +1513,7 @@ function closeToStarterOwner() {
   if (!onIsland || activeIslandZone?.id !== "harbor_0" || !oceanLife.islandOwner) return false;
   player.getWorldPos(playerWorldPos);
   const position = oceanLife.islandOwner.getWorldPosition(harborOwnerMarkerWorld);
-  return Math.hypot(playerWorldPos.x - position.x, playerWorldPos.z - position.z) < 8;
+  return Math.hypot(playerWorldPos.x - position.x, playerWorldPos.z - position.z) <= 2.6;
 }
 
 function canHandInStarterFish() {
@@ -1608,6 +1678,17 @@ function boardVessel(silent = false) {
   }
 }
 
+function syncActiveIslandObstacles() {
+  if (!onIsland || !activeIslandZone) {
+    player.setObstacles([]);
+    return;
+  }
+  const base = activeIslandZone.id === "harbor_0" ? (oceanLife.harborColliders || []) : [];
+  const creationCols = creationRenderer.getSolidObstacles(activeIslandZone.id, worldRuntime.state.entities.creations);
+  player.setObstacles(creationCols.length ? [...base, ...creationCols] : base);
+}
+creationRenderer.onSync = () => syncActiveIslandObstacles();
+
 function disembarkToIsland(sz, landing, restoring = false) {
   if (!sz) return;
   isSailing = false;
@@ -1633,7 +1714,7 @@ function disembarkToIsland(sz, landing, restoring = false) {
   }
   scene.add(player.root);
   player.setSpawn(spawnSpot, pier, extraWalkZones);
-  player.setObstacles(sz.id === "harbor_0" ? (oceanLife.harborColliders || []) : []);
+  syncActiveIslandObstacles();
   player.facingYaw = landingYaw;
   player.targetFacingYaw = landingYaw;
   player.root.rotation.y = -landingYaw;
@@ -2407,7 +2488,7 @@ machine.register(Phase.RECRUIT, {
 
 function openNearbyRecruit() {
   if (paused || !onIsland || localDuel() || !machine.is(Phase.IDLE)) return false;
-  const npc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 4.8);
+  const npc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 2.6);
   if (!npc?.recruit || npc.recruit.hired) return false;
   audio.init();
   audio.playNpcVoice("angler", npc.recruit.skinIdx ?? 0);
@@ -2986,12 +3067,14 @@ container.addEventListener("pointerdown", (e) => {
       harborDialogue.open || adventure.open || duel.open || harborBoard.open ||
       creationUI.active || characterCustomUI.active || teahouseModal.active ||
       miningModal.active || wordBossUI.active || residentBoard.isOpen;
-    if (!anyModalOpen) {
+    if (!anyModalOpen && !window.__isWorldInputBlocked?.()) {
+      if (!isSailing && onIsland) {
+        const liveYaw = Number.isFinite(player.facingYaw) ? player.facingYaw : charLookYaw;
+        charLookYaw = liveYaw;
+        lastCharacterFacingYaw = liveYaw;
+      }
       camOrbitYaw = 0;
       camOrbitPitch = 0;
-      if (!isSailing && onIsland) {
-        charLookYaw = lastCharacterFacingYaw;
-      }
       rig.setSailOrbit(0, 0);
       rig.snapNext = true;
     }
@@ -3045,15 +3128,26 @@ window.addEventListener("pointermove", (e) => {
     return;
   }
 
-  // Locked mouse: full 360° horizontal look + vertical pitch without hitting screen edges!
-  const sensX = hasLock ? 0.0038 : 0.0029;
+  const viewW = Math.max(1, window.innerWidth || 1280);
+  const viewH = Math.max(1, window.innerHeight || 720);
+  if (!hasLock) {
+    const inCenterBox =
+      e.clientX >= viewW * 0.32 &&
+      e.clientX <= viewW * 0.68 &&
+      e.clientY >= viewH * 0.32 &&
+      e.clientY <= viewH * 0.86;
+    if (!inCenterBox) return;
+  }
+
+  // Center comfort box (or pointer lock): full 360° horizontal look across 0.36 * innerWidth!
+  const yawDelta = hasLock ? dx * 0.0038 : (dx / (viewW * 0.36)) * Math.PI * 2;
   if (hasLock) {
     camOrbitPitch = clamp(camOrbitPitch + dy * 0.0026, -0.24, 0.46);
   }
   if (isSailing && machine.is(Phase.IDLE)) {
-    S.vessel.heading += dx * (hasLock ? 0.0032 : 0.0025);
+    S.vessel.heading += hasLock ? dx * 0.0032 : yawDelta;
   } else if (!isSailing && (machine.is(Phase.IDLE) || machine.is(Phase.CHARGING))) {
-    charLookYaw += dx * sensX;
+    charLookYaw += yawDelta;
   }
 });
 
@@ -3263,35 +3357,35 @@ window.addEventListener("keydown", (e) => {
           run: () => {
             const oq = S.openingQuest;
             const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
-            if (wsRoom) {
-              const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
-              if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
-                const rodGift = grantWorkshopRodKnowledge(S);
-                if (rodGift.ok && !rodGift.alreadyUnlocked) {
-                  audio.play("buy");
-                  hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
-                  saveGame();
-                  return true;
-                } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
-                  hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
-                }
-              }
-            }
-            if (wsRoom && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
-              const wp = wsRoom.group.getWorldPosition(new THREE.Vector3());
-              if (Math.abs(player.position.x - wp.x) <= wsRoom.halfW + 2.4 && Math.abs(player.position.z - wp.z) <= wsRoom.halfD + 2.6) {
-                oq.hasRod = true;
-                oq.workshopUpgraded = true;
-                oq.fTalked = true;
-                oq.step = "f_fish";
-                S.gear.equipped.rods = Math.max(0, S.gear.equipped.rods || 0);
-                S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
-                events.emit("gear");
+            const nearWs = Boolean(
+              wsRoom && (
+                window.__lastInsideBuildingId === "workshop" ||
+                isInsideOrNearDoorway(wsRoom.group, wsRoom.halfW ?? 4.9, wsRoom.halfD ?? 3.9, 4.1, 3.2)
+              )
+            );
+            if (nearWs) {
+              const rodGift = grantWorkshopRodKnowledge(S);
+              if (rodGift.ok && !rodGift.alreadyUnlocked) {
                 audio.play("buy");
-                hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
+                hud.toast("🪄 店主传授了永久英语知识【ROD】！按 C 打开造物台输入 FISH + ROD 试试吧！", "gold");
                 saveGame();
                 return true;
+              } else if (rodGift.reason === "NEED_FISH_KNOWLEDGE_FIRST") {
+                hud.toast("🎣 工坊店主：先去码头用初始鱼竿钓起 1 条鱼学会【FISH】，再来找我免费学【ROD】造英语鱼竿吧！", "info");
               }
+            }
+            if (nearWs && oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod)) {
+              oq.hasRod = true;
+              oq.workshopUpgraded = true;
+              oq.fTalked = true;
+              oq.step = "f_fish";
+              S.gear.equipped.rods = Math.max(0, S.gear.equipped.rods || 0);
+              S.gear.equipped.lines = Math.max(0, S.gear.equipped.lines || 0);
+              events.emit("gear");
+              audio.play("buy");
+              hud.toast("🎣 已在钓鱼工坊领取【新手竹节手竿 + 鱼线】！现在跟着金色箭头回前码头按 E 钓 1 条 F 鱼交给岛主！", "gold");
+              saveGame();
+              return true;
             }
             return false;
           },
@@ -3303,39 +3397,42 @@ window.addEventListener("keydown", (e) => {
           run: () => {
             const oq = S.openingQuest;
             const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
-            if (tvRoom && oq?.step === "tavern_pk") {
-              const tp = tvRoom.group.getWorldPosition(new THREE.Vector3());
-              if (Math.abs(player.position.x - tp.x) <= tvRoom.halfW + 2.2 && Math.abs(player.position.z - tp.z) <= tvRoom.halfD + 2.5) {
-                const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
-                if (oq.tavernWon && trophyIdx >= 0) {
-                  const prize = S.inventory.splice(trophyIdx, 1)[0];
-                  oq.step = "stone";
-                  S.profile.money += 120;
-                  S.stats.earned += 120;
-                  events.emit("money", { money: S.profile.money, delta: 120 });
-                  events.emit("inventory");
-                  audio.play("catch");
-                  hud.toast(`🏆 战利品鱼（${(prize.weightKg || 1).toFixed(2)}kg）已称重登上小黑板！奖 +🪙120，快去沙滩教学礁采 3 块石料帮岛主修码头！`, "gold");
-                  saveGame();
-                  return true;
-                }
-                if (!S.fishingDuel.active) {
-                  S.fishingDuel.active = {
-                    islandId: "harbor_0",
-                    opponent: oq.tutorialDuelLosses >= 2 ? "新手见习钓手" : "海边小馆挑战者",
-                    opponentSkin: 2,
-                    limit: 5,
-                    isTutorial: true,
-                    count: 0,
-                    npcCount: 0,
-                    best: null,
-                    npcBest: null,
-                  };
-                  audio.play("click");
-                  hud.toast("🎣 已接下【5 条鱼教学 PK】！到后码头抛竿钓 5 条，最重者胜出！", "gold");
-                  saveGame();
-                  return true;
-                }
+            const nearTv = Boolean(
+              tvRoom && (
+                window.__lastInsideBuildingId === "tavern" ||
+                isInsideOrNearDoorway(tvRoom.group, tvRoom.halfW ?? 4.98, tvRoom.halfD ?? 3.88, 4.2, 3.2)
+              )
+            );
+            if (nearTv && oq?.step === "tavern_pk") {
+              const trophyIdx = S.inventory.findIndex((f) => f?.tavernTrophy);
+              if (oq.tavernWon && trophyIdx >= 0) {
+                const prize = S.inventory.splice(trophyIdx, 1)[0];
+                oq.step = "stone";
+                S.profile.money += 120;
+                S.stats.earned += 120;
+                events.emit("money", { money: S.profile.money, delta: 120 });
+                events.emit("inventory");
+                audio.play("catch");
+                hud.toast(`🏆 战利品鱼（${(prize.weightKg || 1).toFixed(2)}kg）已称重登上小黑板！奖 +🪙120，快去沙滩教学礁采 3 块石料帮岛主修码头！`, "gold");
+                saveGame();
+                return true;
+              }
+              if (!S.fishingDuel.active) {
+                S.fishingDuel.active = {
+                  islandId: "harbor_0",
+                  opponent: oq.tutorialDuelLosses >= 2 ? "新手见习钓手" : "海边小馆挑战者",
+                  opponentSkin: 2,
+                  limit: 5,
+                  isTutorial: true,
+                  count: 0,
+                  npcCount: 0,
+                  best: null,
+                  npcBest: null,
+                };
+                audio.play("click");
+                hud.toast("🎣 已接下【5 条鱼教学 PK】！到后码头抛竿钓 5 条，最重者胜出！", "gold");
+                saveGame();
+                return true;
               }
             }
             return false;
@@ -3350,7 +3447,7 @@ window.addEventListener("keydown", (e) => {
             const lm = oceanLife.harborLandmarks;
             if (lm?.quarryReef && oq?.step === "stone") {
               const qp = lm.quarryReef.getWorldPosition(new THREE.Vector3());
-              if (Math.hypot(player.position.x - qp.x, player.position.z - qp.z) <= 5.2) {
+              if (Math.hypot(player.position.x - qp.x, player.position.z - qp.z) <= 3.2) {
                 oq.stoneCount = Math.min(3, (oq.stoneCount || 0) + 1);
                 S.materials.stone = (S.materials.stone || 0) + 1;
                 audio.play("hook");
@@ -3376,7 +3473,7 @@ window.addEventListener("keydown", (e) => {
             const lm = oceanLife.harborLandmarks;
             if (lm?.fishVaultBox) {
               const vp = lm.fishVaultBox.getWorldPosition(new THREE.Vector3());
-              if (Math.hypot(player.position.x - vp.x, player.position.z - vp.z) <= 3.6) {
+              if (Math.hypot(player.position.x - vp.x, player.position.z - vp.z) <= 2.6) {
                 if (S.inventory.length > 0) {
                   const f = S.inventory.pop();
                   S.fishVault.push(f);
@@ -3488,39 +3585,38 @@ window.addEventListener("keydown", (e) => {
           priority: 612,
           enabled: Boolean(
             onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
-            Object.values(worldRuntime.state.entities.creations || {}).some((c) => {
-              if (!c || ((c.custody?.custodyState || c.custody?.state) && (c.custody?.custodyState || c.custody?.state) !== "PLACED")) return false;
-              const behs = Array.isArray(c.behaviors) && c.behaviors.length ? c.behaviors : (c.behavior?.moduleId ? [c.behavior] : []);
-              if (!behs.some((b) => b.mode === "INTERACTION")) return false;
-              const d = Math.hypot((c.position?.x || 0) - player.position.x, (c.position?.z || 0) - player.position.z);
-              return d <= 4.5;
-            })
+            findNearestPlacedCreation(player.position.x, player.position.z, 2.6, activeIslandZone?.id)
           ),
           run: () => {
-            const placed = Object.values(worldRuntime.state.entities.creations || {}).filter((c) => {
-              if (!c || ((c.custody?.custodyState || c.custody?.state) && (c.custody?.custodyState || c.custody?.state) !== "PLACED")) return false;
-              const behs = Array.isArray(c.behaviors) && c.behaviors.length ? c.behaviors : (c.behavior?.moduleId ? [c.behavior] : []);
-              return behs.some((b) => b.mode === "INTERACTION");
-            });
-            let nearest = null;
-            let bestD = 4.5;
-            for (const c of placed) {
-              const d = Math.hypot((c.position?.x || 0) - player.position.x, (c.position?.z || 0) - player.position.z);
-              if (d <= bestD) { bestD = d; nearest = c; }
-            }
+            const hit = findNearestPlacedCreation(player.position.x, player.position.z, 2.6, activeIslandZone?.id, true);
+            const nearest = hit?.entity;
             if (!nearest) return false;
-            const res = activateCreationBehavior(
-              { commandId: `bkey_${Date.now()}_${nearest.id}`, entityId: nearest.id, now: Date.now() },
-              { getAuthenticatedActor: () => ({ id: "local_player" }) },
-              { worldRuntime }
-            );
-            if (res.ok && res.speech) {
-              audio.speakAnimalese(res.speech.voiceProfile || "calm", 4);
-              hud.toast(`💬 ${res.speech.englishText} (${res.speech.chineseText})`, "gold");
-            } else if (res.ok) {
-              audio.play("click");
-              hud.toast(`✨ 触发造物行为：${res.event?.moduleId || nearest.behavior?.moduleId || "BEHAVIOR"}`, "gold");
+            const behs = Array.isArray(nearest.behaviors) && nearest.behaviors.length ? nearest.behaviors : (nearest.behavior?.moduleId ? [nearest.behavior] : []);
+            const hasInteraction = behs.some((b) => b.mode === "INTERACTION");
+            if (hasInteraction) {
+              const res = activateCreationBehavior(
+                { commandId: `bkey_${Date.now()}_${nearest.id}`, entityId: nearest.id, now: Date.now() },
+                { getAuthenticatedActor: () => ({ id: "local_player" }) },
+                { worldRuntime }
+              );
+              if (res.ok && res.speech) {
+                audio.speakAnimalese(res.speech.voiceProfile || "calm", 4);
+                creationOverheadBubble = { entityId: nearest.id, text: `💬 ${res.speech.englishText}`, expiresAt: Date.now() + 3600 };
+                hud.toast(`💬 ${res.speech.englishText} (${res.speech.chineseText})`, "gold");
+                return true;
+              }
+              if (res.ok) {
+                audio.play("click");
+                const modId = res.event?.moduleId || nearest.behavior?.moduleId || "BEHAVIOR";
+                creationOverheadBubble = { entityId: nearest.id, text: `${formatCreationPromptLabel(nearest)} · ${modId}!`, expiresAt: Date.now() + 2600 };
+                hud.toast(`✨ 触发造物行为：${modId}`, "gold");
+                return true;
+              }
             }
+            const talk = getTalkMessage(nearest);
+            audio.speakAnimalese("calm", 3);
+            creationOverheadBubble = { entityId: nearest.id, text: `💬 ${talk.englishText}`, expiresAt: Date.now() + 3200 };
+            hud.toast(`${formatCreationPromptLabel(nearest)} · ${talk.chineseText}`, "gold");
             return true;
           },
         },
@@ -3536,10 +3632,10 @@ window.addEventListener("keydown", (e) => {
           enabled: Boolean(
             onIsland && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
             !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
-            portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4)
+            portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 2.6)
           ),
           run: () => {
-            const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4);
+            const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 2.6);
             if (!nearCrab) return false;
             audio.playNpcVoice("crab", 2);
             portFauna.scareCrab(nearCrab.item, playerWorldPos.x, playerWorldPos.z);
@@ -5161,7 +5257,7 @@ function tick() {
     if (onIsland) rememberAvatar();
     // Walk-up island NPC proximity detection (press B beside an NPC to inspect random attributes & hire!)
     if (onIsland && phase === Phase.IDLE && !paused && !stagedDuel) {
-      nearIslandNpc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 4.8);
+      nearIslandNpc = oceanLife.getNearestIslandNpc(playerWorldPos.x, playerWorldPos.z, 2.6);
       if (nearIslandNpc?.recruit) {
         const r = nearIslandNpc.recruit;
         hud.setPrompt(mobileControls.enabled
@@ -5170,8 +5266,9 @@ function tick() {
       } else if (player.isSitting) {
         hud.setPrompt(mobileControls.enabled ? "🪑 已坐下 · 点 B 起身" : "🪑 已坐下 · <b>B</b> / 移动 起身");
       } else {
-        const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 3.4);
+        const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 2.6);
         const seatChoice = nearCrab ? { winner: "none", seat: null } : resolveSeatOrResidentChoice(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, nearAutonomyTarget);
+        const nearCreation = findNearestPlacedCreation(player.position.x, player.position.z, 2.6, activeIslandZone?.id, true);
         if (nearCrab) {
           hud.setPrompt(mobileControls.enabled ? "🦀 沙滩螃蟹 · 点 B 逗一下" : "🦀 沙滩螃蟹 · <b>B</b> 逗一下");
         } else if (seatChoice.winner === "seat" && seatChoice.seat) {
@@ -5179,7 +5276,11 @@ function tick() {
         } else if (seatChoice.winner === "resident" && nearAutonomyTarget?.def) {
           const rName = nearAutonomyTarget.def.name || "岛民";
           hud.setPrompt(mobileControls.enabled ? `💬 ${rName} · 点 B 对话` : `💬 ${rName} · <b>B</b> 对话`);
-        } else {
+        } else if (nearCreation?.entity) {
+          hud.setPrompt(mobileControls.enabled
+            ? `${formatCreationPromptLabel(nearCreation.entity)} · 点 B 互动`
+            : `${formatCreationPromptLabel(nearCreation.entity)} · <b>B</b> 互动`);
+        } else if (!nearAutonomyTarget && !insideRoomLabel && !nearSeaMonster) {
           hud.setPrompt("");
         }
       }
@@ -5328,17 +5429,151 @@ function tick() {
   beachDigBtn?.classList.toggle("hidden", !(gameplay && phase === Phase.IDLE && !stagedDuel && beachState?.canDig));
 
   const showOwner = gameplay && !stagedDuel && phase === Phase.IDLE && onIsland && activeIslandZone?.id === "harbor_0" && oceanLife.islandOwner;
-  if (showingTutorialReef || showOwner) camera.updateMatrixWorld();
+  const nearOwner = showOwner && closeToStarterOwner();
+  if (showOwner) {
+    oceanLife.islandOwner.getWorldPosition(harborOwnerMarkerWorld);
+    harborOwnerMarkerWorld.y += 2.6;
+    const ownerText = nearOwner
+      ? (mobileControls.enabled ? "💬 阳光岛主 · 点 B 对话" : "💬 阳光岛主 · 按 B 对话")
+      : "! 阳光岛主";
+    if (harborOwnerMarker.textContent !== ownerText) harborOwnerMarker.textContent = ownerText;
+    harborOwnerMarker.classList.toggle("is-near", nearOwner);
+  } else {
+    harborOwnerMarker.classList.remove("is-near");
+  }
+
+  let overheadText = "";
+  let hideAdventureNode = null;
+  if (gameplay && !stagedDuel && phase === Phase.IDLE && onIsland && activeIslandZone) {
+    const bVerb = mobileControls.enabled ? "点 B" : "按 B";
+    const nowTs = Date.now();
+    const nearCrab = portFauna.getNearestInteractiveCrab(playerWorldPos.x, playerWorldPos.z, 2.6);
+    const seatChoice = nearCrab ? { winner: "none", seat: null } : resolveSeatOrResidentChoice(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, activeIslandZone, nearAutonomyTarget);
+    const nearCreation = findNearestPlacedCreation(player.position.x, player.position.z, 2.6, activeIslandZone.id, true);
+    let fishVaultNear = false;
+    if (activeIslandZone.id === "harbor_0" && lm?.fishVaultBox) {
+      lm.fishVaultBox.getWorldPosition(interactOverheadWorld);
+      if (Math.hypot(player.position.x - interactOverheadWorld.x, player.position.z - interactOverheadWorld.z) <= 2.6) {
+        fishVaultNear = true;
+      }
+    }
+
+    if (player.isSitting) {
+      interactOverheadWorld.set(playerWorldPos.x, playerWorldPos.y + 2.15, playerWorldPos.z);
+      overheadText = `🪑 ${bVerb} 或移动起身`;
+    } else if (nearIslandNpc?.recruit) {
+      nearIslandNpc.root.getWorldPosition(interactOverheadWorld);
+      interactOverheadWorld.y += 2.35;
+      overheadText = `🧑‍✈️ ${nearIslandNpc.recruit.name} Lv.${nearIslandNpc.recruit.level} · ${bVerb} 互动`;
+    } else if (nearCrab) {
+      interactOverheadWorld.set(nearCrab.x, nearCrab.item.root.position.y + 0.95, nearCrab.z);
+      overheadText = `🦀 沙滩螃蟹 · ${bVerb} 逗一下`;
+    } else if (beachState?.canDig && beachTreasure.nearSpot) {
+      interactOverheadWorld.set(beachTreasure.nearSpot.x, beachTreasure.nearSpot.y + 1.15, beachTreasure.nearSpot.z);
+      overheadText = `💎 沙滩宝藏 · ${bVerb} 挖掘`;
+    } else if (seatChoice.winner === "seat" && seatChoice.seat) {
+      interactOverheadWorld.set(seatChoice.seat.x, seatChoice.seat.y + 1.15, seatChoice.seat.z);
+      overheadText = `🪑 ${seatChoice.seat.label} · ${bVerb} 坐下`;
+    } else if (seatChoice.winner === "resident" && nearAutonomyTarget?.def) {
+      const rv = residentWorld.residents.get(nearAutonomyTarget.residentId);
+      const hasActiveBubble = residentWorld.bubbles.some((b) => b.residentId === nearAutonomyTarget.residentId && nowTs < b.expiresAt);
+      if (rv?.rig && !hasActiveBubble) {
+        rv.rig.getWorldPosition(interactOverheadWorld);
+        interactOverheadWorld.y += 2.35;
+        overheadText = `💬 ${nearAutonomyTarget.def.name.split(" ")[0]} · ${bVerb} 对话`;
+      }
+    } else if (nearCreation?.entity && creationRenderer.getEntityTopWorldPos(nearCreation.entity.id, interactOverheadWorld)) {
+      if (creationOverheadBubble && creationOverheadBubble.entityId === nearCreation.entity.id && nowTs < creationOverheadBubble.expiresAt) {
+        overheadText = creationOverheadBubble.text;
+      } else {
+        overheadText = `${formatCreationPromptLabel(nearCreation.entity)} · ${bVerb} 互动`;
+      }
+    } else if (nearAutonomyTarget?.kind === "log_board" || nearPort("board")) {
+      const bNode = oceanLife.getPortNode(activeIslandZone.id, "board");
+      if (bNode) {
+        bNode.getWorldPosition(interactOverheadWorld);
+        interactOverheadWorld.y += 2.65;
+      } else if (activeIslandZone.id === "harbor_0") {
+        interactOverheadWorld.set(-6.6, 5.45, -31.2);
+      }
+      overheadText = `📋 ${activeIslandZone.id === "harbor_0" ? "阳光日志栏" : "公告板"} · ${bVerb} 查看`;
+      hideAdventureNode = "board";
+    } else if (fishVaultNear) {
+      interactOverheadWorld.y += 1.65;
+      overheadText = `📦 岸边鱼仓 · ${bVerb} 存/取鱼`;
+    } else if (nearPort("tavern") || window.__lastInsideBuildingId === "tavern") {
+      const tvRoom = oceanLife.harborInteriors?.find((r) => r.id === "tavern");
+      if (tvRoom?.group) {
+        if (window.__lastInsideBuildingId === "tavern") {
+          tvRoom.group.localToWorld(interactOverheadWorld.set(-1.8, 2.35, -2.95));
+        } else {
+          tvRoom.group.localToWorld(interactOverheadWorld.set(0, 2.65, 4.2));
+        }
+      }
+      overheadText = oq?.step === "tavern_pk"
+        ? (oq.tavernWon ? `🏆 海边小馆 · ${bVerb} 交战利品` : `🎣 海边小馆 · ${bVerb} 接挑战`)
+        : `🍵 阳光茶馆 · ${bVerb} 进店`;
+      hideAdventureNode = "tavern";
+    } else if (nearPort("shop") || window.__lastInsideBuildingId === "workshop") {
+      const wsRoom = oceanLife.harborInteriors?.find((r) => r.id === "workshop");
+      if (activeIslandZone.id === "harbor_0" && wsRoom?.group) {
+        if (window.__lastInsideBuildingId === "workshop") {
+          wsRoom.group.localToWorld(interactOverheadWorld.set(0, 2.35, -2.85));
+        } else {
+          wsRoom.group.localToWorld(interactOverheadWorld.set(0, 2.65, 4.1));
+        }
+      } else {
+        const sNode = oceanLife.getPortNode(activeIslandZone.id, "shop");
+        if (sNode) {
+          sNode.getWorldPosition(interactOverheadWorld);
+          interactOverheadWorld.y += 2.45;
+        }
+      }
+      overheadText = (oq && (oq.step === "get_rod" || oq.step === "workshop" || !oq.hasRod))
+        ? `🎣 钓鱼工坊 · ${bVerb} 领鱼竿`
+        : `🔨 钓鱼工坊 · ${bVerb} 进店`;
+      hideAdventureNode = "shop";
+    } else if (nearPort("yard")) {
+      const yNode = oceanLife.getPortNode(activeIslandZone.id, "yard");
+      if (yNode) {
+        yNode.getWorldPosition(interactOverheadWorld);
+        interactOverheadWorld.y += 2.8;
+        overheadText = `⚓ 造船厂 · ${bVerb} 造船`;
+        hideAdventureNode = "yard";
+      }
+    } else if (nearAutonomyTarget?.kind === "mine") {
+      const mObj = residentWorld.mines.find((m) => m.def.id === nearAutonomyTarget.mine.id);
+      if (mObj?.group) {
+        mObj.group.getWorldPosition(interactOverheadWorld);
+        interactOverheadWorld.y += 2.3;
+        overheadText = `⛏️ ${nearAutonomyTarget.mine.name} · ${bVerb} 采矿`;
+      }
+    } else if (nearAutonomyTarget?.kind === "fish_farm") {
+      if (residentWorld.fishFarmMesh) {
+        residentWorld.fishFarmMesh.getWorldPosition(interactOverheadWorld);
+        interactOverheadWorld.y += 2.2;
+        overheadText = `🐟 培育渔场 · ${bVerb} 查看`;
+      }
+    } else if (activeIslandZone.id === "harbor_0" && oq?.step === "stone" && lm?.quarryReef) {
+      lm.quarryReef.getWorldPosition(interactOverheadWorld);
+      if (Math.hypot(player.position.x - interactOverheadWorld.x, player.position.z - interactOverheadWorld.z) <= 3.2) {
+        interactOverheadWorld.y += 2.2;
+        overheadText = `🪨 教学采石礁 · ${bVerb} 采石`;
+      }
+    }
+  }
+
+  if (showingTutorialReef || showOwner || overheadText) camera.updateMatrixWorld();
   if (showingTutorialReef) {
     const { x, z } = nearRock.mesh.position;
     tutorialReefMarkerWorld.set(x, 1.65, z);
   }
-  if (showOwner) {
-    oceanLife.islandOwner.getWorldPosition(harborOwnerMarkerWorld);
-    harborOwnerMarkerWorld.y += 2.6;
-  }
   positionWorldMarker(tutorialReefMarker, showingTutorialReef ? tutorialReefMarkerWorld : null, tutorialReefMarkerScreen);
   positionWorldMarker(harborOwnerMarker, showOwner ? harborOwnerMarkerWorld : null, harborOwnerMarkerScreen);
+  if (interactOverheadMarker) {
+    if (overheadText && interactOverheadMarker.textContent !== overheadText) interactOverheadMarker.textContent = overheadText;
+    positionWorldMarker(interactOverheadMarker, overheadText ? interactOverheadWorld : null, interactOverheadScreen);
+  }
   const showBoardLocator = gameplay && swimming && !inSeparateEncounter;
   boardBeacon.visible = showBoardLocator;
   if (showBoardLocator) {
@@ -5381,10 +5616,12 @@ function tick() {
   if (gameplay && phase === Phase.IDLE && !inSeparateEncounter) {
     if (onIsland && activeIslandZone && !stagedDuel) {
       const type = ["shop", "yard", "board"].find(nearPort) ?? (activeIslandZone.id === "harbor_0" ? "tavern" : "shop");
-      const landmark = oceanLife.getPortNode(activeIslandZone.id, type);
-      if (landmark) {
-        landmark.getWorldPosition(adventureMarkerWorld);
-        nearbyLandmark = { shop: "渔货商店", yard: "阳光岛造船厂", board: "公告板", tavern: "阳光茶馆" }[type];
+      if (hideAdventureNode !== type) {
+        const landmark = oceanLife.getPortNode(activeIslandZone.id, type);
+        if (landmark) {
+          landmark.getWorldPosition(adventureMarkerWorld);
+          nearbyLandmark = { shop: "渔货商店", yard: "阳光岛造船厂", board: "公告板", tavern: "阳光茶馆" }[type];
+        }
       }
     } else if (!onIsland && !swimmerView) {
       const site = npcTraffic.constructionSites.find(site => Math.hypot(site.x - viewX, site.z - viewZ) < 120);

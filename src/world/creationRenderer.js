@@ -253,6 +253,7 @@ export class CreationRenderer {
     }
     this.rendered = new Map();
     this._previewEntries = [];
+    this.onSync = null;
     this.lastBehaviorStats = { activeAnimationCount: 0, skippedStaticCount: 0, skippedUnobservedCount: 0 };
   }
 
@@ -303,15 +304,31 @@ export class CreationRenderer {
       if (part.tint === "primary") primaryMeshes.push({ mesh: m, baseMat: mat });
     }
 
+    group.updateMatrixWorld(true);
+    const localBox = new THREE.Box3().setFromObject(group);
+    const hasValidBounds = !localBox.isEmpty();
+    const localBounds = hasValidBounds
+      ? {
+          minX: localBox.min.x,
+          maxX: localBox.max.x,
+          minY: localBox.min.y,
+          maxY: localBox.max.y,
+          minZ: localBox.min.z,
+          maxZ: localBox.max.z,
+        }
+      : { minX: -0.45, maxX: 0.45, minY: 0, maxY: 0.8, minZ: -0.45, maxZ: 0.45 };
+
     return {
       mesh: group,
+      modelId,
       geoKeys,
       matKeys,
       primaryMeshes,
       glowMatKey: null,
       isGlowing: false,
       colorHex: resolvedHex,
-      boundsHeight: def.bounds?.height ?? 0.8,
+      localBounds,
+      boundsHeight: hasValidBounds ? Math.max(0.5, localBounds.maxY) : (def.bounds?.height ?? 0.8),
       basePos: { x: 0, y: 0, z: 0 },
       baseRot: { x: 0, y: 0, z: 0 },
       baseScale: 1.0,
@@ -392,6 +409,87 @@ export class CreationRenderer {
       entry.mesh.position.set(entry.basePos.x, entry.basePos.y, entry.basePos.z);
       entry.mesh.rotation.set(entry.baseRot.x, entry.baseRot.y, entry.baseRot.z);
     }
+    this.onSync?.(this.rendered);
+  }
+
+  /**
+   * Builds solid 2D/3D collision obstacles compatible with PlayerController.setObstacles()
+   * for every placed 3D creation mesh (including hollow doorway walls for enterable `house`).
+   */
+  getSolidObstacles(islandId = null, creationsMap = null) {
+    const out = [];
+    const emitBox = (ox, oz, rotY, minX, maxX, minZ, maxZ, minY, maxY, creationId) => {
+      if (rotY && Math.abs(rotY) > 1e-4) {
+        out.push({ ox, oz, rotY, minX, maxX, minZ, maxZ, minY, maxY, creationId });
+      } else {
+        out.push({
+          minX: ox + minX,
+          maxX: ox + maxX,
+          minZ: oz + minZ,
+          maxZ: oz + maxZ,
+          minY,
+          maxY,
+          creationId,
+        });
+      }
+    };
+
+    for (const [id, entry] of this.rendered.entries()) {
+      const ent = creationsMap?.[id];
+      if (islandId && ent?.islandId && ent.islandId !== islandId) continue;
+
+      const scale = Math.max(0.2, entry.baseScale || 1.0);
+      const ox = entry.basePos.x;
+      const oy = entry.basePos.y;
+      const oz = entry.basePos.z;
+      const rotY = entry.baseRot.y || 0;
+      const b = entry.localBounds || { minX: -0.45, maxX: 0.45, minY: 0, maxY: 0.8, minZ: -0.45, maxZ: 0.45 };
+      const minY = oy + Math.min(-0.25, b.minY * scale - 0.15);
+      const maxY = oy + Math.max(0.85, b.maxY * scale + 0.1);
+
+      if (entry.modelId === "house") {
+        // Enterable cottage: solid perimeter walls with real open front doorway
+        const doorHalf = Math.max(0.62, 0.68 * scale);
+        emitBox(ox, oz, rotY, -1.9 * scale, 1.9 * scale, -1.9 * scale, -1.66 * scale, minY, maxY, id);
+        emitBox(ox, oz, rotY, -1.9 * scale, -1.66 * scale, -1.8 * scale, 1.8 * scale, minY, maxY, id);
+        emitBox(ox, oz, rotY, 1.66 * scale, 1.9 * scale, -1.8 * scale, 1.8 * scale, minY, maxY, id);
+        emitBox(ox, oz, rotY, -1.9 * scale, -doorHalf, 1.66 * scale, 1.9 * scale, minY, maxY, id);
+        emitBox(ox, oz, rotY, doorHalf, 1.9 * scale, 1.66 * scale, 1.9 * scale, minY, maxY, id);
+        continue;
+      }
+
+      const halfW = Math.max(0.25, ((b.maxX - b.minX) * 0.5) * scale);
+      const halfD = Math.max(0.25, ((b.maxZ - b.minZ) * 0.5) * scale);
+      const aspect = Math.max(halfW, halfD) / Math.min(halfW, halfD);
+      if (aspect > 1.35) {
+        const minX = Math.min(b.minX * scale, -0.35);
+        const maxX = Math.max(b.maxX * scale, 0.35);
+        const minZ = Math.min(b.minZ * scale, -0.35);
+        const maxZ = Math.max(b.maxZ * scale, 0.35);
+        emitBox(ox, oz, rotY, minX, maxX, minZ, maxZ, minY, maxY, id);
+      } else {
+        out.push({
+          ox,
+          oz,
+          r: Math.max(0.45, Math.max(halfW, halfD)),
+          minY,
+          maxY,
+          creationId: id,
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Returns a world-space position cleanly above the creation's 3D top for overhead prompts/bubbles. */
+  getEntityTopWorldPos(id, out = new THREE.Vector3()) {
+    const entry = this.rendered.get(id);
+    if (!entry) return null;
+    const scale = Math.max(0.2, entry.baseScale || 1.0);
+    const topH = Math.min((entry.localBounds?.maxY ?? entry.boundsHeight ?? 0.8) * scale, 2.9);
+    const pos = entry.mesh?.position || entry.basePos;
+    out.set(pos.x, pos.y + Math.max(0.75, topH + 0.45), pos.z);
+    return out;
   }
 
   /**

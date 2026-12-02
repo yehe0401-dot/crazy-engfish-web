@@ -83,8 +83,13 @@ export class AdventureUI {
   available() {
     const { ready, onIsland, island, position, tavern, moored } = this.getContext();
     if (!ready) return null;
-    if (onIsland && island?.id === "harbor_0" && tavern &&
-        distance(position, tavern.getWorldPosition(this.tavernPos)) < 7) return { type: "tavern" };
+    if (onIsland && island?.id === "harbor_0" && tavern) {
+      tavern.updateMatrixWorld?.(true);
+      const localPos = tavern.worldToLocal(this.tavernPos.set(position.x, position.y ?? 2.8, position.z));
+      const insideTavern = Math.abs(localPos.x) <= 5.0 && Math.abs(localPos.z) <= 4.0;
+      const doorwayDist = Math.hypot(localPos.x, localPos.z - 4.2);
+      if (insideTavern || doorwayDist <= 3.2) return { type: "tavern" };
+    }
     const catIsland = S.customIslands.find(i => i.id === S.adventure.cat.islandId);
     if (catIsland && ((onIsland && island?.id === catIsland.id)
       || (moored && distance(position, getDockPoint(catIsland)) < 24))) return { type: "harvest" };

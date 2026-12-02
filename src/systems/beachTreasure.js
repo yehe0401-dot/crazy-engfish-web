@@ -238,10 +238,10 @@ export class BeachTreasureSystem {
       }
     }
 
-    this.nearSpot = enabled && closest && bestDist < 3.4 ? closest : null;
+    this.nearSpot = enabled && closest && bestDist <= 2.6 ? closest : null;
 
-    // Gentle radar ping when walking close (3.4m ~ 9.5m) to an undug beach treasure!
-    if (enabled && closest && bestDist < 9.5 && bestDist >= 2.2) {
+    // Gentle radar ping when walking close (2.6m ~ 9.5m) to an undug beach treasure!
+    if (enabled && closest && bestDist < 9.5 && bestDist > 2.6) {
       this.radarTimer -= dt;
       if (this.radarTimer <= 0) {
         const ratio = 1 - Math.min(1, bestDist / 9.5);
