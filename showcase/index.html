@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《疯狂捉英鱼》独立玩法体验中心 · GAMEPLAY_SHOWCASE_V1</title>
+  <style>
+    :root {
+      --bg: #081826;
+      --panel: #0f273c;
+      --card: #14324d;
+      --border: rgba(122, 210, 255, 0.22);
+      --accent: #38bdf8;
+      --gold: #ffd859;
+      --green: #4ade80;
+      --text: #eaf6ff;
+      --muted: #98bcd8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    .badge-safe { background: rgba(74,222,128,0.14); color: var(--green); border-color: rgba(74,222,128,0.35); }
+    .badge-warn { background: rgba(255,216,89,0.14); color: var(--gold); border-color: rgba(255,216,89,0.35); }
+    main { flex: 1; padding: 18px 20px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .section-title { margin: 18px 0 10px; font-size: 0.98rem; color: var(--gold); letter-spacing: 0.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; transition: border-color 0.15s, transform 0.15s; }
+    .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .card.priority { border-color: rgba(255,216,89,0.55); background: linear-gradient(155deg, #173a59, #102a42); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 1.02rem; }
+    .card-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.45; margin: 0; }
+    .card-ctrl { font-size: 0.78rem; color: #bfe5ff; background: rgba(0,0,0,0.22); padding: 6px 8px; border-radius: 6px; }
+    .card-note { font-size: 0.76rem; color: var(--gold); }
+    .selectors { display: flex; flex-wrap: wrap; gap: 6px; }
+    .selectors select { background: #0a1f31; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; font-size: 0.8rem; }
+    .btn { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 0.86rem; cursor: pointer; background: var(--accent); color: #041624; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-gold { background: var(--gold); color: #1d1400; }
+    /* Stage Overlay */
+    #stage { position: fixed; inset: 0; background: #050f18; z-index: 999; display: none; flex-direction: column; }
+    #stage.active { display: flex; }
+    .stage-bar { padding: 8px 14px; background: #0b2135; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .stage-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.88rem; }
+    .stage-actions { display: flex; gap: 8px; }
+    #frame-host { flex: 1; position: relative; width: 100%; height: 100%; }
+    #frame-host iframe { width: 100%; height: 100%; border: 0; display: block; background: #061421; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="font-size:1.5rem">🐟</span>
+      <div>
+        <h1>《疯狂捉英鱼 / Crazy EngFish》独立玩法体验中心</h1>
+        <div style="font-size:0.8rem;color:var(--muted)">一套正式源码 · 单场景按需运行 · 退出自动释放资源 · 真实游戏规则</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <span class="badge badge-safe">🔒 独立临时内存存档（绝不污染正式 3 槽）</span>
+      <span class="badge" id="build-sha-badge">SHA: 1237eb9</span>
+      <a href="../workbench/" class="btn btn-ghost" style="text-decoration:none;padding:5px 10px;font-size:0.8rem">📋 开发工作台</a>
+    </div>
+  </header>
+
+  <main id="catalog"></main>
+
+  <section id="stage" aria-label="玩法体验运行舞台">
+    <div class="stage-bar">
+      <div class="stage-info">
+        <b id="stage-title"></b>
+        <span class="badge badge-safe">临时隔离存档</span>
+        <span id="stage-controls" style="color:var(--muted);font-size:0.8rem"></span>
+      </div>
+      <div class="stage-actions">
+        <button id="btn-restart" class="btn btn-gold" type="button">🔄 重新体验</button>
+        <button id="btn-exit" class="btn btn-ghost" type="button">🏠 返回体验中心（释放资源）</button>
+      </div>
+    </div>
+    <div id="frame-host"></div>
+  </section>
+
+  <script type="module">
+    import { SHOWCASE_SCENES, SELECTOR_OPTIONS } from "./scenes.js";
+
+    const catalogEl = document.getElementById("catalog");
+    const stageEl = document.getElementById("stage");
+    const stageTitle = document.getElementById("stage-title");
+    const stageControls = document.getElementById("stage-controls");
+    const frameHost = document.getElementById("frame-host");
+    let activeLaunch = null;
+
+    function releaseStageFrame() {
+      const old = frameHost.querySelector("iframe");
+      if (old) {
+        old.src = "about:blank";
+        old.remove();
+      }
+    }
+
+    function launchScene(scene, params = {}) {
+      if (scene.id === "full_game") {
+        window.location.href = "../index.html";
+        return;
+      }
+      releaseStageFrame();
+      const qs = new URLSearchParams({ showcase: scene.id, ts: String(Date.now()) });
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      }
+      const url = `../index.html?${qs.toString()}`;
+      activeLaunch = { scene, params };
+      stageTitle.textContent = `${scene.icon} ${scene.title}`;
+      stageControls.textContent = scene.controls || "";
+      const iframe = document.createElement("iframe");
+      iframe.src = url;
+      iframe.title = scene.title;
+      iframe.allow = "pointer-lock; fullscreen; autoplay";
+      frameHost.appendChild(iframe);
+      stageEl.classList.add("active");
+    }
+
+    document.getElementById("btn-restart").addEventListener("click", () => {
+      if (activeLaunch) launchScene(activeLaunch.scene, activeLaunch.params);
+    });
+    document.getElementById("btn-exit").addEventListener("click", () => {
+      releaseStageFrame();
+      activeLaunch = null;
+      stageEl.classList.remove("active");
+    });
+
+    const categories = [...new Set(SHOWCASE_SCENES.map((s) => s.category))];
+    for (const cat of categories) {
+      const h = document.createElement("h2");
+      h.className = "section-title";
+      h.textContent = cat;
+      catalogEl.appendChild(h);
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const scene of SHOWCASE_SCENES.filter((s) => s.category === cat)) {
+        const card = document.createElement("article");
+        card.className = `card${scene.priority ? " priority" : ""}`;
+
+        const selHtml = (scene.selectors || []).map((key) => {
+          const opts = (SELECTOR_OPTIONS[key] || []).map((o) => `<option value="${o.value}">${o.label}</option>`).join("");
+          return `<select data-param="${key}" aria-label="${key}">${opts}</select>`;
+        }).join("");
+
+        const statusBadge = scene.status === "PLAYABLE"
+          ? '<span class="badge badge-safe">真实可玩</span>'
+          : '<span class="badge badge-warn">部分待开发</span>';
+
+        card.innerHTML = `
+          <div class="card-head">
+            <span class="card-title">${scene.icon} ${scene.title}</span>
+            ${statusBadge}
+          </div>
+          <p class="card-desc">${scene.summary}</p>
+          <div class="card-ctrl">${scene.controls}</div>
+          ${scene.unimplementedNotes ? `<div class="card-note">⚠️ ${scene.unimplementedNotes}</div>` : ""}
+          ${selHtml ? `<div class="selectors">${selHtml}</div>` : ""}
+          <button type="button" class="btn ${scene.priority ? "btn-gold" : ""}" style="margin-top:auto">${scene.id === "full_game" ? "🌊 进入完整正式游戏" : "▶ 立即体验该系统"}</button>
+        `;
+
+        card.querySelector("button").addEventListener("click", () => {
+          const params = {};
+          card.querySelectorAll("select[data-param]").forEach((el) => {
+            params[el.dataset.param] = el.value;
+          });
+          launchScene(scene, params);
+        });
+        grid.appendChild(card);
+      }
+      catalogEl.appendChild(grid);
+    }
+  </script>
+</body>
+</html>
