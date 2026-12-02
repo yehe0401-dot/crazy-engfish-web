@@ -311,7 +311,7 @@ const creationUI = new CreationUI({
           return {
             ok: true,
             message: res.enabled
-              ? "✅ 指令成功 (#boss+fly)：已开启 200 m/s 海鸥高度飞行！关闭弹窗后出海按住【空格】即可起飞。"
+              ? "✅ 指令成功 (#boss+fly)：已开启 300 m/s 海鸥高度飞行！关闭弹窗后出海按住【空格】即可起飞。"
               : "✅ 指令成功 (#boss+fly)：已关闭测试飞行模式。",
           };
         }
@@ -4125,7 +4125,7 @@ function runDeveloperCheatCommand(rawVal) {
   if (res.ok && res.type === "DEV_UNLOCK_ALL_COLLECTIONS") {
     hud.toast(`🔓 已解锁全图鉴与造物词库（鱼类 ${res.totalRegisteredFish ?? 100} 种 / 词条 ${(res.totalKnowledgeUnlocked ?? 0) + (res.totalExpressionsUnlocked ?? 0)} 项）`, "gold");
   } else if (res.ok && res.type === "ENABLE_BOSS_FLY") {
-    hud.toast(res.enabled ? "🕊️ 已开启测试飞行指令 (#boss+fly)：航行时按住【空格】即可以 200 m/s 海鸥高度飞行！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
+    hud.toast(res.enabled ? "🕊️ 已开启测试飞行指令 (#boss+fly)：航行时按住【空格】即可以 300 m/s 海鸥高度飞行！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
   }
   return res;
 }
@@ -4342,12 +4342,12 @@ function tick() {
       : baseSpeed;
     const flyMode = Boolean(S.devBossFly && _spaceHeld);
     _bossFlyActive = flyMode;
-    const maxFwd = flyMode ? 200 : normalMaxFwd * boostMult;
+    const maxFwd = flyMode ? 300 : normalMaxFwd * boostMult;
     _lastMaxFwdSpeed = Math.max(8, normalMaxFwd);
     const maxRev = -baseSpeed * 0.42;
 
     if (flyMode) {
-      shipSpeed = 200;
+      shipSpeed = 300;
       _bossFlyAlt = lerp(_bossFlyAlt, 10.5, Math.min(1, dt * 6));
     } else {
       if (_bossFlyAlt > 0.01) _bossFlyAlt = Math.max(0, _bossFlyAlt - dt * 18);
@@ -4374,7 +4374,7 @@ function tick() {
 
     // Solid Sea Rock & Island collision: ONLY colliding with rocks/islands consumes hull durability!
     const shipColRadius = S.vessel.stage === 0 ? 2.1 : 3.5 + S.vessel.stage * 2.4;
-    const boatHit = !inSeparateEncounter && npcTraffic.resolveBoatCollision(
+    const boatHit = !inSeparateEncounter && !_bossFlyActive && _bossFlyAlt < 1.5 && npcTraffic.resolveBoatCollision(
       previousX, previousZ, S.vessel.x, S.vessel.z, vessel.getHullBounds(), S.vessel.heading, shipSpeed
     );
     if (boatHit) {
@@ -4538,12 +4538,13 @@ function tick() {
     sailing: steeringActive && !vessel.capsized,
     waveTime: water.time,
     waveScale,
-    danger: gameplay && !onIsland && !swimming && !crossing ? danger * surfStab : 0,
+    danger: gameplay && !onIsland && !swimming && !crossing && !_bossFlyActive && _bossFlyAlt < 1.5 ? danger * surfStab : 0,
     turnInput,
     headOn,
     nightFactor,
     surfRatio,
   });
+  if (_bossFlyAlt > 0.01 && vessel.root) vessel.root.position.y += _bossFlyAlt;
 
   // Emit V-shaped foam wake behind moving surfboard or vessel
   if (gameplay && !onIsland && !surfAirborne && !vessel.capsized && Math.abs(shipSpeed) > 1.8) {
