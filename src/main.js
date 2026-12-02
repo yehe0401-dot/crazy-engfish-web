@@ -311,7 +311,7 @@ const creationUI = new CreationUI({
           return {
             ok: true,
             message: res.enabled
-              ? "✅ 指令成功 (#boss+fly)：已开启 300 m/s 海鸥高度飞行！关闭弹窗后出海按住【空格】即可起飞。"
+              ? "✅ 指令成功 (#boss+fly)：出海后按一下【空格】即可飞天（300 m/s 免疫碰撞），方向键/WASD 移动，再按【空格】降落！"
               : "✅ 指令成功 (#boss+fly)：已关闭测试飞行模式。",
           };
         }
@@ -3011,7 +3011,7 @@ let waveBoostCd = 0;
 let _lastMaxFwdSpeed = 48;
 let _bossFlyActive = false;
 let _bossFlyAlt = 0;
-let _spaceHeld = false;
+let _bossFlyAirborne = false;
 let islandHitCd = 0;
 let boatHitCd = 0;
 let surfboardHitCd = 0;
@@ -3419,9 +3419,14 @@ window.addEventListener("keydown", (e) => {
 
   switch (code) {
     case "Space":
-      _spaceHeld = true;
       if (wordBossUI.active) { e.preventDefault(); wordBossUI.triggerStop(); break; }
-      if (!catchCard.active && !(S.devBossFly && isSailing)) jumpPlayer({ isNewPress: !e.repeat, repeat: Boolean(e.repeat) });
+      if (S.devBossFly && !onIsland && !swimming && !catchCard.active) {
+        _bossFlyAirborne = !_bossFlyAirborne;
+        if (!_bossFlyAirborne) shipSpeed = Math.min(shipSpeed, 18);
+        hud.toast(_bossFlyAirborne ? "🕊️ 已起飞（300 m/s 空中模式，方向键/WASD 移动，再按空格降落）" : "🌊 已降落回海面", "info");
+        break;
+      }
+      if (!catchCard.active) jumpPlayer({ isNewPress: !e.repeat, repeat: Boolean(e.repeat) });
       break;
     case "ShiftLeft":
     case "ShiftRight":
@@ -3993,7 +3998,6 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  if (e.code === "Space" || e.key === " ") _spaceHeld = false;
   if (e.code === "KeyE" && eHeld) {
     eHeld = false;
     inputHeld = false;
@@ -4112,7 +4116,7 @@ function runDeveloperCheatCommand(rawVal) {
       },
       enableBossFly: () => {
         S.devBossFly = !S.devBossFly;
-        if (!S.devBossFly) { _bossFlyActive = false; _bossFlyAlt = 0; }
+        if (!S.devBossFly) { _bossFlyActive = false; _bossFlyAirborne = false; _bossFlyAlt = 0; }
         return { ok: true, type: "ENABLE_BOSS_FLY", enabled: Boolean(S.devBossFly) };
       },
       saveGame,
@@ -4125,7 +4129,7 @@ function runDeveloperCheatCommand(rawVal) {
   if (res.ok && res.type === "DEV_UNLOCK_ALL_COLLECTIONS") {
     hud.toast(`🔓 已解锁全图鉴与造物词库（鱼类 ${res.totalRegisteredFish ?? 100} 种 / 词条 ${(res.totalKnowledgeUnlocked ?? 0) + (res.totalExpressionsUnlocked ?? 0)} 项）`, "gold");
   } else if (res.ok && res.type === "ENABLE_BOSS_FLY") {
-    hud.toast(res.enabled ? "🕊️ 已开启测试飞行指令 (#boss+fly)：航行时按住【空格】即可以 300 m/s 海鸥高度飞行！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
+    hud.toast(res.enabled ? "🕊️ 已开启 #boss+fly：按一下【空格】起飞（方向键/WASD 300 m/s 飞行，免疫碰撞），再按【空格】降落！" : "🕊️ 已关闭 #boss+fly 测试飞行", "gold");
   }
   return res;
 }
@@ -4340,17 +4344,24 @@ function tick() {
     const normalMaxFwd = S.vessel.stage === 0
       ? Math.min(maxSurfCap, (baseSpeed + surfBonusSpeed) * straightPenalty)
       : baseSpeed;
-    const flyMode = Boolean(S.devBossFly && _spaceHeld);
+    const flyMode = Boolean(S.devBossFly && _bossFlyAirborne);
     _bossFlyActive = flyMode;
     const maxFwd = flyMode ? 300 : normalMaxFwd * boostMult;
     _lastMaxFwdSpeed = Math.max(8, normalMaxFwd);
-    const maxRev = -baseSpeed * 0.42;
+    const maxRev = flyMode ? -120 : -baseSpeed * 0.42;
 
     if (flyMode) {
-      shipSpeed = 300;
-      _bossFlyAlt = lerp(_bossFlyAlt, 10.5, Math.min(1, dt * 6));
+      _bossFlyAlt = lerp(_bossFlyAlt, 18.0, Math.min(1, dt * 6));
+      if (player.keys.w || waveBoostT > 0) {
+        shipSpeed = Math.min(300, shipSpeed + 420 * dt);
+      } else if (player.keys.s) {
+        shipSpeed = Math.max(maxRev, shipSpeed - 420 * dt);
+      } else {
+        shipSpeed *= Math.exp(-4.5 * dt);
+        if (Math.abs(shipSpeed) < 0.2) shipSpeed = 0;
+      }
     } else {
-      if (_bossFlyAlt > 0.01) _bossFlyAlt = Math.max(0, _bossFlyAlt - dt * 18);
+      if (_bossFlyAlt > 0.01) _bossFlyAlt = Math.max(0, _bossFlyAlt - dt * 22);
       if (player.keys.w || waveBoostT > 0) {
         shipSpeed = Math.min(maxFwd, shipSpeed + accel * (waveBoostT > 0 ? 2.1 : 1.0) * dt);
       } else if (player.keys.s) {
@@ -4374,7 +4385,7 @@ function tick() {
 
     // Solid Sea Rock & Island collision: ONLY colliding with rocks/islands consumes hull durability!
     const shipColRadius = S.vessel.stage === 0 ? 2.1 : 3.5 + S.vessel.stage * 2.4;
-    const boatHit = !inSeparateEncounter && !_bossFlyActive && _bossFlyAlt < 1.5 && npcTraffic.resolveBoatCollision(
+    const boatHit = !inSeparateEncounter && !_bossFlyActive && _bossFlyAlt <= 0.05 && npcTraffic.resolveBoatCollision(
       previousX, previousZ, S.vessel.x, S.vessel.z, vessel.getHullBounds(), S.vessel.heading, shipSpeed
     );
     if (boatHit) {
@@ -4406,7 +4417,7 @@ function tick() {
     if (surfState.collisionCooldown > 0) {
       surfState.collisionCooldown = Math.max(0, surfState.collisionCooldown - dt);
     }
-    const colRes = (!inDragonArena && !_bossFlyActive && _bossFlyAlt < 1.5)
+    const colRes = (!inDragonArena && !_bossFlyActive && _bossFlyAlt <= 0.05)
       ? resolveUnifiedVesselCollision({
           prevX: previousX,
           prevZ: previousZ,
@@ -4538,7 +4549,7 @@ function tick() {
     sailing: steeringActive && !vessel.capsized,
     waveTime: water.time,
     waveScale,
-    danger: gameplay && !onIsland && !swimming && !crossing && !_bossFlyActive && _bossFlyAlt < 1.5 ? danger * surfStab : 0,
+    danger: gameplay && !onIsland && !swimming && !crossing && !_bossFlyActive && _bossFlyAlt <= 0.05 ? danger * surfStab : 0,
     turnInput,
     headOn,
     nightFactor,
@@ -5945,7 +5956,7 @@ function tick() {
   const isSurfMode = S.vessel.stage === 0;
   const speedMaxRef = Math.max(12, _lastMaxFwdSpeed || curStage.speed);
   const absSpeed = speedActive ? Math.abs(shipSpeed) : 0;
-  const atMaxSpeed = speedActive && (absSpeed >= speedMaxRef * 0.94 || _bossFlyActive);
+  const atMaxSpeed = speedActive && (absSpeed >= speedMaxRef * 0.94 || (_bossFlyActive && absSpeed >= 120));
   const effectiveSpeedForLines = atMaxSpeed ? Math.max(absSpeed, speedMaxRef) : 0;
   const speedFeedbackState = isSurfMode
     ? updateSurfSpeedFeedback({
