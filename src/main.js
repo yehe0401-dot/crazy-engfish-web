@@ -4808,7 +4808,7 @@ function tick() {
     }
   }
   if (gameplay && (swimming || crossing)) advanceWaterAvatar(dt);
-  if (justCapsized) {
+  if (justCapsized && !_bossFlyActive && _bossFlyAlt <= 0.05) {
     if (inDragonArena) {
       leaveDragonArena("船只在龙巢里翻覆，已返回入口外。");
       return;
@@ -4943,7 +4943,7 @@ function tick() {
     playerX: playerWorldPos.x,
     playerZ: playerWorldPos.z,
     hullBounds: vessel.getHullBounds(),
-    canCollide: gameplay && !onIsland && !swimming && !crossing && !vessel.capsized && !protectedWaters,
+    canCollide: gameplay && !onIsland && !swimming && !crossing && !vessel.capsized && !protectedWaters && !_bossFlyActive && _bossFlyAlt <= 0.05,
     canRam: !nearRock && !inFinalSolo,
     inSafeZone: protectedWaters,
     onIsland,
