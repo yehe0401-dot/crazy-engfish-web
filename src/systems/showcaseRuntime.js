@@ -14,6 +14,11 @@ import { grantTemporaryBaseWordsFromNpc, grantTemporaryDeepSeaExpressionsFromNpc
 import { getAllV2UnlockableWordIds } from "../data/wordLibrary1000.js";
 import { ALL_EXPRESSIONS } from "../data/creationDictionary.js";
 
+import { getCachedWorldGeography, sampleTerrainAt } from "../world/worldGeographyV3.js";
+import { WORLD_CONFIG, wrapCoord, worldDelta, worldDistance } from "../world/worldTopology.js";
+import { VESSEL_STAGES, getVoyageZoneAt } from "../data/vesselData.js";
+import { createWorldRuntimeState } from "./worldRuntime.js";
+
 export const SHOWCASE_SEA_PRESETS = Object.freeze({
   sunlight: { name: "阳光浅滩湾", x: 0, z: 62 },
   coral: { name: "翡翠珊瑚海", x: 420, z: -280 },
@@ -37,7 +42,53 @@ export function parseShowcaseParams(searchStr = null) {
     monster: sp.get("monster") || null,
     fish: sp.get("fish") || null,
     expr: sp.get("expr") || null,
+    island: sp.get("island") || null,
   };
+}
+
+// Development-only spawn resolver. Reuses the exact terrain field and island registry;
+// never invents an island or writes to a normal save.
+export function resolveTerrainLibrarySpawn(islandId, seed = 133742, config = WORLD_CONFIG) {
+  if (typeof islandId !== "string" || !islandId || islandId.length > 128) return null;
+  const geo = getCachedWorldGeography(seed, undefined, config);
+  const island = geo.index.byId.get(islandId);
+  if (!island || !island.landable) return null;
+  const sample = (p) => sampleTerrainAt(p.x, p.z, seed, geo.index, config);
+  const point = (r, a) => ({
+    x: wrapCoord(island.x + Math.cos(a) * r),
+    z: wrapCoord(island.z + Math.sin(a) * r),
+  });
+  const isBeach = (p) => {
+    const s = sample(p);
+    if (s.islandId !== islandId || s.height < 0.05 || s.height > 8.5) return false;
+    const h = (x,z) => sample({ x: wrapCoord(x), z: wrapCoord(z) }).height;
+    const slope = Math.hypot((h(p.x+2,p.z)-h(p.x-2,p.z))/4,(h(p.x,p.z+2)-h(p.x,p.z-2))/4);
+    return slope < 0.78;
+  };
+  const ld = worldDelta(island, island.landingSpot || island, {}, config);
+  const initialAngle = Math.atan2(ld.z, ld.x);
+  for (let i = 0; i < 24; i++) {
+    const a = initialAngle + i * Math.PI / 12;
+    for (let r = island.boundRadius + 60; r >= 0; r -= 12) {
+      const p = point(r, a);
+      const s = sample(p);
+      if (s.height <= 0) continue;
+      if (s.islandId !== islandId) break;
+      for (let rr = r + 12; rr >= Math.max(0,r-18); rr -= 2) {
+        const landing = point(rr, a);
+        if (!isBeach(landing)) continue;
+        for (const gap of [45,65,90,120]) {
+          const spawn = point(rr + gap, a);
+          const probes = [[0,0],[9,0],[-9,0],[0,9],[0,-9]];
+          if (!probes.every(([dx,dz]) => sample({x:wrapCoord(spawn.x+dx),z:wrapCoord(spawn.z+dz)}).height < -2.5)) continue;
+          const d = worldDelta(spawn, landing, {}, config);
+          return { island, spawn, landing, heading: Math.atan2(d.x, -d.z) };
+        }
+      }
+      break;
+    }
+  }
+  return null;
 }
 
 /**
@@ -136,6 +187,35 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
         worldRuntime.state.entities.creations.sc_house_1 = { id: "sc_house_1", islandId: "harbor_0", modelId: "house", semanticId: "house", canonicalExpression: "HOUSE", ownerId: "local_player", creatorId: "local_player", position: { x: -3.5, y: 2.8, z: 14 }, custody: { custodyState: "PLACED" } };
       }
       toast = "✨ 【万物点亮体验】已预置 2 件 APPLE + 1 件 HOUSE 造物，可直接测试同语义免费复习点亮与混鱼一键点亮！";
+      break;
+    }
+    case "terrain_library": {
+      const seed = 133742;
+      const target = resolveTerrainLibrarySpawn(params.island, seed);
+      // A preview state otherwise defaults to legacy mode because it already has a profile.
+      base.worldSeed = seed;
+      base.worldRuntime = createWorldRuntimeState({ worldId: "terrain_library_preview", worldSeed: seed });
+      if (!target) {
+        toast = "【地貌素材库】未找到该岛屿的可用登陆海岸。已停留在隔离测试场景；请返回素材库登记失败，不能视为到达目标。";
+        break;
+      }
+      startMode = "sail";
+      const zone = getVoyageZoneAt(target.spawn.x, target.spawn.z);
+      const stage = Number.isInteger(params.vessel) && params.vessel >= 0 && params.vessel < VESSEL_STAGES.length
+        ? params.vessel : (zone.id === "shallow_cove" ? 0 : 3);
+      base.vessel.stage = stage;
+      base.vessel.hp = VESSEL_STAGES[stage].maxHp;
+      base.vessel.boardingUnlocked = true;
+      base.vessel.x = target.spawn.x;
+      base.vessel.z = target.spawn.z;
+      base.vessel.heading = target.heading;
+      base.vessel.distance = worldDistance(target.spawn, { x: 0, z: 0 });
+      base.vessel.moored = false;
+      base.world.current = zone.locId;
+      base.world.onIsland = false;
+      base.showcaseTerrainTargetId = target.island.islandId;
+      registerLighthouse(base, { id: "lh_sc_terrain", x: target.landing.x, z: target.landing.z, radius: 360, active: true });
+      toast = "【地貌素材库】已进入现有地貌 " + target.island.islandId + " 的近岸海域。请亲自驾驶、登陆和返回；此入口不代表新预制模型或主题生态已验收。";
       break;
     }
     case "sailing":

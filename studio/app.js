@@ -1160,6 +1160,7 @@ function renderPlaytestCenter() {
         <div class="kpi-sub">以下卡片自动同步「11 待更新内容事项」（当前共 ${activePendingCount} 项待更新），一眼看清哪些玩法还没做完。</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-sm btn-gold" href="../showcase/terrain-library.html">🏝️ 可视化地貌素材库</a>
         <button class="btn btn-sm btn-gold" id="btn-playtest-add-pending" type="button">➕ 添加待更新内容</button>
         <button class="btn btn-sm btn-primary" id="btn-playtest-open-pending" type="button">📝 管理全部待更新 (${activePendingCount})</button>
       </div>
