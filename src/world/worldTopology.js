@@ -21,10 +21,10 @@ export const WORLD_CONFIG = Object.freeze({
   tuningStatus: "WORLD_WRAP_V1",
   originIsland: Object.freeze({ id: "harbor_0", x: 0, z: -54 }),
   regionRadii: Object.freeze({
-    SUNLIGHT_SHALLOWS: 1_152,
-    EMERALD_CORAL_SEA: 2_304,
-    STORM_OCEAN: 3_600,
-    MOON_ABYSS: 6_144,
+    SUNLIGHT_SHALLOWS: 4_800,
+    EMERALD_CORAL_SEA: 19_200,
+    STORM_OCEAN: 24_000,
+    MOON_ABYSS: Math.hypot(HALF_WORLD, HALF_WORLD),
   }),
   regionRules: Object.freeze({
     preserveFourMajorRegions: true,

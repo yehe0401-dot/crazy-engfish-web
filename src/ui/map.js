@@ -582,8 +582,8 @@ export class MapUI {
       ctx.lineWidth = 1;
       const zoneRings = [
         { r: SHALLOWS_LIMIT, label: "阳光浅滩湾 · 4.8km", col: "rgba(94, 234, 212, 0.26)" },
-        { r: CORAL_SEA_LIMIT, label: "翡翠珊瑚海 · 24km", col: "rgba(125, 211, 252, 0.24)" },
-        { r: STORM_SEA_LIMIT, label: "狂风怒涛洋 · 28.8km", col: "rgba(167, 139, 250, 0.22)" },
+        { r: CORAL_SEA_LIMIT, label: "翡翠珊瑚海 · 19.2km", col: "rgba(125, 211, 252, 0.24)" },
+        { r: STORM_SEA_LIMIT, label: "狂风怒涛洋 · 24km", col: "rgba(167, 139, 250, 0.22)" },
       ];
       for (const zr of zoneRings) {
         const rp = zr.r * pxPerM;

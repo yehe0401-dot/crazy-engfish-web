@@ -13,6 +13,8 @@ import {
   MAX_TORUS_RADIUS,
 } from "../data/vesselData.js";
 import { FIXED_REEFS, STARTER_REEF } from "../data/reefFishing.js";
+import { SEA_MONSTERS } from "../data/seaMonsters.js";
+import { SEA_MONSTER_PATROL_CONFIG } from "../systems/seaMonsterPatrol.js";
 
 export const GEOGRAPHY_GENERATOR_VERSION = 3;
 
@@ -94,6 +96,15 @@ function buildProtectionZones() {
   for (const rf of FIXED_REEFS || []) {
     zones.push({ x: rf.x, z: rf.z, clearR: 32, fadeR: 36 });
   }
+  for (const m of SEA_MONSTERS || []) {
+    if (m?.position) {
+      zones.push({ x: m.position.x, z: m.position.z, clearR: (m.territoryRadius || 64) + 50, fadeR: 55 });
+    }
+    const patrol = SEA_MONSTER_PATROL_CONFIG?.[m.id];
+    for (const wp of patrol?.waypoints || []) {
+      zones.push({ x: wp.x, z: wp.z, clearR: 65, fadeR: 50 });
+    }
+  }
   return zones;
 }
 
@@ -170,7 +181,7 @@ const STARTER_CARDINAL_SPECS = Object.freeze([
   { id: "isl_v3_starter_s_bay", x: -180, z: 1120, rx: 175, rz: 145, rot: 1.05, peak: 16, archetype: ARCHETYPES.CRESCENT, tier: "L", seaId: "shallow_cove", biomeHint: "CRESCENT_BAY", cardinal: "S" },
   // Close S-tier reef/sandbar stepping stones for 5-15s golden 5 min discoveries
   { id: "isl_v3_starter_s_sandbar", x: 380, z: 340, rx: 22, rz: 16, rot: 0.3, peak: 2.2, archetype: ARCHETYPES.SANDBAR_CHAIN, tier: "S", seaId: "shallow_cove", biomeHint: "GOLDEN_BEACH", cardinal: "SE" },
-  { id: "isl_v3_starter_n_mangrove", x: -460, z: -690, rx: 72, rz: 58, rot: -0.6, peak: 9, archetype: ARCHETYPES.TERRACED, tier: "M", seaId: "shallow_cove", biomeHint: "MANGROVE_COAST", cardinal: "NW" },
+  { id: "isl_v3_starter_n_mangrove", x: -640, z: -520, rx: 72, rz: 58, rot: -0.6, peak: 9, archetype: ARCHETYPES.TERRACED, tier: "M", seaId: "shallow_cove", biomeHint: "MANGROVE_COAST", cardinal: "NW" },
   // Mid-shallows coral lagoon & strait
   { id: "isl_v3_shallows_lagoon_se", x: 1480, z: 1280, rx: 240, rz: 215, rot: -0.3, peak: 16, archetype: ARCHETYPES.ATOLL, tier: "L", seaId: "shallow_cove", biomeHint: "CORAL_LAGOON", cardinal: "SE" },
   { id: "isl_v3_shallows_archipelago_ne", x: 1350, z: -980, rx: 245, rz: 190, rot: 0.5, peak: 22, archetype: ARCHETYPES.TERRACED, tier: "L", seaId: "shallow_cove", biomeHint: "COASTAL_PLAIN", cardinal: "NE" },
@@ -192,10 +203,10 @@ export function planRegions(world) {
       let angle = ((i + 0.15 + hA * 0.7) / count) * Math.PI * 2 + sea.index * 0.41;
       let dist = sea.minR + 350 + ((i % 3 + 0.2 + hR * 0.65) / 3.05) * Math.max(400, sea.maxR - sea.minR - 700);
       if (sea.id === "ancient_abyss") {
-        // On a 60km torus, distances >30km live in the 4 diagonal corners (max(|dx|,|dz|) <= 29000)
+        // V3.1R: Moonlit Abyss begins at 24000m (~49.7% of 60km torus); place regions across deep diagonals & outer rim
         const quad = (i % 4) * (Math.PI * 0.5) + Math.PI * 0.25;
-        angle = quad + (hA - 0.5) * 0.36;
-        dist = 29600 + hR * 8200;
+        angle = quad + (hA - 0.5) * 0.52;
+        dist = STORM_SEA_LIMIT + 1400 + hR * 12400;
       }
       const x = wrapCoord(origin.x + Math.cos(angle) * dist);
       const z = wrapCoord(origin.z + Math.sin(angle) * dist);
@@ -402,6 +413,108 @@ export function planIslands(regions, world) {
       matureWorldDay: slot.matureWorldDay,
       biomeHint: slot.archetype === ARCHETYPES.VOLCANO ? "VOLCANIC_FJORD" : slot.archetype === ARCHETYPES.ATOLL ? "CORAL_LAGOON" : null,
     }, config));
+  }
+
+  // 4. WORLD-V3.1R: 8-Direction 30-Second Exploration Corridor Islands (0..CORAL_SEA_LIMIT)
+  // Guarantees a real, varied B/C-tier island/arch/bay/atoll every ~1240m (<= 1440m = 30s @ 48 m/s)
+  // offset laterally (+/-220..280m) so the central sailing corridor stays 100% navigable!
+  const CORRIDOR_ARCHETYPES = [
+    ARCHETYPES.CRESCENT,
+    ARCHETYPES.ARCH,
+    ARCHETYPES.ATOLL,
+    ARCHETYPES.TWIN_PEAKS,
+    ARCHETYPES.TERRACED,
+    ARCHETYPES.FOREST,
+    ARCHETYPES.PLAIN,
+    ARCHETYPES.PENINSULA,
+    ARCHETYPES.STRAIT_ARCHIPELAGO,
+  ];
+  const DIR_ANGLES = [
+    ["N", -Math.PI / 2],
+    ["NE", -Math.PI / 4],
+    ["E", 0],
+    ["SE", Math.PI / 4],
+    ["S", Math.PI / 2],
+    ["SW", (3 * Math.PI) / 4],
+    ["W", Math.PI],
+    ["NW", -(3 * Math.PI) / 4],
+  ];
+
+  for (let dIdx = 0; dIdx < DIR_ANGLES.length; dIdx++) {
+    const [dirId, ang] = DIR_ANGLES[dIdx];
+    const cosA = Math.cos(ang);
+    const sinA = Math.sin(ang);
+    let stepIdx = 0;
+    for (let dist = 920; dist <= CORAL_SEA_LIMIT - 120; dist += 1120) {
+      stepIdx++;
+      const rayX = wrapCoord(origin.x + cosA * dist);
+      const rayZ = wrapCoord(origin.z + sinA * dist);
+      // Skip if an existing B/C-tier island (M/L/XL/XXL) is already within 520m of this corridor waypoint
+      let alreadyCovered = false;
+      for (let k = 0; k < islands.length; k++) {
+        const ex = islands[k];
+        if (ex.tier === "S") continue;
+        if (worldDistance({ x: rayX, z: rayZ }, ex, config) <= 520) {
+          alreadyCovered = true;
+          break;
+        }
+      }
+      if (alreadyCovered) continue;
+
+      const h1 = hash01(seed, dIdx * 100 + stepIdx, 71, 801);
+      const h2 = hash01(seed, dIdx * 100 + stepIdx, 73, 802);
+      const h3 = hash01(seed, dIdx * 100 + stepIdx, 79, 803);
+      const archetype = CORRIDOR_ARCHETYPES[(dIdx * 3 + stepIdx) % CORRIDOR_ARCHETYPES.length];
+      const isMajor = stepIdx % 4 === 0;
+      let rx = isMajor ? 165 + Math.round(h1 * 85) : 78 + Math.round(h1 * 56);
+      let rz = isMajor ? 135 + Math.round(h2 * 65) : 64 + Math.round(h2 * 44);
+      let tier = isMajor ? "L" : "M";
+      const boundR = Math.max(rx, rz) * 1.48;
+      const peak = +(isMajor ? 22 + h3 * 22 : 11 + h3 * 12).toFixed(1);
+      const rot = (h2 - 0.5) * Math.PI * 2;
+      const sideSign = stepIdx % 2 === 0 ? 1 : -1;
+
+      // Try alternating lateral offsets (210..390m) so main sailing lane stays clear while remaining <520m from route
+      const candidates = [
+        { lat: sideSign * (rx + 125), rX: rx, rZ: rz, t: tier },
+        { lat: -sideSign * (rx + 125), rX: rx, rZ: rz, t: tier },
+        { lat: sideSign * (rx + 210), rX: rx, rZ: rz, t: tier },
+        { lat: -sideSign * (rx + 210), rX: rx, rZ: rz, t: tier },
+        { lat: sideSign * 195, rX: 56, rZ: 46, t: "M" },
+        { lat: -sideSign * 195, rX: 56, rZ: 46, t: "M" },
+      ];
+      for (let o = 0; o < candidates.length; o++) {
+        const cand = candidates[o];
+        const cBound = Math.max(cand.rX, cand.rZ) * 1.48;
+        const cx = wrapCoord(rayX - sinA * cand.lat);
+        const cz = wrapCoord(rayZ + cosA * cand.lat);
+        if (!canPlaceIsland(cx, cz, cBound, islands, config)) continue;
+        rx = cand.rX;
+        rz = cand.rZ;
+        tier = cand.t;
+        islands.push(makeIslandRecord({
+          islandId: `isl_v31r_${dirId.toLowerCase()}_${String(stepIdx).padStart(2, "0")}`,
+          regionId: `reg_v31r_corridor_${dirId.toLowerCase()}`,
+          archetype,
+          tier,
+          x: cx,
+          z: cz,
+          rx,
+          rz,
+          rot,
+          peak,
+          cardinal: dirId,
+          biomeHint: archetype === ARCHETYPES.ATOLL
+            ? "CORAL_LAGOON"
+            : archetype === ARCHETYPES.CRESCENT
+              ? "CRESCENT_BAY"
+              : archetype === ARCHETYPES.STRAIT_ARCHIPELAGO
+                ? "NATURAL_STRAIT"
+                : null,
+        }, config));
+        break;
+      }
+    }
   }
 
   // 3. Populate geographic regions with S, M, L, XL, and XXL (multi-island archipelago cluster) landforms

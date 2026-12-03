@@ -193,6 +193,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>WORLD V3.1R 海洋世界探索体验返工</b>：按 <code>4.8km / 19.2km / 24km / 42.43km</code> 统一四大海域与 <code>WORLD_CONFIG.regionRadii</code>，将月影无尽渊有效水域恢复至全图约 <code>49.7%</code> 并全面保护海怪领地与巡航航道；从 PR #117 前源码原样恢复狂风怒涛洋暮色与月影无尽渊月夜光照氛围；新增 <code>explorationPoiV31R.js</code> 与阳光岛八方向 30 秒探索惊喜岛链（A/B/C 三级兴趣点 + 0–5000m 四级远景），保留既有 V3.2–V3.6 全部成长与日历功能。</li>
           <li><b>WORLD V3.6 最终整合、全矩阵自动验证与双包体实测</b>：新增 <code>worldV3Integration.js</code> 统一 V3.4/V3.5 生态推进入口与第 1/2/20/39 日隔离试玩夹具；完成 V3.1–V3.6 全套专项测试与 15 项全仓回归，实测 Web 运行时与微信主包双目标预算均合规，开发工具严格隔离不入运行包。</li>
           <li><b>WORLD V3.5 成长型 NPC 主题岛与自主生态</b>：新增 <code>islandGrowthV3.js</code> 独立 20 日岛龄成长引擎（复用 V3.4 世界日历，第 39 日首批 20 岛全数成熟）；实装猫岛 <code>12 → 24 → 60 → 120 → 200</code> 生态成长曲线与奔跑/追逐/休息/转身/打滚自主行为及四级距离 LOD 调度，补齐猫咪/小狗/植物/蝴蝶/渔业/恐龙/游乐/音乐/童话/港口/探索共 11 类主题模板与去重里程碑日志。</li>
           <li><b>WORLD V3.4 每日一岛现实日历与自主世界历史</b>：新增 <code>worldCalendarV3.js</code> 现实 24 小时世界日历（<code>86,400,000 ms</code>），按 20 岛名录每日自动建成 1 座预留 NPC 岛（第 20 日全数落成），支持 3 槽独立时间、离线一次性补算、时钟回拨单调防倒退、去重永久世界历史日志，以及玩家在场延迟应用防突然变形机制。</li>

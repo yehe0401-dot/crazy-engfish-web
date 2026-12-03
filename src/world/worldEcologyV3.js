@@ -13,9 +13,9 @@ import { sampleTerrainInfo } from "./worldTerrainField.js";
 
 export const LOD_BANDS = Object.freeze({
   NEAR_DETAIL: Object.freeze({ id: "NEAR_DETAIL", minM: 0, maxM: 250, hasCollision: true, hasAI: true }),
-  MID_TERRAIN: Object.freeze({ id: "MID_TERRAIN", minM: 250, maxM: 600, hasCollision: true, hasAI: false }),
-  FAR_CONTOUR: Object.freeze({ id: "FAR_CONTOUR", minM: 600, maxM: 1500, hasCollision: false, hasAI: false }),
-  HORIZON_SILHOUETTE: Object.freeze({ id: "HORIZON_SILHOUETTE", minM: 1500, maxM: 5000, hasCollision: false, hasAI: false }),
+  MID_TERRAIN: Object.freeze({ id: "MID_TERRAIN", minM: 250, maxM: 1000, hasCollision: true, hasAI: false }),
+  FAR_CONTOUR: Object.freeze({ id: "FAR_CONTOUR", minM: 1000, maxM: 3000, hasCollision: false, hasAI: false }),
+  HORIZON_SILHOUETTE: Object.freeze({ id: "HORIZON_SILHOUETTE", minM: 3000, maxM: 5000, hasCollision: false, hasAI: false }),
 });
 
 export function classifyLodBand(distanceM) {

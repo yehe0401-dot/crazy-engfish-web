@@ -447,7 +447,7 @@ const FRAG = /* glsl */ `
 
     float nightFactor = 1.0 - uDayFactor;
     float lanternPool = 1.0 - smoothstep(18.0, 82.0, dist);
-    float nightVis = mix(0.54, 1.06, lanternPool);
+    float nightVis = mix(0.38, 1.04, lanternPool);
 
     float lightMod = mix(nightVis, 1.08, uDayFactor);
     vec3 col = waterCol * lightMod;

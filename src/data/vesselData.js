@@ -4,8 +4,8 @@
 import { WORLD_CONFIG, WORLD_SIZE, HALF_WORLD, worldDistance } from "../world/worldTopology.js";
 
 export const SHALLOWS_LIMIT = 4800;
-export const CORAL_SEA_LIMIT = 24000;
-export const STORM_SEA_LIMIT = 28800;
+export const CORAL_SEA_LIMIT = 19200;
+export const STORM_SEA_LIMIT = 24000;
 export const MAX_TORUS_RADIUS = Math.hypot(HALF_WORLD, HALF_WORLD);
 
 export const VESSEL_STAGES = [
@@ -177,14 +177,14 @@ export const VOYAGE_ZONES = [
     minDist: CORAL_SEA_LIMIT,
     maxDist: STORM_SEA_LIMIT,
     daylightStart: 0.95,
-    daylightEnd: 0.75,
+    daylightEnd: 0.22,
     targetPlaytimeRatio: 0.15,
     waveHeight: 2.35,
     maxFishSizeTier: 3,
-    water: { color: 0x1a96d4, deepColor: 0x0c4e8a, foamColor: 0xe2f8ff, distortion: 2.65, foamScale: 1.05, timeScale: 1.25 },
-    fog: { day: 0x9bcce8, night: 0x1d385e, density: 0.00092 },
-    atmosphere: { hemiSky: 0x8cc2eb, hemiGnd: 0x35618e, sunTint: 0xe6f2ff, exposure: 1.05 },
-    blurb: "壮观冷色调的风暴远洋，巨浪奔涌而视野依然清晰，电光深海鳗潜伏浪中！",
+    water: { color: 0x158cc9, deepColor: 0x07417a, foamColor: 0xdef7ff, distortion: 2.65, foamScale: 1.05, timeScale: 1.25 },
+    fog: { day: 0x8ec4e2, night: 0x0a1932, density: 0.00105 },
+    atmosphere: { hemiSky: 0x70a9d8, hemiGnd: 0x264e78, sunTint: 0xdceeff, exposure: 1.01 },
+    blurb: "天色渐暗、明月初升的风暴远洋，需【疾风远洋帆船】抗浪，电光深海鳗潜伏浪中！",
   },
   {
     id: "ancient_abyss",
@@ -192,15 +192,15 @@ export const VOYAGE_ZONES = [
     name: "月影无尽渊",
     minDist: STORM_SEA_LIMIT,
     maxDist: MAX_TORUS_RADIUS,
-    daylightStart: 0.75,
-    daylightEnd: 0.45,
+    daylightStart: 0.22,
+    daylightEnd: 0.00,
     targetPlaytimeRatio: 0.05,
     waveHeight: 4.2,
     maxFishSizeTier: 4,
-    water: { color: 0x1c75c8, deepColor: 0x0d3670, foamColor: 0xdcf4ff, distortion: 3.5, foamScale: 0.9, timeScale: 1.45 },
-    fog: { day: 0x8cb8e0, night: 0x19315e, density: 0.00086 },
-    atmosphere: { hemiSky: 0x7aa6e3, hemiGnd: 0x2c4d80, sunTint: 0xd8ebff, exposure: 1.00 },
-    blurb: "银蓝月光映照的梦幻无尽深海，远景轮廓清晰可辨，传说巨兽栖息于此！",
+    water: { color: 0x0f65b3, deepColor: 0x052659, foamColor: 0xd4f2ff, distortion: 3.5, foamScale: 0.9, timeScale: 1.45 },
+    fog: { day: 0x78a9cc, night: 0x071329, density: 0.00098 },
+    atmosphere: { hemiSky: 0x5280ba, hemiGnd: 0x183259, sunTint: 0xc4e0ff, exposure: 0.96 },
+    blurb: "满月高悬的无尽深海！仅【双桅探险战舰 / 终极蒸汽大邮轮】可稳渡，传说巨兽栖息于此！",
   },
 ];
 
@@ -219,6 +219,24 @@ function _smoothstep01(v) {
   return t * t * (3 - 2 * t);
 }
 
+export const WORLD_V31R_PROFILE = Object.freeze({
+  worldSize: WORLD_SIZE,
+  topology: "TORUS_2D",
+  referenceSpeed: 48,
+  seaBoundaries: Object.freeze({
+    shallows: SHALLOWS_LIMIT,
+    coral: CORAL_SEA_LIMIT,
+    storm: STORM_SEA_LIMIT,
+    abyss: MAX_TORUS_RADIUS,
+  }),
+  targetPlaytimeRatio: Object.freeze({
+    shallows: 0.40,
+    coral: 0.40,
+    storm: 0.15,
+    abyss: 0.05,
+  }),
+});
+
 export function getAmbientDayFactor(distanceMeters) {
   const d = Math.max(0, Number(distanceMeters) || 0);
   if (d <= SHALLOWS_LIMIT) return 1.00;
@@ -226,10 +244,39 @@ export function getAmbientDayFactor(distanceMeters) {
     return 1.00 + (0.95 - 1.00) * _smoothstep01((d - SHALLOWS_LIMIT) / (CORAL_SEA_LIMIT - SHALLOWS_LIMIT));
   }
   if (d <= STORM_SEA_LIMIT) {
-    return 0.95 + (0.75 - 0.95) * _smoothstep01((d - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT));
+    return 0.95 + (0.22 - 0.95) * _smoothstep01((d - CORAL_SEA_LIMIT) / (STORM_SEA_LIMIT - CORAL_SEA_LIMIT));
   }
-  const span = Math.max(1, MAX_TORUS_RADIUS - STORM_SEA_LIMIT);
-  return 0.75 + (0.45 - 0.75) * _smoothstep01((d - STORM_SEA_LIMIT) / span);
+  // Restore original Moonlit Abyss transition into full moonlit deep-sea night (0.22 -> 0.00)
+  return 0.22 * (1 - _smoothstep01((d - STORM_SEA_LIMIT) / 1800));
+}
+
+export function resolveSeaEnvironment(position, encounterState = {}) {
+  const x = Number(position?.x) || 0;
+  const z = Number(position?.z) || 0;
+  const dist = worldDistance({ x, z }, WORLD_CONFIG.originIsland, WORLD_CONFIG);
+  const zone = getVoyageZone(dist);
+  if (encounterState?.hasVisualOverride) {
+    return {
+      source: "ENCOUNTER_OVERRIDE",
+      zoneId: zone.id,
+      dayFactor: encounterState.dayFactor ?? 0.08,
+      visualProfile: {
+        water: encounterState.water || zone.water,
+        fog: encounterState.fog || zone.fog,
+        atmosphere: encounterState.atmosphere || zone.atmosphere,
+      },
+    };
+  }
+  return {
+    source: "SEA_REGION",
+    zoneId: zone.id,
+    dayFactor: getAmbientDayFactor(dist),
+    visualProfile: {
+      water: zone.water,
+      fog: zone.fog,
+      atmosphere: zone.atmosphere,
+    },
+  };
 }
 
 export function getVoyageZone(distanceMeters) {
