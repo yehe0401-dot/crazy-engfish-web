@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx7089zl";
+const CACHE_NAME = "crazy-fishing-world-mx75560j";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -199,7 +199,7 @@ self.addEventListener("fetch", (e) => {
         if (live.ok) return live;
       } catch {}
       const cached = await cache.match(request, { ignoreSearch: true }) ||
-        (request.mode === "navigate" ? await cache.match(new URL("./index.html", SCOPE)) : null);
+        (request.mode === "navigate" && (path === "" || path === "index.html") ? await cache.match(new URL("./index.html", SCOPE)) : null);
       return cached || Response.error();
     }
     return await cache.match(request) || fetch(request);

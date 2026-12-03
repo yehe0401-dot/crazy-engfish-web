@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>地貌素材库 · Crazy EngFish</title>
+<style>
+:root{color-scheme:dark;--bg:#081c2b;--panel:#112d42;--line:#33556c;--ink:#e4f3f7;--muted:#a8c8d8;--gold:#ffd069}*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}header{position:sticky;top:0;z-index:2;padding:12px 18px;background:#0a2234;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}header strong{font-size:1.12rem}main{max-width:1280px;margin:auto;padding:20px}h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.15rem;margin:26px 0 10px}p{line-height:1.55;color:var(--muted)}a,button{font:inherit;border-radius:7px;padding:8px 11px;background:#194c68;color:white;border:1px solid #497a91;text-decoration:none;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button.enter{background:#116c91;border-color:#45b4dc;font-weight:700;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}.card h3{font-size:1rem;margin:0}.muted{color:var(--muted);font-size:.84rem}.status{color:var(--gold);font-size:.82rem}.card canvas{width:100%;aspect-ratio:2/1;object-fit:contain;background:#0d718d;border-radius:8px;image-rendering:pixelated}.placeholder{height:100px;display:grid;place-items:center;color:var(--muted);background:#0b2538;border:1px dashed var(--line);border-radius:8px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.notice{border:1px solid var(--line);border-radius:9px;padding:12px;background:#0b2637}.hidden{display:none!important}#stage{position:fixed;inset:0;background:#081c2b;z-index:5;display:flex;flex-direction:column}#stage header{position:static}#host{flex:1;min-height:0}#host iframe{width:100%;height:100%;border:0;display:block}#telemetry{padding:8px 14px;font-size:.8rem;background:#102d40;white-space:normal;overflow-wrap:anywhere}select,input{font:inherit;background:#102d40;color:white;border:1px solid var(--line);border-radius:6px;padding:8px}
+</style></head><body>
+<header><strong>🏝 地貌素材库</strong><a href="./terrain-asset-workshop.html" style="background:#087b9e">独立预制地貌资产 · 一键布置</a><a href="./index.html">返回可交互游戏系统</a><a href="../studio/index.html">返回开发台</a></header>
+<main id="catalog"><h1>岛屿资产体验中心</h1><p>选择地貌，直接进入原游戏引擎的真实岛屿近岸。这里展示的是当前源码中的地形实例，不是新的精制预制模型，也不是验收通过证明。</p>
+<div class="notice"><strong>当前阶段：接入现有地貌，未验收。</strong><p id="summary" aria-live="polite">正在读取确定性地理目录…</p><div class="toolbar"><label>船只 <select id="vessel"><option value="">按海域选择</option><option value="0">冲浪板</option><option value="3">探险战舰</option><option value="4">蒸汽大邮轮</option></select></label><label>查找 <input id="filter" type="search" placeholder="输入岛屿名称"></label></div></div>
+<h2>01 · 16种自然地貌</h2><div class="grid" id="natural"></div><h2>02 · 18种主题内容</h2><p>主题内容未取得实景验收证据。存在NPC预留地形的条目可以先查看该地形；不代表猫咪、恐龙、设施或独立成长已经接线。</p><div class="grid" id="themes"></div></main>
+<section id="stage" class="hidden" aria-label="真实游戏体验"><header><strong id="title">地貌体验</strong><button id="restart">重新体验</button><button id="exit">返回素材库（释放资源）</button></header><div id="telemetry" aria-live="polite">正在加载游戏。</div><div id="host"></div></section>
+<script type="module">
+import { getCachedWorldGeography, sampleTerrainAt } from "../src/world/worldGeographyV3.js";
+import { WORLD_CONFIG, worldDistance, wrapCoord } from "../src/world/worldTopology.js";
+const seed=133742;
+const natural=[
+["01","月牙沙滩岛","CRESCENT"],["02","珊瑚环礁岛","ATOLL"],["03","连续沙洲群岛","SANDBAR_CHAIN"],["04","双峰岛","TWIN_PEAKS"],["05","多峰山脉岛",null],["06","阶梯地形岛","TERRACED"],["07","海蚀拱门岛","ARCH"],["08","瀑布山谷岛",null],["09","大型森林岛","FOREST"],["10","海岸平原岛","PLAIN"],["11","连续山脉大陆",null],["12","半岛大陆","PENINSULA"],["13","天然海峡","STRAIT_ARCHIPELAGO"],["14","峡湾大陆","FJORD"],["15","火山岛","VOLCANO"],["16","深海悬崖群岛",null]];
+const themes=[
+["01","猫咪岛","CAT"],["02","小狗岛","DOG"],["03","蝴蝶岛","BUTTERFLY"],["04","植物岛","PLANT"],["05","水果岛",null],["06","恐龙岛","DINOSAUR"],["07","渔业岛","FISHERY"],["08","矿石岛",null],["09","冲浪游乐岛","PLAY"],["10","音乐岛","MUSIC"],["11","童话岛","FAIRY"],["12","海上城镇","HARBOR"],["13","漂浮乐园",null],["14","珊瑚水族岛",null],["15","远古遗迹岛",null],["16","荧光生物岛",null],["17","巨鲸栖息地",null],["18","海怪领地",null]];
+const $=id=>document.getElementById(id);
+const geo=getCachedWorldGeography(seed);
+const seaNames={shallow_cove:"阳光浅滩湾",coral_reef:"翡翠珊瑚海",storm_sea:"狂风怒涛洋",ancient_abyss:"月影无尽渊"};
+let frame=null,active=null;
+const getTarget=(key,theme)=>{
+  if(!key)return null;
+  const candidates=geo.islands.filter(i=>i.landable&&(theme?i.reservedForNpc&&i.templateId===key:!i.reservedForNpc&&i.archetype===key));
+  candidates.sort((a,b)=>worldDistance(a,WORLD_CONFIG.originIsland)-worldDistance(b,WORLD_CONFIG.originIsland)||a.islandId.localeCompare(b.islandId));
+  return candidates[0]||null;
+};
+function make(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
+function close(){if(frame){frame.src="about:blank";frame.remove();frame=null;}$("stage").classList.add("hidden");$("catalog").classList.remove("hidden");active=null;}
+function launch(name,island,theme,selectedVessel=$("vessel").value){
+  close();active={name,island,theme,selectedVessel};
+  $("catalog").classList.add("hidden");$("stage").classList.remove("hidden");$("title").textContent=name+(theme?" · 预留地形":" · 地貌体验");
+  $("telemetry").textContent="正在启动隔离游戏。需实际看到目标并成功登陆后才能判定可玩。";
+  const q=new URLSearchParams({showcase:"terrain_library",island:island.islandId,ts:String(Date.now())});
+  if(selectedVessel)q.set("vessel",selectedVessel);
+  frame=document.createElement("iframe");frame.title=name;frame.allow="pointer-lock; fullscreen; autoplay";frame.src="../index.html?"+q.toString();$("host").append(frame);
+}
+$("exit").onclick=close;
+$("restart").onclick=()=>{if(active){const a=active;launch(a.name,a.island,a.theme,a.selectedVessel);}};
+window.addEventListener("message",ev=>{
+  if(!frame||ev.source!==frame.contentWindow||ev.origin!==location.origin||ev.data?.type!=="ENGFISH_SHOWCASE_TELEMETRY"||ev.data.sceneId!=="terrain_library")return;
+  const s=ev.data.snapshot||{};
+  $("telemetry").textContent="实时引擎遥测 · 航速 "+Math.round(s.speed||0)+"m/s · 距原点 "+(s.distanceM??"未知")+"m · "+(s.onIsland?"已登岛":s.swimming?"游泳中":"在船上")+" · "+(ev.data.lastEvent?.text||"请确认目标地貌与实际场景一致。");
+});
+function draw(canvas,i){
+  const ctx=canvas.getContext("2d"),w=48,h=24;
+  canvas.width=w;canvas.height=h;
+  const span=Math.max(i.rx,i.rz)*1.5;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const wx=wrapCoord(i.x+(x/(w-1)*2-1)*span),wz=wrapCoord(i.z+(y/(h-1)*2-1)*span);
+    const s=sampleTerrainAt(wx,wz,seed,geo.index);
+    ctx.fillStyle=s.height>20?"#82937d":s.height>4?"#679b58":s.height>0?"#e8d19c":s.height>-6?"#48bcc3":"#11688a";
+    ctx.fillRect(x,y,1,1);
+  }
+}
+const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const c=e.target;if(c._island)draw(c,c._island);observer.unobserve(c);}}, {rootMargin:"100px"}):null;
+let naturalCount=0,themeCount=0;
+function render(list,host,theme){
+ for(const [num,name,key] of list){
+  const i=getTarget(key,theme);
+  const card=make("article",null,"card");card.dataset.name=name;
+  card.append(make("h3",num+" · "+name));
+  if(i){const canvas=make("canvas");canvas.setAttribute("aria-label","当前高度场俯视示意，不是3D截图");canvas._island=i;card.append(canvas);if(observer)observer.observe(canvas);else draw(canvas,i);
+   card.append(make("div","高度场预览 · "+(seaNames[i.seaId]||i.seaId)+" · "+i.tier+"级","muted"));
+   card.append(make("div",theme?"预留地貌可进入 · 主题生态未验证":"现有地貌可尝试进入 · 新预制未制作","status"));
+   const b=make("button",theme?"进入预留地貌":"进入真实地貌","enter");b.onclick=()=>launch(name,i,theme);card.append(b);if(theme)themeCount++;else naturalCount++;
+  }else{
+   card.append(make("div","待制作 / 未找到对应实例","placeholder"));
+   card.append(make("div","无真实地貌入口，不使用其他岛屿冒充。","status"));
+   const b=make("button","待接入","enter");b.disabled=true;card.append(b);
+  }
+  host.append(card);
+ }
+}
+render(natural,$("natural"),false);render(themes,$("themes"),true);
+$("summary").textContent="自然地貌现有实例："+naturalCount+"/16；主题预留地形："+themeCount+"/18。全部新预制资产及真实游玩验收仍待完成。固定测试种子："+seed+"。";
+$("filter").addEventListener("input",e=>{const q=e.target.value.trim();for(const c of document.querySelectorAll(".card"))c.classList.toggle("hidden",q&&!c.dataset.name.includes(q));});
+</script></body></html>
