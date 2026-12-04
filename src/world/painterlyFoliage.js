@@ -86,6 +86,7 @@ export class PainterlyIslandFoliage {
       uCamPos: { value: new THREE.Vector3() },
       uFogColor: { value: new THREE.Color(0x8ad9f5) },
       uFogDensity: { value: 0.0014 },
+      uStaffPos: { value: new THREE.Vector3(0, -999, 0) },
     };
 
     this.islandGroups = [];
@@ -131,6 +132,7 @@ export class PainterlyIslandFoliage {
         uCamPos: this.uniforms.uCamPos,
         uFogColor: this.uniforms.uFogColor,
         uFogDensity: this.uniforms.uFogDensity,
+        uStaffPos: this.uniforms.uStaffPos,
         uGoldBoost: { value: goldBoost },
         uWindStrength: { value: windStrength },
       },
@@ -176,6 +178,7 @@ export class PainterlyIslandFoliage {
         uniform sampler2D uMap;
         uniform vec3 uFogColor;
         uniform float uFogDensity;
+        uniform vec3 uStaffPos;
         uniform float uGoldBoost;
         varying vec2 vUv;
         varying vec3 vColor;
@@ -195,9 +198,15 @@ export class PainterlyIslandFoliage {
           float crestSheen = (0.32 + 0.68 * vWaveCrest) * tipMask;
           col += vec3(0.05, 0.22, 0.56) * crestSheen * 0.65;
 
-          vec3 goldTint = vec3(1.15, 0.84, 0.22);
-          float goldAmt = tipMask * (uGoldBoost + vTipGold * 0.30) * (0.50 + 0.50 * vWaveCrest);
-          col = mix(col, goldTint * (0.84 + 0.28 * tex.r), clamp(goldAmt, 0.0, 0.90));
+          // Calm, cohesive Van Gogh blue meadow canvas with selective warm gold ONLY on ridge/path strokes
+          vec3 goldTint = vec3(1.10, 0.82, 0.22);
+          float goldAmt = tipMask * (uGoldBoost * 0.72 + vTipGold * 0.20) * (0.45 + 0.55 * vWaveCrest);
+          col = mix(col, goldTint * (0.84 + 0.24 * tex.r), clamp(goldAmt, 0.0, 0.82));
+
+          // Warm golden candlelight radiated by the Pilgrim's glowing 8-pointed star staff!
+          float staffDist = length(vWorldPos - uStaffPos);
+          float staffGlow = 1.0 / (1.0 + 0.12 * staffDist * staffDist);
+          col += vec3(1.15, 0.78, 0.24) * staffGlow * (0.30 + 0.70 * vUv.y) * 0.65;
 
           float camDist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
@@ -357,7 +366,7 @@ export class PainterlyIslandFoliage {
       { frac: 0.26, hMin: 0.28, hMax: 0.48, wMin: 0.70, wMax: 1.06, pal: [0x0f3278, 0x12447a, 0x165480, 0x183c82], goldMode: false },
       { frac: 0.44, hMin: 0.56, hMax: 0.98, wMin: 0.74, wMax: 1.16, pal: [0x184fb8, 0x1c65ad, 0x227eb0, 0x2a6ec4, 0x1f5bb3], goldMode: false },
       { frac: 0.20, hMin: 0.38, hMax: 0.74, wMin: 0.70, wMax: 1.10, pal: [0x1649a8, 0x1e6aa8, 0x2682b0, 0x2f70bd], goldMode: false },
-      { frac: 0.10, hMin: 0.92, hMax: 1.38, wMin: 0.68, wMax: 1.06, pal: [0x2c6096, 0x427a96, 0x628b88, 0x7a9276], goldMode: true },
+      { frac: 0.06, hMin: 0.88, hMax: 1.32, wMin: 0.66, wMax: 1.02, pal: [0x265890, 0x3b7294, 0x568286, 0x6c8876], goldMode: true },
     ];
 
     for (let zIdx = 0; zIdx < SAFE_ZONES.length; zIdx++) {
@@ -422,7 +431,9 @@ export class PainterlyIslandFoliage {
 
           metas[placed * 3] = rng() * Math.PI * 2;
           metas[placed * 3 + 1] = (rng() - 0.35) * 0.24;
-          metas[placed * 3 + 2] = cfg.goldMode ? (0.78 + rng() * 0.22) : (rng() < 0.10 ? 0.30 : 0.0);
+          // Concentrate golden strokes near stone path edges & sunlit hill crests for cohesive composition
+          const nearPath = isSunlight && getSunlitPathDist(lx, lz) < 3.6;
+          metas[placed * 3 + 2] = cfg.goldMode ? (nearPath ? 0.90 : 0.62) : (nearPath && rng() < 0.18 ? 0.28 : 0.0);
           placed++;
         }
 
@@ -452,6 +463,10 @@ export class PainterlyIslandFoliage {
       this._buildInstancedCypresses(grp, cypressSpots, isSunlight, r, 3200 + zIdx * 40);
       this.islandGroups.push({ zone, cx, cz, radius: r, group: grp });
     }
+  }
+
+  setStaffPos(pos) {
+    if (pos) this.uniforms.uStaffPos.value.copy(pos);
   }
 
   update(time, camPos, dayFactor, sunDir, fogColor, fogDensity) {

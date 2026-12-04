@@ -7,6 +7,7 @@ import { isEditableInput } from "../systems/interactionRouter.js";
 import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
+import { buildPilgrimRig } from "../world/pilgrimCharacter.js";
 import { clamp, lerp } from "../utils/utils.js";
 
 let sharedContactShadowTex = null;
@@ -110,6 +111,10 @@ function toon(color) {
  * (full tunic, belt, gold buckle, backpack + bedroll, scarf, cute muzzle, rosy cheeks, ears, arms, legs, fluffy tail!).
  */
 export function buildCuteAnimalRig(skin) {
+  // P0 Art Unification: replace blocky toy NPCs with sculpted painterly oil-robed travelers matching the world
+  const npcTint = skin?.tunic ?? 0x24568a;
+  const rig = buildPilgrimRig({ isPlayer: false, robeTint: npcTint, mantleTint: skin?.cap ?? 0x1a3e6b, hatTint: skin?.cap ?? 0x1a3e6b, scale: 0.78 });
+  return rig.root;
   const root = new THREE.Group();
   const furMat = toon(skin.fur);
   const bellyMat = toon(skin.belly);
@@ -492,6 +497,26 @@ export class PlayerController {
     this.activeActionName = "";
     this.xrayGroup = null;
     const skin = this.customSkin || ANIMAL_SKINS[this.skinIndex];
+
+    // P0 Art Unification: sculpted Van Gogh Red-Robed Pilgrim with glowing 8-pointed star staff & warm PointLight!
+    if (!skin.glb) {
+      const rig = buildPilgrimRig({ isPlayer: true, robeTint: 0xb81a1d, mantleTint: 0x9a1317, hatTint: 0x961519, scale: 0.84 });
+      this.bodyPivot.add(rig.root);
+      this.torso = rig.torso;
+      this.head = rig.head;
+      this.ears = rig.ears;
+      this.capPivot = rig.capPivot;
+      this.leftArm = rig.leftArm;
+      this.rightArm = rig.rightArm;
+      this.leftLeg = rig.leftLeg;
+      this.rightLeg = rig.rightLeg;
+      this.tail = rig.tail;
+      this.starHolder = rig.starHolder;
+      this.handAnchor.position.set(0.30, 1.05, -0.24);
+      this.torso.add(this.handAnchor);
+      this._attachXrayProxy(this.torso, 0.92, 0.36);
+      return;
+    }
 
     // If this skin uses a real sculpted Kenney 3D character GLB:
     if (skin.glb) {

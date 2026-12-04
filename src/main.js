@@ -5846,6 +5846,10 @@ function tick() {
     livelyIsland?.isCustom ? getCustomIslandEngineering(livelyIsland).rise : 0);
   reefShadows.update(onIsland && !inSeparateEncounter ? activeIslandZone : null, water.time, viewWave);
   updatePainterlyGlobals(sky.dayFactor >= 0.45 ? sky.sunDir : sky.moonDir, sky.dayFactor);
+  if (player.starHolder) {
+    player.starHolder.getWorldPosition(harborOwnerMarkerWorld);
+    painterlyFoliage.setStaffPos(harborOwnerMarkerWorld);
+  }
   painterlyFoliage.update(water.time, camera.position, sky.dayFactor, sky.dayFactor >= 0.45 ? sky.sunDir : sky.moonDir, scene.fog?.color, scene.fog?.density ?? 0.0014);
   const beachState = beachTreasure.update(
     activeIslandZone, onIsland && !inSeparateEncounter && !stagedDuel, playerWorldPos, water.time, dt,

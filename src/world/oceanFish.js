@@ -633,6 +633,9 @@ export class OceanLifeManager {
       }
       if (port.landmarks?.sandSlope) port.landmarks.sandSlope.visible = false;
       if (port.landmarks?.boardingRamp) port.landmarks.boardingRamp.visible = false;
+      if (port.landmarks?.fishVaultBox) port.landmarks.fishVaultBox.visible = false;
+      if (port.landmarks?.driftLogs) port.landmarks.driftLogs.visible = false;
+      if (port.landmarks?.pierStonePillar) port.landmarks.pierStonePillar.visible = false;
       if (port.tavern) port.tavern.visible = false;
       this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
       const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
