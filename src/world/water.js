@@ -448,8 +448,8 @@ const FRAG = /* glsl */ `
     float depthT = clamp((dist - 10.0) / 130.0, 0.0, 1.0);
     vec3 nightShallow = vec3(0.09, 0.34, 0.56);
     vec3 nightDeep    = vec3(0.025, 0.09, 0.27);
-    vec3 shallowCol = mix(vec3(0.11, 0.46, 0.64), vec3(0.14, 0.50, 0.68), uDayFactor);
-    vec3 deepCol    = mix(vec3(0.025, 0.095, 0.275), vec3(0.045, 0.15, 0.38), uDayFactor);
+    vec3 shallowCol = vec3(0.14, 0.72, 0.80);
+    vec3 deepCol    = vec3(0.08, 0.42, 0.78);
     vec3 baseCol = mix(shallowCol, deepCol, smoothstep(0.0, 1.0, depthT));
 
     vec3 waterCol = mix(baseCol * 0.46, baseCol * 1.24, impasto * 0.62 + smoothstep(0.14, 0.86, vCrest) * 0.48);
@@ -550,8 +550,8 @@ export class WaterSurface {
     // Inner plane spans [-150, 150] x [-150, 150]; outer skirt consists of 4 non-overlapping bands
     // stitched directly along |x| = 150 and |z| = 150 out to 2400m -> zero Z-fighting, zero gap!
     const segs = this.quality === "high" ? 84 : 60;
-    const innerHalf = 150;
-    const outerExtent = 2400;
+    const innerHalf = 120;
+    const outerExtent = 480;
     const innerGeo = new THREE.PlaneGeometry(innerHalf * 2, innerHalf * 2, segs, segs);
     const innerMesh = new THREE.Mesh(innerGeo, material);
     innerMesh.rotation.x = -Math.PI / 2;

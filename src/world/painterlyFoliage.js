@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { SAFE_ZONES } from "../data/vesselData.js";
-import { sampleSunlightTerrainHeight } from "./sunlightTerrainV2.js";
+import { getSunlitIslandHeight, getSunlitPathDist, getSunlitPathCenterX, getSunlitIslandNormDist } from "./sunlitOilIsland.js";
 import {
   getOilBrushTexture,
   getOilGrassTuftTexture,
@@ -174,14 +174,15 @@ export class PainterlyIslandFoliage {
           vec4 tex = texture2D(uMap, vUv);
           if (tex.a < 0.40) discard;
 
-          float rootAO = mix(0.22, 1.20, smoothstep(0.0, 0.76, vUv.y));
+          // Bright sunlit Van Gogh emerald-turquoise & golden-wheat oil grass sea
+          float rootAO = mix(0.38, 1.28, smoothstep(0.0, 0.74, vUv.y));
           vec3 col = tex.rgb * vColor * rootAO;
 
-          float tipMask = smoothstep(0.42, 0.98, vUv.y);
-          col += vec3(0.08, 0.28, 0.58) * (0.35 + 0.65 * vWaveCrest) * tipMask * 0.68;
+          float tipMask = smoothstep(0.38, 0.98, vUv.y);
+          col += vec3(0.18, 0.46, 0.32) * (0.40 + 0.60 * vWaveCrest) * tipMask * 0.55;
 
-          vec3 goldTint = vec3(1.05, 0.82, 0.26);
-          col = mix(col, goldTint * (0.86 + 0.25 * tex.r), clamp(tipMask * uGoldBoost * (0.52 + 0.48 * vWaveCrest), 0.0, 0.88));
+          vec3 goldTint = vec3(1.08, 0.90, 0.36);
+          col = mix(col, goldTint * (0.90 + 0.22 * tex.r), clamp(tipMask * uGoldBoost * (0.55 + 0.45 * vWaveCrest), 0.0, 0.88));
 
           float camDist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
@@ -236,8 +237,8 @@ export class PainterlyIslandFoliage {
           if (!gl_FrontFacing) n = -n;
           vec3 vDir = normalize(cameraPosition - vWorldPos);
           float ndl = dot(n, normalize(uSunDir)) * 0.5 + 0.5;
-          float shade = mix(0.45, 1.22, smoothstep(0.18, 0.88, ndl));
-          vec3 col = tex.rgb * vec3(0.78, 1.04, 1.10) * shade;
+          float shade = mix(0.62, 1.34, smoothstep(0.18, 0.88, ndl));
+          vec3 col = tex.rgb * vec3(0.86, 1.22, 0.96) * shade;
 
           float rim = pow(1.0 - max(0.0, dot(n, vDir)), 2.0);
           float litSide = smoothstep(0.15, 0.88, ndl);
@@ -260,9 +261,8 @@ export class PainterlyIslandFoliage {
       const [lx, lz, ch, cr] = specs[i];
       let ly = 1.2;
       if (isSunlight) {
-        const sample = sampleSunlightTerrainHeight(lx, lz);
-        if (!sample || !sample.valid || !Number.isFinite(sample.y)) continue;
-        ly = sample.y;
+        ly = getSunlitIslandHeight(lx, lz);
+        if (!Number.isFinite(ly) || ly < 0.8) continue;
       } else {
         ly = 0.85 + Math.max(0, 1 - Math.hypot(lx, lz) / islandR) * 1.35;
       }
@@ -331,8 +331,8 @@ export class PainterlyIslandFoliage {
 
   _buildOriginalIslands() {
     const isLow = this.quality === "low";
-    const palBlue = [0x0f3785, 0x1445a8, 0x185ca3, 0x1d75a6, 0x2666bd];
-    const palGold = [0x22548f, 0x346d91, 0x527d82, 0x668273];
+    const palBlue = [0x1e8a6b, 0x22997a, 0x2894a8, 0x34a86c, 0x207fa3];
+    const palGold = [0x6eb05a, 0x8ec258, 0xc9c455, 0xe8cc61];
 
     for (let zIdx = 0; zIdx < SAFE_ZONES.length; zIdx++) {
       const zone = SAFE_ZONES[zIdx];
@@ -374,15 +374,11 @@ export class PainterlyIslandFoliage {
 
           let ly = 0.95;
           if (isSunlight) {
-            if (Math.abs(lx) < 3.4 && lz > 6.0 && lz < 21.0) continue;
-            if (Math.hypot(lx + 11.2, lz - 0.5) < 5.6) continue;
-            if (Math.hypot(lx - 11.4, lz - 1.2) < 5.6) continue;
-            if (Math.hypot(lx, lz + 15.5) < 4.5) continue;
-            const sample = sampleSunlightTerrainHeight(lx, lz);
-            if (!sample || !sample.valid || !Number.isFinite(sample.y)) continue;
-            if (sample.surfaceType === "stairs" || sample.surfaceType === "trail") continue;
-            if (sample.y < 1.15) continue;
-            ly = sample.y;
+            if (getSunlitIslandNormDist(lx, lz) > 0.88) continue;
+            if (Math.hypot(lx - getSunlitPathCenterX(-19.5), lz + 19.5) < 5.8) continue;
+            if (lz > -19.0 && lz < 24.5 && getSunlitPathDist(lx, lz) < 1.05) continue;
+            ly = getSunlitIslandHeight(lx, lz);
+            if (!Number.isFinite(ly) || ly < 0.72) continue;
           } else {
             if (rr < r * 0.20) continue;
             ly = 0.72 + Math.max(0, 1 - rr / r) * 1.45;

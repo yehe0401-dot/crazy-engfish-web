@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { lerp, clamp, smoothstep01, degToRad, randRange } from "../utils/utils.js";
-import { getOilSkyTexture } from "./painterlyStyle.js";
+import { getOilSunlitSkyTexture } from "./painterlyStyle.js";
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vWorldDir;
@@ -53,10 +53,10 @@ const SKY_FRAG = /* glsl */ `
     float moonHalo = pow(moonDot, 14.0) * 0.34 + pow(moonDot, 84.0) * 0.52;
     skyCol += vec3(1.0, 0.84, 0.40) * moonHalo;
 
-    // Deep Starry Night ultramarine horizon mist blend (eliminates any horizon seam)
-    float horizonMist = 1.0 - smoothstep(0.0, 0.19, d.y);
-    vec3 mistCol = vec3(0.045, 0.115, 0.285);
-    vec3 finalCol = mix(skyCol * 1.12, mistCol, smoothstep(0.0, 1.0, horizonMist));
+    // Bright sunlit azure sky horizon blend (eliminates any horizon seam)
+    float horizonMist = 1.0 - smoothstep(0.0, 0.18, d.y);
+    vec3 mistCol = vec3(0.54, 0.84, 0.96);
+    vec3 finalCol = mix(skyCol * 1.08, mistCol, smoothstep(0.0, 1.0, horizonMist));
 
     gl_FragColor = vec4(finalCol, 1.0);
   }
@@ -78,7 +78,7 @@ export class SkySystem {
       depthWrite: false,
       fog: false,
       uniforms: {
-        uSkyMap: { value: getOilSkyTexture() },
+        uSkyMap: { value: getOilSunlitSkyTexture() },
         uTopColor: { value: new THREE.Color(0x2d8be8) },
         uMidColor: { value: new THREE.Color(0x6ec7f7) },
         uHorizonColor: { value: new THREE.Color(0xcff6f5) },
@@ -209,11 +209,11 @@ export class SkySystem {
     const zFog = zone?.fog || loc.fog;
     const blendK = this._zoneInitialized ? 1 - Math.exp(-3.7 * dt) : 1;
     this._zoneInitialized = true;
-    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x4c82e6), blendK);
-    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x0c224a), blendK);
-    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xffe198), blendK);
-    // Starry Pilgrimage deep ultramarine atmosphere across the whole world
-    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(0x0c2046), blendK);
+    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x9ee6ff), blendK);
+    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x3f8f6e), blendK);
+    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xfff4d2), blendK);
+    // Bright sunlit daytime azure atmosphere
+    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(0x8ad9f5), blendK);
     this._zoneFogNight.lerp(this._zoneTargetColor.setHex(zFog?.night ?? 0x0e1f3a), blendK);
     this._zoneFogDensity = lerp(this._zoneFogDensity, zFog?.density ?? loc.fog.density, blendK);
     this._zoneExposure = lerp(this._zoneExposure, atm?.exposure ?? 1.08, blendK);

@@ -11,6 +11,7 @@ const ASSET_BASE = "./assets/painterly/";
 
 const FILE_MAP = {
   sky: "sky_starry.jpg",
+  skySunlit: "sky_sunlit_oil.jpg",
   ground: "ground_oil.jpg",
   stone: "stone_blue_oil.jpg",
   fabric: "fabric_red_oil.jpg",
@@ -71,6 +72,10 @@ export function loadPainterlyTexture(key, opts = {}) {
 
 export function getOilSkyTexture() {
   return loadPainterlyTexture("sky", { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping });
+}
+
+export function getOilSunlitSkyTexture() {
+  return loadPainterlyTexture("skySunlit", { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping });
 }
 
 export function getOilBrushTexture(kind = "ground", repeat = null) {

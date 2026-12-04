@@ -31,6 +31,7 @@ import {
   createFacetedRockGeometry,
 } from "./stylizedGeometry.js";
 import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
+import { buildSunlitOilIsland } from "./sunlitOilIsland.js";
 
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;
@@ -361,6 +362,8 @@ function buildDockedSkiff(parent, x, y, z, ry, mats) {
 }
 
 export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
+  // Directly replace legacy cartoon Sunlight Island with Bright Sunlit Oil-Painting Island
+  return buildSunlitOilIsland(islandGrp, ir);
   const mats = getSunlightMaterials();
   const P = SUNLIGHT_PALETTE;
   const root = new THREE.Group();

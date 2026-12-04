@@ -627,6 +627,10 @@ export class OceanLifeManager {
     if (sz.id === "harbor_0") {
       this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
+      // Hide legacy cartoon buildings on harbor_0 so the new Bright Sunlit Oil-Painting Island (arches + temple) is unobstructed
+      for (const oldRoot of port.v2Props?.occluderRoots || []) {
+        if (oldRoot) oldRoot.visible = false;
+      }
       this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
       const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
       const rawTerrainCols = v2Root?.userData?.colliders || [];
