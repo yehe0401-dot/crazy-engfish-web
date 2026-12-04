@@ -1,6 +1,5 @@
-// Starry Pilgrimage Oil-Painting Asset & Material Engine for Crazy EngFish
-// Loads the 11 high-resolution Van Gogh oil-painting textures from ./assets/painterly/
-// (with safe Node headless fallback, zero globalThis, TapTap 20 MB compliant).
+// Starry Pilgrimage Oil-Painting Asset & Material Engine for Crazy EngFish (60fps Perf-Optimized)
+// Shared customProgramCacheKey prevents WebGL shader recompile storms & RAM spikes.
 
 import * as THREE from "three";
 
@@ -92,77 +91,72 @@ export function getOilCypressFrondTexture() {
   return loadPainterlyTexture("cypressFrond");
 }
 
+// Single shared onBeforeCompile function + shared cache key so Three.js compiles ONCE per material type!
+function _sharedPainterlyCompile(shader) {
+  shader.uniforms.uPainterlySunDir = _sunDirUniform;
+
+  if (!shader.vertexShader.includes("vPaintWPos")) {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `
+        #include <common>
+        varying vec3 vPaintWPos;
+        varying vec3 vPaintWNrm;
+      `)
+      .replace("#include <worldpos_vertex>", `
+        #include <worldpos_vertex>
+        vPaintWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vPaintWNrm = normalize(mat3(modelMatrix) * objectNormal);
+      `);
+  }
+
+  if (!shader.fragmentShader.includes("uPainterlySunDir")) {
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `
+        #include <common>
+        uniform vec3 uPainterlySunDir;
+        varying vec3 vPaintWPos;
+        varying vec3 vPaintWNrm;
+      `)
+      .replace("#include <dithering_fragment>", `
+        float pStroke = sin(vPaintWPos.x * 2.6 + sin(vPaintWPos.z * 1.8) * 1.4) * cos(vPaintWPos.z * 2.2);
+        gl_FragColor.rgb *= (1.0 + pStroke * 0.11);
+        vec3 pV = normalize(cameraPosition - vPaintWPos);
+        vec3 pN = normalize(vPaintWNrm);
+        float pRim = pow(1.0 - max(0.0, dot(pN, pV)), 2.4);
+        float pLit = smoothstep(-0.15, 0.85, dot(pN, normalize(uPainterlySunDir)));
+        gl_FragColor.rgb += vec3(1.0, 0.78, 0.28) * pRim * pLit * 0.36;
+        gl_FragColor.rgb += vec3(0.08, 0.30, 0.72) * pRim * (1.0 - pLit) * 0.22;
+        #include <dithering_fragment>
+      `);
+  }
+}
+
+function _sharedProgramCacheKey() {
+  return "starry_painterly_v3";
+}
+
 /**
- * Upgrades any Three.js material in-place to the unified Starry Pilgrimage Van Gogh oil-painting style:
- * real impasto oil texture + world-space painterly brushstroke modulation + warm-gold/cobalt rim light.
+ * Lightweight, zero-stutter painterly material upgrade:
+ * attaches real oil texture (no heavy bumpMap derivatives) and shares ONE compiled shader program.
  */
 export function upgradeMaterialToPainterly(mat, opts = {}) {
   if (!mat || !mat.isMaterial || mat.userData?._painterlyApplied) return mat;
   if (mat.isShaderMaterial || mat.isPointsMaterial || mat.isSpriteMaterial || mat.isLineBasicMaterial) return mat;
 
   const kind = opts.kind || "ground";
-  const rimStrength = opts.rimStrength ?? 0.42;
-
   mat.userData = mat.userData || {};
   mat.userData._painterlyApplied = true;
 
   if (!opts.skipColorMap && !mat.map && ("map" in mat)) {
-    const rep = opts.repeat || (kind === "ground" ? [6, 6] : kind === "stone" ? [2, 2] : [2, 2]);
+    const rep = opts.repeat || (kind === "ground" ? [6, 6] : [2, 2]);
     mat.map = getOilBrushTexture(kind, rep);
   }
-  if (("bumpMap" in mat) && !mat.bumpMap) {
-    mat.bumpMap = getOilBrushTexture(kind, [3, 3]);
-    mat.bumpScale = opts.bumpScale ?? 0.08;
+
+  // Only inject custom rim shader on materials without an existing custom onBeforeCompile
+  if (!mat.onBeforeCompile || mat.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) {
+    mat.onBeforeCompile = _sharedPainterlyCompile;
+    mat.customProgramCacheKey = _sharedProgramCacheKey;
   }
-
-  const prevCompile = mat.onBeforeCompile;
-  mat.onBeforeCompile = function (shader, renderer) {
-    if (typeof prevCompile === "function") prevCompile.call(this, shader, renderer);
-    shader.uniforms.uPainterlySunDir = _sunDirUniform;
-    shader.uniforms.uPainterlyRim = { value: rimStrength };
-    shader.uniforms.uPainterlyBrushAmp = { value: opts.brushAmp ?? 0.14 };
-
-    if (!shader.vertexShader.includes("vPaintWPos")) {
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `
-          #include <common>
-          varying vec3 vPaintWPos;
-          varying vec3 vPaintWNrm;
-        `)
-        .replace("#include <worldpos_vertex>", `
-          #include <worldpos_vertex>
-          vPaintWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          vPaintWNrm = normalize(mat3(modelMatrix) * objectNormal);
-        `);
-    }
-
-    if (!shader.fragmentShader.includes("uPainterlyRim")) {
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `
-          #include <common>
-          uniform vec3 uPainterlySunDir;
-          uniform float uPainterlyRim;
-          uniform float uPainterlyBrushAmp;
-          varying vec3 vPaintWPos;
-          varying vec3 vPaintWNrm;
-        `)
-        .replace("#include <dithering_fragment>", `
-          // World-space directional impasto oil-stroke tonal ripple (works even on vertex-colored terrain!)
-          float pStroke = sin(vPaintWPos.x * 2.8 + sin(vPaintWPos.z * 1.9 + vPaintWPos.y * 2.2) * 1.6)
-                        * cos(vPaintWPos.z * 2.4 - vPaintWPos.x * 1.3);
-          gl_FragColor.rgb *= (1.0 + pStroke * uPainterlyBrushAmp);
-
-          // Starry Pilgrimage warm golden moonlight rim + deep ultramarine shadow rim
-          vec3 pV = normalize(cameraPosition - vPaintWPos);
-          vec3 pN = normalize(vPaintWNrm);
-          float pRim = pow(1.0 - max(0.0, dot(pN, pV)), 2.3);
-          float pLit = smoothstep(-0.15, 0.85, dot(pN, normalize(uPainterlySunDir)));
-          gl_FragColor.rgb += vec3(1.0, 0.78, 0.28) * pRim * pLit * uPainterlyRim;
-          gl_FragColor.rgb += vec3(0.08, 0.30, 0.72) * pRim * (1.0 - pLit) * (uPainterlyRim * 0.60);
-          #include <dithering_fragment>
-        `);
-    }
-  };
   mat.needsUpdate = true;
   return mat;
 }

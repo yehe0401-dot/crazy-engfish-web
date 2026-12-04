@@ -4225,9 +4225,18 @@ let lastMinute = -1;
 let lastSegment = "";
 const biteScreenPos = { x: 0, y: 0 };
 
+let _lastTickRenderMs = 0;
 function tick() {
   requestAnimationFrame(tick);
+  if (typeof document !== "undefined" && document.hidden) {
+    clock3.getDelta();
+    return;
+  }
   const nowPerf = performance.now();
+  const isMenuIdle = !isGameplayPhase(machine.current) || paused;
+  const minFrameMs = isMenuIdle ? 32.0 : 15.8; // 30fps on menu/paused, 60fps cap on 144Hz+ gaming laptops
+  if (nowPerf - _lastTickRenderMs < minFrameMs) return;
+  _lastTickRenderMs = nowPerf;
   perfMonitor.recordFrame(nowPerf);
   const elapsed = Math.min(clock3.getDelta(), 0.25);
   if (!_autoPerfScaled && elapsed > 0.036 && elapsed < 0.24 && document.visibilityState === "visible") {

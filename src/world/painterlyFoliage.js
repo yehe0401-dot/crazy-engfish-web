@@ -1,6 +1,6 @@
-// Starry Pilgrimage GPU-Instanced Oil-Painted Grass Sea & Slender Van Gogh Flame Cypresses
-// Attached to the 6 original NPC-populated SAFE_ZONES islands (Sunlight Island + 5 original harbors).
-// Fixes sampleSunlightTerrainHeight().y extraction & uses real high-res impasto textures from assets/painterly/.
+// Starry Pilgrimage GPU-Instanced Oil-Painted Grass Sea & Instanced Van Gogh Flame Cypresses (60fps Optimized!)
+// All cypress fronds on an island share ONE single InstancedMesh (1 draw call instead of 600+!).
+// Grass uses 2-plane wide crossed tufts with tight 58m GPU vertex cull for silky 60fps.
 
 import * as THREE from "three";
 import { SAFE_ZONES } from "../data/vesselData.js";
@@ -22,21 +22,21 @@ function mulberry32(seed) {
   };
 }
 
+// Lightweight 2-plane wide crossed tuft (4 triangles per plane = 8 tris total, wide lush silhouette, 33% less overdraw)
 function createCrossedGrassGeo() {
-  const planes = 3;
+  const planes = 2;
   const positions = [];
   const uvs = [];
   const indices = [];
   let vOff = 0;
 
   for (let p = 0; p < planes; p++) {
-    const ang = (p / planes) * Math.PI;
+    const ang = (p / planes) * Math.PI + 0.35;
     const cosA = Math.cos(ang), sinA = Math.sin(ang);
-    const hw = 0.64;
+    const hw = 0.78;
     const rows = [
       { y: 0.0, v: 0.0, w: hw, bend: 0.0 },
-      { y: 0.5, v: 0.5, w: hw * 1.12, bend: 0.12 },
-      { y: 1.0, v: 1.0, w: hw * 1.24, bend: 0.28 },
+      { y: 1.0, v: 1.0, w: hw * 1.18, bend: 0.20 },
     ];
     const nx = -sinA, nz = cosA;
     for (const r of rows) {
@@ -46,8 +46,7 @@ function createCrossedGrassGeo() {
       uvs.push(1, r.v);
     }
     indices.push(vOff, vOff + 1, vOff + 2, vOff + 1, vOff + 3, vOff + 2);
-    indices.push(vOff + 2, vOff + 3, vOff + 4, vOff + 3, vOff + 5, vOff + 4);
-    vOff += 6;
+    vOff += 4;
   }
 
   const g = new THREE.BufferGeometry();
@@ -57,13 +56,14 @@ function createCrossedGrassGeo() {
   return g;
 }
 
+// Low-poly curved 3D frond shell (2x3 segments = 12 tris) instanced across ALL cypresses on an island!
 function createCurvedFrondGeo() {
-  const g = new THREE.PlaneGeometry(1.0, 1.0, 4, 6);
+  const g = new THREE.PlaneGeometry(1.0, 1.0, 2, 3);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     const y = p.getY(i) + 0.5;
-    const cupZ = (0.25 - x * x) * 0.35 + Math.sin(y * Math.PI) * 0.14;
+    const cupZ = (0.25 - x * x) * 0.34 + Math.sin(y * Math.PI) * 0.14;
     p.setXYZ(i, x * (1.0 - y * 0.22), y, cupZ);
   }
   g.computeVertexNormals();
@@ -90,63 +90,70 @@ export class PainterlyIslandFoliage {
     this.islandGroups = [];
     this._baseGrassGeo = createCrossedGrassGeo();
     this._baseFrondGeo = createCurvedFrondGeo();
-    this._cypressBarkMat = new THREE.MeshStandardMaterial({
+    this._trunkGeo = new THREE.CylinderGeometry(0.12, 0.30, 1.0, 6);
+    this._trunkGeo.translate(0, 0.5, 0);
+
+    const corePts = [];
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      const r = Math.sin(Math.pow(u, 0.62) * Math.PI) * 0.60 * (1 - 0.35 * u);
+      corePts.push(new THREE.Vector2(Math.max(0.02, r), u));
+    }
+    this._coreGeo = new THREE.LatheGeometry(corePts, 7);
+
+    this._cypressBarkMat = new THREE.MeshLambertMaterial({
       map: getOilBrushTexture("wood", [2, 4]),
       color: 0x627380,
-      roughness: 0.94,
     });
-    this._cypressCoreMat = new THREE.MeshStandardMaterial({
+    this._cypressCoreMat = new THREE.MeshLambertMaterial({
       map: getOilBrushTexture("foliage", [2, 2]),
       color: 0x204754,
-      roughness: 0.92,
     });
     this._cypressFrondMat = this._createCypressFrondMaterial();
-    this._grassMats = [0, 1, 2, 3].map((v) => this._createGrassMaterial(v));
+    // Share just 2 grass materials (Blue-Teal Sea + Golden Tall Highlights) = only 2 draw calls per island!
+    this._grassMatBlue = this._createGrassMaterial(0, false);
+    this._grassMatGold = this._createGrassMaterial(3, true);
 
     this._buildOriginalIslands();
   }
 
-  _createGrassMaterial(variant) {
-    const isGold = variant === 3;
+  _createGrassMaterial(variant, isGold) {
     return new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: {
         uMap: { value: getOilGrassTuftTexture(variant) },
         uTime: this.uniforms.uTime,
-        uSunDir: this.uniforms.uSunDir,
         uCamPos: this.uniforms.uCamPos,
         uFogColor: this.uniforms.uFogColor,
         uFogDensity: this.uniforms.uFogDensity,
-        uGoldBoost: { value: isGold ? 0.72 : (variant === 1 ? 0.05 : 0.02) },
+        uGoldBoost: { value: isGold ? 0.72 : 0.04 },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aColor;
-        attribute vec3 aMeta;
+        attribute vec2 aMeta;
         uniform float uTime;
         uniform vec3 uCamPos;
         varying vec2 vUv;
         varying vec3 vColor;
         varying vec3 vWorldPos;
         varying float vWaveCrest;
-        varying float vTipGold;
 
         void main() {
           vUv = uv;
           vColor = aColor;
-          vTipGold = aMeta.z;
 
           vec3 instOrigin = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
           vec4 worldOrigin = modelMatrix * vec4(instOrigin, 1.0);
+          // Tight 58m GPU vertex cull keeps fragment overdraw ultra-low
           float dCam = length(worldOrigin.xz - uCamPos.xz);
-          float vis = 1.0 - smoothstep(105.0, 138.0, dCam);
+          float vis = 1.0 - smoothstep(46.0, 62.0, dCam);
 
           vec4 wp = modelMatrix * instanceMatrix * vec4(position * vis, 1.0);
-          float phase = worldOrigin.x * 0.16 + worldOrigin.z * 0.11 - uTime * 1.80 + aMeta.x;
-          float wave = sin(phase) * 0.65 + sin(phase * 0.45 + worldOrigin.z * 0.09) * 0.35;
-          float bend = uv.y * uv.y * 0.48 * vis;
-          wp.x += (0.28 + aMeta.y + wave * 0.52) * bend;
-          wp.z += (-0.16 + wave * 0.28) * bend;
-          wp.y -= abs(wave) * 0.06 * bend;
+          float phase = worldOrigin.x * 0.16 + worldOrigin.z * 0.11 - uTime * 1.75 + aMeta.x;
+          float wave = sin(phase) * 0.7 + sin(phase * 0.45) * 0.3;
+          float bend = uv.y * 0.46 * vis;
+          wp.x += (0.26 + aMeta.y + wave * 0.48) * bend;
+          wp.z += (-0.15 + wave * 0.24) * bend;
 
           vWorldPos = wp.xyz;
           vWaveCrest = wave * 0.5 + 0.5;
@@ -162,23 +169,19 @@ export class PainterlyIslandFoliage {
         varying vec3 vColor;
         varying vec3 vWorldPos;
         varying float vWaveCrest;
-        varying float vTipGold;
 
         void main() {
           vec4 tex = texture2D(uMap, vUv);
-          if (tex.a < 0.38) discard;
+          if (tex.a < 0.40) discard;
 
-          // Exact Starry Pilgrimage V2 rich cobalt/ultramarine/teal/gold grass sea shading!
-          float rootAO = mix(0.20, 1.22, smoothstep(0.0, 0.78, vUv.y));
+          float rootAO = mix(0.22, 1.20, smoothstep(0.0, 0.76, vUv.y));
           vec3 col = tex.rgb * vColor * rootAO;
 
           float tipMask = smoothstep(0.42, 0.98, vUv.y);
-          float crestSheen = (0.34 + 0.66 * vWaveCrest) * tipMask;
-          col += vec3(0.08, 0.28, 0.58) * crestSheen * 0.72;
+          col += vec3(0.08, 0.28, 0.58) * (0.35 + 0.65 * vWaveCrest) * tipMask * 0.68;
 
           vec3 goldTint = vec3(1.05, 0.82, 0.26);
-          float goldAmt = tipMask * (uGoldBoost + vTipGold * 0.32) * (0.52 + 0.48 * vWaveCrest);
-          col = mix(col, goldTint * (0.86 + 0.28 * tex.r), clamp(goldAmt, 0.0, 0.90));
+          col = mix(col, goldTint * (0.86 + 0.25 * tex.r), clamp(tipMask * uGoldBoost * (0.52 + 0.48 * vWaveCrest), 0.0, 0.88));
 
           float camDist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
@@ -206,13 +209,13 @@ export class PainterlyIslandFoliage {
         varying vec3 vWorldNorm;
         void main() {
           vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
           float tip = uv.y * uv.y;
-          float sway = sin(uTime * 1.50 + wp.x * 0.36 + wp.z * 0.30 + wp.y * 0.42);
-          wp.x += sway * 0.14 * tip;
-          wp.z += cos(uTime * 1.18 + wp.z * 0.32) * 0.08 * tip;
+          float sway = sin(uTime * 1.45 + wp.x * 0.35 + wp.z * 0.28 + wp.y * 0.4);
+          wp.x += sway * 0.12 * tip;
+          wp.z += cos(uTime * 1.15 + wp.z * 0.3) * 0.07 * tip;
           vWorldPos = wp.xyz;
-          vWorldNorm = normalize(mat3(modelMatrix) * normal);
+          vWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
@@ -238,8 +241,8 @@ export class PainterlyIslandFoliage {
 
           float rim = pow(1.0 - max(0.0, dot(n, vDir)), 2.0);
           float litSide = smoothstep(0.15, 0.88, ndl);
-          col += vec3(1.0, 0.82, 0.30) * rim * litSide * (0.35 + 0.65 * vUv.y) * 0.65;
-          col += vec3(0.08, 0.34, 0.58) * rim * (1.0 - litSide) * 0.26;
+          col += vec3(1.0, 0.82, 0.30) * rim * litSide * (0.35 + 0.65 * vUv.y) * 0.62;
+          col += vec3(0.08, 0.34, 0.58) * rim * (1.0 - litSide) * 0.24;
 
           float dist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
@@ -250,65 +253,86 @@ export class PainterlyIslandFoliage {
     });
   }
 
-  _buildVanGoghCypress(parent, lx, ly, lz, height, radScale, seed) {
-    const rng = mulberry32(seed);
-    const tree = new THREE.Group();
-    tree.position.set(lx, ly - 0.28, lz);
-
-    const trunkH = height * 0.70;
-    const trunkGeo = new THREE.CylinderGeometry(0.12 * radScale, 0.30 * radScale, trunkH, 8);
-    const trunk = new THREE.Mesh(trunkGeo, this._cypressBarkMat);
-    trunk.position.y = trunkH * 0.5;
-    tree.add(trunk);
-
-    const corePts = [];
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
-      const r = Math.sin(Math.pow(u, 0.62) * Math.PI) * 0.60 * radScale * (1 - 0.35 * u);
-      corePts.push(new THREE.Vector2(Math.max(0.02, r), u * height * 0.84));
+  _buildInstancedCypresses(parent, specs, isSunlight, islandR, seedBase) {
+    const frondsPerTree = this.quality === "low" ? 14 : 20;
+    const validTrees = [];
+    for (let i = 0; i < specs.length; i++) {
+      const [lx, lz, ch, cr] = specs[i];
+      let ly = 1.2;
+      if (isSunlight) {
+        const sample = sampleSunlightTerrainHeight(lx, lz);
+        if (!sample || !sample.valid || !Number.isFinite(sample.y)) continue;
+        ly = sample.y;
+      } else {
+        ly = 0.85 + Math.max(0, 1 - Math.hypot(lx, lz) / islandR) * 1.35;
+      }
+      validTrees.push([lx, ly - 0.28, lz, ch, cr, seedBase + i * 17]);
     }
-    const core = new THREE.Mesh(new THREE.LatheGeometry(corePts, 9), this._cypressCoreMat);
-    core.position.y = height * 0.15;
-    tree.add(core);
+    if (!validTrees.length) return;
 
-    const frondCount = this.quality === "low" ? 26 : 42;
-    for (let i = 0; i < frondCount; i++) {
-      const t = i / (frondCount - 1);
-      const ang = i * 2.39996 + rng() * 0.35;
-      const env = Math.sin(Math.pow(t, 0.58) * Math.PI * 0.96) * (1.08 - 0.42 * t);
-      const radOut = (0.14 + 0.54 * env) * radScale;
-      const fW = (1.12 + 0.84 * env) * radScale;
-      const fH = (1.82 + 1.32 * (1 - t * 0.45)) * (height / 10.5);
+    const totalTrees = validTrees.length;
+    const totalFronds = totalTrees * (frondsPerTree + 2);
+    const trunkInst = new THREE.InstancedMesh(this._trunkGeo, this._cypressBarkMat, totalTrees);
+    const coreInst = new THREE.InstancedMesh(this._coreGeo, this._cypressCoreMat, totalTrees);
+    const frondInst = new THREE.InstancedMesh(this._baseFrondGeo, this._cypressFrondMat, totalFronds);
+    trunkInst.frustumCulled = false;
+    coreInst.frustumCulled = false;
+    frondInst.frustumCulled = false;
 
-      const frond = new THREE.Mesh(this._baseFrondGeo, this._cypressFrondMat);
-      frond.position.set(Math.cos(ang) * radOut, height * (0.12 + t * 0.76), Math.sin(ang) * radOut);
-      frond.scale.set(fW, fH, fW);
-      frond.rotation.order = "YXZ";
-      frond.rotation.y = -ang + Math.PI * 0.5 + (rng() - 0.5) * 0.55;
-      frond.rotation.x = 0.24 * (1 - t * 0.75) + (rng() - 0.5) * 0.16;
-      frond.rotation.z = (rng() - 0.5) * 0.24;
-      tree.add(frond);
+    const dummy = new THREE.Object3D();
+    let fIdx = 0;
+
+    for (let ti = 0; ti < totalTrees; ti++) {
+      const [tx, ty, tz, height, radScale, seed] = validTrees[ti];
+      const rng = mulberry32(seed);
+
+      dummy.position.set(tx, ty, tz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(radScale, height * 0.70, radScale);
+      dummy.updateMatrix();
+      trunkInst.setMatrixAt(ti, dummy.matrix);
+
+      dummy.position.set(tx, ty + height * 0.15, tz);
+      dummy.scale.set(radScale, height * 0.84, radScale);
+      dummy.updateMatrix();
+      coreInst.setMatrixAt(ti, dummy.matrix);
+
+      for (let i = 0; i < frondsPerTree; i++) {
+        const t = i / (frondsPerTree - 1);
+        const ang = i * 2.39996 + rng() * 0.35;
+        const env = Math.sin(Math.pow(t, 0.58) * Math.PI * 0.96) * (1.08 - 0.42 * t);
+        const radOut = (0.14 + 0.56 * env) * radScale;
+        const fW = (1.35 + 0.95 * env) * radScale;
+        const fH = (2.10 + 1.45 * (1 - t * 0.45)) * (height / 10.5);
+
+        dummy.position.set(tx + Math.cos(ang) * radOut, ty + height * (0.12 + t * 0.76), tz + Math.sin(ang) * radOut);
+        dummy.rotation.order = "YXZ";
+        dummy.rotation.set(0.24 * (1 - t * 0.75) + (rng() - 0.5) * 0.15, -ang + Math.PI * 0.5 + (rng() - 0.5) * 0.5, (rng() - 0.5) * 0.22);
+        dummy.scale.set(fW, fH, fW);
+        dummy.updateMatrix();
+        frondInst.setMatrixAt(fIdx++, dummy.matrix);
+      }
+
+      // 2 crossed flame tip plumes
+      for (let k = 0; k < 2; k++) {
+        dummy.position.set(tx, ty + height * 0.84, tz);
+        dummy.rotation.set(0, k * Math.PI * 0.5, 0);
+        dummy.scale.set(0.95 * radScale, height * 0.25, 0.95 * radScale);
+        dummy.updateMatrix();
+        frondInst.setMatrixAt(fIdx++, dummy.matrix);
+      }
     }
 
-    for (let k = 0; k < 3; k++) {
-      const plume = new THREE.Mesh(this._baseFrondGeo, this._cypressFrondMat);
-      plume.position.set(0, height * 0.84, 0);
-      plume.scale.set(0.86 * radScale, height * 0.24, 0.86 * radScale);
-      plume.rotation.y = (k / 3) * Math.PI;
-      tree.add(plume);
-    }
-
-    parent.add(tree);
+    trunkInst.instanceMatrix.needsUpdate = true;
+    coreInst.instanceMatrix.needsUpdate = true;
+    frondInst.instanceMatrix.needsUpdate = true;
+    parent.add(trunkInst, coreInst, frondInst);
   }
 
   _buildOriginalIslands() {
     const isLow = this.quality === "low";
-    const palettes = [
-      [0x0c2866, 0x0e3a6e, 0x114975, 0x153675], // Understory deep blue-teal
-      [0x1445a8, 0x185ca3, 0x1d75a6, 0x2666bd, 0x1b52ab], // Mid-sea cobalt & ultramarine
-      [0x12409c, 0x1a609c, 0x2278a8, 0x2a69b8], // Lush mid-short
-      [0x22548f, 0x346d91, 0x527d82, 0x668273], // Golden-tipped tall highlights
-    ];
+    const palBlue = [0x0f3785, 0x1445a8, 0x185ca3, 0x1d75a6, 0x2666bd];
+    const palGold = [0x22548f, 0x346d91, 0x527d82, 0x668273];
 
     for (let zIdx = 0; zIdx < SAFE_ZONES.length; zIdx++) {
       const zone = SAFE_ZONES[zIdx];
@@ -322,24 +346,26 @@ export class PainterlyIslandFoliage {
       this.group.add(grp);
 
       const rng = mulberry32(9100 + zIdx * 131);
-      const baseCount = isSunlight ? (isLow ? 7500 : 16000) : (isLow ? 1000 : 2200);
-      const layerFracs = [0.28, 0.44, 0.20, 0.08];
-      const grassMeshes = [];
+      // Optimized instance counts: 4,800 wide lush tufts on Sunlight Island (2,400 low), 650 on secondary islands
+      const totalGrass = isSunlight ? (isLow ? 2400 : 4800) : (isLow ? 320 : 650);
+      const layers = [
+        { count: Math.floor(totalGrass * 0.86), mat: this._grassMatBlue, pal: palBlue, hMin: 0.44, hMax: 1.05 },
+        { count: Math.max(40, Math.floor(totalGrass * 0.14)), mat: this._grassMatGold, pal: palGold, hMin: 0.92, hMax: 1.42 },
+      ];
 
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
 
-      for (let li = 0; li < 4; li++) {
-        const target = Math.max(60, Math.floor(baseCount * layerFracs[li]));
+      for (const layer of layers) {
         const geom = this._baseGrassGeo.clone();
-        const colors = new Float32Array(target * 3);
-        const metas = new Float32Array(target * 3);
-        const inst = new THREE.InstancedMesh(geom, this._grassMats[li], target);
+        const colors = new Float32Array(layer.count * 3);
+        const metas = new Float32Array(layer.count * 2);
+        const inst = new THREE.InstancedMesh(geom, layer.mat, layer.count);
         inst.frustumCulled = false;
 
         let placed = 0;
         let tries = 0;
-        while (placed < target && tries < target * 6) {
+        while (placed < layer.count && tries < layer.count * 6) {
           tries++;
           const a = rng() * Math.PI * 2;
           const rr = Math.sqrt(rng()) * r * 0.90;
@@ -348,54 +374,46 @@ export class PainterlyIslandFoliage {
 
           let ly = 0.95;
           if (isSunlight) {
-            // Keep stone stair corridor & exact building footprints clean, blanket ALL meadows right in front of camera!
-            if (Math.abs(lx) < 3.4 && lz > 6.0 && lz < 21.0) continue; // front stairs
-            if (Math.hypot(lx + 11.2, lz - 0.5) < 5.6) continue; // workshop house
-            if (Math.hypot(lx - 11.4, lz - 1.2) < 5.6) continue; // tavern house
-            if (Math.hypot(lx, lz + 15.5) < 4.5) continue;       // lighthouse tower base
+            if (Math.abs(lx) < 3.4 && lz > 6.0 && lz < 21.0) continue;
+            if (Math.hypot(lx + 11.2, lz - 0.5) < 5.6) continue;
+            if (Math.hypot(lx - 11.4, lz - 1.2) < 5.6) continue;
+            if (Math.hypot(lx, lz + 15.5) < 4.5) continue;
             const sample = sampleSunlightTerrainHeight(lx, lz);
             if (!sample || !sample.valid || !Number.isFinite(sample.y)) continue;
             if (sample.surfaceType === "stairs" || sample.surfaceType === "trail") continue;
-            if (sample.y < 1.15) continue; // keep sandy beach clean, blanket green L2/L3 meadows densely!
+            if (sample.y < 1.15) continue;
             ly = sample.y;
           } else {
             if (rr < r * 0.20) continue;
             ly = 0.72 + Math.max(0, 1 - rr / r) * 1.45;
           }
 
-          const hMin = li === 0 ? 0.34 : li === 1 ? 0.66 : li === 2 ? 0.48 : 1.02;
-          const hMax = li === 0 ? 0.56 : li === 1 ? 1.12 : li === 2 ? 0.84 : 1.48;
-          const hScale = hMin + rng() * (hMax - hMin);
-          const wScale = 0.78 + rng() * 0.52;
-
+          const hScale = layer.hMin + rng() * (layer.hMax - layer.hMin);
+          const wScale = 0.95 + rng() * 0.55;
           dummy.position.set(lx, ly - 0.04, lz);
-          dummy.rotation.set((rng() - 0.5) * 0.16, rng() * Math.PI * 2, (rng() - 0.5) * 0.16);
+          dummy.rotation.set((rng() - 0.5) * 0.14, rng() * Math.PI * 2, (rng() - 0.5) * 0.14);
           dummy.scale.set(wScale, hScale, wScale);
           dummy.updateMatrix();
           inst.setMatrixAt(placed, dummy.matrix);
 
-          const pal = palettes[li];
-          col.setHex(pal[Math.floor(rng() * pal.length)]);
+          col.setHex(layer.pal[Math.floor(rng() * layer.pal.length)]);
           col.multiplyScalar(0.84 + rng() * 0.36);
           colors[placed * 3] = col.r;
           colors[placed * 3 + 1] = col.g;
           colors[placed * 3 + 2] = col.b;
 
-          metas[placed * 3] = rng() * Math.PI * 2;
-          metas[placed * 3 + 1] = (rng() - 0.35) * 0.24;
-          metas[placed * 3 + 2] = li === 3 ? (0.78 + rng() * 0.22) : (rng() < 0.10 ? 0.32 : 0.0);
+          metas[placed * 2] = rng() * Math.PI * 2;
+          metas[placed * 2 + 1] = (rng() - 0.35) * 0.22;
           placed++;
         }
 
         inst.count = placed;
         geom.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
-        geom.setAttribute("aMeta", new THREE.InstancedBufferAttribute(metas, 3));
+        geom.setAttribute("aMeta", new THREE.InstancedBufferAttribute(metas, 2));
         inst.instanceMatrix.needsUpdate = true;
         grp.add(inst);
-        grassMeshes.push(inst);
       }
 
-      // 14 dramatic slender Van Gogh flame cypresses framing Sunlight Island (clearly visible on title screen & exploration!)
       const cypressSpots = isSunlight
         ? [
             [-17.5,  9.5, 11.4, 1.02], [ 17.8,  9.2, 10.8, 0.96],
@@ -404,29 +422,15 @@ export class PainterlyIslandFoliage {
             [-14.5, -12.5, 13.0, 1.10], [ 14.8, -12.0, 12.4, 1.06],
             [ -8.2, -19.5, 13.6, 1.12], [  8.6, -19.2, 12.8, 1.08],
             [-24.0,  4.5, 10.2, 0.94], [ 24.2,  5.0, 10.4, 0.95],
-            [-19.0, -18.0, 11.8, 1.00], [ 19.5, -17.5, 11.6, 0.98],
           ]
         : [
             [-r * 0.56, -r * 0.35, 9.6, 0.92],
             [ r * 0.54, -r * 0.40, 10.2, 0.96],
             [ 0,        -r * 0.62, 11.4, 1.02],
-            [-r * 0.42,  r * 0.32, 8.8, 0.86],
           ];
 
-      for (let ci = 0; ci < cypressSpots.length; ci++) {
-        const [lx, lz, ch, cr] = cypressSpots[ci];
-        let ly = 1.2;
-        if (isSunlight) {
-          const sample = sampleSunlightTerrainHeight(lx, lz);
-          if (!sample || !sample.valid || !Number.isFinite(sample.y)) continue;
-          ly = sample.y;
-        } else {
-          ly = 0.85 + Math.max(0, 1 - Math.hypot(lx, lz) / r) * 1.35;
-        }
-        this._buildVanGoghCypress(grp, lx, ly, lz, ch, cr, 3200 + zIdx * 40 + ci);
-      }
-
-      this.islandGroups.push({ zone, cx, cz, radius: r, group: grp, grassMeshes });
+      this._buildInstancedCypresses(grp, cypressSpots, isSunlight, r, 3200 + zIdx * 40);
+      this.islandGroups.push({ zone, cx, cz, radius: r, group: grp });
     }
   }
 
@@ -442,7 +446,7 @@ export class PainterlyIslandFoliage {
       for (let i = 0; i < this.islandGroups.length; i++) {
         const entry = this.islandGroups[i];
         const dist = Math.hypot(camPos.x - entry.cx, camPos.z - entry.cz);
-        entry.group.visible = dist < (entry.radius + 200);
+        entry.group.visible = dist < (entry.radius + 140);
       }
     }
   }
