@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mx98pcoq";
+const CACHE_NAME = "crazy-fishing-world-mx993ua9";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -169,6 +169,17 @@ const CORE_ASSETS = [
   "./assets/ocean/ocean_caustics.png",
   "./assets/ocean/ocean_foam.png",
   "./assets/ocean/ocean_normal.png",
+  "./assets/painterly/cypress_bark_oil.jpg",
+  "./assets/painterly/cypress_foliage_oil.jpg",
+  "./assets/painterly/cypress_frond.png",
+  "./assets/painterly/fabric_red_oil.jpg",
+  "./assets/painterly/grass_tuft_0.png",
+  "./assets/painterly/grass_tuft_1.png",
+  "./assets/painterly/grass_tuft_2.png",
+  "./assets/painterly/grass_tuft_3.png",
+  "./assets/painterly/ground_oil.jpg",
+  "./assets/painterly/sky_starry.jpg",
+  "./assets/painterly/stone_blue_oil.jpg",
   "./vendor/three/addons/loaders/GLTFLoader.js",
   "./vendor/three/addons/utils/BufferGeometryUtils.js",
   "./vendor/three/addons/utils/SkeletonUtils.js",

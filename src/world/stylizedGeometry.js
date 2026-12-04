@@ -8,38 +8,38 @@ import { upgradeMaterialToPainterly } from "./painterlyStyle.js";
 import { clamp } from "../utils/utils.js";
 
 export const SUNLIGHT_PALETTE = Object.freeze({
-  roofBlue: 0x286ba8,
-  roofBlueDark: 0x204f83,
-  roofBlueLight: 0x438ac2,
+  roofBlue: 0x16428a,
+  roofBlueDark: 0x0d2a5c,
+  roofBlueLight: 0x2968b8,
 
-  wallCream: 0xf6e8ce,
-  wallWarm: 0xe9d9ba,
+  wallCream: 0xb8c8de,
+  wallWarm: 0x8ea6c7,
 
-  woodDark: 0x654126,
-  woodMain: 0xa16b3d,
-  woodLight: 0xc7945d,
+  woodDark: 0x3d2e2a,
+  woodMain: 0x664938,
+  woodLight: 0x8f6948,
 
-  cliffDark: 0x927050,
-  cliffMain: 0xb48e66,
-  cliffLight: 0xcfad83,
+  cliffDark: 0x243b5e,
+  cliffMain: 0x36557d,
+  cliffLight: 0x4f729c,
 
-  grassMain: 0x83bc51,
-  grassLight: 0xa0cf63,
-  grassDark: 0x61983f,
+  grassMain: 0x1c5994,
+  grassLight: 0x2d7ab0,
+  grassDark: 0x0f3669,
 
-  leafDark: 0x367743,
-  leafMain: 0x4e9a46,
-  leafLight: 0x79b951,
+  leafDark: 0x133e54,
+  leafMain: 0x1f5c6e,
+  leafLight: 0x327d87,
 
-  sand: 0xf1d8a1,
-  sandWet: 0xd9bb82,
-  shallowTeal: 0x56c7be,
-  seabedDeep: 0x2c6e7a,
+  sand: 0x4b6a8f,
+  sandWet: 0x2d4a6e,
+  shallowTeal: 0x1e7899,
+  seabedDeep: 0x0a2554,
 
-  stone: 0xa7aaa3,
-  stoneDark: 0x7f8688,
-  stoneLight: 0xc4c5b7,
-  roadWarm: 0xebdcb9,
+  stone: 0x7590b5,
+  stoneDark: 0x486082,
+  stoneLight: 0x9db4d4,
+  roadWarm: 0x6f89ad,
 
   coralRed: 0xdd6651,
   flowerPink: 0xf38aa7,
@@ -101,15 +101,20 @@ export function getSunlightMaterials() {
     rope: lamb(P.rope),
     gold: lamb(P.gold),
     trimWhite: lamb(0xfaf6eb),
-    windowDark: new THREE.MeshBasicMaterial({ color: 0x263545 }),
+    windowDark: new THREE.MeshBasicMaterial({ color: 0xffe082 }),
     glow: new THREE.MeshBasicMaterial({ color: 0xffe68a }),
     waterPool: toon(P.waterPool, { transparent: true, opacity: 0.88 }),
     waterFoam: new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }),
     shoreFoam: new THREE.MeshBasicMaterial({ color: 0xf4ffff, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }),
   };
   for (const [k, m] of Object.entries(_sharedMats)) {
-    const kind = /stone|cliff|road/i.test(k) ? "stone" : /wood|rope/i.test(k) ? "wood" : /grass|leaf|terrain/i.test(k) ? "ground" : "general";
-    upgradeMaterialToPainterly(m, { kind, rimStrength: /roof|gold|coral/i.test(k) ? 0.42 : 0.28, skipColorMap: /vertex|Instanced/i.test(k) });
+    const kind = /stone|cliff|road|wall/i.test(k) ? "stone" : /wood|rope/i.test(k) ? "wood" : /coral|roof/i.test(k) ? "fabric" : "ground";
+    upgradeMaterialToPainterly(m, {
+      kind,
+      rimStrength: /roof|gold|coral|stone/i.test(k) ? 0.46 : 0.34,
+      skipColorMap: /Instanced/i.test(k),
+      repeat: /vertex|terrain/i.test(k) ? [10, 10] : [2, 2],
+    });
   }
   return _sharedMats;
 }

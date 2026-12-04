@@ -448,8 +448,8 @@ const FRAG = /* glsl */ `
     float depthT = clamp((dist - 10.0) / 130.0, 0.0, 1.0);
     vec3 nightShallow = vec3(0.09, 0.34, 0.56);
     vec3 nightDeep    = vec3(0.025, 0.09, 0.27);
-    vec3 shallowCol = mix(nightShallow, uShallowColor * vec3(0.88, 1.02, 1.08), uDayFactor);
-    vec3 deepCol    = mix(nightDeep, uDeepColor * vec3(0.82, 0.94, 1.15), uDayFactor);
+    vec3 shallowCol = mix(vec3(0.11, 0.46, 0.64), vec3(0.14, 0.50, 0.68), uDayFactor);
+    vec3 deepCol    = mix(vec3(0.025, 0.095, 0.275), vec3(0.045, 0.15, 0.38), uDayFactor);
     vec3 baseCol = mix(shallowCol, deepCol, smoothstep(0.0, 1.0, depthT));
 
     vec3 waterCol = mix(baseCol * 0.46, baseCol * 1.24, impasto * 0.62 + smoothstep(0.14, 0.86, vCrest) * 0.48);
@@ -477,7 +477,7 @@ const FRAG = /* glsl */ `
     float lanternPool = 1.0 - smoothstep(18.0, 86.0, dist);
     float nightVis = mix(0.46, 1.06, lanternPool);
 
-    vec3 col = waterCol * mix(nightVis, 1.06, uDayFactor);
+    vec3 col = waterCol * mix(max(0.76, nightVis), 1.08, uDayFactor);
     col += vec3(0.24, 0.18, 0.08) * lanternPool * nightFactor * (0.65 + vCrest * 0.55);
     col = mix(col, uFoamColor * mix(mix(0.55, 0.96, lanternPool), 1.0, uDayFactor), foam);
     float harborLight = uHarborLight.z > 0.01

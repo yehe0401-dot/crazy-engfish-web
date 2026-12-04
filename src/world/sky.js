@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import { lerp, clamp, smoothstep01, degToRad, randRange } from "../utils/utils.js";
+import { getOilSkyTexture } from "./painterlyStyle.js";
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vWorldDir;
@@ -14,6 +15,7 @@ const SKY_VERT = /* glsl */ `
 `;
 
 const SKY_FRAG = /* glsl */ `
+  uniform sampler2D uSkyMap;
   uniform vec3 uTopColor;
   uniform vec3 uMidColor;
   uniform vec3 uHorizonColor;
@@ -25,64 +27,38 @@ const SKY_FRAG = /* glsl */ `
 
   varying vec3 vWorldDir;
 
-  float sHash(vec2 p) {
-    p = fract(p * vec2(127.1, 311.7));
-    p += dot(p, p + 34.5);
-    return fract(p.x * p.y);
-  }
-  float sNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x),
-      mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
-
   void main() {
-    vec3 dir = normalize(vWorldDir);
-    float h = clamp(dir.y, 0.0, 1.0);
-    float lon = atan(dir.x, -dir.z);
-    float lat = asin(clamp(dir.y, -0.2, 1.0));
+    vec3 d = normalize(vWorldDir);
+    // Exact Starry Pilgrimage equirectangular panoramic Van Gogh Starry Night sky dome!
+    float lon = atan(d.x, -d.z);
+    float u = fract(lon / 6.2831853 + 0.5 + 0.14);
+    float elev = asin(clamp(d.y, -0.2, 1.0));
+    float v = clamp(elev / 1.44, 0.0, 0.985);
 
-    vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
-    col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
+    vec2 swirlOff = vec2(
+      sin(v * 7.5 + uTime * 0.12) * 0.0032,
+      cos(u * 12.566 - uTime * 0.10) * 0.0022
+    ) * smoothstep(0.05, 0.45, v);
 
-    vec2 skyUv = vec2(lon * 2.2, lat * 4.2);
-    float swirlA = sin(skyUv.x * 1.4 + sin(skyUv.y * 2.2 + uTime * 0.06) * 1.6);
-    float swirlB = cos(skyUv.y * 3.1 - cos(skyUv.x * 1.8 - uTime * 0.05) * 1.4);
-    vec2 warpedUv = skyUv + vec2(swirlA * 0.65, swirlB * 0.45);
-    float brushBand = sin(warpedUv.y * 6.5 + sNoise(warpedUv * 2.4) * 2.8) * 0.5 + 0.5;
-    float strokeTex = sNoise(vec2(warpedUv.x * 5.2, warpedUv.y * 14.0));
-    float skyMask = smoothstep(0.04, 0.34, h);
+    vec3 skyCol = texture2D(uSkyMap, vec2(fract(u + swirlOff.x), clamp(v + swirlOff.y, 0.01, 0.99))).rgb;
 
-    vec3 dayRibbon = mix(vec3(0.18, 0.52, 0.92), vec3(0.96, 0.94, 0.82), smoothstep(0.45, 0.88, brushBand * 0.7 + strokeTex * 0.4));
-    vec3 nightRibbon = mix(vec3(0.04, 0.14, 0.42), vec3(0.22, 0.56, 0.92), smoothstep(0.35, 0.85, brushBand * 0.72 + strokeTex * 0.38));
-    vec3 ribbon = mix(nightRibbon, dayRibbon, uDayFactor);
-    col = mix(col, ribbon, skyMask * mix(0.56, 0.30, uDayFactor));
+    // Twinkling golden Van Gogh starry highlights
+    float goldMask = smoothstep(0.54, 0.90, skyCol.r * 0.65 + skyCol.g * 0.35 - skyCol.b * 0.45);
+    float twinkle = 0.92 + 0.18 * sin(uTime * 2.1 + u * 47.0 + v * 31.0);
+    skyCol += vec3(0.40, 0.28, 0.08) * goldMask * twinkle;
 
-    vec3 sDir = normalize(uSunDir);
-    float sunDot = max(dot(dir, sDir), 0.0);
-    float sunRings = sin(acos(clamp(sunDot, 0.0, 1.0)) * 55.0 - uTime * 0.4) * 0.5 + 0.5;
-    float sunHalo = pow(sunDot, 8.0) * (0.38 + 0.14 * sunRings) * uDayFactor;
-    float sunRing = smoothstep(0.990, 0.996, sunDot) * 0.52 * uDayFactor;
-    float sunDisc = smoothstep(0.9962, 0.9974, sunDot) * uDayFactor;
-    col += uSunColor * (sunHalo + sunRing) + vec3(1.0, 0.98, 0.86) * sunDisc * 1.45;
-
-    float nightFactor = 1.0 - uDayFactor;
+    // Radiant golden moon halo
     vec3 mDir = normalize(uMoonDir);
-    float moonDot = max(dot(dir, mDir), 0.0);
-    float moonRings = sin(acos(clamp(moonDot, 0.0, 1.0)) * 48.0 + strokeTex * 2.0) * 0.5 + 0.5;
-    float moonHalo = pow(moonDot, 10.0) * (0.42 + 0.18 * moonRings) * nightFactor;
-    float moonGlow = pow(moonDot, 72.0) * 0.75 * nightFactor;
-    float moonDisc = smoothstep(0.9952, 0.9966, moonDot) * nightFactor;
-    vec3 moonCol = vec3(1.0, 0.90, 0.52);
-    col += vec3(1.0, 0.82, 0.34) * (moonHalo + moonGlow);
-    col = mix(col, moonCol * 1.25, clamp(moonDisc, 0.0, 1.0));
+    float moonDot = max(0.0, dot(d, mDir));
+    float moonHalo = pow(moonDot, 14.0) * 0.34 + pow(moonDot, 84.0) * 0.52;
+    skyCol += vec3(1.0, 0.84, 0.40) * moonHalo;
 
-    gl_FragColor = vec4(col, 1.0);
+    // Deep Starry Night ultramarine horizon mist blend (eliminates any horizon seam)
+    float horizonMist = 1.0 - smoothstep(0.0, 0.19, d.y);
+    vec3 mistCol = vec3(0.045, 0.115, 0.285);
+    vec3 finalCol = mix(skyCol * 1.12, mistCol, smoothstep(0.0, 1.0, horizonMist));
+
+    gl_FragColor = vec4(finalCol, 1.0);
   }
 `;
 
@@ -102,6 +78,7 @@ export class SkySystem {
       depthWrite: false,
       fog: false,
       uniforms: {
+        uSkyMap: { value: getOilSkyTexture() },
         uTopColor: { value: new THREE.Color(0x2d8be8) },
         uMidColor: { value: new THREE.Color(0x6ec7f7) },
         uHorizonColor: { value: new THREE.Color(0xcff6f5) },
@@ -125,6 +102,8 @@ export class SkySystem {
     scene.add(this.stars);
 
     this.clouds = this.buildClouds();
+    // Hide flat low-poly white cartoon clouds so the real Van Gogh Starry Night sky dome shines cleanly
+    this.clouds.visible = false;
     scene.add(this.clouds);
 
     this._fogDay = new THREE.Color();
@@ -230,10 +209,11 @@ export class SkySystem {
     const zFog = zone?.fog || loc.fog;
     const blendK = this._zoneInitialized ? 1 - Math.exp(-3.7 * dt) : 1;
     this._zoneInitialized = true;
-    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(atm?.hemiSky ?? 0xa4ebff), blendK);
-    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(atm?.hemiGnd ?? 0x4ca687), blendK);
-    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(atm?.sunTint ?? 0xfff8e6), blendK);
-    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(zFog?.day ?? loc.fog.day), blendK);
+    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x4c82e6), blendK);
+    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x0c224a), blendK);
+    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xffe198), blendK);
+    // Starry Pilgrimage deep ultramarine atmosphere across the whole world
+    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(0x0c2046), blendK);
     this._zoneFogNight.lerp(this._zoneTargetColor.setHex(zFog?.night ?? 0x0e1f3a), blendK);
     this._zoneFogDensity = lerp(this._zoneFogDensity, zFog?.density ?? loc.fog.density, blendK);
     this._zoneExposure = lerp(this._zoneExposure, atm?.exposure ?? 1.08, blendK);
