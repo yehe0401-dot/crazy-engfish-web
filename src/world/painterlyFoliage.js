@@ -144,9 +144,9 @@ export class PainterlyIslandFoliage {
 
           vec3 instOrigin = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
           vec4 worldOrigin = modelMatrix * vec4(instOrigin, 1.0);
-          // Tight 58m GPU vertex cull keeps fragment overdraw ultra-low
+          // Keep sunlit grass sea lushly visible even while approaching the island by boat!
           float dCam = length(worldOrigin.xz - uCamPos.xz);
-          float vis = 1.0 - smoothstep(46.0, 62.0, dCam);
+          float vis = 1.0 - smoothstep(135.0, 175.0, dCam);
 
           vec4 wp = modelMatrix * instanceMatrix * vec4(position * vis, 1.0);
           float phase = worldOrigin.x * 0.16 + worldOrigin.z * 0.11 - uTime * 1.75 + aMeta.x;
@@ -237,12 +237,13 @@ export class PainterlyIslandFoliage {
           if (!gl_FrontFacing) n = -n;
           vec3 vDir = normalize(cameraPosition - vWorldPos);
           float ndl = dot(n, normalize(uSunDir)) * 0.5 + 0.5;
-          float shade = mix(0.62, 1.34, smoothstep(0.18, 0.88, ndl));
-          vec3 col = tex.rgb * vec3(0.86, 1.22, 0.96) * shade;
+          // Bright sunlit emerald-teal cypresses with warm golden sunlight rim (never black silhouettes!)
+          float shade = mix(0.86, 1.48, smoothstep(0.12, 0.86, ndl));
+          vec3 col = tex.rgb * vec3(0.92, 1.34, 1.04) * shade + vec3(0.05, 0.14, 0.10);
 
-          float rim = pow(1.0 - max(0.0, dot(n, vDir)), 2.0);
-          float litSide = smoothstep(0.15, 0.88, ndl);
-          col += vec3(1.0, 0.82, 0.30) * rim * litSide * (0.35 + 0.65 * vUv.y) * 0.62;
+          float rim = pow(1.0 - max(0.0, dot(n, vDir)), 1.9);
+          float litSide = smoothstep(0.08, 0.85, ndl);
+          col += vec3(1.0, 0.88, 0.38) * rim * litSide * (0.35 + 0.65 * vUv.y) * 0.78;
           col += vec3(0.08, 0.34, 0.58) * rim * (1.0 - litSide) * 0.24;
 
           float dist = length(cameraPosition - vWorldPos);
@@ -442,7 +443,7 @@ export class PainterlyIslandFoliage {
       for (let i = 0; i < this.islandGroups.length; i++) {
         const entry = this.islandGroups[i];
         const dist = Math.hypot(camPos.x - entry.cx, camPos.z - entry.cz);
-        entry.group.visible = dist < (entry.radius + 140);
+        entry.group.visible = dist < (entry.radius + 210);
       }
     }
   }

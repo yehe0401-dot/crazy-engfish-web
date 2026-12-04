@@ -136,21 +136,28 @@ export function buildSunlitOilIsland(parent) {
   const colliders = [];
 
   // Shared bright sunlit Van Gogh oil-painting materials
+  // Bright sunlit oil-painting materials (prevent dark backlit silhouette on front approach!)
   const groundMat = new THREE.MeshLambertMaterial({
     map: getOilBrushTexture("ground", [12, 10]),
     vertexColors: true,
+    emissive: new THREE.Color(0x1e5c4a),
+    emissiveIntensity: 0.42,
   });
   upgradeMaterialToPainterly(groundMat, { kind: "ground", skipColorMap: true });
 
   const stoneMat = new THREE.MeshLambertMaterial({
     map: getOilBrushTexture("stone", [2, 2]),
-    color: 0xd4dfeb,
+    color: 0xeaf2fa,
+    emissive: new THREE.Color(0x3a4d66),
+    emissiveIntensity: 0.36,
   });
   upgradeMaterialToPainterly(stoneMat, { kind: "stone", skipColorMap: true });
 
   const darkStoneMat = new THREE.MeshLambertMaterial({
     map: getOilBrushTexture("stone", [2, 2]),
-    color: 0x8ea7c4,
+    color: 0xb0c6de,
+    emissive: new THREE.Color(0x283952),
+    emissiveIntensity: 0.32,
   });
   upgradeMaterialToPainterly(darkStoneMat, { kind: "stone", skipColorMap: true });
 
@@ -370,40 +377,72 @@ export function buildSunlitOilIsland(parent) {
     tg.add(shaft);
   }
 
-  // Recessed glowing golden sanctuary portal
+  // Projecting stone porch + UNOBSTRUCTED radiant glowing golden sanctuary portal (z=3.26, clear of r=3.12 tower wall!)
   for (const s of [-1, 1]) {
-    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 3.2, 1.15), darkStoneMat);
-    jamb.position.set(s * 1.48, 3.3, 3.15);
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.72, 3.4, 1.25), darkStoneMat);
+    jamb.position.set(s * 1.52, 3.35, 3.38);
     tg.add(jamb);
   }
-  const archHood = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.34, 10, 20, Math.PI), stoneMat);
-  archHood.position.set(0, 4.78, 3.22);
+  const archHood = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.36, 10, 22, Math.PI), stoneMat);
+  archHood.position.set(0, 4.90, 3.45);
   tg.add(archHood);
 
   const portalShape = new THREE.Shape();
-  portalShape.moveTo(-1.18, 0);
-  portalShape.lineTo(-1.18, 2.95);
-  portalShape.absarc(0, 2.95, 1.18, Math.PI, 0, true);
-  portalShape.lineTo(1.18, 0);
+  portalShape.moveTo(-1.24, 0);
+  portalShape.lineTo(-1.24, 3.05);
+  portalShape.absarc(0, 3.05, 1.24, Math.PI, 0, true);
+  portalShape.lineTo(1.24, 0);
   portalShape.closePath();
-  const portalMesh = new THREE.Mesh(new THREE.ShapeGeometry(portalShape, 20), new THREE.MeshBasicMaterial({ color: 0xffdf7a }));
-  portalMesh.position.set(0, 1.78, 2.74);
+  const portalMesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(portalShape, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffe88c, side: THREE.DoubleSide })
+  );
+  portalMesh.position.set(0, 1.76, 3.28);
   tg.add(portalMesh);
 
-  // Golden celestial sun-rings crowning the sanctuary
-  const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.13, 10, 56), goldMat);
-  ringOuter.position.set(0, 11.6, 0.2);
+  // Soft additive golden glow halo around the sanctuary portal & crown
+  if (typeof document !== "undefined") {
+    const gc = document.createElement("canvas");
+    gc.width = 128; gc.height = 128;
+    const gctx = gc.getContext("2d");
+    const gg = gctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gg.addColorStop(0.0, "rgba(255, 250, 210, 0.95)");
+    gg.addColorStop(0.30, "rgba(255, 216, 98, 0.65)");
+    gg.addColorStop(0.65, "rgba(255, 178, 52, 0.18)");
+    gg.addColorStop(1.0, "rgba(255, 150, 30, 0.0)");
+    gctx.fillStyle = gg;
+    gctx.fillRect(0, 0, 128, 128);
+    const glowTex = new THREE.CanvasTexture(gc);
+    glowTex.colorSpace = THREE.SRGBColorSpace;
+    const portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffd86b, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    portalGlow.position.set(0, 3.65, 3.95);
+    portalGlow.scale.set(7.8, 7.8, 1.0);
+    tg.add(portalGlow);
+
+    const spireGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffe694, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spireGlow.position.set(0, 15.6, 0.5);
+    spireGlow.scale.set(9.2, 9.2, 1.0);
+    tg.add(spireGlow);
+  }
+
+  // Prominent radiant golden celestial sun-rings crowning the sanctuary
+  const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(4.45, 0.19, 12, 56), goldMat);
+  ringOuter.position.set(0, 11.8, 0.25);
   ringOuter.rotation.x = 0.28;
   tg.add(ringOuter);
 
-  const ringInner = new THREE.Mesh(new THREE.TorusGeometry(2.95, 0.10, 10, 48), goldMat);
-  ringInner.position.set(0, 12.2, 0.2);
+  const ringInner = new THREE.Mesh(new THREE.TorusGeometry(3.10, 0.15, 10, 48), goldMat);
+  ringInner.position.set(0, 12.3, 0.25);
   ringInner.rotation.x = -0.35;
   ringInner.rotation.y = 0.45;
   tg.add(ringInner);
 
-  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.08, 8, 40), goldMat);
-  haloRing.position.set(0, 17.5, 0);
+  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(2.20, 0.13, 10, 40), goldMat);
+  haloRing.position.set(0, 17.6, 0);
   haloRing.rotation.x = Math.PI / 2;
   tg.add(haloRing);
 
