@@ -402,12 +402,30 @@ const FRAG = /* glsl */ `
   varying float vFogDepth;
   varying float vDisturb;
 
-  // Fast loop-free stylized Wind Waker foam interference pattern
-  float fastFoamWeb(vec2 p, float t) {
-    float a = sin(p.x * 2.1 + sin(p.y * 1.6 + t * 0.7));
-    float b = sin(p.y * 2.3 - cos(p.x * 1.5 - t * 0.55));
-    float c = sin((p.x + p.y) * 1.45 + t * 0.45);
-    return abs(a + b * 0.75 + c * 0.45);
+  // Painterly Van Gogh domain-warped impasto ocean brushstrokes
+  float pHash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float pNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = pHash(i);
+    float b = pHash(i + vec2(1.0, 0.0));
+    float c = pHash(i + vec2(0.0, 1.0));
+    float d = pHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float pFbm(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      s += a * pNoise(p);
+      p = p * 2.04 + vec2(11.3, 6.7);
+      a *= 0.5;
+    }
+    return s;
   }
 
   void main() {
@@ -418,45 +436,54 @@ const FRAG = /* glsl */ `
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    float depthT = clamp((dist - 8.0) / 110.0, 0.0, 1.0);
-    vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.0, 1.0, depthT));
+    vec2 warp = vec2(
+      pFbm(wp * 0.048 + vec2(uTime * 0.08, -uTime * 0.04)),
+      pFbm(wp * 0.048 + vec2(-uTime * 0.05, uTime * 0.07) + 4.7)
+    );
+    vec2 strokeUv = vec2(wp.x * (0.22 * uFoamScale) + warp.x * 3.1 + uTime * 0.24, wp.y * (0.56 * uFoamScale) + warp.y * 2.4 - uTime * 0.14);
+    float brush = pFbm(strokeUv);
+    float brushFine = pNoise(strokeUv * vec2(2.4, 4.4) + vec2(uTime * 0.35, 0.0));
+    float impasto = smoothstep(0.30, 0.78, brush * 0.72 + brushFine * 0.35);
 
-    vec3 waterCol = mix(baseCol * 0.42, baseCol * 1.28, smoothstep(0.12, 0.85, vCrest));
-    float sss = smoothstep(0.55, 0.92, vCrest) * clamp(uWaveScale * 0.35, 0.0, 0.85);
-    waterCol += vec3(0.08, 0.48, 0.58) * sss;
+    float depthT = clamp((dist - 10.0) / 130.0, 0.0, 1.0);
+    vec3 nightShallow = vec3(0.09, 0.34, 0.56);
+    vec3 nightDeep    = vec3(0.025, 0.09, 0.27);
+    vec3 shallowCol = mix(nightShallow, uShallowColor * vec3(0.88, 1.02, 1.08), uDayFactor);
+    vec3 deepCol    = mix(nightDeep, uDeepColor * vec3(0.82, 0.94, 1.15), uDayFactor);
+    vec3 baseCol = mix(shallowCol, deepCol, smoothstep(0.0, 1.0, depthT));
 
-    float ndotl = clamp(dot(N, L) * 0.6 + 0.48, 0.32, 1.18);
+    vec3 waterCol = mix(baseCol * 0.46, baseCol * 1.24, impasto * 0.62 + smoothstep(0.14, 0.86, vCrest) * 0.48);
+    float sss = smoothstep(0.52, 0.92, vCrest) * clamp(uWaveScale * 0.36 + 0.14, 0.0, 0.85);
+    waterCol += mix(vec3(0.08, 0.26, 0.48), vec3(0.09, 0.52, 0.62), uDayFactor) * sss;
+
+    vec3 paintN = normalize(N + vec3((brush - 0.5) * 0.28, 0.0, (warp.y - 0.5) * 0.30));
+    float ndotl = clamp(dot(paintN, L) * 0.55 + 0.52, 0.36, 1.18);
     waterCol *= ndotl;
 
-    // Stylized Wind Waker foam webbing (zero-loop, ~10x faster than dual Voronoi)
-    vec2 uv1 = wp * (0.28 * uFoamScale) + vec2(0.0, uTime * 0.32);
-    float edge1 = fastFoamWeb(uv1, uTime);
-    float web = (1.0 - smoothstep(0.04, 0.18, edge1)) * (1.0 - smoothstep(35.0, 165.0, dist)) * 0.34;
+    float strokeFoam = smoothstep(0.73, 0.90, brush + brushFine * 0.22) * (1.0 - smoothstep(45.0, 185.0, dist)) * 0.28;
+    float ridgeFoam = smoothstep(0.62, 0.88, vCrest + (brushFine - 0.45) * 0.18) * clamp((uWaveScale - 0.22) * 0.68, 0.0, 0.94);
+    float foam = clamp(strokeFoam + ridgeFoam + vDisturb * 0.26 * smoothstep(0.35, 0.85, vCrest), 0.0, 0.95);
 
-    vec2 uFrag = fract(wp / 60000.0);
-    float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;
-    float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
-    float foam = clamp(web + ridgeFoam + vDisturb * 0.24 * smoothstep(0.35, 0.85, vCrest), 0.0, 0.98);
+    vec3 refl = reflect(-L, paintN);
+    float specSharp = pow(max(dot(V, refl), 0.0), 28.0);
+    float specBroad = pow(max(dot(V, refl), 0.0), 6.0);
+    float strokeBreak = smoothstep(0.36, 0.78, brushFine);
+    vec3 goldReflect = mix(vec3(1.0, 0.82, 0.34), uSunColor * vec3(1.05, 0.96, 0.72), uDayFactor);
 
-    vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 46.0);
-    float sparkle = step(0.45, spec) * 0.55 + step(0.78, spec) * 0.65;
-
-    float fresnel = pow(1.0 - max(dot(V, N), 0.0), 3.0);
-    waterCol = mix(waterCol, mix(uFogColor, uShallowColor, 0.25), fresnel * 0.35);
+    float fresnel = pow(1.0 - max(dot(V, paintN), 0.0), 2.8);
+    waterCol = mix(waterCol, mix(uFogColor, shallowCol, 0.25), fresnel * 0.32);
 
     float nightFactor = 1.0 - uDayFactor;
-    float lanternPool = 1.0 - smoothstep(18.0, 82.0, dist);
-    float nightVis = mix(0.38, 1.04, lanternPool);
+    float lanternPool = 1.0 - smoothstep(18.0, 86.0, dist);
+    float nightVis = mix(0.46, 1.06, lanternPool);
 
-    float lightMod = mix(nightVis, 1.08, uDayFactor);
-    vec3 col = waterCol * lightMod;
-    col += vec3(0.22, 0.18, 0.09) * lanternPool * nightFactor * (0.65 + vCrest * 0.6);
-    col = mix(col, uFoamColor * mix(mix(0.45, 0.98, lanternPool), 1.0, uDayFactor), foam);
+    vec3 col = waterCol * mix(nightVis, 1.06, uDayFactor);
+    col += vec3(0.24, 0.18, 0.08) * lanternPool * nightFactor * (0.65 + vCrest * 0.55);
+    col = mix(col, uFoamColor * mix(mix(0.55, 0.96, lanternPool), 1.0, uDayFactor), foam);
     float harborLight = uHarborLight.z > 0.01
       ? 1.0 - smoothstep(8.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
-    col += vec3(0.18, 0.28, 0.25) * harborLight * mix(1.0, 0.32, uDayFactor);
-    col += uSunColor * sparkle * mix(0.38 + lanternPool * 0.45, 0.95, uDayFactor);
+    col += vec3(0.22, 0.28, 0.20) * harborLight * mix(1.0, 0.35, uDayFactor);
+    col += goldReflect * (specSharp * 1.35 * strokeBreak + specBroad * 0.24 * impasto) * mix(0.85, 1.0, uDayFactor);
 
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
     col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));

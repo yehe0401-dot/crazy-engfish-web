@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
+import { upgradeMaterialToPainterly } from "./painterlyStyle.js";
 import { clamp } from "../utils/utils.js";
 
 export const SUNLIGHT_PALETTE = Object.freeze({
@@ -106,6 +107,10 @@ export function getSunlightMaterials() {
     waterFoam: new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }),
     shoreFoam: new THREE.MeshBasicMaterial({ color: 0xf4ffff, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }),
   };
+  for (const [k, m] of Object.entries(_sharedMats)) {
+    const kind = /stone|cliff|road/i.test(k) ? "stone" : /wood|rope/i.test(k) ? "wood" : /grass|leaf|terrain/i.test(k) ? "ground" : "general";
+    upgradeMaterialToPainterly(m, { kind, rimStrength: /roof|gold|coral/i.test(k) ? 0.42 : 0.28, skipColorMap: /vertex|Instanced/i.test(k) });
+  }
   return _sharedMats;
 }
 

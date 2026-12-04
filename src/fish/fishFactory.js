@@ -2,6 +2,7 @@
 
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
+import { applyPainterlyStyle } from "../world/painterlyStyle.js";
 import { clamp, hexToCss } from "../utils/utils.js";
 
 const geoCache = {};
@@ -217,6 +218,7 @@ export function createFishMesh(species, sizeCm) {
   wrapper.scale.setScalar(meters);
   wrapper.userData.speciesId = species.id;
   wrapper.userData.tail = tail;
+  applyPainterlyStyle(wrapper, { kind: "general", rimStrength: 0.40, skipColorMap: true });
   return wrapper;
 }
 

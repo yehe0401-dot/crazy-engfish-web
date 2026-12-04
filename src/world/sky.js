@@ -21,37 +21,66 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 uSunColor;
   uniform vec3 uMoonDir;
   uniform float uDayFactor;
+  uniform float uTime;
 
   varying vec3 vWorldDir;
+
+  float sHash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
+  float sNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x),
+      mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
 
   void main() {
     vec3 dir = normalize(vWorldDir);
     float h = clamp(dir.y, 0.0, 1.0);
+    float lon = atan(dir.x, -dir.z);
+    float lat = asin(clamp(dir.y, -0.2, 1.0));
 
-    // Painterly 3-stop vertical sky gradient
     vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
     col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
 
-    // ---- Daytime Radiant Golden Sun ----
+    vec2 skyUv = vec2(lon * 2.2, lat * 4.2);
+    float swirlA = sin(skyUv.x * 1.4 + sin(skyUv.y * 2.2 + uTime * 0.06) * 1.6);
+    float swirlB = cos(skyUv.y * 3.1 - cos(skyUv.x * 1.8 - uTime * 0.05) * 1.4);
+    vec2 warpedUv = skyUv + vec2(swirlA * 0.65, swirlB * 0.45);
+    float brushBand = sin(warpedUv.y * 6.5 + sNoise(warpedUv * 2.4) * 2.8) * 0.5 + 0.5;
+    float strokeTex = sNoise(vec2(warpedUv.x * 5.2, warpedUv.y * 14.0));
+    float skyMask = smoothstep(0.04, 0.34, h);
+
+    vec3 dayRibbon = mix(vec3(0.18, 0.52, 0.92), vec3(0.96, 0.94, 0.82), smoothstep(0.45, 0.88, brushBand * 0.7 + strokeTex * 0.4));
+    vec3 nightRibbon = mix(vec3(0.04, 0.14, 0.42), vec3(0.22, 0.56, 0.92), smoothstep(0.35, 0.85, brushBand * 0.72 + strokeTex * 0.38));
+    vec3 ribbon = mix(nightRibbon, dayRibbon, uDayFactor);
+    col = mix(col, ribbon, skyMask * mix(0.56, 0.30, uDayFactor));
+
     vec3 sDir = normalize(uSunDir);
     float sunDot = max(dot(dir, sDir), 0.0);
-    float sunHalo = pow(sunDot, 10.0) * 0.42 * uDayFactor;
-    float sunRing = smoothstep(0.992, 0.996, sunDot) * 0.45 * uDayFactor;
+    float sunRings = sin(acos(clamp(sunDot, 0.0, 1.0)) * 55.0 - uTime * 0.4) * 0.5 + 0.5;
+    float sunHalo = pow(sunDot, 8.0) * (0.38 + 0.14 * sunRings) * uDayFactor;
+    float sunRing = smoothstep(0.990, 0.996, sunDot) * 0.52 * uDayFactor;
     float sunDisc = smoothstep(0.9962, 0.9974, sunDot) * uDayFactor;
-    col += uSunColor * (sunHalo + sunRing) + vec3(1.0, 0.98, 0.88) * sunDisc * 1.45;
+    col += uSunColor * (sunHalo + sunRing) + vec3(1.0, 0.98, 0.86) * sunDisc * 1.45;
 
-    // ---- Starry Night Luminous Full Moon (with subtle craters + silver halo!) ----
     float nightFactor = 1.0 - uDayFactor;
     vec3 mDir = normalize(uMoonDir);
     float moonDot = max(dot(dir, mDir), 0.0);
-    float moonHalo = pow(moonDot, 14.0) * 0.38 * nightFactor;
-    float moonGlow = pow(moonDot, 90.0) * 0.55 * nightFactor;
-    float moonDisc = smoothstep(0.9958, 0.9968, moonDot) * nightFactor;
-    // Subtle painterly moon craters on the disc
-    float crater = 0.86 + 0.14 * sin(dir.x * 95.0 + dir.y * 60.0) * cos(dir.z * 85.0 - dir.y * 75.0);
-    vec3 moonCol = vec3(0.94, 0.96, 1.0) * crater;
-    col += vec3(0.55, 0.72, 0.98) * (moonHalo + moonGlow);
-    col = mix(col, moonCol * 1.15, clamp(moonDisc, 0.0, 1.0));
+    float moonRings = sin(acos(clamp(moonDot, 0.0, 1.0)) * 48.0 + strokeTex * 2.0) * 0.5 + 0.5;
+    float moonHalo = pow(moonDot, 10.0) * (0.42 + 0.18 * moonRings) * nightFactor;
+    float moonGlow = pow(moonDot, 72.0) * 0.75 * nightFactor;
+    float moonDisc = smoothstep(0.9952, 0.9966, moonDot) * nightFactor;
+    vec3 moonCol = vec3(1.0, 0.90, 0.52);
+    col += vec3(1.0, 0.82, 0.34) * (moonHalo + moonGlow);
+    col = mix(col, moonCol * 1.25, clamp(moonDisc, 0.0, 1.0));
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -80,6 +109,7 @@ export class SkySystem {
         uSunColor: { value: new THREE.Color(0xfff4d2) },
         uMoonDir: { value: new THREE.Vector3(-0.22, 0.44, -0.87).normalize() },
         uDayFactor: { value: 1 },
+        uTime: { value: 0 },
       },
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), this.skyMat);
@@ -242,6 +272,7 @@ export class SkySystem {
     u.uSunDir.value.copy(this.sunDir);
     u.uMoonDir.value.copy(this.moonDir);
     u.uDayFactor.value = df;
+    u.uTime.value += dt;
     u.uTopColor.value.copy(this._topNight).lerp(this._topDay, df);
     u.uMidColor.value.copy(this._midNight).lerp(this._midDay, df);
     u.uHorizonColor.value.copy(this._horNight).lerp(this._horDay, df);

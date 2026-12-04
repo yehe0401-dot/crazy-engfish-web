@@ -1036,6 +1036,12 @@ export class OceanLifeManager {
   }
 
   syncFixedFishingReefs(islands) {
+    // World Lightening Overhaul: clear all open-ocean fixed fishing reefs
+    if (this.fixedReefs && this.fixedReefs.size > 0) {
+      for (const old of this.fixedReefs.values()) this.removeFishingRock(old);
+      this.fixedReefs.clear();
+    }
+    return;
     for (const [i, def] of [STARTER_REEF, ...FIXED_REEFS].entries()) {
       const built = islands.some(island => island.sourceReef === def.id ||
         Math.hypot(island.x - def.x, island.z + (island.islandOffsetZ ?? -25) - def.z) < 28);
@@ -1070,6 +1076,15 @@ export class OceanLifeManager {
   }
 
   syncNaturalReefs(x, z) {
+    // World Lightening Overhaul: clear all open-ocean natural sea reefs
+    if (this.reefCells && this.reefCells.size > 0) {
+      for (const rocks of this.reefCells.values()) {
+        for (const rock of rocks) this.removeFishingRock(rock);
+      }
+      this.reefCells.clear();
+      this.reefCell = "";
+    }
+    return;
     const cx = Math.floor(x / REEF_CELL_SIZE);
     const cz = Math.floor(z / REEF_CELL_SIZE);
     const pivot = cx + ":" + cz;

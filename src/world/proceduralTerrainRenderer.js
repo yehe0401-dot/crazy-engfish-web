@@ -250,9 +250,10 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
 }
 
 export class ProceduralTerrainRenderer {
-  constructor(scene, worldRuntime) {
+  constructor(scene, worldRuntime, opts = {}) {
     this.scene = scene;
     this.worldRuntime = worldRuntime;
+    this.enabled = opts?.enabled !== false;
     this.group = new THREE.Group();
     this.group.name = "procedural_ocean_terrain";
     this.scene?.add?.(this.group);
@@ -310,7 +311,16 @@ export class ProceduralTerrainRenderer {
     }
   }
 
+  setEnabled(flag) {
+    this.enabled = Boolean(flag);
+    if (!this.enabled) this.clear();
+  }
+
   syncAround(playerX, playerZ, force = false, forwardX = 0, forwardZ = 0, speed = 0) {
+    if (!this.enabled) {
+      if (this.chunks.size > 0 || this.horizonMeshes.size > 0) this.clear();
+      return;
+    }
     if (!Number.isFinite(playerX) || !Number.isFinite(playerZ)) return;
     const anchor = { x: playerX, z: playerZ };
     const config = this.worldRuntime?.config || WORLD_CONFIG;
@@ -415,6 +425,7 @@ export class ProceduralTerrainRenderer {
 
   /** Continuous swept shore collision so vessels/surfboards never tunnel through landmasses. */
   resolveVesselTerrainSweep({ prevX, prevZ, nextX, nextZ, hullRadius = 2.0, draftHeight = -0.15 } = {}) {
+    if (!this.enabled) return { hit: false, x: nextX, z: nextZ };
     const config = this.worldRuntime?.config || WORLD_CONFIG;
     const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
     const dx = nextX - prevX;
@@ -462,6 +473,7 @@ export class ProceduralTerrainRenderer {
 
   /** Checks if a swimming player is touching a gentle, landable natural beach/shoreline. */
   findNaturalBeachLanding(wx, wz, probeDist = 2.6) {
+    if (!this.enabled) return null;
     const config = this.worldRuntime?.config || WORLD_CONFIG;
     const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
     const info = sampleTerrainInfo(wx, wz, seed, config);
@@ -486,6 +498,7 @@ export class ProceduralTerrainRenderer {
 
   /** Authoritative ground query for players walking on continuous procedural continents/islands. */
   sampleWalkableGround(wx, wz, currentY = 0) {
+    if (!this.enabled) return { valid: false, y: 0 };
     const config = this.worldRuntime?.config || WORLD_CONFIG;
     const seed = this.worldRuntime?.state?.worldSeed ?? 133742;
     const info = sampleTerrainInfo(wx, wz, seed, config);
