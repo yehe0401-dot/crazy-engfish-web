@@ -193,6 +193,7 @@
       <section id="menu-changelog" class="menu-changelog" aria-label="开发更新日志">
         <div class="mcl-head">📋 最近开发更新日志（最新 10 条）</div>
         <ul class="mcl-list">
+          <li><b>修复 Three.js r160 色彩空间发暗 Bug 并还原《星辉秘境》满密草海与饱满柏树质感</b>：为草海与柏树自定义着色器补全 <code>tonemapping_fragment</code> 与 <code>colorspace_fragment</code> 彻底解决线性空间未转 sRGB 导致的草地发黑发暗问题；在不增加 Draw Call 的前提下将阳光岛草海密度恢复至 14,000 簇明亮群青碧蓝金尖草浪，每棵梵高柏树恢复 42 层饱满火焰叶簇剪影，并设置神殿金色天环不受远雾冲淡。</li>
           <li><b>明亮白昼油画阳光岛视觉对齐精修（Sunlit Parity）</b>：修复神殿发光金门被塔身遮挡的问题并补齐金色门廊光晕与加粗三道天环；将草海可视距离扩展至 <code>135–175m</code> 使乘船远望即可见满岛翠绿金尖油画草海；提亮阳光岛地表、古石拱门与 14 棵梵高火焰柏树的受光亮度告别暗影剪影，并隐藏旧版突兀白坡板与残留亭顶。</li>
           <li><b>明亮白昼油画阳光岛直接替换与精简海域（Sunlit Oil Island）</b>：直接替换原有阳光岛代码，实装明亮白昼版《星辉秘境》连续起伏油画海岛（蜿蜒石板小路、双古石拱门、山顶金色圣殿与光环、沿海礁岩、5,200 宽簇明亮翠绿金尖油画草海与 14 棵合批梵高火焰柏树），同步切换明亮白昼旋涡油画天空（<code>sky_sunlit_oil.jpg</code>）并将海面范围精简至紧凑明亮的 <code>960m×960m</code> 碧蓝油画海。</li>
           <li><b>P0 性能专项优化与油画合批减负（60fps 稳帧降温）</b>：将 6 座安全岛全部梵高火焰柏树叶簇合批为每岛单 <code>InstancedMesh</code>（Draw Call 从 1600+ 骤降至 6）；为油画着色器接入共享 <code>customProgramCacheKey</code> 并移除高开销 <code>bumpMap</code> 偏导计算，根治着色器重复编译卡顿与内存飙升；草海升级为双面宽笔触并收紧 58m GPU 裁剪；主循环接入 60fps 封顶、菜单 30fps 节能与切后台自动休眠，大幅降低高刷笔记本 CPU 发热与 GPU 负载。</li>

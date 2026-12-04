@@ -174,20 +174,22 @@ export class PainterlyIslandFoliage {
           vec4 tex = texture2D(uMap, vUv);
           if (tex.a < 0.40) discard;
 
-          // Bright sunlit Van Gogh emerald-turquoise & golden-wheat oil grass sea
-          float rootAO = mix(0.38, 1.28, smoothstep(0.0, 0.74, vUv.y));
+          // Luminous sunlit Starry Pilgrimage cobalt-cerulean-teal & warm golden-tip grass sea (linear-calibrated for Three r160!)
+          float rootAO = mix(0.22, 1.45, smoothstep(0.0, 0.74, vUv.y));
           vec3 col = tex.rgb * vColor * rootAO;
 
-          float tipMask = smoothstep(0.38, 0.98, vUv.y);
-          col += vec3(0.18, 0.46, 0.32) * (0.40 + 0.60 * vWaveCrest) * tipMask * 0.55;
+          float tipMask = smoothstep(0.36, 0.98, vUv.y);
+          col += vec3(0.14, 0.44, 0.78) * (0.38 + 0.62 * vWaveCrest) * tipMask * 0.68;
 
-          vec3 goldTint = vec3(1.08, 0.90, 0.36);
-          col = mix(col, goldTint * (0.90 + 0.22 * tex.r), clamp(tipMask * uGoldBoost * (0.55 + 0.45 * vWaveCrest), 0.0, 0.88));
+          vec3 goldTint = vec3(1.35, 1.02, 0.26);
+          col = mix(col, goldTint * (0.88 + 0.28 * tex.r), clamp(tipMask * uGoldBoost * (0.52 + 0.48 * vWaveCrest), 0.0, 0.92));
 
           float camDist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
           col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -250,13 +252,16 @@ export class PainterlyIslandFoliage {
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
           col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
   }
 
   _buildInstancedCypresses(parent, specs, isSunlight, islandR, seedBase) {
-    const frondsPerTree = this.quality === "low" ? 14 : 20;
+    // Still 1 single InstancedMesh draw call per island — restore full lush 42-frond Van Gogh flame silhouette!
+    const frondsPerTree = this.quality === "low" ? 26 : 42;
     const validTrees = [];
     for (let i = 0; i < specs.length; i++) {
       const [lx, lz, ch, cr] = specs[i];
@@ -332,8 +337,9 @@ export class PainterlyIslandFoliage {
 
   _buildOriginalIslands() {
     const isLow = this.quality === "low";
-    const palBlue = [0x1e8a6b, 0x22997a, 0x2894a8, 0x34a86c, 0x207fa3];
-    const palGold = [0x6eb05a, 0x8ec258, 0xc9c455, 0xe8cc61];
+    // Match Starry Pilgrimage luminous sunlit cerulean/cobalt/teal & golden-wheat highlight palette
+    const palBlue = [0x2674d6, 0x2a88c8, 0x2ca3b8, 0x3b86e0, 0x236ec2];
+    const palGold = [0x5ea2c4, 0x8cc2b0, 0xd8c65e, 0xf2d974];
 
     for (let zIdx = 0; zIdx < SAFE_ZONES.length; zIdx++) {
       const zone = SAFE_ZONES[zIdx];
@@ -347,8 +353,8 @@ export class PainterlyIslandFoliage {
       this.group.add(grp);
 
       const rng = mulberry32(9100 + zIdx * 131);
-      // Optimized instance counts: 4,800 wide lush tufts on Sunlight Island (2,400 low), 650 on secondary islands
-      const totalGrass = isSunlight ? (isLow ? 2400 : 4800) : (isLow ? 320 : 650);
+      // Dense lush 14,000 wide tufts on Sunlight Island (still only 2 draw calls!), 6,000 on low/mobile
+      const totalGrass = isSunlight ? (isLow ? 6000 : 14000) : (isLow ? 450 : 900);
       const layers = [
         { count: Math.floor(totalGrass * 0.86), mat: this._grassMatBlue, pal: palBlue, hMin: 0.44, hMax: 1.05 },
         { count: Math.max(40, Math.floor(totalGrass * 0.14)), mat: this._grassMatGold, pal: palGold, hMin: 0.92, hMax: 1.42 },

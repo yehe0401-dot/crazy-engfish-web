@@ -140,8 +140,8 @@ export function buildSunlitOilIsland(parent) {
   const groundMat = new THREE.MeshLambertMaterial({
     map: getOilBrushTexture("ground", [12, 10]),
     vertexColors: true,
-    emissive: new THREE.Color(0x1e5c4a),
-    emissiveIntensity: 0.42,
+    emissive: new THREE.Color(0x1b4c80),
+    emissiveIntensity: 0.45,
   });
   upgradeMaterialToPainterly(groundMat, { kind: "ground", skipColorMap: true });
 
@@ -161,7 +161,7 @@ export function buildSunlitOilIsland(parent) {
   });
   upgradeMaterialToPainterly(darkStoneMat, { kind: "stone", skipColorMap: true });
 
-  const goldMat = new THREE.MeshBasicMaterial({ color: 0xffe485 });
+  const goldMat = new THREE.MeshBasicMaterial({ color: 0xffea8a, fog: false });
 
   // 1. Continuous 3D Rolling Heightfield Terrain Mesh (128x112 segments — crisp & fast!)
   const geom = new THREE.PlaneGeometry(92, 80, 128, 112);
@@ -187,12 +187,12 @@ export function buildSunlitOilIsland(parent) {
       // Sunlit slate-blue coastal rock slopes
       col.setRGB(0.36 + n * 0.14, 0.54 + n * 0.14, 0.68 + n * 0.12);
     } else {
-      // Bright sunlit Van Gogh emerald-turquoise & sunlit meadow green!
+      // Luminous sunlit Starry Pilgrimage cerulean-cobalt-teal meadow base
       const hillSun = smoothstep(2.5, 9.2, y);
       col.setRGB(
-        0.24 + n * 0.18 + hillSun * 0.16,
-        0.66 + n * 0.20 + hillSun * 0.14,
-        0.52 + n * 0.16 - hillSun * 0.06
+        0.16 + n * 0.14 + hillSun * 0.12,
+        0.48 + n * 0.18 + hillSun * 0.14,
+        0.78 + n * 0.18 + hillSun * 0.08
       );
     }
 
