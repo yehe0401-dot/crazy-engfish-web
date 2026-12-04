@@ -6109,7 +6109,7 @@ function tick() {
       });
   speedLines.render(dt, speedFeedbackState);
 
-  renderer.render(scene, camera);
+  core.renderScene();
   if (perfMonitor.hudEnabled) {
     perfMonitor.updateHud(nowPerf, core.renderer, {
       ...worldRuntime.getPerfCounters(),
