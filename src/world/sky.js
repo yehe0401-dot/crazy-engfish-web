@@ -209,9 +209,10 @@ export class SkySystem {
     const zFog = zone?.fog || loc.fog;
     const blendK = this._zoneInitialized ? 1 - Math.exp(-3.7 * dt) : 1;
     this._zoneInitialized = true;
-    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x9ee6ff), blendK);
-    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x3f8f6e), blendK);
-    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xfff4d2), blendK);
+    // ART_LIGHTING_CONFIG unified cool-blue fill & lifted bounce
+    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x789bcb), blendK);
+    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x344d78), blendK);
+    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xb5d1f3), blendK);
     // Bright sunlit daytime azure atmosphere
     this._zoneFogDay.lerp(this._zoneTargetColor.setHex(0x8ad9f5), blendK);
     this._zoneFogNight.lerp(this._zoneTargetColor.setHex(zFog?.night ?? 0x0e1f3a), blendK);

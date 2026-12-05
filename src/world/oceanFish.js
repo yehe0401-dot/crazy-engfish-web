@@ -625,9 +625,9 @@ export class OceanLifeManager {
     const port = addPortBuildings(islandGrp, sz, ir);
     if (port.tavern) this.tavern = port.tavern;
     if (sz.id === "harbor_0") {
-      this.harborInteriors = port.interiors || [];
+      // Clear legacy invisible interiors & building colliders on harbor_0 so player boards & walks onto the oil island freely!
+      this.harborInteriors = [];
       this.harborLandmarks = port.landmarks || null;
-      // Hide legacy cartoon buildings & stray white sand ramp on harbor_0 so the new Bright Sunlit Oil-Painting Island is pure & unobstructed
       for (const oldRoot of port.v2Props?.occluderRoots || []) {
         if (oldRoot) oldRoot.visible = false;
       }
@@ -640,8 +640,8 @@ export class OceanLifeManager {
       this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
       const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
       const rawTerrainCols = v2Root?.userData?.colliders || [];
-      this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || []), ...(port.v2Props?.occluderRoots || [])];
-      this.harborColliders = [...(port.colliders || []), ...rawTerrainCols].map((c) => {
+      this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || [])];
+      this.harborColliders = [...rawTerrainCols].map((c) => {
         if ((typeof c.r === "number" && typeof c.ox === "number") || c.rotY) {
           return {
             ...c,

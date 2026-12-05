@@ -1,10 +1,34 @@
-// 1:1 Starry Pilgrimage V2 Sculpted Red-Robed Pilgrim Character Rig
-// High-subdivision sculpted crimson robe with painted double golden embroidery trim,
-// continuous draped shoulder mantle, naturally curved wide-brim pointed hat,
-// trailing crimson scarf, and ornate golden-spiral wooden staff with glowing 8-pointed star & live warm light.
+// VAN_GOGH_ART_REFINEMENT_V3 — Stage B: Sculpted Red-Robed Pilgrim Character Rig
+// Controlled warm golden star staff glow (no blown-out head orb!), crisp readable brim & gold trim,
+// CHARACTER_PALETTE (#A72D25 / #D0472D / #511C2D / #D5AB60) with lifted shadow folds (never pure black!).
 
 import * as THREE from "three";
 import { getOilBrushTexture } from "./painterlyStyle.js";
+
+const CHARACTER_HEIGHT_H = 2.25;
+
+export const CHARACTER_LIGHT_CONFIG = Object.freeze({
+  emissionScale: 0.35,
+  localLightIntensityScale: 0.45,
+  localLightDistanceRatio: 2.5,
+  localLightDecay: 2.0,
+  bloomStrengthScale: 0.40,
+  glowRadiusRatio: 0.30,
+});
+
+export const CHARACTER_PALETTE = Object.freeze({
+  robeBase: "#A72D25",
+  robeLit: "#D0472D",
+  robeDark: "#511C2D",
+  goldTrim: "#D5AB60",
+});
+
+export const ROBE_MATERIAL_CONFIG = Object.freeze({
+  roughness: 0.88,
+  metalness: 0.0,
+  foldContrast: 0.18,
+  brushVariation: 0.10,
+});
 
 let _glowSpriteTex = null;
 function getGlowSpriteTex() {
@@ -19,10 +43,10 @@ function getGlowSpriteTex() {
   c.height = 128;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-  g.addColorStop(0.0, "rgba(255, 252, 224, 1.0)");
-  g.addColorStop(0.24, "rgba(255, 218, 108, 0.82)");
-  g.addColorStop(0.55, "rgba(255, 162, 42, 0.26)");
-  g.addColorStop(1.0, "rgba(255, 120, 16, 0.0)");
+  g.addColorStop(0.0, "rgba(255, 238, 168, 0.92)");
+  g.addColorStop(0.28, "rgba(245, 198, 86, 0.48)");
+  g.addColorStop(0.62, "rgba(220, 148, 42, 0.12)");
+  g.addColorStop(1.0, "rgba(200, 120, 24, 0.0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   _glowSpriteTex = new THREE.CanvasTexture(c);
@@ -42,8 +66,10 @@ function getPilgrimFabricMat(tintHex, trimFlags = 0) {
   const mat = new THREE.MeshStandardMaterial({
     map: getOilBrushTexture("fabric", [2, 2]),
     color: tintHex,
-    roughness: 0.80,
-    metalness: 0.05,
+    emissive: new THREE.Color(CHARACTER_PALETTE.robeDark),
+    emissiveIntensity: 0.34, // Lifts backlit shadow side so crimson robe NEVER crushes to pure black!
+    roughness: ROBE_MATERIAL_CONFIG.roughness,
+    metalness: ROBE_MATERIAL_CONFIG.metalness,
     side: THREE.DoubleSide,
   });
 
@@ -72,6 +98,10 @@ function getPilgrimFabricMat(tintHex, trimFlags = 0) {
           varying vec2 vPilUv;
         `)
         .replace("#include <dithering_fragment>", `
+          // Vertical fold contrast (0.18) + subtle longitudinal brush variation (0.10)
+          float fold = sin(vPilUv.x * 31.4159) * 0.18 + sin(vPilUv.y * 12.0 + vPilUv.x * 6.0) * 0.05;
+          gl_FragColor.rgb *= (1.0 + fold);
+
           float goldLine = 0.0;
           ${hasHem ? `
             goldLine = max(goldLine, 1.0 - smoothstep(0.008, 0.022, abs(vPilUv.y - 0.045)));
@@ -81,17 +111,17 @@ function getPilgrimFabricMat(tintHex, trimFlags = 0) {
             goldLine = max(goldLine, (1.0 - smoothstep(0.010, 0.022, abs(vPilUv.y - 0.58))) * 0.92);
           ` : ""}
           if (goldLine > 0.01) {
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.72, 0.22), goldLine * 0.88);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.68, 0.44, 0.12), goldLine * 0.92);
           }
+
           vec3 pV = normalize(cameraPosition - vPilWPos);
-          float pRim = pow(1.0 - max(0.0, dot(normalize(vPilWNrm), pV)), 2.2);
-          gl_FragColor.rgb += vec3(1.0, 0.68, 0.24) * pRim * ${isHat ? "0.22" : "0.46"};
-          ${isHat ? "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.76, 0.16, 0.13));" : ""}
+          float pRim = pow(1.0 - max(0.0, dot(normalize(vPilWNrm), pV)), 2.3);
+          gl_FragColor.rgb += vec3(0.82, 0.45, 0.18) * pRim * ${isHat ? "0.18" : "0.34"};
           #include <dithering_fragment>
         `);
     }
   };
-  mat.customProgramCacheKey = () => `pilgrim_fabric_${trimFlags}`;
+  mat.customProgramCacheKey = () => `pilgrim_v3_fabric_${trimFlags}`;
   _fabricMatCache.set(key, mat);
   return mat;
 }
@@ -102,33 +132,29 @@ let _sharedWoodMat = null;
 function getSharedAccents() {
   if (!_sharedGoldMat) {
     _sharedGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xf5c856,
-      emissive: 0x8a5810,
-      emissiveIntensity: 0.65,
-      roughness: 0.30,
-      metalness: 0.78,
+      color: new THREE.Color(CHARACTER_PALETTE.goldTrim),
+      emissive: new THREE.Color(0x52360a),
+      emissiveIntensity: 0.35,
+      roughness: 0.42,
+      metalness: 0.45,
     });
-    _sharedBootMat = new THREE.MeshStandardMaterial({ color: 0x1b1216, roughness: 0.85 });
-    _sharedWoodMat = new THREE.MeshStandardMaterial({ map: getOilBrushTexture("wood", [1, 3]), color: 0x7c5332, roughness: 0.84 });
+    _sharedBootMat = new THREE.MeshStandardMaterial({ color: 0x261a24, roughness: 0.88 });
+    _sharedWoodMat = new THREE.MeshStandardMaterial({ map: getOilBrushTexture("wood", [1, 3]), color: 0x704c30, roughness: 0.86 });
   }
   return { goldMat: _sharedGoldMat, bootMat: _sharedBootMat, woodMat: _sharedWoodMat };
 }
 
-/**
- * Builds our sculpted Van Gogh Red-Robed Pilgrim rig with compatible animation bones
- * for PlayerController AND island NPCs.
- */
 export function buildPilgrimRig(opts = {}) {
   const isPlayer = opts.isPlayer !== false;
-  const robeTint = opts.robeTint ?? 0xb81a1d;
-  const mantleTint = opts.mantleTint ?? 0x9a1317;
-  const hatTint = opts.hatTint ?? 0x961519;
+  const robeTint = opts.robeTint ?? CHARACTER_PALETTE.robeBase;
+  const mantleTint = opts.mantleTint ?? CHARACTER_PALETTE.robeBase;
+  const hatTint = opts.hatTint ?? CHARACTER_PALETTE.robeBase;
   const scale = opts.scale ?? 0.84;
 
   const { goldMat, bootMat, woodMat } = getSharedAccents();
-  const robeMat = getPilgrimFabricMat(robeTint, 3);    // hem + waist gold trim
-  const mantleMat = getPilgrimFabricMat(mantleTint, 1); // hem gold trim
-  const hatMat = getPilgrimFabricMat(hatTint, 4);       // hat velvet clamp
+  const robeMat = getPilgrimFabricMat(robeTint, 3);
+  const mantleMat = getPilgrimFabricMat(mantleTint, 1);
+  const hatMat = getPilgrimFabricMat(hatTint, 4);
   const scarfMat = getPilgrimFabricMat(mantleTint, 0);
 
   const root = new THREE.Group();
@@ -137,7 +163,7 @@ export function buildPilgrimRig(opts = {}) {
   const torso = new THREE.Group();
   root.add(torso);
 
-  // 1. High-subdivision sculpted flowing crimson robe with cinched waist & vertical folds
+  // 1. Sculpted crimson robe
   const robeGeo = new THREE.CylinderGeometry(1, 1, 1.84, 36, 24, true);
   const rp = robeGeo.attributes.position;
   for (let i = 0; i < rp.count; i++) {
@@ -165,7 +191,7 @@ export function buildPilgrimRig(opts = {}) {
   robeMesh.castShadow = true;
   torso.add(robeMesh);
 
-  // 2. Sculpted Flowing Layered Shoulder Mantle
+  // 2. Layered Shoulder Mantle
   const mantleGeo = new THREE.CylinderGeometry(0.17, 0.50, 0.56, 32, 12, true);
   const mp = mantleGeo.attributes.position;
   for (let i = 0; i < mp.count; i++) {
@@ -197,20 +223,19 @@ export function buildPilgrimRig(opts = {}) {
   scarfMesh.position.set(0.06, 1.84, 0.18);
   torso.add(scarfMesh);
 
-  // 3. Shadowed Journey-style Head + Luminous Golden Eyes + Curved Pointed Hat
+  // 3. Head + Crisp Readable Wide-Brim Curved Pointed Hat
   const head = new THREE.Group();
   head.position.set(0, 2.04, 0);
   torso.add(head);
 
-  const headSphere = new THREE.Mesh(
+  head.add(new THREE.Mesh(
     new THREE.SphereGeometry(0.155, 14, 12),
-    new THREE.MeshStandardMaterial({ color: 0x0e101c, roughness: 0.92 })
-  );
-  head.add(headSphere);
+    new THREE.MeshStandardMaterial({ color: 0x1e2030, roughness: 0.92 })
+  ));
 
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe89e });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf2d988 });
   for (const sx of [-0.048, 0.048]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), eyeMat);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
     eye.position.set(sx, 0.01, -0.14);
     head.add(eye);
   }
@@ -308,55 +333,62 @@ export function buildPilgrimRig(opts = {}) {
   const leftLeg = makeBoot(-1);
   const rightLeg = makeBoot(1);
 
-  // 5. Ornate Wooden Staff + Golden Helical Spiral + Faceted 8-Pointed Star + Live Warm PointLight (Player)
+  // 5. Controlled Warm Golden Star Staff (CHARACTER_LIGHT_CONFIG — crisp star core, soft halo, zero head blowout!)
   let starHolder = null;
   if (isPlayer) {
     const staffGroup = new THREE.Group();
-    staffGroup.position.set(0.06, -0.54, -0.14);
-    staffGroup.rotation.x = 0.32;
+    staffGroup.position.set(0.14, -0.54, -0.18); // Offset cleanly to right of hat brim so it never blocks the head!
+    staffGroup.rotation.x = 0.28;
     rightArm.add(staffGroup);
 
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 2.38, 8), woodMat);
-    shaft.position.y = 0.24;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 2.32, 8), woodMat);
+    shaft.position.y = 0.22;
     staffGroup.add(shaft);
 
     const spiralPts = [];
     for (let i = 0; i <= 36; i++) {
       const t = i / 36;
       const a = t * Math.PI * 6.0;
-      const r = 0.044 + Math.sin(t * Math.PI) * 0.022;
-      spiralPts.push(new THREE.Vector3(Math.cos(a) * r, 0.52 + t * 0.88, Math.sin(a) * r));
+      const r = 0.042 + Math.sin(t * Math.PI) * 0.020;
+      spiralPts.push(new THREE.Vector3(Math.cos(a) * r, 0.50 + t * 0.84, Math.sin(a) * r));
     }
-    staffGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts), 36, 0.0085, 6, false), goldMat));
+    staffGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts), 36, 0.008, 6, false), goldMat));
 
     starHolder = new THREE.Group();
-    starHolder.position.set(0.008, 1.62, 0);
+    starHolder.position.set(0.008, 1.56, 0);
     staffGroup.add(starHolder);
 
-    starHolder.add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 8, 28), goldMat));
-    const starCoreMat = new THREE.MeshBasicMaterial({ color: 0xfff3b8 });
+    starHolder.add(new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.011, 8, 28), goldMat));
+    // Warm golden core (NOT blinding white!)
+    const starCoreMat = new THREE.MeshBasicMaterial({ color: 0xf5d472 });
     const spikeGeo = new THREE.OctahedronGeometry(1.0, 0);
     for (let k = 0; k < 4; k++) {
       const spike = new THREE.Mesh(spikeGeo, starCoreMat);
-      spike.scale.set(0.042, k % 2 === 0 ? 0.22 : 0.16, 0.042);
+      spike.scale.set(0.034, k % 2 === 0 ? 0.18 : 0.13, 0.034);
       spike.rotation.z = (k * Math.PI) / 4;
       starHolder.add(spike);
     }
 
+    const glowSize = CHARACTER_HEIGHT_H * CHARACTER_LIGHT_CONFIG.glowRadiusRatio;
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: getGlowSpriteTex(),
-      color: 0xffd269,
+      color: 0xf2c85b,
       transparent: true,
-      opacity: 0.90,
+      opacity: 0.48,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }));
-    halo.scale.set(1.55, 1.55, 1.0);
+    halo.scale.set(glowSize, glowSize, 1.0);
     starHolder.add(halo);
 
-    // Live warm staff light illuminating surrounding grass sea & stones!
-    const staffLight = new THREE.PointLight(0xffbe55, 2.4, 18, 1.5);
-    staffLight.position.set(0.15, 0.05, -0.35);
+    // Controlled local warm light (intensity scaled 0.45, distance 2.5*H, decay 2.0)
+    const staffLight = new THREE.PointLight(
+      0xf5c056,
+      1.05 * CHARACTER_LIGHT_CONFIG.localLightIntensityScale * 2.0,
+      CHARACTER_HEIGHT_H * CHARACTER_LIGHT_CONFIG.localLightDistanceRatio,
+      CHARACTER_LIGHT_CONFIG.localLightDecay
+    );
+    staffLight.position.set(0.20, 0.0, -0.30);
     starHolder.add(staffLight);
   }
 

@@ -140,8 +140,8 @@ export function buildSunlitOilIsland(parent) {
   const groundMat = new THREE.MeshLambertMaterial({
     map: getOilBrushTexture("ground", [12, 10]),
     vertexColors: true,
-    emissive: new THREE.Color(0x1b4c80),
-    emissiveIntensity: 0.45,
+    emissive: new THREE.Color(0x294d80),
+    emissiveIntensity: 0.36,
   });
   upgradeMaterialToPainterly(groundMat, { kind: "ground", skipColorMap: true });
 
@@ -187,12 +187,12 @@ export function buildSunlitOilIsland(parent) {
       // Sunlit slate-blue coastal rock slopes
       col.setRGB(0.36 + n * 0.14, 0.54 + n * 0.14, 0.68 + n * 0.12);
     } else {
-      // Luminous sunlit Starry Pilgrimage cerulean-cobalt-teal meadow base
+      // L0 oil-painted silver-blue / cobalt-blue meadow base matching GRASS_PALETTE (eliminates bare dark gaps)
       const hillSun = smoothstep(2.5, 9.2, y);
       col.setRGB(
-        0.16 + n * 0.14 + hillSun * 0.12,
-        0.48 + n * 0.18 + hillSun * 0.14,
-        0.78 + n * 0.18 + hillSun * 0.08
+        0.24 + n * 0.18 + hillSun * 0.14,
+        0.44 + n * 0.20 + hillSun * 0.14,
+        0.68 + n * 0.18 + hillSun * 0.10
       );
     }
 

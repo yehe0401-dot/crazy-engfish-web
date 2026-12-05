@@ -1,15 +1,85 @@
-// 1:1 Starry Pilgrimage V2 Painterly Grass Sea & Instanced Van Gogh Flame Cypresses (Three.js r160 Linear-Calibrated)
-// - Exact 3-row curved grass geometry (hw=0.58, graceful quadratic wind curve) across all 4 grass_tuft_0..3.png textures
-// - Exact Starry Pilgrimage deep Prussian-teal + warm golden rim cypresses (44 fronds in 1 single InstancedMesh draw call!)
+// VAN_GOGH_ART_REFINEMENT_V3 — Stage A & C:
+// Segmented 3D Curved Blade Clumps (sampleBlade), Continuous Spatial Flow Direction Field,
+// Low-Frequency Color-Block Palette (silver-blue / cobalt / ocean-blue / moon-white),
+// 3-Layer Ground Cover (L0 oil ground + L1 short grass + L2 5-segment curved clumps),
+// and CYPRESS_PALETTE Unified Van Gogh Cypresses. Zero alpha-card spikes, 100% InstancedMesh!
 
 import * as THREE from "three";
 import { SAFE_ZONES } from "../data/vesselData.js";
-import { getSunlitIslandHeight, getSunlitPathDist, getSunlitPathCenterX, getSunlitIslandNormDist } from "./sunlitOilIsland.js";
 import {
-  getOilBrushTexture,
-  getOilGrassTuftTexture,
-  getOilCypressFrondTexture,
-} from "./painterlyStyle.js";
+  getSunlitIslandHeight,
+  getSunlitPathDist,
+  getSunlitPathCenterX,
+  getSunlitIslandNormDist,
+} from "./sunlitOilIsland.js";
+import { getOilBrushTexture, getOilCypressFrondTexture } from "./painterlyStyle.js";
+
+// Character actual world height reference (Pilgrim rig ~2.25m)
+const CHARACTER_HEIGHT_H = 2.25;
+
+export const ART_GRASS_CONFIG = Object.freeze({
+  heightScale: 0.55,
+  widthScale: 0.40,
+  heightRatioMin: 0.08,
+  heightRatioMax: 0.28,
+  heroGrassHeightMin: 0.28,
+  heroGrassHeightMax: 0.45,
+  bladeWidthHeightRatio: 0.045,
+  bladeSegments: 5,
+  bladesPerClump: 9,
+  bendMin: 0.12,
+  bendMax: 0.38,
+  directionCoherence: 0.85,
+  localAngleVariance: 0.35,
+  windStrength: 0.12,
+  windSpeed: 0.65,
+});
+
+export const GRASS_PALETTE = Object.freeze({
+  deepBlue: "#294D80",
+  cobaltBlue: "#416FA7",
+  oceanBlue: "#6495BF",
+  silverBlue: "#9DBDD3",
+  moonWhite: "#E4E3CE",
+  warmWhite: "#F2E4BC",
+});
+
+export const GRASS_COLOR_WEIGHT = Object.freeze({
+  deepBlue: 0.10,
+  cobaltBlue: 0.25,
+  oceanBlue: 0.25,
+  silverBlue: 0.20,
+  moonWhite: 0.15,
+  warmWhite: 0.05,
+});
+
+export const GRASS_MATERIAL_CONFIG = Object.freeze({
+  roughness: 0.92,
+  metalness: 0.0,
+  specularStrength: 0.12,
+  translucencyStrength: 0.18,
+  brushVariation: 0.10,
+});
+
+export const GROUND_COVER_CONFIG = Object.freeze({
+  baseBrushTexture: true,
+  shortGrassCoverage: true,
+  geometryGrassCoverage: true,
+  shortGrassHeightRatio: 0.065,
+  bareGroundTarget: 0.08,
+});
+
+export const CYPRESS_PALETTE = Object.freeze({
+  shadow: "#183747",
+  middle: "#315D68",
+  highlight: "#70959D",
+});
+
+export const GRASS_LOD = Object.freeze([
+  Object.freeze({ maxDistance: 18, bladeSegments: 5, densityFactor: 1.0 }),
+  Object.freeze({ maxDistance: 55, bladeSegments: 2, densityFactor: 0.45 }),
+  Object.freeze({ maxDistance: 135, bladeSegments: 1, densityFactor: 0.15 }),
+]);
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -22,40 +92,143 @@ function mulberry32(seed) {
   };
 }
 
-// 1:1 Starry Pilgrimage gracefully curved 3-row crossed grass tuft (2 planes x 3 rows = 8 tris, smooth S-curve bend!)
-function createCrossedGrassGeo() {
-  const planes = 2;
+function hash2(ix, iz) {
+  const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function noise2D(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+function fbm2D(x, z, octaves = 3) {
+  let v = 0, amp = 0.5, freq = 1.0;
+  for (let i = 0; i < octaves; i++) {
+    v += amp * noise2D(x * freq, z * freq);
+    freq *= 2.02;
+    amp *= 0.5;
+  }
+  return v;
+}
+
+export function getGrassDirection(x, z, random01) {
+  const flow = noise2D(x * 0.035, z * 0.035);
+  const baseAngle = flow * Math.PI * 2.0;
+  const localVariation = (random01 - 0.5) * (ART_GRASS_CONFIG.localAngleVariance * 2.0);
+  return baseAngle + localVariation;
+}
+
+export function sampleBlade(t, height, width, bend) {
+  const y = t * height;
+  const x = bend * height * t * t;
+  const halfWidth = width * 0.5 * Math.pow(Math.max(0, 1.0 - t), 0.85);
+  return {
+    left: [x - halfWidth, y, 0],
+    right: [x + halfWidth, y, 0],
+  };
+}
+
+/**
+ * Builds a real 3D segmented curved grass clump BufferGeometry (bladesPerClump x bladeSegments)
+ * with graceful tapering tips, coherent lean direction, slight twist & smooth vertex normals.
+ */
+function createSegmentedClumpGeometry(bladesPerClump = 9, segments = 5, widthBoost = 1.0, seed = 404) {
+  const rng = mulberry32(seed);
   const positions = [];
+  const normals = [];
   const uvs = [];
   const indices = [];
-  let vOff = 0;
+  let vOffset = 0;
 
-  for (let p = 0; p < planes; p++) {
-    const ang = (p / planes) * Math.PI + 0.42;
-    const cosA = Math.cos(ang), sinA = Math.sin(ang);
-    const hw = 0.58;
-    const rows = [
-      { y: 0.0, v: 0.0, w: hw,        bend: 0.0 },
-      { y: 0.5, v: 0.5, w: hw * 1.10, bend: 0.11 },
-      { y: 1.0, v: 1.0, w: hw * 1.20, bend: 0.26 },
-    ];
-    const nx = -sinA, nz = cosA;
-    for (const r of rows) {
-      positions.push(-cosA * r.w + nx * r.bend, r.y, -sinA * r.w + nz * r.bend);
-      uvs.push(0, r.v);
-      positions.push(cosA * r.w + nx * r.bend, r.y, sinA * r.w + nz * r.bend);
-      uvs.push(1, r.v);
+  for (let b = 0; b < bladesPerClump; b++) {
+    const hRel = 0.72 + rng() * 0.42;
+    const wRel = Math.max(0.055, ART_GRASS_CONFIG.bladeWidthHeightRatio * 1.45 * widthBoost) * (0.85 + rng() * 0.30);
+    const bend = ART_GRASS_CONFIG.bendMin + rng() * (ART_GRASS_CONFIG.bendMax - ART_GRASS_CONFIG.bendMin);
+    // Coherent primary flow (+X) with small organic fan spread (NO radial spiky balls!)
+    const yaw = (rng() - 0.5) * 0.65;
+    const twist = (rng() - 0.5) * 0.32;
+    const ox = (rng() - 0.5) * 0.34;
+    const oz = (rng() - 0.5) * 0.34;
+
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+
+    for (let s = 0; s <= segments; s++) {
+      const t = s / segments;
+      const sample = sampleBlade(t, hRel, wRel, bend);
+      const tw = twist * t;
+      const cosT = Math.cos(tw), sinT = Math.sin(tw);
+
+      // Smooth upward-biased normal (prevents harsh metallic glare on thin blades)
+      const nLocalX = -Math.min(0.65, bend * t * 1.1);
+      const nLocalY = 0.88;
+      const nLocalZ = 0.35;
+      const nLen = Math.hypot(nLocalX, nLocalY, nLocalZ);
+      const nx = (nLocalX * cosY - nLocalZ * sinY) / nLen;
+      const ny = nLocalY / nLen;
+      const nz = (nLocalX * sinY + nLocalZ * cosY) / nLen;
+
+      for (const side of [sample.left, sample.right]) {
+        const lx = side[0];
+        const ly = side[1];
+        const lz = (side === sample.left ? -1 : 1) * (wRel * 0.5 * sinT);
+        const rx = lx * cosY - lz * sinY + ox;
+        const rz = lx * sinY + lz * cosY + oz;
+        positions.push(rx, ly, rz);
+        normals.push(nx, ny, nz);
+        uvs.push(side === sample.left ? 0 : 1, t);
+      }
     }
-    indices.push(vOff, vOff + 1, vOff + 2, vOff + 1, vOff + 3, vOff + 2);
-    indices.push(vOff + 2, vOff + 3, vOff + 4, vOff + 3, vOff + 5, vOff + 4);
-    vOff += 6;
+
+    for (let s = 0; s < segments; s++) {
+      const r0 = vOffset + s * 2;
+      const r1 = r0 + 2;
+      indices.push(r0, r0 + 1, r1, r0 + 1, r1 + 1, r1);
+    }
+    vOffset += (segments + 1) * 2;
   }
 
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(indices);
   return g;
+}
+
+// Low-frequency spatial noise color selector strictly obeying GRASS_COLOR_WEIGHT
+const PALETTE_STOPS = [
+  { threshold: 0.10, base: new THREE.Color(GRASS_PALETTE.deepBlue), tip: new THREE.Color(GRASS_PALETTE.cobaltBlue) },
+  { threshold: 0.35, base: new THREE.Color(GRASS_PALETTE.cobaltBlue), tip: new THREE.Color(GRASS_PALETTE.oceanBlue) },
+  { threshold: 0.60, base: new THREE.Color(GRASS_PALETTE.oceanBlue), tip: new THREE.Color(GRASS_PALETTE.silverBlue) },
+  { threshold: 0.80, base: new THREE.Color(GRASS_PALETTE.silverBlue), tip: new THREE.Color(GRASS_PALETTE.moonWhite) },
+  { threshold: 0.95, base: new THREE.Color(GRASS_PALETTE.silverBlue), tip: new THREE.Color(GRASS_PALETTE.moonWhite) },
+  { threshold: 1.01, base: new THREE.Color(GRASS_PALETTE.moonWhite), tip: new THREE.Color(GRASS_PALETTE.warmWhite) },
+];
+
+function sampleColorBlock(x, z, nearPath, outBase, outTip) {
+  // Smooth low-frequency Van Gogh color patches (zero salt-and-pepper noise!)
+  let v = fbm2D(x * 0.042 + 4.3, z * 0.042 - 7.1, 3);
+  // Gently lift luminance along the winding stone path & crests
+  if (nearPath) v = Math.min(0.99, v + 0.16);
+  // Stretch distribution smoothly across [0, 1]
+  v = Math.max(0, Math.min(0.999, (v - 0.18) / 0.64));
+  for (let i = 0; i < PALETTE_STOPS.length; i++) {
+    if (v <= PALETTE_STOPS[i].threshold) {
+      outBase.copy(PALETTE_STOPS[i].base);
+      outTip.copy(PALETTE_STOPS[i].tip);
+      return;
+    }
+  }
+  outBase.copy(PALETTE_STOPS[2].base);
+  outTip.copy(PALETTE_STOPS[2].tip);
 }
 
 function createCurvedFrondGeo() {
@@ -90,7 +263,11 @@ export class PainterlyIslandFoliage {
     };
 
     this.islandGroups = [];
-    this._baseGrassGeo = createCrossedGrassGeo();
+
+    // Real 3D segmented curved grass clump geometries (L2 high-detail 5-seg, L1 short coverage 2-seg)
+    this._clumpGeoL2 = createSegmentedClumpGeometry(ART_GRASS_CONFIG.bladesPerClump, ART_GRASS_CONFIG.bladeSegments, 1.0, 404);
+    this._clumpGeoL1 = createSegmentedClumpGeometry(7, 2, 1.85, 707);
+
     this._baseFrondGeo = createCurvedFrondGeo();
     this._trunkGeo = new THREE.CylinderGeometry(0.11, 0.28, 1.0, 6);
     this._trunkGeo.translate(0, 0.5, 0);
@@ -105,109 +282,117 @@ export class PainterlyIslandFoliage {
 
     this._cypressBarkMat = new THREE.MeshLambertMaterial({
       map: getOilBrushTexture("wood", [2, 4]),
-      color: 0x4b5c68,
+      color: 0x3b4f5e,
     });
     this._cypressCoreMat = new THREE.MeshLambertMaterial({
       map: getOilBrushTexture("foliage", [2, 2]),
-      color: 0x163844,
+      color: new THREE.Color(CYPRESS_PALETTE.shadow),
     });
+
     this._cypressFrondMat = this._createCypressFrondMaterial();
-    // 4 distinct Starry Pilgrimage grass tuft materials (4 draw calls total per island!)
-    this._grassMats = [
-      this._createGrassMaterial(0, 0.01, 0.26), // Layer 1: Understory deep blue-teal
-      this._createGrassMaterial(1, 0.04, 0.48), // Layer 2: Mid-sea cobalt & ultramarine
-      this._createGrassMaterial(2, 0.05, 0.40), // Layer 3: Lush mid-short fill
-      this._createGrassMaterial(3, 0.74, 0.62), // Layer 4: Golden-tipped tall highlights
-    ];
+    this._grassMatL2 = this._createSegmentedGrassMaterial(135.0, 175.0);
+    this._grassMatL1 = this._createSegmentedGrassMaterial(95.0, 140.0);
 
     this._buildOriginalIslands();
   }
 
-  _createGrassMaterial(variant, goldBoost, windStrength) {
+  _createSegmentedGrassMaterial(fadeStart, fadeEnd) {
     return new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: {
-        uMap: { value: getOilGrassTuftTexture(variant) },
         uTime: this.uniforms.uTime,
+        uSunDir: this.uniforms.uSunDir,
         uCamPos: this.uniforms.uCamPos,
         uFogColor: this.uniforms.uFogColor,
         uFogDensity: this.uniforms.uFogDensity,
         uStaffPos: this.uniforms.uStaffPos,
-        uGoldBoost: { value: goldBoost },
-        uWindStrength: { value: windStrength },
+        uWindStrength: { value: ART_GRASS_CONFIG.windStrength },
+        uWindSpeed: { value: ART_GRASS_CONFIG.windSpeed },
+        uFadeStart: { value: fadeStart },
+        uFadeEnd: { value: fadeEnd },
       },
       vertexShader: /* glsl */ `
-        attribute vec3 aColor;
-        attribute vec3 aMeta;
+        attribute vec3 aBaseColor;
+        attribute vec3 aTipColor;
+        attribute vec2 aPhase;
         uniform float uTime;
         uniform vec3 uCamPos;
         uniform float uWindStrength;
-        varying vec2 vUv;
-        varying vec3 vColor;
+        uniform float uWindSpeed;
+        uniform float uFadeStart;
+        uniform float uFadeEnd;
+
+        varying vec3 vBaseColor;
+        varying vec3 vTipColor;
+        varying float vBladeH;
+        varying float vBladeU;
         varying vec3 vWorldPos;
-        varying float vWaveCrest;
-        varying float vTipGold;
+        varying vec3 vWorldNorm;
+        varying float vWave;
 
         void main() {
-          vUv = uv;
-          vColor = aColor;
-          vTipGold = aMeta.z;
+          vBaseColor = aBaseColor;
+          vTipColor = aTipColor;
+          vBladeH = uv.y;
+          vBladeU = uv.x;
 
           vec3 instOrigin = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
           vec4 worldOrigin = modelMatrix * vec4(instOrigin, 1.0);
           float dCam = length(worldOrigin.xz - uCamPos.xz);
-          float vis = 1.0 - smoothstep(135.0, 175.0, dCam);
+          float vis = 1.0 - smoothstep(uFadeStart, uFadeEnd, dCam);
 
           vec4 wp = modelMatrix * instanceMatrix * vec4(position * vis, 1.0);
-          // 1:1 Starry Pilgrimage continuous quadratic wind wave field
-          float phase = worldOrigin.x * 0.16 + worldOrigin.z * 0.11 - uTime * 1.75 + aMeta.x;
-          float wave = sin(phase) * 0.65 + sin(phase * 0.45 + worldOrigin.z * 0.09) * 0.35;
-          float micro = sin(uTime * 3.4 + aMeta.x * 6.0) * 0.12;
-          float bend = uv.y * uv.y * uWindStrength * vis;
+          float phase = worldOrigin.x * 0.14 + worldOrigin.z * 0.10 - uTime * (uWindSpeed * 2.2) + aPhase.x;
+          float wave = sin(phase) * 0.65 + sin(phase * 0.45 + worldOrigin.z * 0.08) * 0.35;
+          float bend = uv.y * uv.y * uWindStrength * 2.4 * vis;
 
-          wp.x += (0.28 + aMeta.y + wave * 0.52 + micro) * bend;
-          wp.z += (-0.16 + wave * 0.28) * bend;
-          wp.y -= abs(wave) * 0.055 * bend;
+          wp.x += (0.18 + wave * 0.55) * bend;
+          wp.z += (-0.10 + wave * 0.28) * bend;
 
           vWorldPos = wp.xyz;
-          vWaveCrest = wave * 0.5 + 0.5;
+          vWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+          vWave = wave * 0.5 + 0.5;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
+        uniform vec3 uSunDir;
         uniform vec3 uFogColor;
         uniform float uFogDensity;
         uniform vec3 uStaffPos;
-        uniform float uGoldBoost;
-        varying vec2 vUv;
-        varying vec3 vColor;
+
+        varying vec3 vBaseColor;
+        varying vec3 vTipColor;
+        varying float vBladeH;
+        varying float vBladeU;
         varying vec3 vWorldPos;
-        varying float vWaveCrest;
-        varying float vTipGold;
+        varying vec3 vWorldNorm;
+        varying float vWave;
 
         void main() {
-          vec4 tex = texture2D(uMap, vUv);
-          if (tex.a < 0.38) discard;
+          // Exact spec root-to-tip local height gradient: mix(baseColor * 0.65, tipColor, pow(bladeHeight01, 0.8))
+          vec3 bladeColor = mix(vBaseColor * 0.65, vTipColor, pow(clamp(vBladeH, 0.0, 1.0), 0.8));
 
-          // 1:1 Starry Pilgrimage linear-calibrated shading: deep Prussian roots -> rich cobalt/ultramarine -> warm sunlit gold tips
-          float rootAO = mix(0.14, 1.18, smoothstep(0.0, 0.78, vUv.y));
-          vec3 col = tex.rgb * vColor * rootAO;
+          // Matte longitudinal oil-brush variation (zero metallic/plastic glare!)
+          float brush = sin(vBladeU * 6.2831 + vBladeH * 3.0) * 0.05 + sin(vWorldPos.x * 1.4 + vWorldPos.z * 1.1) * 0.05;
+          bladeColor *= (1.0 + brush);
 
-          float tipMask = smoothstep(0.42, 0.98, vUv.y);
-          float crestSheen = (0.32 + 0.68 * vWaveCrest) * tipMask;
-          col += vec3(0.05, 0.22, 0.56) * crestSheen * 0.65;
+          // Soft directional diffuse + subtle backlight translucency (0.18) + lifted cool shadow floor
+          vec3 n = normalize(vWorldNorm);
+          if (!gl_FrontFacing) n = -n;
+          vec3 lDir = normalize(uSunDir);
+          vec3 vDir = normalize(cameraPosition - vWorldPos);
+          float ndl = dot(n, lDir) * 0.5 + 0.5;
+          float diffuse = mix(0.62, 1.12, smoothstep(0.10, 0.90, ndl));
+          float translucency = pow(max(0.0, dot(vDir, -lDir)), 2.4) * 0.18 * vBladeH;
+          vec3 col = bladeColor * (diffuse + translucency);
 
-          // Calm, cohesive Van Gogh blue meadow canvas with selective warm gold ONLY on ridge/path strokes
-          vec3 goldTint = vec3(1.10, 0.82, 0.22);
-          float goldAmt = tipMask * (uGoldBoost * 0.72 + vTipGold * 0.20) * (0.45 + 0.55 * vWaveCrest);
-          col = mix(col, goldTint * (0.84 + 0.24 * tex.r), clamp(goldAmt, 0.0, 0.82));
-
-          // Warm golden candlelight radiated by the Pilgrim's glowing 8-pointed star staff!
+          // Controlled local warm golden kiss ONLY right next to the Pilgrim's staff (CHARACTER_LIGHT_CONFIG)
           float staffDist = length(vWorldPos - uStaffPos);
-          float staffGlow = 1.0 / (1.0 + 0.12 * staffDist * staffDist);
-          col += vec3(1.15, 0.78, 0.24) * staffGlow * (0.30 + 0.70 * vUv.y) * 0.65;
+          float staffAtten = 1.0 / (1.0 + 0.32 * staffDist * staffDist);
+          col += vec3(0.95, 0.72, 0.24) * staffAtten * (0.25 + 0.75 * vBladeH) * 0.26;
 
+          // Distance fog
           float camDist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
           col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
@@ -221,6 +406,10 @@ export class PainterlyIslandFoliage {
   }
 
   _createCypressFrondMaterial() {
+    const cShadow = new THREE.Color(CYPRESS_PALETTE.shadow);
+    const cMid = new THREE.Color(CYPRESS_PALETTE.middle);
+    const cHigh = new THREE.Color(CYPRESS_PALETTE.highlight);
+
     return new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: {
@@ -229,6 +418,9 @@ export class PainterlyIslandFoliage {
         uSunDir: this.uniforms.uSunDir,
         uFogColor: this.uniforms.uFogColor,
         uFogDensity: this.uniforms.uFogDensity,
+        uColShadow: { value: cShadow },
+        uColMid: { value: cMid },
+        uColHigh: { value: cHigh },
       },
       vertexShader: /* glsl */ `
         uniform float uTime;
@@ -239,9 +431,9 @@ export class PainterlyIslandFoliage {
           vUv = uv;
           vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
           float tip = uv.y * uv.y;
-          float sway = sin(uTime * 1.50 + wp.x * 0.36 + wp.z * 0.30 + wp.y * 0.42);
-          wp.x += sway * 0.13 * tip;
-          wp.z += cos(uTime * 1.18 + wp.z * 0.32) * 0.07 * tip;
+          float sway = sin(uTime * 1.15 + wp.x * 0.35 + wp.z * 0.28 + wp.y * 0.35);
+          wp.x += sway * 0.10 * tip;
+          wp.z += cos(uTime * 0.92 + wp.z * 0.30) * 0.06 * tip;
           vWorldPos = wp.xyz;
           vWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
           gl_Position = projectionMatrix * viewMatrix * wp;
@@ -252,6 +444,9 @@ export class PainterlyIslandFoliage {
         uniform vec3 uSunDir;
         uniform vec3 uFogColor;
         uniform float uFogDensity;
+        uniform vec3 uColShadow;
+        uniform vec3 uColMid;
+        uniform vec3 uColHigh;
         varying vec2 vUv;
         varying vec3 vWorldPos;
         varying vec3 vWorldNorm;
@@ -260,18 +455,20 @@ export class PainterlyIslandFoliage {
           vec4 tex = texture2D(uMap, vUv);
           if (tex.a < 0.42) discard;
 
-          // 1:1 Starry Pilgrimage Van Gogh cypress shading (deep Prussian-teal shadows, NO pastel washout, crisp golden rim!)
+          // Stage C CYPRESS_PALETTE unification: lifted teal-indigo shadow (#183747), mid (#315D68), low-sat highlight (#70959D)
+          float texLum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
           vec3 n = normalize(vWorldNorm);
           if (!gl_FrontFacing) n = -n;
           vec3 vDir = normalize(cameraPosition - vWorldPos);
           float ndl = dot(n, normalize(uSunDir)) * 0.5 + 0.5;
-          float shade = mix(0.24, 1.08, smoothstep(0.16, 0.88, ndl));
-          vec3 col = tex.rgb * vec3(0.72, 1.02, 1.08) * shade;
+          float tone = clamp(texLum * 0.65 + ndl * 0.55 + vUv.y * 0.18 - 0.12, 0.0, 1.0);
 
-          float rim = pow(1.0 - max(0.0, dot(n, vDir)), 2.0);
-          float litSide = smoothstep(0.14, 0.88, ndl);
-          col += vec3(1.12, 0.82, 0.24) * rim * litSide * (0.35 + 0.65 * vUv.y) * 0.70;
-          col += vec3(0.05, 0.28, 0.56) * rim * (1.0 - litSide) * 0.26;
+          vec3 col = mix(uColShadow, uColMid, smoothstep(0.0, 0.55, tone));
+          col = mix(col, uColHigh, smoothstep(0.50, 1.0, tone));
+
+          // Soft low-saturation cool moonlight rim (never pure black shadows, never garish neon!)
+          float rim = pow(1.0 - max(0.0, dot(n, vDir)), 2.2);
+          col += uColHigh * rim * (0.25 + 0.55 * vUv.y) * 0.32;
 
           float dist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
@@ -286,7 +483,7 @@ export class PainterlyIslandFoliage {
   }
 
   _buildInstancedCypresses(parent, specs, isSunlight, islandR, seedBase) {
-    const frondsPerTree = this.quality === "low" ? 28 : 44;
+    const frondsPerTree = this.quality === "low" ? 26 : 40;
     const validTrees = [];
     for (let i = 0; i < specs.length; i++) {
       const [lx, lz, ch, cr] = specs[i];
@@ -361,13 +558,9 @@ export class PainterlyIslandFoliage {
 
   _buildOriginalIslands() {
     const isLow = this.quality === "low";
-    // 1:1 Starry Pilgrimage V2 royal ultramarine, cobalt, teal & golden highlight palettes!
-    const layerConfigs = [
-      { frac: 0.26, hMin: 0.28, hMax: 0.48, wMin: 0.70, wMax: 1.06, pal: [0x0f3278, 0x12447a, 0x165480, 0x183c82], goldMode: false },
-      { frac: 0.44, hMin: 0.56, hMax: 0.98, wMin: 0.74, wMax: 1.16, pal: [0x184fb8, 0x1c65ad, 0x227eb0, 0x2a6ec4, 0x1f5bb3], goldMode: false },
-      { frac: 0.20, hMin: 0.38, hMax: 0.74, wMin: 0.70, wMax: 1.10, pal: [0x1649a8, 0x1e6aa8, 0x2682b0, 0x2f70bd], goldMode: false },
-      { frac: 0.06, hMin: 0.88, hMax: 1.32, wMin: 0.66, wMax: 1.02, pal: [0x265890, 0x3b7294, 0x568286, 0x6c8876], goldMode: true },
-    ];
+    const dummy = new THREE.Object3D();
+    const baseCol = new THREE.Color();
+    const tipCol = new THREE.Color();
 
     for (let zIdx = 0; zIdx < SAFE_ZONES.length; zIdx++) {
       const zone = SAFE_ZONES[zIdx];
@@ -381,22 +574,40 @@ export class PainterlyIslandFoliage {
       this.group.add(grp);
 
       const rng = mulberry32(9100 + zIdx * 131);
-      const totalGrass = isSunlight ? (isLow ? 7500 : 16500) : (isLow ? 450 : 950);
-      const dummy = new THREE.Object3D();
-      const col = new THREE.Color();
 
-      for (let li = 0; li < 4; li++) {
-        const cfg = layerConfigs[li];
-        const target = Math.max(40, Math.floor(totalGrass * cfg.frac));
-        const geom = this._baseGrassGeo.clone();
-        const colors = new Float32Array(target * 3);
-        const metas = new Float32Array(target * 3);
-        const inst = new THREE.InstancedMesh(geom, this._grassMats[li], target);
+      // L2 (segmented curved hero/ordinary clumps) + L1 (low short-grass coverage layer eliminating bare patches)
+      const layers = [
+        {
+          geo: this._clumpGeoL2,
+          mat: this._grassMatL2,
+          count: isSunlight ? (isLow ? 4200 : 8800) : (isLow ? 360 : 720),
+          hMin: CHARACTER_HEIGHT_H * ART_GRASS_CONFIG.heightRatioMin,
+          hMax: CHARACTER_HEIGHT_H * ART_GRASS_CONFIG.heightRatioMax,
+          heroMax: CHARACTER_HEIGHT_H * ART_GRASS_CONFIG.heroGrassHeightMax,
+          wScale: 1.0,
+        },
+        {
+          geo: this._clumpGeoL1,
+          mat: this._grassMatL1,
+          count: isSunlight ? (isLow ? 2200 : 4600) : (isLow ? 180 : 360),
+          hMin: CHARACTER_HEIGHT_H * 0.06,
+          hMax: CHARACTER_HEIGHT_H * 0.14,
+          heroMax: CHARACTER_HEIGHT_H * 0.16,
+          wScale: 1.45,
+        },
+      ];
+
+      for (const layer of layers) {
+        const geom = layer.geo.clone();
+        const baseColors = new Float32Array(layer.count * 3);
+        const tipColors = new Float32Array(layer.count * 3);
+        const phases = new Float32Array(layer.count * 2);
+        const inst = new THREE.InstancedMesh(geom, layer.mat, layer.count);
         inst.frustumCulled = false;
 
         let placed = 0;
         let tries = 0;
-        while (placed < target && tries < target * 7) {
+        while (placed < layer.count && tries < layer.count * 6) {
           tries++;
           const a = rng() * Math.PI * 2;
           const rr = Math.sqrt(rng()) * r * 0.90;
@@ -404,10 +615,13 @@ export class PainterlyIslandFoliage {
           const lz = Math.sin(a) * rr;
 
           let ly = 0.95;
+          let nearPath = false;
           if (isSunlight) {
-            if (getSunlitIslandNormDist(lx, lz) > 0.88) continue;
-            if (Math.hypot(lx - getSunlitPathCenterX(-19.5), lz + 19.5) < 5.8) continue;
-            if (lz > -19.0 && lz < 24.5 && getSunlitPathDist(lx, lz) < 1.05) continue;
+            if (getSunlitIslandNormDist(lx, lz) > 0.89) continue;
+            if (Math.hypot(lx - getSunlitPathCenterX(-19.5), lz + 19.5) < 5.7) continue;
+            const pd = getSunlitPathDist(lx, lz);
+            if (lz > -19.0 && lz < 24.5 && pd < 1.08) continue;
+            nearPath = pd >= 1.08 && pd < 3.4;
             ly = getSunlitIslandHeight(lx, lz);
             if (!Number.isFinite(ly) || ly < 0.72) continue;
           } else {
@@ -415,31 +629,40 @@ export class PainterlyIslandFoliage {
             ly = 0.72 + Math.max(0, 1 - rr / r) * 1.45;
           }
 
-          const hScale = cfg.hMin + rng() * (cfg.hMax - cfg.hMin);
-          const wScale = cfg.wMin + rng() * (cfg.wMax - cfg.wMin);
-          dummy.position.set(lx, ly - 0.04, lz);
-          dummy.rotation.set((rng() - 0.5) * 0.16, rng() * Math.PI * 2, (rng() - 0.5) * 0.16);
+          // Continuous spatial flow direction field (swirling painterly brushstrokes!)
+          const dirAngle = getGrassDirection(lx, lz, rng());
+          // Selective hero height ONLY along path edges & hill crests (ordinary grass never blocks player!)
+          const isHero = nearPath && rng() < 0.25;
+          const hScale = isHero
+            ? (layer.hMax + rng() * (layer.heroMax - layer.hMax))
+            : (layer.hMin + rng() * (layer.hMax - layer.hMin));
+          const wScale = layer.wScale * (0.85 + rng() * 0.35);
+
+          dummy.position.set(lx, ly - 0.03, lz);
+          dummy.rotation.set(0, dirAngle, 0);
           dummy.scale.set(wScale, hScale, wScale);
           dummy.updateMatrix();
           inst.setMatrixAt(placed, dummy.matrix);
 
-          col.setHex(cfg.pal[Math.floor(rng() * cfg.pal.length)]);
-          col.multiplyScalar(0.84 + rng() * 0.34);
-          colors[placed * 3] = col.r;
-          colors[placed * 3 + 1] = col.g;
-          colors[placed * 3 + 2] = col.b;
+          sampleColorBlock(lx, lz, nearPath, baseCol, tipCol);
+          const jitter = 0.92 + rng() * 0.16;
+          baseColors[placed * 3] = baseCol.r * jitter;
+          baseColors[placed * 3 + 1] = baseCol.g * jitter;
+          baseColors[placed * 3 + 2] = baseCol.b * jitter;
 
-          metas[placed * 3] = rng() * Math.PI * 2;
-          metas[placed * 3 + 1] = (rng() - 0.35) * 0.24;
-          // Concentrate golden strokes near stone path edges & sunlit hill crests for cohesive composition
-          const nearPath = isSunlight && getSunlitPathDist(lx, lz) < 3.6;
-          metas[placed * 3 + 2] = cfg.goldMode ? (nearPath ? 0.90 : 0.62) : (nearPath && rng() < 0.18 ? 0.28 : 0.0);
+          tipColors[placed * 3] = tipCol.r * jitter;
+          tipColors[placed * 3 + 1] = tipCol.g * jitter;
+          tipColors[placed * 3 + 2] = tipCol.b * jitter;
+
+          phases[placed * 2] = rng() * Math.PI * 2;
+          phases[placed * 2 + 1] = rng();
           placed++;
         }
 
         inst.count = placed;
-        geom.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
-        geom.setAttribute("aMeta", new THREE.InstancedBufferAttribute(metas, 3));
+        geom.setAttribute("aBaseColor", new THREE.InstancedBufferAttribute(baseColors, 3));
+        geom.setAttribute("aTipColor", new THREE.InstancedBufferAttribute(tipColors, 3));
+        geom.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 2));
         inst.instanceMatrix.needsUpdate = true;
         grp.add(inst);
       }

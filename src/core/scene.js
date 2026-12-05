@@ -58,10 +58,11 @@ export function createCore(container) {
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0xbbe8ff, 0x3b7862, 0.92);
+  // ART_LIGHTING_CONFIG: cool blue sky fill + lifted blue-violet ground bounce (no pure black shadows!)
+  const hemiLight = new THREE.HemisphereLight(0x789bcb, 0x344d78, 0.88);
   scene.add(hemiLight);
 
-  const ambient = new THREE.AmbientLight(0xfff8ea, 0.28);
+  const ambient = new THREE.AmbientLight(0x789bcb, 0.32);
   scene.add(ambient);
 
   // 1:1 Starry Pilgrimage Lightweight Half-Res Multi-Pass Bloom + Van Gogh Color Grading Pipeline
@@ -128,8 +129,8 @@ export function createCore(container) {
       void main() {
         vec3 col = texture2D(tScene, vUv).rgb;
         vec3 bloom = texture2D(tBloom, vUv).rgb;
-        // Soft ethereal golden bloom + Starry Pilgrimage painterly contrast & oil-canvas vignette
-        col += bloom * 0.52;
+        // Controlled Bloom (CHARACTER_LIGHT_CONFIG: never swallows character hat or outlines!)
+        col += bloom * 0.30;
         float luma = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(vec3(luma), col, 1.14);
         col += vec3(-0.010, 0.004, 0.024) * (1.0 - smoothstep(0.0, 0.42, luma));
