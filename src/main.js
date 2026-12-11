@@ -915,7 +915,9 @@ const screens = new Screens({
   onPlay: () => {
     audio.init();
     machine.set(Phase.IDLE);
-    if (S.islandQuest.stage === "collect" && !S.islandQuest.introSeen) {
+    if (!S.openingQuest?.crabRaidDone && (S.stats?.catches || 0) === 0 && (S.profile?.xp || 0) === 0) {
+      openingCampaign.startCrabRaid(S, { audio, effects, hud });
+    } else if (S.islandQuest.stage === "collect" && !S.islandQuest.introSeen) {
       S.islandQuest.introSeen = true;
       saveGame();
       openHarborDialogue("fish");
@@ -937,6 +939,7 @@ const screens = new Screens({
     syncProceduralLighthousesToSave(worldRuntime, S);
     ensureCreationKnowledgeState(S);
     creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
+    openingCampaign.clearCrabRaid(player.root);
     dragonBoss.stopFinalStage();
     hydrateCustomIslands();
 scene.updateMatrixWorld(true);
@@ -959,6 +962,7 @@ syncSurfRescueFromSave();
     ensureCreationKnowledgeState(S);
     creationRenderer.syncFromWorld(worldRuntime.state.entities.creations);
     hydrateCustomIslands();
+    openingCampaign.clearCrabRaid(player.root);
     dragonBoss.stopFinalStage();
     player.setSkinIndex(S.profile.skinIndex ?? 0);
     applySettings();
@@ -5338,7 +5342,9 @@ function tick() {
   rig.setInteriorZoom(insideRoomLabel ? 1 : 0);
   if (gameplay && !inSeparateEncounter) {
     openingCampaign.update(dt, {
-      S, oceanLife, playerPos: swimming ? waterAvatar : player.position, vesselPos: vessel.root.position,
+      S, oceanLife, playerPos: swimming ? waterAvatar : playerWorldPos, vesselPos: vessel.root.position,
+      playerJumpY: player.jumpY, playerJumpVel: player.jumpVel, playerRoot: player.root,
+      onBouncePlayer: () => { player.jumpVel = 9.4; player.squash = 0.72; },
       waterHeightAt, onIsland, swimming, isSailing, audio, effects, hud, saveGame, events,
       onArrivedIsland: (dropPos) => {
         scene.add(player.root);

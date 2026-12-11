@@ -135,6 +135,7 @@ export function createDefaultState() {
       vaultTested: false,
       islandSubStep: 0,
       boardingUnlocked: true,
+      crabRaidDone: false,
     },
     fishVault: [],
     inventory: [],

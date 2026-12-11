@@ -320,6 +320,14 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-86",
+          "title": "开场高潮互动桥段「巨蟹突袭码头」（3.4倍巨蟹Boss + 蹦跳单词鱼踩踏反击 + 变大魔法）",
+          "status": "merged",
+          "owner": "Gemini",
+          "branch": "gemini/crab-raid-stomp-opening",
+          "summary": "复用 portLife.js 萌系螃蟹建模在 openingCampaign.js 构建 3.4 倍戴皇冠巨蟹 Boss 与 3 格血量菱形，在阳光岛阶梯前生成 BIG!/JUMP!/STAR! 蹦跳单词鱼与金色引导箭头；新档点击开始自动触发，跳踩单词鱼触发高弹跳、角色临时体型放大、图鉴字母点亮与 3 击击退结算 +30 金币；通过全套门禁与无头状态机回归。"
+        },
+        {
           "id": "ISSUE-85",
           "title": "空地双按 B 随身魔法书（1st B 手持 3D 发光魔法书 + 2nd B 翻开仅含自身与魔法内容）",
           "status": "ready_for_review",
@@ -1205,170 +1213,171 @@
 
       const HISTORY_ITEMS = [
         {
-          "sha": "0154638",
-          "date": "2026-12-03 04:47",
+          "sha": "b1d6c2c",
+          "date": "2026-12-11 14:44",
           "source": "codex_main",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "Merge pull request #122 from yehe0401-dot/gemini/world-v3.6-integration",
+          "branch": "gemini/crab-raid-stomp-opening",
+          "title": "Merge pull request #138 from yehe0401-dot/gemini/revert-to-pr126",
           "files": []
         },
         {
-          "sha": "335618b",
-          "date": "2026-12-02 20:47",
+          "sha": "5927e13",
+          "date": "2026-12-11 15:43",
           "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.6 unified V3 integration facade, isolated playtest fixtures & full-matrix verification",
+          "branch": "gemini/crab-raid-stomp-opening",
+          "title": "revert: restore repository state to PR #126 (e6a2afa)",
           "files": [
-            "index.html",
-            "scripts/test-world-v36.mjs",
-            "src/systems/worldV3Integration.js",
-            "sw.js",
-            "workbench/index.html"
+            "assets/painterly/cypress_bark_oil.jpg",
+            "assets/painterly/cypress_foliage_oil.jpg",
+            "assets/painterly/cypress_frond.png",
+            "assets/painterly/fabric_red_oil.jpg",
+            "assets/painterly/grass_tuft_0.png",
+            "assets/painterly/grass_tuft_1.png"
           ]
         },
         {
-          "sha": "0c70f55",
-          "date": "2026-12-03 04:44",
+          "sha": "67b313e",
+          "date": "2026-12-05 20:17",
           "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "Merge pull request #121 from yehe0401-dot/gemini/world-v3.5-island-growth",
+          "branch": "tag: mobile-67b313e",
+          "title": "Merge pull request #137 from yehe0401-dot/gemini/van-gogh-art-refinement-v3",
           "files": []
         },
         {
-          "sha": "05586b9",
-          "date": "2026-12-02 20:44",
+          "sha": "6bb72bc",
+          "date": "2026-12-05 12:17",
           "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.5 20-day NPC island growth, Cat Island 12->200 ecology & 11 theme templates",
+          "branch": "origin/gemini/van-gogh-art-refinement-v3",
+          "title": "feat(art): VAN_GOGH_ART_REFINEMENT_V3 — fix harbor_0 invisible legacy colliders blocking boarding, 5-seg curved 3D grass clumps, silver-blue color blocks & controlled character glow",
           "files": [
             "index.html",
-            "scripts/test-world-v35.mjs",
-            "src/systems/islandGrowthV3.js",
-            "sw.js",
-            "workbench/index.html"
+            "src/core/scene.js",
+            "src/world/oceanFish.js",
+            "src/world/painterlyFoliage.js",
+            "src/world/pilgrimCharacter.js",
+            "src/world/sky.js"
           ]
         },
         {
-          "sha": "671a771",
-          "date": "2026-12-03 04:42",
+          "sha": "8560304",
+          "date": "2026-12-05 02:57",
           "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "Merge pull request #120 from yehe0401-dot/gemini/world-v3.4-world-calendar",
+          "branch": "tag: mobile-8560304",
+          "title": "Merge pull request #136 from yehe0401-dot/gemini/p0-art-unification-pilgrim",
           "files": []
         },
         {
-          "sha": "f2aa37b",
-          "date": "2026-12-02 20:42",
+          "sha": "3a75862",
+          "date": "2026-12-04 18:57",
           "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.4 24h world calendar, daily NPC island founding & observer-safe history",
+          "branch": "origin/gemini/p0-art-unification-pilgrim",
+          "title": "feat(art): P0 art unification — 1:1 sculpted Red-Robed Pilgrim & staff light, cohesive grass color blocks & legacy prop cleanup",
           "files": [
             "index.html",
-            "scripts/test-world-v34.mjs",
-            "src/systems/worldCalendarV3.js",
-            "src/systems/worldRuntime.js",
-            "src/world/worldGeographyV3.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "cd8c89e",
-          "date": "2026-12-03 04:38",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "Merge pull request #119 from yehe0401-dot/gemini/world-v3.3-ecology-exploration",
-          "files": []
-        },
-        {
-          "sha": "3abcc00",
-          "date": "2026-12-02 20:38",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.3 deterministic island ecology, 0-5000m horizon silhouettes & golden 5-min routes",
-          "files": [
-            "index.html",
-            "scripts/test-world-v33.mjs",
-            "src/world/proceduralTerrainRenderer.js",
-            "src/world/worldEcologyV3.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "6d873f8",
-          "date": "2026-12-03 04:34",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "Merge pull request #118 from yehe0401-dot/gemini/world-v3.2-geography",
-          "files": []
-        },
-        {
-          "sha": "7689b6d",
-          "date": "2026-12-02 20:30",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.2 full-world geography, 12 archetypes, spatial index & 20 NPC island slots",
-          "files": [
-            "index.html",
-            "scripts/test-world-v32.mjs",
-            "src/world/proceduralTerrainRenderer.js",
-            "src/world/worldGeographyV3.js",
-            "src/world/worldTerrainField.js",
-            "sw.js"
-          ]
-        },
-        {
-          "sha": "34531c6",
-          "date": "2026-12-03 02:55",
-          "source": "gemini",
-          "branch": "tag: mobile-34531c6",
-          "title": "Merge pull request #117 from yehe0401-dot/gemini/world-v3.1-ocean-profile",
-          "files": []
-        },
-        {
-          "sha": "555114f",
-          "date": "2026-12-02 18:53",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD V3.1 four-sea scale, bright ambient lighting & torus zone parity",
-          "files": [
-            "index.html",
-            "scripts/test-world-v31.mjs",
-            "src/data/reefFishing.js",
-            "src/data/vesselData.js",
-            "src/economy/economy.js",
-            "src/main.js"
-          ]
-        },
-        {
-          "sha": "4faae94",
-          "date": "2026-12-03 01:59",
-          "source": "gemini",
-          "branch": "tag: mobile-4faae94",
-          "title": "Merge pull request #115 from yehe0401-dot/gemini/world-terrain-v2",
-          "files": []
-        },
-        {
-          "sha": "a1ea98c",
-          "date": "2026-12-02 17:56",
-          "source": "gemini",
-          "branch": "gemini/world-v3.1r-exploration-rework",
-          "title": "feat(world): WORLD TERRAIN V2.0 continuous landforms, ecology & M-key Sea Chart route toggle",
-          "files": [
-            "index.html",
-            "scripts/test-procedural-terrain-v1.mjs",
             "src/main.js",
-            "src/systems/spatialRuntime.js",
-            "src/ui/map.js",
-            "src/world/proceduralTerrainRenderer.js"
+            "src/player/playerController.js",
+            "src/world/oceanFish.js",
+            "src/world/painterlyFoliage.js",
+            "src/world/pilgrimCharacter.js"
           ]
         },
         {
-          "sha": "3192499",
-          "date": "2026-12-03 01:47",
+          "sha": "7bc2514",
+          "date": "2026-12-05 02:46",
           "source": "gemini",
-          "branch": "tag: mobile-3192499",
-          "title": "Merge pull request #114 from yehe0401-dot/codex/studio-gameplay-principles-v1",
+          "branch": "tag: mobile-7bc2514",
+          "title": "Merge pull request #135 from yehe0401-dot/gemini/exact-starry-pilgrimage-port",
+          "files": []
+        },
+        {
+          "sha": "090c742",
+          "date": "2026-12-04 18:46",
+          "source": "gemini",
+          "branch": "origin/gemini/exact-starry-pilgrimage-port",
+          "title": "feat(art): 1:1 port of Starry Pilgrimage V2 Bloom/color-grading post-pass, 3-row curved 4-tuft grass & deep Prussian-teal cypresses",
+          "files": [
+            "index.html",
+            "src/core/scene.js",
+            "src/main.js",
+            "src/world/painterlyFoliage.js",
+            "sw.js",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "ebbaef3",
+          "date": "2026-12-05 02:38",
+          "source": "gemini",
+          "branch": "tag: mobile-ebbaef3",
+          "title": "Merge pull request #134 from yehe0401-dot/gemini/fix-r160-srgb-grass-cypress-parity",
+          "files": []
+        },
+        {
+          "sha": "61f6674",
+          "date": "2026-12-04 18:38",
+          "source": "gemini",
+          "branch": "origin/gemini/fix-r160-srgb-grass-cypress-parity",
+          "title": "fix(art): fix Three.js r160 sRGB colorspace bug in grass/cypress shaders, restore 14K dense cobalt-gold grass & 42-frond cypresses",
+          "files": [
+            "index.html",
+            "src/world/painterlyFoliage.js",
+            "src/world/sunlitOilIsland.js",
+            "sw.js",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "eeb5ff1",
+          "date": "2026-12-05 02:31",
+          "source": "gemini",
+          "branch": "tag: mobile-eeb5ff1",
+          "title": "Merge pull request #133 from yehe0401-dot/gemini/sunlit-island-visual-parity",
+          "files": []
+        },
+        {
+          "sha": "64237c7",
+          "date": "2026-12-04 18:31",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlit-island-visual-parity",
+          "title": "fix(art): expose glowing temple portal & rings, extend sunlit grass visibility to 175m, brighten cypresses/stone & hide stray ramp",
+          "files": [
+            "index.html",
+            "src/world/oceanFish.js",
+            "src/world/painterlyFoliage.js",
+            "src/world/sunlitOilIsland.js",
+            "sw.js",
+            "workbench/index.html"
+          ]
+        },
+        {
+          "sha": "d000c7e",
+          "date": "2026-12-05 02:16",
+          "source": "gemini",
+          "branch": "tag: mobile-d000c7e",
+          "title": "Merge pull request #132 from yehe0401-dot/gemini/sunlit-oil-island-replace",
+          "files": []
+        },
+        {
+          "sha": "be12b99",
+          "date": "2026-12-04 18:16",
+          "source": "gemini",
+          "branch": "origin/gemini/sunlit-oil-island-replace",
+          "title": "feat(world): directly replace Sunlight Island with Bright Sunlit Oil-Painting Island, sunlit sky & compact 960m sea",
+          "files": [
+            "assets/painterly/sky_sunlit_oil.jpg",
+            "index.html",
+            "src/world/oceanFish.js",
+            "src/world/painterlyFoliage.js",
+            "src/world/painterlyStyle.js",
+            "src/world/sky.js"
+          ]
+        },
+        {
+          "sha": "9dda269",
+          "date": "2026-12-05 01:37",
+          "source": "gemini",
+          "branch": "tag: mobile-9dda269",
+          "title": "Merge pull request #131 from yehe0401-dot/gemini/perf-fix-painterly-60fps",
           "files": []
         }
       ];

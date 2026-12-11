@@ -9,10 +9,57 @@
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
 import { clamp } from "../utils/utils.js";
+import { buildCuteCrab } from "../world/portLife.js";
+import { createFishMesh } from "../fish/fishFactory.js";
+import { FISH_SPECIES } from "../data/fishData.js";
+import { recordFishKnowledgeDiscovery } from "./fishKnowledge.js";
 
 const HARBOR_DOCK_POS = new THREE.Vector3(9.2, 0.25, -4.5);
 const TEACH_ISLAND_POS = new THREE.Vector3(0, 0, -148);
 const TEACH_DOCK_POS = new THREE.Vector3(10.5, 0.25, -135);
+
+function makeWordSprite(wordText, zhText, accentHex = "#ffe066") {
+  if (typeof document === "undefined") return new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe066 }));
+  const canvas = document.createElement("canvas");
+  canvas.width = 320; canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "rgba(15, 28, 46, 0.9)";
+    ctx.strokeStyle = accentHex; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.roundRect(14, 14, 292, 100, 24); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.font = "900 42px system-ui, sans-serif"; ctx.fillStyle = accentHex; ctx.fillText(wordText, 160, 62);
+    ctx.font = "bold 26px system-ui, sans-serif"; ctx.fillStyle = "#ffffff"; ctx.fillText(zhText, 160, 98);
+  }
+  const tex = new THREE.CanvasTexture(canvas); tex.needsUpdate = true;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(2.35, 0.94, 1);
+  return sp;
+}
+
+function makeGiantCrabBoss() {
+  const root = new THREE.Group();
+  const crab = buildCuteCrab();
+  crab.root.scale.setScalar(3.4); crab.root.rotation.y = Math.PI;
+  root.add(crab.root);
+  const crownMat = new THREE.MeshToonMaterial({ color: 0xffd54f, gradientMap: getToonGradient() });
+  const crown = new THREE.Group();
+  crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.24, 10), crownMat));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const s = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 5), crownMat);
+    s.position.set(Math.cos(a) * 0.36, 0.22, Math.sin(a) * 0.36); crown.add(s);
+  }
+  crown.position.set(0, 1.48, 0); root.add(crown);
+  const hpPips = [0, 1, 2].map((i) => {
+    const pip = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xff5252 }));
+    pip.position.set((i - 1) * 0.62, 2.35, 0); root.add(pip); return pip;
+  });
+  const aura = new THREE.Mesh(new THREE.RingGeometry(1.85, 2.25, 28), new THREE.MeshBasicMaterial({ color: 0xff6b57, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
+  aura.rotation.x = -Math.PI / 2; aura.position.y = 0.05; root.add(aura);
+  root.userData = { crab, crown, hpPips, aura }; root.visible = false;
+  return root;
+}
 
 function makeSharkMesh(color = 0x3b5978) {
   const g = new THREE.Group();
@@ -193,6 +240,98 @@ export class OpeningCampaign {
     this.barDescEl = typeof document !== "undefined" ? document.getElementById("oq-desc") : null;
     this._lastTrackerKey = "";
     this._tmpGuidePos = new THREE.Vector3();
+    this.crabBoss = makeGiantCrabBoss();
+    scene.add(this.crabBoss);
+    this.crabRaid = {
+      active: false, phase: "idle", hp: 3,
+      fleeT: 0, hitFlashT: 0, giantPlayerT: 0, fishTargets: [],
+    };
+    this._magicBannerTimer = null;
+  }
+
+  _showMagicBanner(title, sub) {
+    if (typeof document === "undefined") return;
+    let el = document.getElementById("oq-magic-banner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "oq-magic-banner";
+      Object.assign(el.style, {
+        position: "fixed", top: "18%", left: "50%", transform: "translate(-50%,-50%) scale(0.92)",
+        zIndex: "1200", pointerEvents: "none", padding: "10px 24px", borderRadius: "999px",
+        background: "linear-gradient(135deg,rgba(16,32,56,.92),rgba(44,24,68,.92))",
+        border: "2px solid #ffe066", boxShadow: "0 10px 28px rgba(0,0,0,.42)",
+        color: "#ffe066", fontWeight: "900", fontSize: "1.2rem", textAlign: "center",
+        transition: "opacity .22s ease, transform .22s ease", opacity: "0",
+      });
+      document.body.appendChild(el);
+    }
+    el.innerHTML = `<div>${title}</div><div style="font-size:.82rem;color:#fff;font-weight:700;margin-top:2px">${sub}</div>`;
+    el.style.opacity = "1";
+    el.style.transform = "translate(-50%,-50%) scale(1)";
+    clearTimeout(this._magicBannerTimer);
+    this._magicBannerTimer = setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translate(-50%,-50%) scale(0.92)";
+    }, 2200);
+  }
+
+  clearCrabRaid(playerRoot = null) {
+    if (this.crabRaid?.fishTargets) {
+      for (const ft of this.crabRaid.fishTargets) {
+        if (ft.group?.parent) ft.group.parent.remove(ft.group);
+      }
+      this.crabRaid.fishTargets.length = 0;
+    }
+    if (this.crabRaid) {
+      this.crabRaid.active = false;
+      this.crabRaid.phase = "idle";
+      this.crabRaid.giantPlayerT = 0;
+    }
+    if (this.crabBoss) this.crabBoss.visible = false;
+    if (playerRoot) playerRoot.scale.set(1, 1, 1);
+  }
+
+  startCrabRaid(S, { audio, effects, hud } = {}) {
+    if (!S?.openingQuest || S.openingQuest.crabRaidDone) return false;
+    this.clearCrabRaid();
+    const r = this.crabRaid;
+    r.active = true; r.phase = "boss"; r.hp = 3;
+    r.fleeT = 0; r.hitFlashT = 0; r.giantPlayerT = 0;
+    this.crabBoss.visible = true;
+    this.crabBoss.scale.set(1, 1, 1);
+    this.crabBoss.position.set(0, 2.80, -22.5);
+    this.crabBoss.userData.hpPips.forEach((pip) => { pip.visible = true; });
+
+    const defs = [
+      { idx: 0, x: 0.0, y: 1.56, z: -16.2, word: "BIG!", zh: "变大魔法！", letter: "f", color: "#ffe066", phase: 0.0 },
+      { idx: 1, x: -1.9, y: 1.78, z: -17.6, word: "JUMP!", zh: "超级跳！", letter: "s", color: "#52ffa8", phase: 1.4 },
+      { idx: 2, x: 1.9, y: 1.78, z: -17.6, word: "STAR!", zh: "闪耀一击！", letter: "c", color: "#7ce8ff", phase: 2.8 },
+    ];
+    for (const d of defs) {
+      const sp = FISH_SPECIES[d.idx] || FISH_SPECIES[0];
+      const fg = new THREE.Group();
+      const mesh = typeof document !== "undefined" ? createFishMesh(sp, 38) : new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc94d }));
+      mesh.scale.setScalar(1.35);
+      fg.add(mesh);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.65, 0.92, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.18; fg.add(ring);
+      const sprite = makeWordSprite(d.word, d.zh, d.color);
+      sprite.position.set(0, 1.05, 0); fg.add(sprite);
+      fg.position.set(d.x, d.y + 0.25, d.z);
+      this.scene.add(fg);
+      r.fishTargets.push({
+        ...d, speciesId: sp.id, group: fg, mesh, ring, sprite,
+        state: "bouncing", flyT: 0, startPos: new THREE.Vector3(d.x, d.y + 0.25, d.z),
+      });
+    }
+    audio?.play("splash");
+    effects?.splash(new THREE.Vector3(0, 2.85, -22.5), 1.5);
+    this._showMagicBanner("🦀 巨蟹突袭码头！", "按【空格 / 跳跃】踩飞脚边单词鱼反击！");
+    hud?.toast("🦀 巨蟹甩出 3 条单词鱼！按空格跳踩它们砸向巨蟹！", "gold");
+    return true;
   }
 
   getCrewBuffActive() {
@@ -239,6 +378,21 @@ export class OpeningCampaign {
   _updateTracker(S) {
     if (!this.barEl) return;
     const oq = S.openingQuest;
+    if (this.crabRaid?.active) {
+      this.barEl.classList.remove("hidden");
+      const left = Math.max(0, this.crabRaid.hp);
+      const title = `🦀 开场突袭 · 踩飞单词鱼击退巨蟹 (${3 - left}/3)`;
+      const desc = left > 0
+        ? "走近脚边蹦跳的单词鱼，按【空格 / 跳跃】踩中发射魔法飞弹！"
+        : "巨蟹落荒而逃！+30 金币已到账！";
+      const key = title + "|" + desc;
+      if (this._lastTrackerKey !== key) {
+        this._lastTrackerKey = key;
+        if (this.barTitleEl) this.barTitleEl.textContent = title;
+        if (this.barDescEl) this.barDescEl.textContent = desc;
+      }
+      return;
+    }
     if (!oq || oq.step === "complete" || oq.step === "free_explore" || S.freeOpeningMode) {
       this.barEl.classList.add("hidden");
       return;
@@ -280,9 +434,121 @@ export class OpeningCampaign {
     if (this.barDescEl) this.barDescEl.textContent = desc;
   }
 
+  _updateCrabRaid(dt, ctx) {
+    const r = this.crabRaid;
+    if (!r) return;
+    const { S, playerPos, playerJumpY = 0, playerJumpVel = 0, playerRoot, onIsland, audio, effects, hud, saveGame, events, onBouncePlayer } = ctx;
+
+    if (playerRoot) {
+      if (r.giantPlayerT > 0) {
+        r.giantPlayerT = Math.max(0, r.giantPlayerT - dt);
+        const s = 1 + 0.36 * Math.min(1, r.giantPlayerT / 0.6);
+        playerRoot.scale.lerp(new THREE.Vector3(s, s, s), 1 - Math.exp(-10 * dt));
+      } else if (Math.abs(playerRoot.scale.x - 1) > 0.005) {
+        playerRoot.scale.lerp(new THREE.Vector3(1, 1, 1), 1 - Math.exp(-8 * dt));
+      }
+    }
+
+    if (!r.active) return;
+
+    const crabData = this.crabBoss.userData.crab;
+    if (crabData) {
+      const speed = r.phase === "flee" ? 34 : 9;
+      crabData.limbs.forEach((limb, j) => {
+        limb.rotation.y = Math.sin(this.t * speed + j * 1.1) * 0.36;
+      });
+      crabData.claws.forEach((claw, j) => {
+        claw.rotation.x = Math.sin(this.t * 8 + j) * 0.32 + 0.25;
+      });
+    }
+    if (this.crabBoss.userData.crown) this.crabBoss.userData.crown.rotation.y += dt * 1.8;
+    if (this.crabBoss.userData.aura) this.crabBoss.userData.aura.scale.setScalar(1 + Math.sin(this.t * 5) * 0.1);
+
+    if (r.phase === "boss") {
+      if (r.hitFlashT > 0) {
+        r.hitFlashT = Math.max(0, r.hitFlashT - dt);
+        const squashY = 1 - Math.sin((r.hitFlashT / 0.35) * Math.PI) * 0.28;
+        this.crabBoss.scale.set(1 / Math.sqrt(squashY), squashY, 1 / Math.sqrt(squashY));
+      } else {
+        this.crabBoss.scale.set(1, 1, 1);
+      }
+      this.crabBoss.position.y = 2.80 + Math.abs(Math.sin(this.t * 3.2)) * 0.22;
+
+      for (const ft of r.fishTargets) {
+        if (ft.state === "bouncing") {
+          const hop = Math.abs(Math.sin(this.t * 5.2 + ft.phase));
+          ft.group.position.set(ft.x, ft.y + 0.18 + hop * 0.55, ft.z);
+          ft.mesh.rotation.y += dt * 3.4;
+          ft.mesh.rotation.z = Math.sin(this.t * 10 + ft.phase) * 0.28;
+          ft.ring.scale.setScalar(1 + Math.sin(this.t * 6 + ft.phase) * 0.16);
+
+          if (onIsland && playerPos && (playerJumpY > 0.06 || Math.abs(playerJumpVel) > 0.1)) {
+            const dist = Math.hypot(playerPos.x - ft.x, playerPos.z - ft.z);
+            if (dist < 1.55) {
+              ft.state = "flying";
+              ft.flyT = 0;
+              ft.startPos.copy(ft.group.position);
+              ft.ring.visible = false;
+              onBouncePlayer?.();
+              audio?.play("catch");
+              effects?.splash(ft.startPos.clone(), 1.25);
+              if (ft.word === "BIG!") r.giantPlayerT = 6.5;
+              recordFishKnowledgeDiscovery(S, ft.speciesId, ft.letter);
+              events?.emit("knowledge");
+              this._showMagicBanner(`✨ ${ft.word} ${ft.zh}`, "单词鱼化身魔法飞弹砸向巨蟹！");
+            }
+          }
+        } else if (ft.state === "flying") {
+          ft.flyT = Math.min(1, ft.flyT + dt / 0.42);
+          const target = new THREE.Vector3(this.crabBoss.position.x, this.crabBoss.position.y + 1.15, this.crabBoss.position.z);
+          ft.group.position.lerpVectors(ft.startPos, target, ft.flyT);
+          ft.group.position.y += Math.sin(ft.flyT * Math.PI) * 1.65;
+          ft.mesh.rotation.x += dt * 18;
+          ft.mesh.rotation.y += dt * 14;
+
+          if (ft.flyT >= 1) {
+            ft.state = "done";
+            ft.group.visible = false;
+            r.hp = Math.max(0, r.hp - 1);
+            r.hitFlashT = 0.35;
+            const pips = this.crabBoss.userData.hpPips || [];
+            if (pips[r.hp]) pips[r.hp].visible = false;
+            effects?.splash(target, 1.8);
+
+            if (r.hp > 0) {
+              audio?.play("levelup");
+              hud?.toast(`💥 命中巨蟹！（剩余 ${r.hp}/3 血）继续踩飞下一条单词鱼！`, "gold");
+            } else {
+              r.phase = "flee";
+              r.fleeT = 0;
+              if (S.openingQuest) S.openingQuest.crabRaidDone = true;
+              S.profile.money += 30;
+              S.stats.earned += 30;
+              events?.emit("money", { money: S.profile.money, delta: 30 });
+              audio?.play("legendary");
+              this._showMagicBanner("🎉 巨蟹落荒而逃！+🪙30", "英语图鉴已点亮！自由探索阳光岛或找【! 阳光岛主】冒险！");
+              hud?.toast("🎉 击退开场巨蟹！获得 +🪙30 奖励，自由探索阳光岛吧！", "gold");
+              saveGame?.();
+            }
+          }
+        }
+      }
+    } else if (r.phase === "flee") {
+      r.fleeT += dt;
+      const p = Math.min(1, r.fleeT / 1.8);
+      const shrink = 1 - p * 0.78;
+      this.crabBoss.scale.setScalar(shrink);
+      this.crabBoss.position.x = p * 22;
+      this.crabBoss.position.z = -22.5 - p * 8;
+      this.crabBoss.position.y = 2.80 - p * 1.15;
+      if (p >= 1) this.clearCrabRaid(playerRoot);
+    }
+  }
+
   update(dt, ctx) {
     const { S, playerPos, vesselPos, waterHeightAt, onIsland, swimming, audio, effects, hud, saveGame, events } = ctx;
     this.t += dt;
+    this._updateCrabRaid(dt, ctx);
     const oq = S.openingQuest;
     if (!oq) return;
 
@@ -461,6 +727,10 @@ export class OpeningCampaign {
   }
 
   _resolveGuideTarget(S, ctx) {
+    if (this.crabRaid?.active && this.crabRaid.phase === "boss") {
+      const nextFish = this.crabRaid.fishTargets.find((ft) => ft.state === "bouncing");
+      if (nextFish) return nextFish.group.position;
+    }
     const oq = S.openingQuest;
     if (!oq || oq.step === "complete") return null;
     const { oceanLife } = ctx;

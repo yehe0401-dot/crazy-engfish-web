@@ -319,7 +319,7 @@ export function addPortBuildings(parent, island, radius) {
 }
 
 /** Cute stylized 3D cartoon crab: wide domed red shell, raised eyestalks, waving big claws & bent legs! */
-function buildCuteCrab() {
+export function buildCuteCrab() {
   const root = new THREE.Group();
   // Round wide domed carapace + cream underbelly + cute back highlight
   orb(root, crabRed, 0, 0.19, 0, 0.62, 0.3, 0.44);
