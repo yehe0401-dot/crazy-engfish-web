@@ -3,7 +3,6 @@
 
 import * as THREE from "three";
 import { lerp, clamp, smoothstep01, degToRad, randRange } from "../utils/utils.js";
-import { getOilSunlitSkyTexture } from "./painterlyStyle.js";
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vWorldDir;
@@ -15,7 +14,6 @@ const SKY_VERT = /* glsl */ `
 `;
 
 const SKY_FRAG = /* glsl */ `
-  uniform sampler2D uSkyMap;
   uniform vec3 uTopColor;
   uniform vec3 uMidColor;
   uniform vec3 uHorizonColor;
@@ -23,42 +21,39 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 uSunColor;
   uniform vec3 uMoonDir;
   uniform float uDayFactor;
-  uniform float uTime;
 
   varying vec3 vWorldDir;
 
   void main() {
-    vec3 d = normalize(vWorldDir);
-    // Exact Starry Pilgrimage equirectangular panoramic Van Gogh Starry Night sky dome!
-    float lon = atan(d.x, -d.z);
-    float u = fract(lon / 6.2831853 + 0.5 + 0.14);
-    float elev = asin(clamp(d.y, -0.2, 1.0));
-    float v = clamp(elev / 1.44, 0.0, 0.985);
+    vec3 dir = normalize(vWorldDir);
+    float h = clamp(dir.y, 0.0, 1.0);
 
-    vec2 swirlOff = vec2(
-      sin(v * 7.5 + uTime * 0.12) * 0.0032,
-      cos(u * 12.566 - uTime * 0.10) * 0.0022
-    ) * smoothstep(0.05, 0.45, v);
+    // Painterly 3-stop vertical sky gradient
+    vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
+    col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
 
-    vec3 skyCol = texture2D(uSkyMap, vec2(fract(u + swirlOff.x), clamp(v + swirlOff.y, 0.01, 0.99))).rgb;
+    // ---- Daytime Radiant Golden Sun ----
+    vec3 sDir = normalize(uSunDir);
+    float sunDot = max(dot(dir, sDir), 0.0);
+    float sunHalo = pow(sunDot, 10.0) * 0.42 * uDayFactor;
+    float sunRing = smoothstep(0.992, 0.996, sunDot) * 0.45 * uDayFactor;
+    float sunDisc = smoothstep(0.9962, 0.9974, sunDot) * uDayFactor;
+    col += uSunColor * (sunHalo + sunRing) + vec3(1.0, 0.98, 0.88) * sunDisc * 1.45;
 
-    // Twinkling golden Van Gogh starry highlights
-    float goldMask = smoothstep(0.54, 0.90, skyCol.r * 0.65 + skyCol.g * 0.35 - skyCol.b * 0.45);
-    float twinkle = 0.92 + 0.18 * sin(uTime * 2.1 + u * 47.0 + v * 31.0);
-    skyCol += vec3(0.40, 0.28, 0.08) * goldMask * twinkle;
-
-    // Radiant golden moon halo
+    // ---- Starry Night Luminous Full Moon (with subtle craters + silver halo!) ----
+    float nightFactor = 1.0 - uDayFactor;
     vec3 mDir = normalize(uMoonDir);
-    float moonDot = max(0.0, dot(d, mDir));
-    float moonHalo = pow(moonDot, 14.0) * 0.34 + pow(moonDot, 84.0) * 0.52;
-    skyCol += vec3(1.0, 0.84, 0.40) * moonHalo;
+    float moonDot = max(dot(dir, mDir), 0.0);
+    float moonHalo = pow(moonDot, 14.0) * 0.38 * nightFactor;
+    float moonGlow = pow(moonDot, 90.0) * 0.55 * nightFactor;
+    float moonDisc = smoothstep(0.9958, 0.9968, moonDot) * nightFactor;
+    // Subtle painterly moon craters on the disc
+    float crater = 0.86 + 0.14 * sin(dir.x * 95.0 + dir.y * 60.0) * cos(dir.z * 85.0 - dir.y * 75.0);
+    vec3 moonCol = vec3(0.94, 0.96, 1.0) * crater;
+    col += vec3(0.55, 0.72, 0.98) * (moonHalo + moonGlow);
+    col = mix(col, moonCol * 1.15, clamp(moonDisc, 0.0, 1.0));
 
-    // Bright sunlit azure sky horizon blend (eliminates any horizon seam)
-    float horizonMist = 1.0 - smoothstep(0.0, 0.18, d.y);
-    vec3 mistCol = vec3(0.54, 0.84, 0.96);
-    vec3 finalCol = mix(skyCol * 1.08, mistCol, smoothstep(0.0, 1.0, horizonMist));
-
-    gl_FragColor = vec4(finalCol, 1.0);
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -78,7 +73,6 @@ export class SkySystem {
       depthWrite: false,
       fog: false,
       uniforms: {
-        uSkyMap: { value: getOilSunlitSkyTexture() },
         uTopColor: { value: new THREE.Color(0x2d8be8) },
         uMidColor: { value: new THREE.Color(0x6ec7f7) },
         uHorizonColor: { value: new THREE.Color(0xcff6f5) },
@@ -86,7 +80,6 @@ export class SkySystem {
         uSunColor: { value: new THREE.Color(0xfff4d2) },
         uMoonDir: { value: new THREE.Vector3(-0.22, 0.44, -0.87).normalize() },
         uDayFactor: { value: 1 },
-        uTime: { value: 0 },
       },
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), this.skyMat);
@@ -102,8 +95,6 @@ export class SkySystem {
     scene.add(this.stars);
 
     this.clouds = this.buildClouds();
-    // Hide flat low-poly white cartoon clouds so the real Van Gogh Starry Night sky dome shines cleanly
-    this.clouds.visible = false;
     scene.add(this.clouds);
 
     this._fogDay = new THREE.Color();
@@ -209,12 +200,10 @@ export class SkySystem {
     const zFog = zone?.fog || loc.fog;
     const blendK = this._zoneInitialized ? 1 - Math.exp(-3.7 * dt) : 1;
     this._zoneInitialized = true;
-    // ART_LIGHTING_CONFIG unified cool-blue fill & lifted bounce
-    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(0x789bcb), blendK);
-    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(0x344d78), blendK);
-    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(0xb5d1f3), blendK);
-    // Bright sunlit daytime azure atmosphere
-    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(0x8ad9f5), blendK);
+    this._zoneHemiSky.lerp(this._zoneTargetColor.setHex(atm?.hemiSky ?? 0xa4ebff), blendK);
+    this._zoneHemiGnd.lerp(this._zoneTargetColor.setHex(atm?.hemiGnd ?? 0x4ca687), blendK);
+    this._zoneSunTint.lerp(this._zoneTargetColor.setHex(atm?.sunTint ?? 0xfff8e6), blendK);
+    this._zoneFogDay.lerp(this._zoneTargetColor.setHex(zFog?.day ?? loc.fog.day), blendK);
     this._zoneFogNight.lerp(this._zoneTargetColor.setHex(zFog?.night ?? 0x0e1f3a), blendK);
     this._zoneFogDensity = lerp(this._zoneFogDensity, zFog?.density ?? loc.fog.density, blendK);
     this._zoneExposure = lerp(this._zoneExposure, atm?.exposure ?? 1.08, blendK);
@@ -253,7 +242,6 @@ export class SkySystem {
     u.uSunDir.value.copy(this.sunDir);
     u.uMoonDir.value.copy(this.moonDir);
     u.uDayFactor.value = df;
-    u.uTime.value += dt;
     u.uTopColor.value.copy(this._topNight).lerp(this._topDay, df);
     u.uMidColor.value.copy(this._midNight).lerp(this._midDay, df);
     u.uHorizonColor.value.copy(this._horNight).lerp(this._horDay, df);

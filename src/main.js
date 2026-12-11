@@ -28,8 +28,6 @@ import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime, claimProceduralIslandLighthouse, syncProceduralLighthousesToSave } from "./systems/worldRuntime.js";
 import { ProceduralTerrainRenderer } from "./world/proceduralTerrainRenderer.js";
-import { PainterlyIslandFoliage } from "./world/painterlyFoliage.js";
-import { applyPainterlyStyle, updatePainterlyGlobals } from "./world/painterlyStyle.js";
 import { sampleWorldTerrainHeight } from "./world/worldTerrainField.js";
 import {
   WORLD_SIZE,
@@ -230,16 +228,11 @@ const worldRuntime = new WorldRuntime();
 worldRuntime.bindSaveState(S);
 ensureCreationKnowledgeState(S);
 const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
-// World Lightening Overhaul: keep ONLY original NPC islands (SAFE_ZONES), disable empty procedural islands
-const proceduralTerrain = new ProceduralTerrainRenderer(scene, worldRuntime, { enabled: false });
-const painterlyFoliage = new PainterlyIslandFoliage(scene, S.settings.quality);
+const proceduralTerrain = new ProceduralTerrainRenderer(scene, worldRuntime);
 residentBoard.setWorldRuntime(worldRuntime);
 const player = new PlayerController(vessel.tiltPivot);
 const initialAppearance = ensurePlayerAppearanceState(S);
 player.setCustomSkin(resolveAppearanceToSkin(initialAppearance, S.profile?.skinIndex ?? 0));
-applyPainterlyStyle(oceanLife.group, { kind: "general", rimStrength: 0.30, skipColorMap: true });
-applyPainterlyStyle(vessel.group, { kind: "wood", rimStrength: 0.38, skipColorMap: true });
-applyPainterlyStyle(player.group, { kind: "fabric", rimStrength: 0.42, skipColorMap: true });
 const coiledGuardianMesh = buildCoiledGuardianMesh(worldRuntime.assets, "ISLAND_GUARDIAN_001");
 scene.add(coiledGuardianMesh);
 const characterCustomUI = new CharacterCustomizationUI({
@@ -4225,18 +4218,9 @@ let lastMinute = -1;
 let lastSegment = "";
 const biteScreenPos = { x: 0, y: 0 };
 
-let _lastTickRenderMs = 0;
 function tick() {
   requestAnimationFrame(tick);
-  if (typeof document !== "undefined" && document.hidden) {
-    clock3.getDelta();
-    return;
-  }
   const nowPerf = performance.now();
-  const isMenuIdle = !isGameplayPhase(machine.current) || paused;
-  const minFrameMs = isMenuIdle ? 32.0 : 15.8; // 30fps on menu/paused, 60fps cap on 144Hz+ gaming laptops
-  if (nowPerf - _lastTickRenderMs < minFrameMs) return;
-  _lastTickRenderMs = nowPerf;
   perfMonitor.recordFrame(nowPerf);
   const elapsed = Math.min(clock3.getDelta(), 0.25);
   if (!_autoPerfScaled && elapsed > 0.036 && elapsed < 0.24 && document.visibilityState === "visible") {
@@ -5845,12 +5829,6 @@ function tick() {
   portFauna.update(livelyIsland, water.time, viewX, viewZ,
     livelyIsland?.isCustom ? getCustomIslandEngineering(livelyIsland).rise : 0);
   reefShadows.update(onIsland && !inSeparateEncounter ? activeIslandZone : null, water.time, viewWave);
-  updatePainterlyGlobals(sky.dayFactor >= 0.45 ? sky.sunDir : sky.moonDir, sky.dayFactor);
-  if (player.starHolder) {
-    player.starHolder.getWorldPosition(harborOwnerMarkerWorld);
-    painterlyFoliage.setStaffPos(harborOwnerMarkerWorld);
-  }
-  painterlyFoliage.update(water.time, camera.position, sky.dayFactor, sky.dayFactor >= 0.45 ? sky.sunDir : sky.moonDir, scene.fog?.color, scene.fog?.density ?? 0.0014);
   const beachState = beachTreasure.update(
     activeIslandZone, onIsland && !inSeparateEncounter && !stagedDuel, playerWorldPos, water.time, dt,
     gameplay && phase === Phase.IDLE && !stagedDuel
@@ -6113,7 +6091,7 @@ function tick() {
       });
   speedLines.render(dt, speedFeedbackState);
 
-  core.renderScene();
+  renderer.render(scene, camera);
   if (perfMonitor.hudEnabled) {
     perfMonitor.updateHud(nowPerf, core.renderer, {
       ...worldRuntime.getPerfCounters(),

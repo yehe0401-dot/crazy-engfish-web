@@ -625,23 +625,13 @@ export class OceanLifeManager {
     const port = addPortBuildings(islandGrp, sz, ir);
     if (port.tavern) this.tavern = port.tavern;
     if (sz.id === "harbor_0") {
-      // Clear legacy invisible interiors & building colliders on harbor_0 so player boards & walks onto the oil island freely!
-      this.harborInteriors = [];
+      this.harborInteriors = port.interiors || [];
       this.harborLandmarks = port.landmarks || null;
-      for (const oldRoot of port.v2Props?.occluderRoots || []) {
-        if (oldRoot) oldRoot.visible = false;
-      }
-      if (port.landmarks?.sandSlope) port.landmarks.sandSlope.visible = false;
-      if (port.landmarks?.boardingRamp) port.landmarks.boardingRamp.visible = false;
-      if (port.landmarks?.fishVaultBox) port.landmarks.fishVaultBox.visible = false;
-      if (port.landmarks?.driftLogs) port.landmarks.driftLogs.visible = false;
-      if (port.landmarks?.pierStonePillar) port.landmarks.pierStonePillar.visible = false;
-      if (port.tavern) port.tavern.visible = false;
       this.sunlightV2Props = port.v2Props ? { ...port.v2Props, shoreFoam: islandGrp.userData.shoreFoam } : null;
       const v2Root = islandGrp.children.find((ch) => ch?.userData?.colliders);
       const rawTerrainCols = v2Root?.userData?.colliders || [];
-      this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || [])];
-      this.harborColliders = [...rawTerrainCols].map((c) => {
+      this.sunlightOccluders = [...(islandGrp.userData.terrainOccluders || []), ...(port.v2Props?.occluderRoots || [])];
+      this.harborColliders = [...(port.colliders || []), ...rawTerrainCols].map((c) => {
         if ((typeof c.r === "number" && typeof c.ox === "number") || c.rotY) {
           return {
             ...c,
@@ -1046,12 +1036,6 @@ export class OceanLifeManager {
   }
 
   syncFixedFishingReefs(islands) {
-    // World Lightening Overhaul: clear all open-ocean fixed fishing reefs
-    if (this.fixedReefs && this.fixedReefs.size > 0) {
-      for (const old of this.fixedReefs.values()) this.removeFishingRock(old);
-      this.fixedReefs.clear();
-    }
-    return;
     for (const [i, def] of [STARTER_REEF, ...FIXED_REEFS].entries()) {
       const built = islands.some(island => island.sourceReef === def.id ||
         Math.hypot(island.x - def.x, island.z + (island.islandOffsetZ ?? -25) - def.z) < 28);
@@ -1086,15 +1070,6 @@ export class OceanLifeManager {
   }
 
   syncNaturalReefs(x, z) {
-    // World Lightening Overhaul: clear all open-ocean natural sea reefs
-    if (this.reefCells && this.reefCells.size > 0) {
-      for (const rocks of this.reefCells.values()) {
-        for (const rock of rocks) this.removeFishingRock(rock);
-      }
-      this.reefCells.clear();
-      this.reefCell = "";
-    }
-    return;
     const cx = Math.floor(x / REEF_CELL_SIZE);
     const cz = Math.floor(z / REEF_CELL_SIZE);
     const pivot = cx + ":" + cz;
