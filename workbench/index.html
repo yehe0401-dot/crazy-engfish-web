@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-87",
+          "title": "3D 视觉整改阶段一 P0（清包体 + 海岸线水体 + 跟随阴影与接触阴影）",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p0-shoreline-shadows",
+          "updatedAt": "2026-12-11T20:11:35Z",
+          "summary": "删除 3 张 src 零引用海洋 PNG（-209.8 KB，静态包 4030.1→3830.6 KB）；water.js 真正实现 setShorelineMask，按真实岸距/水深着色浅滩、叠加 0–4.5m 拍岸白沫与白天浅滩程序化焦散（保留 ART-001/002 零重叠拼接）；PCFSoftShadowMap + Web high 2048 阴影图，阴影相机跟随玩家/船只（陆 ±42m / 海 ±65m）并做光源空间 Texel Snapping；新增 contactShadows.js 共享 DataTexture 接触阴影（玩家/全部 NPC rig/木箱/木桶），实时阴影关闭或掉帧降级时自动增强。全套门禁通过，视觉效果待负责人实机目视验收。"
+        },
+        {
           "id": "ISSUE-86",
           "title": "开场高潮互动桥段「巨蟹突袭码头」（3.4倍巨蟹Boss + 蹦跳单词鱼踩踏反击 + 变大魔法）",
           "status": "merged",
@@ -1213,10 +1222,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "54951d2",
+          "date": "2026-12-12 05:12",
+          "source": "gemini",
+          "branch": "gemini/visual-p0-shoreline-shadows",
+          "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
+          "files": [
+            "assets/ocean/ocean_cartoon_wave.png",
+            "assets/ocean/ocean_caustics.png",
+            "assets/ocean/ocean_normal.png",
+            "index.html",
+            "src/core/scene.js",
+            "src/main.js"
+          ]
+        },
+        {
+          "sha": "0f7d605",
+          "date": "2026-12-11 16:20",
+          "source": "codex_main",
+          "branch": "tag: mobile-0f7d605",
+          "title": "Merge pull request #139 from yehe0401-dot/gemini/crab-raid-stomp-opening",
+          "files": []
+        },
+        {
+          "sha": "d1fc29e",
+          "date": "2026-12-11 17:20",
+          "source": "gemini",
+          "branch": "origin/gemini/crab-raid-stomp-opening",
+          "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "b1d6c2c",
           "date": "2026-12-11 14:44",
-          "source": "codex_main",
-          "branch": "gemini/crab-raid-stomp-opening",
+          "source": "gemini",
+          "branch": "tag: mobile-b1d6c2c",
           "title": "Merge pull request #138 from yehe0401-dot/gemini/revert-to-pr126",
           "files": []
         },
@@ -1224,7 +1271,7 @@
           "sha": "5927e13",
           "date": "2026-12-11 15:43",
           "source": "gemini",
-          "branch": "gemini/crab-raid-stomp-opening",
+          "branch": "gemini/visual-p0-shoreline-shadows",
           "title": "revert: restore repository state to PR #126 (e6a2afa)",
           "files": [
             "assets/painterly/cypress_bark_oil.jpg",
@@ -1348,37 +1395,6 @@
             "sw.js",
             "workbench/index.html"
           ]
-        },
-        {
-          "sha": "d000c7e",
-          "date": "2026-12-05 02:16",
-          "source": "gemini",
-          "branch": "tag: mobile-d000c7e",
-          "title": "Merge pull request #132 from yehe0401-dot/gemini/sunlit-oil-island-replace",
-          "files": []
-        },
-        {
-          "sha": "be12b99",
-          "date": "2026-12-04 18:16",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlit-oil-island-replace",
-          "title": "feat(world): directly replace Sunlight Island with Bright Sunlit Oil-Painting Island, sunlit sky & compact 960m sea",
-          "files": [
-            "assets/painterly/sky_sunlit_oil.jpg",
-            "index.html",
-            "src/world/oceanFish.js",
-            "src/world/painterlyFoliage.js",
-            "src/world/painterlyStyle.js",
-            "src/world/sky.js"
-          ]
-        },
-        {
-          "sha": "9dda269",
-          "date": "2026-12-05 01:37",
-          "source": "gemini",
-          "branch": "tag: mobile-9dda269",
-          "title": "Merge pull request #131 from yehe0401-dot/gemini/perf-fix-painterly-60fps",
-          "files": []
         }
       ];
 

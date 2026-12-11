@@ -252,6 +252,16 @@ export function createWaveFieldSampler(getWaveScaleFn) {
   };
 }
 
+// 1x1 white fallback (R = 1 -> 28m from shore = open sea) so an unbound sampler never renders black.
+let _fallbackShorelineTex = null;
+function getFallbackShorelineTexture() {
+  if (_fallbackShorelineTex) return _fallbackShorelineTex;
+  _fallbackShorelineTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  _fallbackShorelineTex.needsUpdate = true;
+  _fallbackShorelineTex.userData.shared = true;
+  return _fallbackShorelineTex;
+}
+
 const VERT = /* glsl */ `
   uniform float uTime;
   uniform float uWaveScale;
@@ -395,6 +405,9 @@ const FRAG = /* glsl */ `
   uniform float uFoamScale;
   uniform vec3 uHarborLight;
   uniform vec2 uVesselPos;
+  // VISUAL_P0-2: World-space shoreline/bathymetry mask (R = shoreDist / 28m, G = seabed depth / 24m)
+  uniform sampler2D uShorelineMask;
+  uniform vec4 uShorelineRect; // (originX, originZ, sizeMeters, hasMask)
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
@@ -410,6 +423,15 @@ const FRAG = /* glsl */ `
     return abs(a + b * 0.75 + c * 0.45);
   }
 
+  // Loop-free triangle-interference caustics (0 texture bytes, ~6 ALU ops)
+  float shallowCaustics(vec2 p, float t) {
+    float a = sin(p.x * 1.7 + t * 1.1 + sin(p.y * 1.3 - t * 0.6));
+    float b = sin(p.y * 1.9 - t * 0.9 + sin(p.x * 1.1 + t * 0.7));
+    float c = sin((p.x - p.y) * 1.25 + t * 0.8);
+    float v = abs(a + b + c) / 3.0;
+    return pow(1.0 - v, 6.0);
+  }
+
   void main() {
     vec2 wp = vWorldPos.xz;
     vec2 rel = wp - uVesselPos;
@@ -418,7 +440,21 @@ const FRAG = /* glsl */ `
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    float depthT = clamp((dist - 8.0) / 110.0, 0.0, 1.0);
+    // Real coast-attached shallows: shoreline mask drives depth tint (no more vessel-following spotlight)
+    float shoreDist = 28.0;
+    float seabedDepth = 24.0;
+    float maskW = 0.0;
+    if (uShorelineRect.w > 0.5) {
+      vec2 muv = (wp - uShorelineRect.xy) / uShorelineRect.z + 0.5;
+      vec2 edge = min(muv, 1.0 - muv);
+      maskW = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+      vec4 m = texture2D(uShorelineMask, clamp(muv, 0.002, 0.998));
+      shoreDist = mix(28.0, m.r * 28.0, maskW);
+      seabedDepth = mix(24.0, m.g * 24.0, maskW);
+    }
+    float depthT = uShorelineRect.w > 0.5
+      ? clamp(max(shoreDist / 16.0, seabedDepth / 20.0), 0.0, 1.0)
+      : clamp((dist - 8.0) / 110.0, 0.0, 1.0);
     vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.0, 1.0, depthT));
 
     vec3 waterCol = mix(baseCol * 0.42, baseCol * 1.28, smoothstep(0.12, 0.85, vCrest));
@@ -437,6 +473,24 @@ const FRAG = /* glsl */ `
     float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;
     float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
     float foam = clamp(web + ridgeFoam + vDisturb * 0.24 * smoothstep(0.35, 0.85, vCrest), 0.0, 0.98);
+
+    // Coast-attached breaking foam: steady contact lip + 2 shoreward-marching swash lines (0..4.5m)
+    float shoreBand = maskW * (1.0 - smoothstep(0.6, 4.5, shoreDist));
+    if (shoreBand > 0.001) {
+      float breakup = fastFoamWeb(wp * 0.42, uTime * 0.8);
+      float swashA = smoothstep(0.80, 0.97, sin(shoreDist * 1.45 + uTime * 1.6 + breakup * 0.55));
+      float swashB = smoothstep(0.84, 0.98, sin(shoreDist * 1.10 + uTime * 1.15 + 2.1 - breakup * 0.4));
+      float lip = 1.0 - smoothstep(0.25, 1.3, shoreDist + breakup * 0.35);
+      float shoreFoam = clamp(lip * 0.85 + (swashA * 0.75 + swashB * 0.55) * (0.55 + 0.45 * smoothstep(0.05, 0.5, breakup)), 0.0, 1.0);
+      foam = max(foam, shoreFoam * shoreBand * 0.92);
+    }
+
+    // Daytime shallow seabed caustics (shoreDist < 10m), fades under foam
+    float causticW = maskW * (1.0 - smoothstep(4.0, 10.0, shoreDist)) * smoothstep(0.25, 0.6, uDayFactor);
+    if (causticW > 0.001) {
+      float caus = shallowCaustics(wp * 0.55, uTime);
+      waterCol += vec3(0.55, 0.85, 0.72) * caus * causticW * (1.0 - foam) * 0.42;
+    }
 
     vec3 H = normalize(L + V);
     float spec = pow(max(dot(N, H), 0.0), 46.0);
@@ -471,6 +525,8 @@ export class WaterSurface {
     this.quality = quality;
     this.time = 0;
     this.waveScale = 0.2;
+    this.shorelineTexture = null;
+    this.shorelineRect = new THREE.Vector4(0, -54, 440, 0);
     this.params = {
       color: 0x24bdd1,
       deepColor: 0x0b639c,
@@ -515,6 +571,8 @@ export class WaterSurface {
         uMonsterDisturb: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },
         uMonsterMeta: { value: [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] },
         uMonsterCount: { value: 0 },
+        uShorelineMask: { value: this.shorelineTexture || getFallbackShorelineTexture() },
+        uShorelineRect: { value: this.shorelineRect ? this.shorelineRect.clone() : new THREE.Vector4(0, -54, 440, 0) },
       },
     });
     this.material = material;
@@ -642,8 +700,22 @@ export class WaterSurface {
   // Compatibility shims for callers introduced after SURF_GAMEPLAY_V3 (no-op on original ocean shader)
   setDebugMode() {}
   setRegionPalette() {}
-  setShorelineMask() {}
   setSkyColors() {}
+
+  /**
+   * VISUAL_P0-2: Binds the world-space ShorelineMaskManager texture so shallows, swash foam and
+   * caustics stay attached to real coastlines. Pass a null texture to fall back to open-sea shading.
+   */
+  setShorelineMask(texture, originX = 0, originZ = -54, size = 440) {
+    const hasMask = Boolean(texture) && Number(size) > 0;
+    this.shorelineTexture = hasMask ? texture : null;
+    if (!this.shorelineRect) this.shorelineRect = new THREE.Vector4();
+    this.shorelineRect.set(Number(originX) || 0, Number(originZ) || 0, hasMask ? Number(size) : 440, hasMask ? 1 : 0);
+    const u = this.material?.uniforms;
+    if (!u?.uShorelineMask) return;
+    u.uShorelineMask.value = this.shorelineTexture || getFallbackShorelineTexture();
+    u.uShorelineRect.value.copy(this.shorelineRect);
+  }
 
   setQuality(quality) {
     if (quality === this.quality) return;

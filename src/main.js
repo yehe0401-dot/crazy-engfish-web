@@ -4232,8 +4232,8 @@ function tick() {
     if (_slowFrameAccum > 2.2) {
       _autoPerfScaled = true;
       core.renderer.setPixelRatio(1);
-      core.renderer.shadowMap.enabled = false;
-      core.sunLight.castShadow = false;
+      // VISUAL_P0-3: realtime shadows off -> contact blob shadows strengthen automatically
+      core.disableRealtimeShadows();
     }
   } else if (elapsed <= 0.028) {
     _slowFrameAccum = Math.max(0, _slowFrameAccum - elapsed * 0.5);
@@ -5600,6 +5600,7 @@ function tick() {
   }
   if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
   sky.setCenter(viewX, viewZ);
+  sky.updateShadowFocus(viewX, viewZ, onIsland ? 42 : 65);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
   effects.update(dt, camera, spatialDayFactor > 0.5 ? "day" : "night");
 

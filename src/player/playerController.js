@@ -8,25 +8,7 @@ import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
 import { clamp, lerp } from "../utils/utils.js";
-
-let sharedContactShadowTex = null;
-function getContactShadowTexture() {
-  if (sharedContactShadowTex) return sharedContactShadowTex;
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  g.addColorStop(0.0, "rgba(14, 28, 48, 0.52)");
-  g.addColorStop(0.55, "rgba(14, 28, 48, 0.26)");
-  g.addColorStop(1.0, "rgba(14, 28, 48, 0.0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  sharedContactShadowTex = new THREE.CanvasTexture(c);
-  sharedContactShadowTex.needsUpdate = true;
-  return sharedContactShadowTex;
-}
+import { createContactShadowMaterial, createContactShadowDisc, getContactShadowOpacity } from "../world/contactShadows.js";
 
 export const ANIMAL_SKINS = [
   {
@@ -109,8 +91,10 @@ function toon(color) {
  * Shared full-detail Party Animals character builder used by BOTH the player AND island NPC anglers
  * (full tunic, belt, gold buckle, backpack + bedroll, scarf, cute muzzle, rosy cheeks, ears, arms, legs, fluffy tail!).
  */
-export function buildCuteAnimalRig(skin) {
+export function buildCuteAnimalRig(skin, { contactShadow = true } = {}) {
   const root = new THREE.Group();
+  // VISUAL_P0-3: shared soft ground disc so NPCs never look like they float when realtime shadows drop out
+  if (contactShadow) root.add(createContactShadowDisc(0.95, 0.02));
   const furMat = toon(skin.fur);
   const bellyMat = toon(skin.belly);
   const earInnerMat = toon(skin.earInner);
@@ -260,16 +244,9 @@ export class PlayerController {
     this.root.add(this.swimRing);
     parentNode.add(this.root);
 
-    // Lightweight procedural 64x64 player contact shadow (visible on island & deck, fades on jump, hidden in water)
-    this.contactShadowMat = new THREE.MeshBasicMaterial({
-      map: getContactShadowTexture(),
-      transparent: true,
-      opacity: 0.88,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -2,
-    });
+    // Shared procedural contact shadow (visible on island & deck, fades on jump, hidden in water).
+    // Opacity follows realtime-shadow state: subtle with sun shadows, stronger on low quality / perf fallback.
+    this.contactShadowMat = createContactShadowMaterial();
     this.contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.12), this.contactShadowMat);
     this.contactShadow.rotation.x = -Math.PI / 2;
     this.contactShadow.position.set(0, 0.03, 0);
@@ -1146,7 +1123,7 @@ export class PlayerController {
       this.contactShadow.visible = hFade > 0.02;
       this.contactShadow.position.y = 0.03 - this.jumpY;
       this.contactShadow.scale.setScalar(hScale);
-      this.contactShadowMat.opacity = 0.88 * hFade;
+      this.contactShadowMat.opacity = getContactShadowOpacity() * hFade;
     }
     this.squash = lerp(this.squash, 1, 1 - Math.exp(-11 * dt));
 

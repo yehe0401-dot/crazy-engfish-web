@@ -15,6 +15,7 @@ import {
   createFlowerGeometry,
   createBeveledBoxGeometry,
 } from "./stylizedGeometry.js";
+import { createContactShadowDisc } from "./contactShadows.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
@@ -105,6 +106,7 @@ export function buildHoopedBarrel(parent, x, y, z, scale = 1.0) {
     hoop.scale.set(0.71, 0.06, 0.71);
     g.add(hoop);
   }
+  g.add(createContactShadowDisc(1.0, 0.02));
   parent.add(g);
   return g;
 }
@@ -126,6 +128,7 @@ export function buildSlattedCrate(parent, x, y, z, s = 0.85, ry = 0) {
     const diag = addBox(g, m.woodDark, 0, 0, sx * s * 0.47, s * 1.05, t * 0.85, t * 0.5, 0, 0, 0.78, false);
     diag.castShadow = false;
   }
+  g.add(createContactShadowDisc(s * 1.55, -s * 0.5 + 0.02));
   parent.add(g);
   return g;
 }

@@ -127,6 +127,13 @@ export class SkySystem {
     this._cloudDusk = new THREE.Color(0xffd2a6);
     this._cloudNight = new THREE.Color(0x2d4368);
     this._tmpColor = new THREE.Color();
+
+    // VISUAL_P0-3: follow-shadow scratch vectors (zero per-frame allocation)
+    this._shadowFocus = new THREE.Vector3(0, 0, -54);
+    this._shadowDir = new THREE.Vector3();
+    this._shadowUp = new THREE.Vector3();
+    this._shadowRight = new THREE.Vector3();
+    this._shadowSnapped = new THREE.Vector3();
   }
 
   buildStars() {
@@ -192,6 +199,49 @@ export class SkySystem {
     this.sky.position.set(x, 0, z);
     this.stars.position.set(x, 0, z);
     this.clouds.position.set(x, 0, z);
+  }
+
+  /**
+   * VISUAL_P0-3: Shadow camera follows the player / vessel.
+   * halfExtent: ~42m on land (crisper), ~65m at sea (wider coverage).
+   */
+  updateShadowFocus(focusX, focusZ, halfExtent = 48) {
+    if (Number.isFinite(focusX) && Number.isFinite(focusZ)) this._shadowFocus.set(focusX, 0, focusZ);
+    const ext = Math.max(8, Number(halfExtent) || 48);
+    const cam = this.sunLight?.shadow?.camera;
+    if (cam && Math.abs(cam.right - ext) > 0.01) {
+      cam.left = -ext;
+      cam.right = ext;
+      cam.top = ext;
+      cam.bottom = -ext;
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  /** Places target + light around the focus, snapping the focus to whole shadow texels in light space. */
+  _applyShadowFocus(dir) {
+    const light = this.sunLight;
+    const d = this._shadowDir.copy(dir).normalize();
+    const cam = light.shadow?.camera;
+    const mapSize = light.shadow?.mapSize?.x || 1024;
+    const texel = cam ? (cam.right - cam.left) / mapSize : 0;
+    const f = this._shadowFocus;
+    if (texel > 0) {
+      // Same basis the DirectionalLightShadow camera builds via lookAt(target) with up = +Y
+      this._shadowUp.set(0, 1, 0);
+      if (Math.abs(d.y) > 0.999) this._shadowUp.set(0, 0, 1);
+      const right = this._shadowRight.crossVectors(this._shadowUp, d).normalize();
+      const up = this._shadowUp.crossVectors(d, right).normalize();
+      const r = Math.round(f.dot(right) / texel) * texel;
+      const u = Math.round(f.dot(up) / texel) * texel;
+      const fwd = f.dot(d);
+      this._shadowSnapped.copy(right).multiplyScalar(r).addScaledVector(up, u).addScaledVector(d, fwd);
+    } else {
+      this._shadowSnapped.copy(f);
+    }
+    light.target.position.copy(this._shadowSnapped);
+    light.target.updateMatrixWorld();
+    light.position.copy(this._shadowSnapped).addScaledVector(d, 110);
   }
 
   update(hours, cloud, loc, forcedDayFactor = null, zone = null, dt = 1 / 60) {
@@ -263,12 +313,12 @@ export class SkySystem {
       this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.55).lerp(this._sunWarm, horizonWarmth);
       this.sunLight.color.copy(this.sunColor);
       this.sunLight.intensity = lerp(0.45, 2.35, df) * (1 - cloud * 0.25);
-      this.sunLight.position.copy(this.sunDir).multiplyScalar(120);
+      this._applyShadowFocus(this.sunDir);
     } else {
       this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);
       this.sunLight.color.copy(this.sunColor);
       this.sunLight.intensity = 0.72 * (1 - cloud * 0.2);
-      this.sunLight.position.copy(this.moonDir).multiplyScalar(120);
+      this._applyShadowFocus(this.moonDir);
     }
     u.uSunColor.value.copy(this.sunColor);
 

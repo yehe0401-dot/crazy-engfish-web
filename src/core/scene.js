@@ -3,6 +3,13 @@
 import * as THREE from "three";
 import { CONFIG } from "../data/config.js";
 import { clamp } from "../utils/utils.js";
+import { setContactShadowStrength } from "../world/contactShadows.js";
+
+/** True inside the WeChat mini-game runtime (global `wx` with mini-game APIs, no DOM window chrome). */
+export function isWechatMiniGame() {
+  const wxApi = globalThis.wx;
+  return Boolean(wxApi && typeof wxApi.getSystemInfoSync === "function");
+}
 
 let sharedToonGradient = null;
 
@@ -32,7 +39,7 @@ export function createCore(container) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
 
@@ -73,9 +80,24 @@ export function createCore(container) {
     renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 1, cfg.pixelRatio));
     renderer.shadowMap.enabled = cfg.shadows;
     sunLight.castShadow = cfg.shadows;
+    // VISUAL_P0-3: 2048 shadow map only on Web "high"; WeChat mini-game / other tiers stay at 1024.
+    const mapSize = q === "high" && !isWechatMiniGame() ? 2048 : 1024;
+    if (sunLight.shadow.mapSize.x !== mapSize) {
+      sunLight.shadow.mapSize.set(mapSize, mapSize);
+      sunLight.shadow.map?.dispose();
+      sunLight.shadow.map = null;
+    }
+    setContactShadowStrength(cfg.shadows);
     scene.traverse((o) => {
       if (o.material) o.material.needsUpdate = true;
     });
+  }
+
+  /** Runtime perf fallback: drop pixel ratio and realtime shadows, boost contact blob shadows. */
+  function disableRealtimeShadows() {
+    renderer.shadowMap.enabled = false;
+    sunLight.castShadow = false;
+    setContactShadowStrength(false);
   }
 
   function onResize() {
@@ -85,5 +107,5 @@ export function createCore(container) {
   }
   window.addEventListener("resize", onResize);
 
-  return { renderer, scene, camera, sunLight, hemiLight, ambient, setQuality };
+  return { renderer, scene, camera, sunLight, hemiLight, ambient, setQuality, disableRealtimeShadows };
 }
