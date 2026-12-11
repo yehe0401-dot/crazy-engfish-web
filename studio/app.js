@@ -23,8 +23,6 @@ const MODULE_META = [
 
 const ACCEPTANCE_STORAGE_KEY = "engfish_studio_acceptance_v1";
 const CUSTOM_BUGS_STORAGE_KEY = "engfish_studio_bugs_v1";
-const GATE_STORAGE_KEY = "engfish_studio_gate_unlocked";
-const DEFAULT_PUBLIC_PASSCODE = "yetianyang1";
 
 const state = {
   index: null,
@@ -201,30 +199,9 @@ function cleanupPreviews() {
 }
 
 function initPrivateAccessGuard() {
-  const host = window.location.hostname;
-  const isLocal = host === "localhost" || host === "127.0.0.1" || host === "" || window.location.protocol === "file:";
-  if (isLocal || sessionStorage.getItem(GATE_STORAGE_KEY) === "1") {
-    return;
-  }
+  // Password gate disabled per project owner request: direct passwordless access on all hosts.
   const gate = document.getElementById("access-gate");
-  const input = document.getElementById("gate-passcode");
-  const btn = document.getElementById("gate-unlock-btn");
-  const err = document.getElementById("gate-error");
-  gate.classList.remove("hidden");
-
-  const submit = () => {
-    if ((input.value || "").trim() === DEFAULT_PUBLIC_PASSCODE) {
-      sessionStorage.setItem(GATE_STORAGE_KEY, "1");
-      gate.classList.add("hidden");
-      err.classList.add("hidden");
-    } else {
-      err.classList.remove("hidden");
-    }
-  };
-  btn.addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") submit();
-  });
+  if (gate) gate.classList.add("hidden");
 }
 
 function renderTopbarMeta() {

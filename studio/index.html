@@ -15,18 +15,6 @@
   </script>
 </head>
 <body>
-  <div id="access-gate" class="access-gate hidden" role="dialog" aria-modal="true" aria-label="开发台访问验证">
-    <div class="gate-card">
-      <h2>🔒 《疯狂捉英鱼 / Crazy EngFish》内部开发台访问保护</h2>
-      <p>当前访问来源为公网域名，请输入内部开发口令以继续（本地 <code>localhost</code> / <code>127.0.0.1</code> 自动免密）。</p>
-      <div class="gate-row">
-        <input id="gate-passcode" type="password" placeholder="输入开发口令..." autocomplete="off" />
-        <button id="gate-unlock-btn" class="btn btn-primary" type="button">解锁进入</button>
-      </div>
-      <div id="gate-error" class="gate-error hidden">口令错误，请重试。</div>
-    </div>
-  </div>
-
   <div class="studio-shell">
     <aside class="sidebar" aria-label="开发台十大模块导航">
       <div class="sidebar-brand">
