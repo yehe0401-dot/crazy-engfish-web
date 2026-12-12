@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-93",
+          "title": "Web 端不限包体「Blender 5.3 绘本电影级堆料版」（1K 手绘水粉贴图套件 + HDR 黄金泛光电影后处理 + 精雕浣熊与黄帽刺猬双主角 + 珊瑚粉手砌石墙）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/hq-storybook-cinema-v1",
+          "updatedAt": "2026-12-12T08:30:00Z",
+          "summary": "1) 双轨解绑：check-game.mjs 与 gen-sw.mjs 将 Web 专属高画质目录 assets/hq/ 从微信 4MB 主包预算中剥离（Web 端完整部署、微信主包保持合规）；2) 手绘水粉贴图套件：生成并无缝化 6 张厚涂水粉/油画贴图（gouache_grass / stone_wall / plaster_wall / roof_tiles / wood / fur_pelt.png，约 2.6 MB）全面替换阳光岛草地、屋顶瓦片、粉刷墙面、木栈道与崖石纯色材质；3) 电影后处理管线：新建零依赖 src/world/cinemaPost.js（HalfFloatType HDR 渲染目标 + 柔膝亮部提取 + 双 Pass 暖金泛光 Bloom + Blender 5.3 暖金高光/薰衣草紫暗部分离色调与柔和暗角），在 Web high 画质默认启用；4) Blender 5.3 精雕双主角与前景石墙：导出带内嵌手绘毛皮/木纹贴图的精雕主角 assets/hq/models/raccoon-hero-hq.glb（1.64 MB，持木质鱼矛+斜挎皮包+五段环纹尾）与 assets/hq/models/hedgehog-buddy-hq.glb（1.27 MB，厚实黄针织毛线帽+立体刺簇），配合阳光岛阶梯两侧手砌珊瑚粉绘本石墙同框展示；通过全套门禁与真实浏览器实机验收。"
+        },
+        {
           "id": "ISSUE-92",
           "title": "Blender 5.3 雕塑标杆角色「绘本浣熊渔夫」GLB 资产制作与阳光岛实机接入",
           "status": "merged",
@@ -1267,10 +1276,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "ee3d4ae",
+          "date": "2026-12-12 16:19",
+          "source": "codex_main",
+          "branch": "gemini/hq-storybook-cinema-v1",
+          "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
+          "files": []
+        },
+        {
+          "sha": "9d54811",
+          "date": "2026-12-12 17:18",
+          "source": "gemini",
+          "branch": "gemini/hero-blender-raccoon-glb",
+          "title": "feat(hero): sculpt Blender 5.3 storybook Raccoon Fisherman GLB & integrate on Sunlight Island",
+          "files": [
+            "assets/models/hero/raccoon-fisher.glb",
+            "index.html",
+            "src/player/playerController.js",
+            "src/world/sunlightTerrainV2.js",
+            "studio/studio-index.json",
+            "sw.js"
+          ]
+        },
+        {
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
-          "source": "codex_main",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "source": "gemini",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1301,7 +1333,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1316,7 +1348,7 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1378,7 +1410,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1393,7 +1425,7 @@
           "sha": "29a0d54",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
           "files": [
             "studio/index.html"
@@ -1403,7 +1435,7 @@
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
+          "branch": "gemini/hq-storybook-cinema-v1",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1412,25 +1444,6 @@
             "index.html",
             "src/core/scene.js",
             "src/main.js"
-          ]
-        },
-        {
-          "sha": "7d3a306",
-          "date": "2026-12-12 04:09",
-          "source": "gemini",
-          "branch": "tag: mobile-7d3a306",
-          "title": "Merge pull request #140 from yehe0401-dot/gemini/remove-studio-passcode",
-          "files": []
-        },
-        {
-          "sha": "de39e70",
-          "date": "2026-12-12 05:08",
-          "source": "gemini",
-          "branch": "gemini/hero-blender-raccoon-glb",
-          "title": "chore(studio): remove public access passcode gate per owner request",
-          "files": [
-            "studio/app.js",
-            "studio/index.html"
           ]
         }
       ];

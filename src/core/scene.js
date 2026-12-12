@@ -5,6 +5,7 @@ import { CONFIG } from "../data/config.js";
 import { clamp } from "../utils/utils.js";
 import { setContactShadowStrength } from "../world/contactShadows.js";
 import { installStylizedLightingDefaults, bakeProceduralSkyEnvironment } from "../world/stylizedMaterials.js";
+import { CinemaPostPipeline } from "../world/cinemaPost.js";
 
 /** True inside the WeChat mini-game runtime (global `wx` with mini-game APIs, no DOM window chrome). */
 export function isWechatMiniGame() {
@@ -81,6 +82,9 @@ export function createCore(container) {
   const ambient = new THREE.AmbientLight(0xfff8ea, 0.28);
   scene.add(ambient);
 
+  // HQ_STORYBOOK_CINEMA_V1: HalfFloat HDR golden bloom + Blender 5.3 storybook split-toning (Web high only)
+  const cinemaPost = new CinemaPostPipeline(renderer);
+
   function setQuality(q) {
     const cfg = CONFIG.quality[q] || CONFIG.quality.high;
     renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 1, cfg.pixelRatio));
@@ -94,9 +98,10 @@ export function createCore(container) {
       sunLight.shadow.map = null;
     }
     setContactShadowStrength(cfg.shadows);
-    // VISUAL_P2-3: Web-only "high" atmosphere polish (sun glow sprite + per-sea-zone ACES exposure /
-    // colour-temperature grading). Never enabled inside the WeChat mini-game runtime. No EffectComposer.
-    scene.userData.webHighAtmosphere = q === "high" && !isWechatMiniGame();
+    const webHigh = q === "high" && !isWechatMiniGame();
+    scene.userData.webHighAtmosphere = webHigh;
+    cinemaPost.setEnabled(webHigh);
+    cinemaPost.setSize(window.innerWidth, window.innerHeight);
     scene.traverse((o) => {
       if (o.material) o.material.needsUpdate = true;
     });
@@ -108,14 +113,16 @@ export function createCore(container) {
     sunLight.castShadow = false;
     setContactShadowStrength(false);
     scene.userData.webHighAtmosphere = false;
+    cinemaPost.setEnabled(false);
   }
 
   function onResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    cinemaPost.setSize(window.innerWidth, window.innerHeight);
   }
   window.addEventListener("resize", onResize);
 
-  return { renderer, scene, camera, sunLight, hemiLight, ambient, setQuality, disableRealtimeShadows };
+  return { renderer, scene, camera, sunLight, hemiLight, ambient, cinemaPost, setQuality, disableRealtimeShadows };
 }

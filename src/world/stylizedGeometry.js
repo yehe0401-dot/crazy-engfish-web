@@ -58,34 +58,53 @@ function cached(key, factory) {
 }
 
 let _sharedMats = null;
+
+function loadHqGouacheTex(file, repeatX = 2, repeatY = 2) {
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+  if (globalThis.wx && typeof globalThis.wx.getSystemInfoSync === "function") return null;
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load(`./assets/hq/textures/${file}`);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 4;
+  tex.userData.shared = true;
+  return tex;
+}
+
 export function getSunlightMaterials() {
   if (_sharedMats) return _sharedMats;
   const g = getToonGradient();
   const P = SUNLIGHT_PALETTE;
-  // Use MeshLambertMaterial for crisp warm directional shading + volume without harsh toon banding,
-  // paired with MeshToonMaterial where stylized cel highlights shine (water, fish, roof).
+  const texGrass = loadHqGouacheTex("gouache_grass.png", 6, 6);
+  const texStone = loadHqGouacheTex("gouache_stone_wall.png", 2, 2);
+  const texPlaster = loadHqGouacheTex("gouache_plaster_wall.png", 2, 2);
+  const texRoof = loadHqGouacheTex("gouache_roof_tiles.png", 3, 3);
+  const texWood = loadHqGouacheTex("gouache_wood.png", 2, 2);
   const lamb = (color, opts = {}) => new THREE.MeshLambertMaterial({ color, ...opts });
   const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, gradientMap: g, ...opts });
   _sharedMats = {
-    vertexTerrain: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    vertexSmooth: new THREE.MeshLambertMaterial({ vertexColors: true }),
-    roofBlue: toon(P.roofBlue),
-    roofBlueDark: toon(P.roofBlueDark),
-    roofBlueLight: toon(P.roofBlueLight),
-    wallCream: lamb(P.wallCream),
-    wallWarm: lamb(P.wallWarm),
-    woodDark: lamb(P.woodDark),
-    woodMain: lamb(P.woodMain),
-    woodLight: lamb(P.woodLight),
-    woodInstanced: lamb(0xffffff),
-    stone: lamb(P.stone),
-    stoneDark: lamb(P.stoneDark),
-    stoneLight: lamb(P.stoneLight),
-    stoneInstanced: lamb(0xffffff),
-    roadWarm: lamb(P.roadWarm),
-    cliffMain: lamb(P.cliffMain, { flatShading: true }),
-    cliffDark: lamb(P.cliffDark, { flatShading: true }),
-    grassCap: lamb(P.grassMain),
+    vertexTerrain: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: texGrass || null }),
+    vertexSmooth: new THREE.MeshLambertMaterial({ vertexColors: true, map: texGrass || null }),
+    roofBlue: toon(texRoof ? 0xe8f2ff : P.roofBlue, { map: texRoof || null }),
+    roofBlueDark: toon(texRoof ? 0x9ec0e8 : P.roofBlueDark, { map: texRoof || null }),
+    roofBlueLight: toon(texRoof ? 0xffffff : P.roofBlueLight, { map: texRoof || null }),
+    wallCream: lamb(texPlaster ? 0xfffaf2 : P.wallCream, { map: texPlaster || null }),
+    wallWarm: lamb(texPlaster ? 0xf5e9d8 : P.wallWarm, { map: texPlaster || null }),
+    woodDark: lamb(texWood ? 0xa87c58 : P.woodDark, { map: texWood || null }),
+    woodMain: lamb(texWood ? 0xe6c8a8 : P.woodMain, { map: texWood || null }),
+    woodLight: lamb(texWood ? 0xfff0dc : P.woodLight, { map: texWood || null }),
+    woodInstanced: lamb(0xffffff, { map: texWood || null }),
+    stone: lamb(texStone ? 0xf0e4dc : P.stone, { map: texStone || null }),
+    stoneDark: lamb(texStone ? 0xb5a6aa : P.stoneDark, { map: texStone || null }),
+    stoneLight: lamb(texStone ? 0xfff4ea : P.stoneLight, { map: texStone || null }),
+    stoneInstanced: lamb(0xffffff, { map: texStone || null }),
+    coralStoneWall: lamb(0xffffff, { map: texStone || null }),
+    roadWarm: lamb(texPlaster ? 0xf8ebd6 : P.roadWarm, { map: texPlaster || null }),
+    cliffMain: lamb(texStone ? 0xdec2aa : P.cliffMain, { flatShading: true, map: texStone || null }),
+    cliffDark: lamb(texStone ? 0xb59582 : P.cliffDark, { flatShading: true, map: texStone || null }),
+    grassCap: lamb(texGrass ? 0xf4ffd8 : P.grassMain, { map: texGrass || null }),
     leafDark: lamb(P.leafDark),
     leafMain: lamb(P.leafMain, { side: THREE.DoubleSide }),
     leafLight: lamb(P.leafLight, { side: THREE.DoubleSide }),

@@ -6205,7 +6205,15 @@ function tick() {
       });
   speedLines.render(dt, speedFeedbackState);
 
-  renderer.render(scene, camera);
+  if (core.cinemaPost && core.cinemaPost.enabled) {
+    core.cinemaPost.render(scene, camera, {
+      dayFactor: sky.dayFactor,
+      underwater: uwBlend,
+      exposure: renderer.toneMappingExposure,
+    });
+  } else {
+    renderer.render(scene, camera);
+  }
   if (perfMonitor.hudEnabled) {
     perfMonitor.updateHud(nowPerf, core.renderer, {
       ...worldRuntime.getPerfCounters(),

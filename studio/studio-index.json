@@ -51,19 +51,19 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T08:18:00.273Z",
-      "gitBranch": "gemini/hero-blender-raccoon-glb",
-      "gitSha": "e19d4ad",
-      "gitFullSha": "e19d4adeb0725e51f024b9d1469e22dfcd5472dc",
-      "wechatStaticKb": 4051.8,
+      "generatedAt": "2026-12-12T08:28:40.139Z",
+      "gitBranch": "gemini/hq-storybook-cinema-v1",
+      "gitSha": "ee3d4ae",
+      "gitFullSha": "ee3d4ae5393943d693dd2dc24fde01631e0cf22c",
+      "wechatStaticKb": 9529.3,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
-        "assets": 871.4,
+        "assets": 6336.4,
         "vendor": 737.3,
-        "src": 2285.9,
-        "root": 157.1
+        "src": 2297.9,
+        "root": 157.7
       },
-      "wechatFileCount": 171,
+      "wechatFileCount": 180,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-93",
+          "title": "Web 端不限包体「Blender 5.3 绘本电影级堆料版」（1K 手绘水粉贴图套件 + HDR 黄金泛光电影后处理 + 精雕浣熊与黄帽刺猬双主角 + 珊瑚粉手砌石墙）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/hq-storybook-cinema-v1"
+        },
+        {
           "id": "ISSUE-92",
           "title": "Blender 5.3 雕塑标杆角色「绘本浣熊渔夫」GLB 资产制作与阳光岛实机接入",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p1-materials-models"
-        },
-        {
-          "id": "ISSUE-87",
-          "title": "3D 视觉整改阶段一 P0（清包体 + 海岸线水体 + 跟随阴影与接触阴影）",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-p0-shoreline-shadows"
         }
       ]
     },
@@ -4554,24 +4554,24 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/hero-blender-raccoon-glb",
-    "gitSha": "e19d4ad",
-    "gitFullSha": "e19d4adeb0725e51f024b9d1469e22dfcd5472dc",
-    "wechatStaticKb": 4051.8,
+    "gitBranch": "gemini/hq-storybook-cinema-v1",
+    "gitSha": "ee3d4ae",
+    "gitFullSha": "ee3d4ae5393943d693dd2dc24fde01631e0cf22c",
+    "wechatStaticKb": 9529.3,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
-      "assets": 871.4,
+      "assets": 6336.4,
       "vendor": 737.3,
-      "src": 2285.9,
-      "root": 157.1
+      "src": 2297.9,
+      "root": 157.7
     },
-    "wechatFileCount": 171,
+    "wechatFileCount": 180,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T08:18:00.273Z"
+    "generatedAt": "2026-12-12T08:28:40.139Z"
   }
 }

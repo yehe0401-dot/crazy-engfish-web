@@ -849,17 +849,52 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   }
 
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
+  // Blender 5.3.0 Storybook Foreground: Irregular Coral-Pink Gouache Stone Wall + Hero Raccoon & Hedgehog Duo!
+  const wallBlockGeo = createBeveledBoxGeometry(1.15, 0.72, 0.56, 0.08);
+  const wallCoords = [
+    [-8.6, 28.6, 0.14], [-7.4, 28.8, -0.06], [-6.2, 28.9, 0.09], [-5.0, 29.0, -0.05], [-3.8, 29.1, 0.07],
+    [3.8, 29.1, -0.08], [5.0, 29.0, 0.05], [6.2, 28.9, -0.07], [7.4, 28.8, 0.09], [8.6, 28.6, -0.12],
+  ];
+  for (let wi = 0; wi < wallCoords.length; wi++) {
+    const [wx, wz, wr] = wallCoords[wi];
+    const wh = sampleSunlightTerrainHeight(wx, wz);
+    const wy = (wh.valid ? wh.y : L2_Y) + 0.30 + ((wi % 3) - 1) * 0.04;
+    batch.add(
+      "coral_wall",
+      wallBlockGeo,
+      mats.coralStoneWall || mats.stone,
+      wx, wy, wz,
+      0.92 + (wi % 3) * 0.10,
+      0.86 + ((wi * 5) % 3) * 0.12,
+      0.94 + (wi % 2) * 0.12,
+      ((wi % 2) - 0.5) * 0.04,
+      wr,
+      (((wi * 3) % 3) - 1) * 0.03,
+      wi % 2 === 0 ? 0xffe2d6 : 0xf4c4b8
+    );
+  }
+
   batch.flush(root);
 
-  // Blender 5.3.0 Storybook Hero Showcase: Raccoon Fisherman greeting visitors at Sunlight Plaza!
+  // Blender 5.3.0 Storybook Hero Duo (Raccoon Fisherman with fishing spear + Fluffy Hedgehog with Yellow Beanie!)
   const heroSlot = new THREE.Group();
   heroSlot.name = "blender_raccoon_hero_showcase";
-  heroSlot.position.set(3.2, L2_Y, 24.4);
-  heroSlot.rotation.y = -0.35;
+  heroSlot.position.set(4.5, L2_Y, 26.8);
+  heroSlot.rotation.y = Math.PI - 0.25;
   root.add(heroSlot);
-  loadOptionalGLB("./assets/models/hero/raccoon-fisher.glb", { targetHeight: 1.72 }).then((model) => {
+  loadOptionalGLB("./assets/hq/models/raccoon-hero-hq.glb", { targetHeight: 1.92 }).then((model) => {
     if (!model || !heroSlot.parent) return;
     heroSlot.add(model);
+  });
+
+  const hedgeSlot = new THREE.Group();
+  hedgeSlot.name = "blender_hedgehog_buddy_showcase";
+  hedgeSlot.position.set(3.2, L2_Y, 27.1);
+  hedgeSlot.rotation.y = Math.PI + 0.22;
+  root.add(hedgeSlot);
+  loadOptionalGLB("./assets/hq/models/hedgehog-buddy-hq.glb", { targetHeight: 1.24 }).then((model) => {
+    if (!model || !hedgeSlot.parent) return;
+    hedgeSlot.add(model);
   });
   root.userData.occluders = occluders;
   root.userData.colliders = terrainColliders;
