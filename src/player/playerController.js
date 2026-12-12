@@ -479,8 +479,9 @@ export class PlayerController {
     this.xrayGroup = null;
     const skin = this.customSkin || ANIMAL_SKINS[this.skinIndex];
 
-    // If this skin uses a real sculpted Kenney 3D character GLB:
-    if (skin.glb) {
+    // If this skin uses a real sculpted 3D character GLB (or our unified Link's Awakening Toy-Diorama Chibi Hero!):
+    const dioramaHeroUrl = "./assets/hq/diorama/hero_chibi_angler.glb";
+    if (skin.glb || typeof window !== "undefined") {
       this.torso = new THREE.Group();
       this.torso.position.y = 0.0;
       this.bodyPivot.add(this.torso);
@@ -492,13 +493,38 @@ export class PlayerController {
       this.leftLeg = new THREE.Group();
       this.rightLeg = new THREE.Group();
       this.tail = new THREE.Group();
-      this.handAnchor.position.set(0.36, 0.82, -0.22);
+      this.handAnchor.position.set(0.46, 0.72, -0.22);
       this.torso.add(this.handAnchor);
 
       const expectedSkinId = skin.id;
-      loadGLB(skin.glb, { targetHeight: 1.78, rotY: Math.PI }).then((model) => {
+      const glbUrl = skin.glb || dioramaHeroUrl;
+      const isDioramaChibi = !skin.glb;
+      loadGLB(glbUrl, isDioramaChibi ? { targetHeight: 1.88, preservePivot: true } : { targetHeight: 1.78, rotY: Math.PI }).then((model) => {
         if (!model || !this.torso.parent || this.currentSkin.id !== expectedSkinId) return;
         this.torso.add(model);
+        if (isDioramaChibi) {
+          // Bind bouncy Link's Awakening / Animal Crossing limb pivots straight to our Blender 5.3 named sub-objects!
+          const h = model.getObjectByName("HeroHead");
+          const al = model.getObjectByName("HeroArmL");
+          const ar = model.getObjectByName("HeroArmR");
+          const ll = model.getObjectByName("HeroLegL");
+          const lr = model.getObjectByName("HeroLegR");
+          if (h) this.head = h;
+          if (al) this.leftArm = al;
+          if (ar) this.rightArm = ar;
+          if (ll) this.leftLeg = ll;
+          if (lr) this.rightLeg = lr;
+          // Subtle skin-specific tunic & scarf tint so all 5 selectable skins look distinct yet 100% cohesive!
+          model.traverse((o) => {
+            if (!o.isMesh || !o.material) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of mats) {
+              const nm = String(m.name || "");
+              if (nm.startsWith("Tunic") && typeof skin.tunic === "number") m.color.setHex(skin.tunic);
+              if (nm.startsWith("Scarf") && typeof skin.scarf === "number") m.color.setHex(skin.scarf);
+            }
+          });
+        }
         const clips = model.userData.animations || [];
         if (clips.length) {
           this.mixer = new THREE.AnimationMixer(model);
@@ -1183,7 +1209,7 @@ export class PlayerController {
     this.torso.rotation.z = wSin * 0.22 * moveRatio;
     this.torso.rotation.x =
       moveRatio * 0.14 - this.strain * 0.36 + (opts.reeling ? Math.sin(this.idleT * 18) * 0.04 : 0);
-    const baseTorsoY = this.currentSkin.glb ? 0 : 0.52;
+    const baseTorsoY = (this.currentSkin.glb || typeof window !== "undefined") ? 0 : 0.52;
     this.torso.position.y = baseTorsoY + idleBreath;
 
     // Head bob & floppy ears

@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T17:10:49.617Z",
-      "gitBranch": "gemini/perf-instanced-town-60fps",
-      "gitSha": "b7a6a5a",
-      "gitFullSha": "b7a6a5a36b03942a0220662cf51413140ea02300",
+      "generatedAt": "2026-12-12T18:04:42.606Z",
+      "gitBranch": "gemini/diorama-45-links-awakening",
+      "gitSha": "26fe1ac",
+      "gitFullSha": "26fe1ac83d14bc0e4c523c1cf600e1c692c1a843",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 21612.2,
-      "taptapH5TotalMb": 21.11,
+      "taptapH5TotalKb": 23482.9,
+      "taptapH5TotalMb": 22.93,
       "taptapH5BudgetKb": 307200,
-      "taptapH5HqKb": 17017.6,
-      "taptapH5FileCount": 268,
-      "wechatStaticKb": 4594.6,
+      "taptapH5HqKb": 18932,
+      "taptapH5FileCount": 291,
+      "wechatStaticKb": 4550.9,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2870.7,
-        "root": 173.3
+        "src": 2826.4,
+        "root": 173.8
       },
       "wechatFileCount": 185,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-111",
+          "title": "织梦岛 × 动物森友会 45° 固定斜俯视微缩盒庭彻底重塑：Blender 5.3 23 件统一漆面玩具资产包 + 28° 长焦移轴景深 + 手绘鹅卵石草坪 + 正交 WASD 操作 + 萌系草帽 Q 版主角",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/diorama-45-links-awakening"
+        },
+        {
           "id": "ISSUE-110",
           "title": "核显 53–60 FPS 终极根治：斩断 KHR_materials_transmission 全场景双倍渲染 + 24 套资产 512px WebP 瘦身至 21.1MB + 3×3 空间合批剔除 + 桌面零黑框 .exe 客户端",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/continent-b2-harbor-shipyard"
-        },
-        {
-          "id": "ISSUE-106",
-          "title": "中央大陆 V2（Wave 2C · Batch 4）：田园牧场立体英语词典、风车工坊与叶片跳跃、森林溪谷、山顶古堡与悬崖灯塔 + 山地滑板与溪流漂流",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/continent-b4-highlands-fun"
         }
       ]
     },
@@ -269,6 +269,29 @@
           "asset_hq_central_continent_town_mediterranean_house_c_glb",
           "asset_hq_central_continent_town_mediterranean_house_d_glb",
           "asset_hq_central_continent_town_stone_archway_stairs_glb",
+          "asset_hq_diorama_bench_toy_glb",
+          "asset_hq_diorama_bunting_arch_glb",
+          "asset_hq_diorama_bush_berry_flower_glb",
+          "asset_hq_diorama_candy_lighthouse_glb",
+          "asset_hq_diorama_cottage_cobalt_glb",
+          "asset_hq_diorama_cottage_mint_glb",
+          "asset_hq_diorama_cottage_terracotta_glb",
+          "asset_hq_diorama_fence_picket_glb",
+          "asset_hq_diorama_flower_patch_toy_glb",
+          "asset_hq_diorama_hero_chibi_angler_glb",
+          "asset_hq_diorama_market_stall_fish_glb",
+          "asset_hq_diorama_market_stall_fruit_glb",
+          "asset_hq_diorama_pier_boardwalk_glb",
+          "asset_hq_diorama_rock_mossy_toy_glb",
+          "asset_hq_diorama_stone_arch_bridge_glb",
+          "asset_hq_diorama_street_lamp_toy_glb",
+          "asset_hq_diorama_town_clocktower_castle_glb",
+          "asset_hq_diorama_toy_sailboat_glb",
+          "asset_hq_diorama_toy_windmill_glb",
+          "asset_hq_diorama_tree_fluffy_round_glb",
+          "asset_hq_diorama_tree_fruit_apple_glb",
+          "asset_hq_diorama_tree_palm_toy_glb",
+          "asset_hq_diorama_village_fountain_glb",
           "asset_hq_zelda_game_zelda_bush_glb",
           "asset_hq_zelda_game_zelda_coral_arch_glb",
           "asset_hq_zelda_game_zelda_dragon_head_glb",
@@ -304,9 +327,9 @@
           "asset_hq_zelda_game_zelda_workshop_roof_glb",
           "asset_models_lantern_glb"
         ],
-        "verifiedCount": 82,
+        "verifiedCount": 105,
         "missingCount": 1,
-        "totalBytes": 16039832
+        "totalBytes": 17997108
       },
       {
         "id": "pack_audio",
@@ -361,7 +384,7 @@
         ],
         "verifiedCount": 6,
         "missingCount": 0,
-        "totalBytes": 1314623
+        "totalBytes": 1317674
       }
     ],
     "worldConfig": {
@@ -3948,7 +3971,7 @@
       "path": "assets/hq/central_continent/manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 92078,
+      "sizeBytes": 95129,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4224,6 +4247,259 @@
       "kind": "3D_MODEL",
       "ext": ".glb",
       "sizeBytes": 615748,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_bench_toy_glb",
+      "name": "bench_toy.glb",
+      "path": "assets/hq/diorama/bench_toy.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 7712,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_bunting_arch_glb",
+      "name": "bunting_arch.glb",
+      "path": "assets/hq/diorama/bunting_arch.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 54828,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_bush_berry_flower_glb",
+      "name": "bush_berry_flower.glb",
+      "path": "assets/hq/diorama/bush_berry_flower.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 31404,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_candy_lighthouse_glb",
+      "name": "candy_lighthouse.glb",
+      "path": "assets/hq/diorama/candy_lighthouse.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 57484,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_cottage_cobalt_glb",
+      "name": "cottage_cobalt.glb",
+      "path": "assets/hq/diorama/cottage_cobalt.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 205576,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_cottage_mint_glb",
+      "name": "cottage_mint.glb",
+      "path": "assets/hq/diorama/cottage_mint.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 223768,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_cottage_terracotta_glb",
+      "name": "cottage_terracotta.glb",
+      "path": "assets/hq/diorama/cottage_terracotta.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 192808,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_fence_picket_glb",
+      "name": "fence_picket.glb",
+      "path": "assets/hq/diorama/fence_picket.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 30220,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_flower_patch_toy_glb",
+      "name": "flower_patch_toy.glb",
+      "path": "assets/hq/diorama/flower_patch_toy.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 55128,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_hero_chibi_angler_glb",
+      "name": "hero_chibi_angler.glb",
+      "path": "assets/hq/diorama/hero_chibi_angler.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 165360,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_market_stall_fish_glb",
+      "name": "market_stall_fish.glb",
+      "path": "assets/hq/diorama/market_stall_fish.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 108676,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_market_stall_fruit_glb",
+      "name": "market_stall_fruit.glb",
+      "path": "assets/hq/diorama/market_stall_fruit.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 132344,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_pier_boardwalk_glb",
+      "name": "pier_boardwalk.glb",
+      "path": "assets/hq/diorama/pier_boardwalk.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 92664,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_rock_mossy_toy_glb",
+      "name": "rock_mossy_toy.glb",
+      "path": "assets/hq/diorama/rock_mossy_toy.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 21324,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_stone_arch_bridge_glb",
+      "name": "stone_arch_bridge.glb",
+      "path": "assets/hq/diorama/stone_arch_bridge.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 47068,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_street_lamp_toy_glb",
+      "name": "street_lamp_toy.glb",
+      "path": "assets/hq/diorama/street_lamp_toy.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 18948,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_town_clocktower_castle_glb",
+      "name": "town_clocktower_castle.glb",
+      "path": "assets/hq/diorama/town_clocktower_castle.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 86552,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_toy_sailboat_glb",
+      "name": "toy_sailboat.glb",
+      "path": "assets/hq/diorama/toy_sailboat.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 45760,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_toy_windmill_glb",
+      "name": "toy_windmill.glb",
+      "path": "assets/hq/diorama/toy_windmill.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 48896,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_tree_fluffy_round_glb",
+      "name": "tree_fluffy_round.glb",
+      "path": "assets/hq/diorama/tree_fluffy_round.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 70028,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_tree_fruit_apple_glb",
+      "name": "tree_fruit_apple.glb",
+      "path": "assets/hq/diorama/tree_fruit_apple.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 116404,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_tree_palm_toy_glb",
+      "name": "tree_palm_toy.glb",
+      "path": "assets/hq/diorama/tree_palm_toy.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 99612,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_diorama_village_fountain_glb",
+      "name": "village_fountain.glb",
+      "path": "assets/hq/diorama/village_fountain.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 44712,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -5554,22 +5830,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/perf-instanced-town-60fps",
-    "gitSha": "b7a6a5a",
-    "gitFullSha": "b7a6a5a36b03942a0220662cf51413140ea02300",
+    "gitBranch": "gemini/diorama-45-links-awakening",
+    "gitSha": "26fe1ac",
+    "gitFullSha": "26fe1ac83d14bc0e4c523c1cf600e1c692c1a843",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 21612.2,
-    "taptapH5TotalMb": 21.11,
+    "taptapH5TotalKb": 23482.9,
+    "taptapH5TotalMb": 22.93,
     "taptapH5BudgetKb": 307200,
-    "taptapH5HqKb": 17017.6,
-    "taptapH5FileCount": 268,
-    "wechatStaticKb": 4594.6,
+    "taptapH5HqKb": 18932,
+    "taptapH5FileCount": 291,
+    "wechatStaticKb": 4550.9,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2870.7,
-      "root": 173.3
+      "src": 2826.4,
+      "root": 173.8
     },
     "wechatFileCount": 185,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5578,6 +5854,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T17:10:49.617Z"
+    "generatedAt": "2026-12-12T18:04:42.606Z"
   }
 }

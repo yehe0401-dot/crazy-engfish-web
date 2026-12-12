@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-111",
+          "title": "织梦岛 × 动物森友会 45° 固定斜俯视微缩盒庭彻底重塑：Blender 5.3 23 件统一漆面玩具资产包 + 28° 长焦移轴景深 + 手绘鹅卵石草坪 + 正交 WASD 操作 + 萌系草帽 Q 版主角",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/diorama-45-links-awakening",
+          "updatedAt": "2026-12-12T17:58:00Z",
+          "summary": "彻底告别拼装网抓低模与大块空旷荒地，全盘降维重塑为《塞尔达传说：织梦岛（Switch）× 动物森友会》式 45° 固定斜俯视微缩玩具盒庭世界：1) 用本机 Blender 5.3 从零雕刻并导出 23 套 100% 统一圆润倒角 + 漆面高光玩具资产包（assets/hq/diorama/*.glb，总计仅 ~2.7MB）：红瓦/钴蓝/薄荷绿三色童话小屋（带老虎窗/百叶窗/暖光窗格/窗台花箱/飘烟烟囱）、圆球渐变任天堂绒球树与红苹果树、弯干玩具椰子树、开花圆灌木、粉黄蓝白小花簇、跃鱼喷泉、蓝白鲜鱼摊/红白果蔬摊、彩色三角旗拱廊、可转动玩具风车、红白糖果悬崖灯塔、山顶童话古堡、圆石拱桥、木栈钓鱼码头、红白玩具帆船、白栅栏/复古路灯/木长椅/青苔圆石以及全新萌系草帽 Q 版主角（hero_chibi_angler.glb，四肢与头部独立骨骼摆动）；2) cameraRig.js 切为固定 46° 斜俯视 28° 长焦微缩镜头（支持鼠标滚轮 0.72×–1.42× 无级缩放，主菜单同步俯瞰童话广场），main.js 接入正交屏幕方向 WASD（W 永远向上、无需拖鼠标找视角）；3) cinemaPost.js 新增超轻 1/4 分辨率移轴微距景深虚化（画面上下柔焦、中间人物与建筑锐利如微缩模型摄影），scene.js 将太阳阴影盒收紧至 ±26m 实现 5cm 级锐利软影；4) centralContinentLayout.js / continentTerrain.js / zeldaTerrainShader.js / continentFoliage.js / continentConceptWorld.js 彻底重写为 136m×122m 超高密度三阶盒庭岛屿，彻底删除三角形尖刺草，升级为动森风绒面草坪 + 手铺暖米色鹅卵石广场与街巷 + 1m 级高密海岸白沫浅滩，完整保留钓鱼、潜水(G)、航海、山地滑板(V)、溪流漂流(B)、立体英语词典与牛羊牧场。"
+        },
+        {
           "id": "ISSUE-110",
           "title": "核显 53–60 FPS 终极根治：斩断 KHR_materials_transmission 全场景双倍渲染 + 24 套资产 512px WebP 瘦身至 21.1MB + 3×3 空间合批剔除 + 桌面零黑框 .exe 客户端",
           "status": "merged",
@@ -1429,10 +1438,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "26fe1ac",
+          "date": "2026-12-13 01:13",
+          "source": "codex_main",
+          "branch": "gemini/diorama-45-links-awakening",
+          "title": "Merge pull request #166 from yehe0401-dot/gemini/perf-instanced-town-60fps",
+          "files": []
+        },
+        {
+          "sha": "23ca0af",
+          "date": "2026-12-13 02:12",
+          "source": "gemini",
+          "branch": "gemini/diorama-45-links-awakening",
+          "title": "perf(continent): eliminate transmission double-render, 3x3 instanced culling, 512px WebP assets & zero-console Desktop launcher (ISSUE-110)",
+          "files": [
+            "assets/hq/central_continent/harbor/cliff_lighthouse.glb",
+            "assets/hq/central_continent/harbor/medieval_sailing_ship.glb",
+            "assets/hq/central_continent/harbor/mediterranean_stone_pier.glb",
+            "assets/hq/central_continent/harbor/shipyard_slipway_keel.glb",
+            "assets/hq/central_continent/harbor/wooden_jetty.glb",
+            "assets/hq/central_continent/manifest.json"
+          ]
+        },
+        {
           "sha": "b7a6a5a",
           "date": "2026-12-13 00:24",
-          "source": "codex_main",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "source": "gemini",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "Merge pull request #165 from yehe0401-dot/gemini/perf-glb-decimation-60fps",
           "files": []
         },
@@ -1455,7 +1487,7 @@
           "sha": "6e4a001",
           "date": "2026-12-13 00:08",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "Merge pull request #164 from yehe0401-dot/gemini/continent-v3-concept-overhaul",
           "files": []
         },
@@ -1478,7 +1510,7 @@
           "sha": "90ec17a",
           "date": "2026-12-12 23:15",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "Merge pull request #163 from yehe0401-dot/gemini/perf-continent-60fps",
           "files": []
         },
@@ -1501,7 +1533,7 @@
           "sha": "ba527f4",
           "date": "2026-12-12 23:00",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "Merge pull request #162 from yehe0401-dot/gemini/continent-b2-harbor-shipyard",
           "files": []
         },
@@ -1509,7 +1541,7 @@
           "sha": "035af30",
           "date": "2026-12-12 23:54",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1532,7 +1564,7 @@
           "sha": "cae6a3b",
           "date": "2026-12-12 23:56",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "feat(continent): Wave 2C Batch 4 — highlands districts, English 3D farm dictionary, windmill jump, lighthouse dive & skate/rafting (ISSUE-106)",
           "files": [
             "index.html",
@@ -1570,7 +1602,7 @@
           "sha": "7f78ea1",
           "date": "2026-12-12 23:51",
           "source": "gemini",
-          "branch": "gemini/perf-instanced-town-60fps",
+          "branch": "gemini/diorama-45-links-awakening",
           "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
           "files": [
             "index.html",
@@ -1579,29 +1611,6 @@
             "studio/studio-index.json",
             "sw.js",
             "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "0042394",
-          "date": "2026-12-12 22:36",
-          "source": "gemini",
-          "branch": "tag: mobile-0042394",
-          "title": "Merge pull request #159 from yehe0401-dot/gemini/fix-stream-swim-and-meshopt",
-          "files": []
-        },
-        {
-          "sha": "48631c0",
-          "date": "2026-12-12 23:35",
-          "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
-          "title": "fix(continent): fix mountain stream stuck/void & wire MeshoptDecoder for Wave 2 (ISSUE-103)",
-          "files": [
-            "index.html",
-            "src/continent/continentHub.js",
-            "src/continent/continentTerrain.js",
-            "src/main.js",
-            "src/world/assetLoader.js",
-            "src/world/oceanFish.js"
           ]
         }
       ];

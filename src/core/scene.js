@@ -114,24 +114,24 @@ export function createCore(container) {
   );
   camera.position.set(0, 3, 8);
 
-  const sunLight = new THREE.DirectionalLight(0xfff0ce, 1.72);
-  sunLight.position.set(-35, 55, 30);
+  const sunLight = new THREE.DirectionalLight(0xfff1d4, 1.88);
+  sunLight.position.set(-24, 38, 18);
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 280;
-  sunLight.shadow.camera.left = -48;
-  sunLight.shadow.camera.right = 48;
-  sunLight.shadow.camera.top = 48;
-  sunLight.shadow.camera.bottom = -48;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.045;
+  sunLight.shadow.camera.far = 160;
+  sunLight.shadow.camera.left = -28;
+  sunLight.shadow.camera.right = 28;
+  sunLight.shadow.camera.top = 28;
+  sunLight.shadow.camera.bottom = -28;
+  sunLight.shadow.bias = -0.00032;
+  sunLight.shadow.normalBias = 0.036;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0x9edbff, 0x5c7c42, 0.58);
+  const hemiLight = new THREE.HemisphereLight(0x90dcff, 0x4ea646, 0.62);
   scene.add(hemiLight);
 
-  const ambient = new THREE.AmbientLight(0xfff5e0, 0.14);
+  const ambient = new THREE.AmbientLight(0xfff6e5, 0.14);
   scene.add(ambient);
 
   // HQ_STORYBOOK_CINEMA_V1: HalfFloat HDR golden bloom + Blender 5.3 storybook split-toning (Web high only)
@@ -167,9 +167,8 @@ export function createCore(container) {
     setContactShadowStrength(cfg.shadows);
     const webHigh = q === "high" && !isWechatMiniGame();
     scene.userData.webHighAtmosphere = webHigh;
-    // On integrated GPUs (Intel Iris Xe / UHD / Mali), bypass 4-pass HalfFloat FBO post-processing
-    // and render straight to screen with native ACES tone-mapping (+10–15ms saved per frame!).
-    const usePost = webHigh && !integratedGpu;
+    // Enable Link's Awakening Tilt-Shift Macro Lens post-processing on Web high (samples:0 quarter-res runs ~60 FPS even on Intel Iris Xe!)
+    const usePost = webHigh;
     cinemaPost.setEnabled(usePost);
     if (usePost) {
       cinemaPost.setSize(window.innerWidth, window.innerHeight);

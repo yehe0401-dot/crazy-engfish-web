@@ -53,7 +53,7 @@ function ensureSRGB(tex) {
   }
 }
 
-function stylizeModel(root, { toon = false, castShadow = true, receiveShadow = true } = {}) {
+function stylizeModel(root, { toon = false, castShadow = true, receiveShadow = true, isDioramaToy = false } = {}) {
   const gradientMap = getToonGradient();
   const matCache = new Map();
   let hasSkinned = false;
@@ -100,10 +100,32 @@ function stylizeModel(root, { toon = false, castShadow = true, receiveShadow = t
           cloned.alphaTest = Math.max(cloned.alphaTest || 0, 0.42);
           cloned.depthWrite = true;
         }
-        if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
-        if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
-        // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)
-        out = enhanceStylizedMaterial(cloned, { rim: 0.3, ao: 0.18, aoHeight: 0.6 });
+        if (isDioramaToy) {
+          // Convert heavy clearcoat MeshPhysicalMaterial -> blazing-fast glossy MeshStandardMaterial
+          // (keeps 100% of glossy Nintendo painted-wood sheen & vertex colors while eliminating 5x D3D11 clearcoat shader stalls!)
+          const fastMat = cloned.isMeshPhysicalMaterial
+            ? new THREE.MeshStandardMaterial({
+                name: cloned.name,
+                color: cloned.color ? cloned.color.clone() : new THREE.Color(0xffffff),
+                vertexColors: Boolean(cloned.vertexColors),
+                map: cloned.map || null,
+                emissive: cloned.emissive ? cloned.emissive.clone() : new THREE.Color(0x000000),
+                emissiveMap: cloned.emissiveMap || null,
+                emissiveIntensity: cloned.emissiveIntensity ?? 1.0,
+                roughness: Math.max(0.18, (cloned.roughness ?? 0.42) * 0.88),
+                metalness: cloned.metalness ?? 0.0,
+                envMapIntensity: 0.76,
+                side: cloned.side ?? THREE.FrontSide,
+              })
+            : cloned;
+          if ("envMapIntensity" in fastMat) fastMat.envMapIntensity = 0.76;
+          out = enhanceStylizedMaterial(fastMat, { rim: 0.24, ao: 0.26, aoHeight: 0.85 });
+        } else {
+          if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
+          if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
+          // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)
+          out = enhanceStylizedMaterial(cloned, { rim: 0.3, ao: 0.18, aoHeight: 0.6 });
+        }
       }
       matCache.set(m, out);
       return out;
@@ -171,6 +193,7 @@ export async function loadGLB(
         toon,
         castShadow: effectiveCastShadow,
         receiveShadow,
+        isDioramaToy: url.includes("/diorama/"),
       });
       if (rotY) model.rotation.y = rotY;
       model.updateMatrixWorld(true);

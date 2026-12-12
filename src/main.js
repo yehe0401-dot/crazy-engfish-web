@@ -5995,7 +5995,7 @@ function tick() {
   }
   sky.setCenter(viewX, viewZ);
   const viewY = swimmerView ? waterAvatar.y : onIsland ? player.position.y : 0;
-  sky.updateShadowFocus(viewX, viewZ, onIsland ? 52 : 65, viewY);
+  sky.updateShadowFocus(viewX, viewZ, onIsland ? 26 : 42, viewY);
   if (oceanLife.continentHub) {
     oceanLife.continentHub.update(dt, {
       cameraPos: camera.position,
@@ -6049,11 +6049,14 @@ function tick() {
     const rodBaseYaw = onIsland ? Math.PI : S.vessel.heading;
     const activeWorldAimYaw = stagedDuel ? Math.PI : onIsland ? charLookYaw : S.vessel.heading + charLookYaw;
     const localAimYaw = stagedDuel ? Math.PI : charLookYaw;
+    const useDioramaControls = Boolean(rig.dioramaMode && onIsland && !stagedDuel && !isFishingCam);
+    const dioramaMoveYaw = clamp(camOrbitYaw, -0.38, 0.38);
     player.update(dt, {
       canMove: canWalkOnDeck,
-      aimYaw: isSailing ? 0 : localAimYaw,
-      // W ALWAYS walks straight forward along the current 360° character/camera facing direction!
-      moveYaw: isSailing ? 0 : localAimYaw,
+      // In 45° Link's Awakening diorama mode, keep facing the direction you just walked unless actively casting!
+      aimYaw: isSailing ? 0 : useDioramaControls ? undefined : localAimYaw,
+      // Direct Screen-Space Isometric WASD (W = North/Up, S = South/Down, A = West/Left, D = East/Right!)
+      moveYaw: isSailing ? 0 : useDioramaControls ? dioramaMoveYaw : localAimYaw,
       reeling: phase === Phase.REELING && fight.reeling,
       sampleDeck: resolveTerrainProvider({
         onIsland,
@@ -6590,6 +6593,7 @@ function tick() {
       dayFactor: sky.dayFactor,
       underwater: uwBlend,
       exposure: renderer.toneMappingExposure,
+      tiltShift: rig.dioramaMode && !isFishingCam && uwBlend < 0.25 ? 0.90 : 0.0,
     });
   } else {
     renderer.render(scene, camera);
@@ -6775,6 +6779,11 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+renderer.domElement.addEventListener("wheel", (e) => {
+  if (!rig.dioramaMode || window.__isWorldInputBlocked?.()) return;
+  const delta = Math.sign(e.deltaY || 0) * 0.08;
+  rig.dioramaZoom = clamp((rig.dioramaZoom || 1.0) + delta, 0.74, 1.38);
+}, { passive: true });
 tick();
 requestAnimationFrame(() => {
   document.getElementById("boot-loader")?.remove();

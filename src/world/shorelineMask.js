@@ -8,12 +8,12 @@ import { sampleSunlightCoastSignedDist, CENTRAL_CONTINENT_DEV_FOCUS } from "./su
 import { CENTRAL_CONTINENT_V2_ENABLED, CONTINENT_BOUNDS } from "../data/centralContinentLayout.js";
 import { sampleContinentCoastSignedDist, evaluateContinentTerrain } from "../continent/continentTerrain.js";
 
-const DEFAULT_RES = 256; // High-detail shoreline & bathymetry mask (~3.5m/texel across compact 560x420 continent!)
-const DEFAULT_SIZE = 900; // Covers entire Central Continent V3 + offshore coastal shelf smoothly
-const MAX_SHORE_DIST = 26.0;
-const MAX_DEPTH_M = 20.0;
-const RECENTER_THRESHOLD = 180.0;
-const CELL_SNAP = 32.0;
+const DEFAULT_RES = 256; // Ultra-crisp ~1.0m/texel shoreline foam & turquoise shallows for Toy-Diorama Island!
+const DEFAULT_SIZE = 260;
+const MAX_SHORE_DIST = 20.0;
+const MAX_DEPTH_M = 12.0;
+const RECENTER_THRESHOLD = 48.0;
+const CELL_SNAP = 16.0;
 
 export class ShorelineMaskManager {
   constructor(resolution = DEFAULT_RES, coverageMeters = DEFAULT_SIZE) {

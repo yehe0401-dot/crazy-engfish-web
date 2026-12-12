@@ -108,6 +108,20 @@ export function loadContinentAsset(assetId, opts = {}) {
   });
 }
 
+/** One-line loader for cohesive Blender 5.3 Link's Awakening Toy-Diorama GLBs under `assets/hq/diorama/`. */
+export function loadDioramaAsset(assetId, opts = {}) {
+  const cleanId = String(assetId || "")
+    .replace(/^assets\/hq\/diorama\//, "")
+    .replace(/\.glb$/i, "");
+  return loadGLB(`./assets/hq/diorama/${cleanId}.glb`, {
+    preservePivot: true,
+    ...opts,
+  }).then((model) => {
+    if (model) model.userData._continentAssetId = `diorama/${cleanId}`;
+    return model;
+  });
+}
+
 /** Ordered slot registry so Wave 2/3 modules mount deterministically regardless of import order. */
 export const CONTINENT_MODULE_ORDER = Object.freeze([
   "continentConceptWorld",
@@ -220,6 +234,11 @@ export class CentralContinentHub {
       sampleStreamAt: sampleContinentStreamAt,
       loadAsset: (assetId, opts = {}) =>
         loadContinentAsset(assetId, opts).then((model) => {
+          if (model) this._scheduleCullScan();
+          return model;
+        }),
+      loadDioramaAsset: (assetId, opts = {}) =>
+        loadDioramaAsset(assetId, opts).then((model) => {
           if (model) this._scheduleCullScan();
           return model;
         }),
