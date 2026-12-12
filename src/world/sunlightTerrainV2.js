@@ -28,6 +28,7 @@ import { buildZeldaGrassSea } from "../zeldaGame/zeldaGrassSea.js";
 import { attachZeldaProp, populateZeldaSunlightScenics, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 export const SUNLIGHT_BLANK_FLAT_MODE = true;
+export const CENTRAL_CONTINENT_DEV_FOCUS = true;
 export const FLAT_ISLAND_Y = 1.85;
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;

@@ -16,7 +16,7 @@ import {
   SUNLIGHT_WALK_NODES,
   RESIDENT_DEFINITIONS,
 } from "../data/islandManagementData.js";
-import { sampleGround, SUNLIGHT_BLANK_FLAT_MODE } from "./sunlightTerrainV2.js";
+import { sampleGround, SUNLIGHT_BLANK_FLAT_MODE, CENTRAL_CONTINENT_DEV_FOCUS } from "./sunlightTerrainV2.js";
 import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { SUNLIGHT_SURFERS, createSurferAgent, stepBeachSurfers } from "../systems/surfPhysics.js";
 
@@ -90,7 +90,7 @@ export class ResidentWorldManager {
     const crystalGeo = new THREE.OctahedronGeometry(0.55, 0);
 
     for (const def of WORLD_MINES) {
-      if (SUNLIGHT_BLANK_FLAT_MODE && def.onIsland) continue;
+      if (CENTRAL_CONTINENT_DEV_FOCUS || (SUNLIGHT_BLANK_FLAT_MODE && def.onIsland)) continue;
       const ore = ORE_TYPES[def.type] || ORE_TYPES.rock;
       const grp = new THREE.Group();
       const base = new THREE.Mesh(rockGeo, new THREE.MeshToonMaterial({ color: ore.color, gradientMap: grad }));

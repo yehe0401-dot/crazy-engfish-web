@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T13:01:25.987Z",
-      "gitBranch": "gemini/sunlight-flat-clean-g-dive",
-      "gitSha": "539c3f1",
-      "gitFullSha": "539c3f1d4671234176d6cdea89ddc36f8938fda7",
+      "generatedAt": "2026-12-12T13:16:20.336Z",
+      "gitBranch": "gemini/focus-clear-ocean-clutter",
+      "gitSha": "e21d2e7",
+      "gitFullSha": "e21d2e7304f13f7eeef199d80c3525977639d8d8",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 6634.5,
+      "taptapH5TotalKb": 6636.9,
       "taptapH5TotalMb": 6.48,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 2585.7,
       "taptapH5FileCount": 214,
-      "wechatStaticKb": 4048.7,
+      "wechatStaticKb": 4051.1,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2369.6,
-        "root": 164.5
+        "src": 2371.7,
+        "root": 164.8
       },
       "wechatFileCount": 175,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-101",
+          "title": "聚焦中央大陆 V2 开发模式：清空全部外海岛屿、程序化大陆、海礁、漂浮恶鱼/水面鱼群影与打捞杂物",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/focus-clear-ocean-clutter"
+        },
+        {
           "id": "ISSUE-100",
           "title": "阳光岛彻底铲平为纯净空岛（移除全部建筑/道具/NPC/开场巨蟹与气泡）+ 下水/下潜快捷键统一改为 G",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/zelda-art-reboot-v1"
-        },
-        {
-          "id": "ISSUE-95",
-          "title": "阳光岛环境电影级精修：蓬松多层绘本草丛与发光小白花 + 茶馆/工坊鱼形风向标/门廊暖灯/溢花箱/烟囱炊烟 + 黄金空气光尘",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-sunlight-cinema-polish"
         }
       ]
     },
@@ -5026,22 +5026,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/sunlight-flat-clean-g-dive",
-    "gitSha": "539c3f1",
-    "gitFullSha": "539c3f1d4671234176d6cdea89ddc36f8938fda7",
+    "gitBranch": "gemini/focus-clear-ocean-clutter",
+    "gitSha": "e21d2e7",
+    "gitFullSha": "e21d2e7304f13f7eeef199d80c3525977639d8d8",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 6634.5,
+    "taptapH5TotalKb": 6636.9,
     "taptapH5TotalMb": 6.48,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 2585.7,
     "taptapH5FileCount": 214,
-    "wechatStaticKb": 4048.7,
+    "wechatStaticKb": 4051.1,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2369.6,
-      "root": 164.5
+      "src": 2371.7,
+      "root": 164.8
     },
     "wechatFileCount": 175,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5050,6 +5050,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T13:01:25.987Z"
+    "generatedAt": "2026-12-12T13:16:20.336Z"
   }
 }

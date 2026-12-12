@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-101",
+          "title": "聚焦中央大陆 V2 开发模式：清空全部外海岛屿、程序化大陆、海礁、漂浮恶鱼/水面鱼群影与打捞杂物",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/focus-clear-ocean-clutter",
+          "updatedAt": "2026-12-12T13:18:00Z",
+          "summary": "新增 CENTRAL_CONTINENT_DEV_FOCUS 开发聚焦模式，将实机海面彻底清理干净以便分批专注建设中央大陆 V2：1) oceanFish.js 仅保留当前开发主岛（harbor_0），屏蔽 5 座外海安全岛、全部固定/自然海礁、全部漂浮恶鱼/鲨鱼与岛屿袭击、全部水面跃鱼/散鱼及漂浮打捞木箱；2) main.js 屏蔽 ProceduralTerrainRenderer 程序化远海岛屿/远景剪影与碰撞；3) seaMonsterWorld.js、reefShadows.js、residentWorld.js、shorelineMask.js、adventure.js 同步屏蔽巡游海怪、水面鱼影、海面矿石、外岛浅滩残影及顶部「贝壳礁」导航条；底层数据与 15 项自动化回归及 V3 单元测试保持 100% 通过。"
+        },
+        {
           "id": "ISSUE-100",
           "title": "阳光岛彻底铲平为纯净空岛（移除全部建筑/道具/NPC/开场巨蟹与气泡）+ 下水/下潜快捷键统一改为 G",
           "status": "merged",
@@ -1339,6 +1348,29 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "e21d2e7",
+          "date": "2026-12-12 21:01",
+          "source": "codex_main",
+          "branch": "gemini/focus-clear-ocean-clutter",
+          "title": "Merge pull request #155 from yehe0401-dot/gemini/sunlight-flat-clean-g-dive",
+          "files": []
+        },
+        {
+          "sha": "7fbb513",
+          "date": "2026-12-12 22:01",
+          "source": "gemini",
+          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "title": "feat(sunlight-island): flatten blank Sunlight Island, remove island NPCs & bind G key for water entry/diving (ISSUE-100)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "97439ed",
           "date": "2026-12-12 22:01",
           "source": "gemini",
@@ -1350,7 +1382,7 @@
           "sha": "eae8fea",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "index on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1358,15 +1390,15 @@
           "sha": "0ec2585",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "untracked files on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
         {
           "sha": "539c3f1",
           "date": "2026-12-12 20:35",
-          "source": "codex_main",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "source": "gemini",
+          "branch": "gemini/m2-hdri-free-hq-assets",
           "title": "Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1374,7 +1406,7 @@
           "sha": "15194d7",
           "date": "2026-12-12 21:35",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "feat(sunlight-island): Milestone 1 natural undulating terrain heightfield & staggered 4-tier village layout (ISSUE-99)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1389,7 +1421,7 @@
           "sha": "1c76ead",
           "date": "2026-12-12 20:09",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "Merge pull request #153 from yehe0401-dot/gemini/repo-taptap-h5-policy",
           "files": []
         },
@@ -1412,7 +1444,7 @@
           "sha": "65cea39",
           "date": "2026-12-12 19:52",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "Merge pull request #152 from yehe0401-dot/gemini/zelda-art-reboot-v2-complete",
           "files": []
         },
@@ -1420,7 +1452,7 @@
           "sha": "cc65c35",
           "date": "2026-12-12 20:52",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "feat(zelda-art-reboot-v2): complete all 12 Zelda BotW x Wind Waker art modules (solid clouds, BotW painterly terrain shader, 10k wind grass sea, hand-painted shingle/timber/vine buildings, multi-peak sea islands, vessel figureheads, 5 fish molds, celestial dragon head, 5 outer island landmarks, NPC sailor hats & breezy UI)",
           "files": [
             "assets/hq/zelda_game/manifest.json",
@@ -1435,7 +1467,7 @@
           "sha": "3b6a596",
           "date": "2026-12-12 17:56",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "Merge pull request #151 from yehe0401-dot/gemini/zelda-art-reboot-v1",
           "files": []
         },
@@ -1443,7 +1475,7 @@
           "sha": "99cc575",
           "date": "2026-12-12 18:55",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "feat(zelda-art-reboot): full Zelda BotW x Wind Waker HD art reboot (25 Blender 5.3 GLBs, GPU wind grass sea, airy cel lighting, horizon landmarks, golden camera & breezy HUD)",
           "files": [
             "assets/hq/zelda_game/manifest.json",
@@ -1458,7 +1490,7 @@
           "sha": "77eb95d",
           "date": "2026-12-12 16:50",
           "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
+          "branch": "gemini/focus-clear-ocean-clutter",
           "title": "Merge pull request #150 from yehe0401-dot/gemini/visual-sunlight-cinema-polish",
           "files": []
         },
@@ -1475,29 +1507,6 @@
             "studio/studio-index.json",
             "sw.js",
             "workbench/handoffs.json"
-          ]
-        },
-        {
-          "sha": "1ff18e6",
-          "date": "2026-12-12 16:40",
-          "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
-          "title": "Merge pull request #149 from yehe0401-dot/gemini/visual-clean-storybook-lighting",
-          "files": []
-        },
-        {
-          "sha": "07d3b25",
-          "date": "2026-12-12 17:39",
-          "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
-          "title": "feat(visual): clean big-color-block storybook base, 23deg golden raking sun & deep lavender-plum cinema shadows",
-          "files": [
-            "assets/hq/models/hedgehog-buddy-hq.glb",
-            "assets/hq/models/raccoon-hero-hq.glb",
-            "assets/hq/textures/gouache_fur_pelt.png",
-            "assets/hq/textures/gouache_grass.png",
-            "assets/hq/textures/gouache_plaster_wall.png",
-            "assets/hq/textures/gouache_roof_tiles.png"
           ]
         }
       ];

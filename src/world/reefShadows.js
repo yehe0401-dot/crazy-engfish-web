@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { sampleWaveHeight } from "./water.js";
+import { CENTRAL_CONTINENT_DEV_FOCUS } from "./sunlightTerrainV2.js";
 
 export class ReefShadows {
   constructor(scene) {
@@ -25,6 +26,10 @@ export class ReefShadows {
   }
 
   update(island, time, waveScale) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      this.mesh.visible = false;
+      return;
+    }
     this.mesh.visible = Boolean(island);
     if (!island) return;
     const islandRadius = island.islandR ?? 15;

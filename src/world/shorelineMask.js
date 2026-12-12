@@ -4,7 +4,7 @@
 // - Updates ONLY when the camera/vessel leaves the inner hysteresis zone or when a custom island is built (zero per-frame rebuild!).
 
 import * as THREE from "three";
-import { sampleSunlightCoastSignedDist } from "./sunlightTerrainV2.js";
+import { sampleSunlightCoastSignedDist, CENTRAL_CONTINENT_DEV_FOCUS } from "./sunlightTerrainV2.js";
 
 const DEFAULT_RES = 128; // Fast CPU rasterization (<4ms per cell shift), smooth bilinear GPU filtering
 const DEFAULT_SIZE = 440; // 440m x 440m world coverage around snapped origin
@@ -57,6 +57,7 @@ export class ShorelineMaskManager {
 
     // 2. All other natural & custom safe islands
     for (let i = 0; i < islands.length; i++) {
+      if (CENTRAL_CONTINENT_DEV_FOCUS) break;
       const isl = islands[i];
       if (!isl || isl.id === "harbor_0") continue;
       const cx = isl.x;

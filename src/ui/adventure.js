@@ -10,6 +10,7 @@ import { FISH_BY_ID } from "../data/fishData.js";
 import { SEA_MONSTERS, isMonsterTerritoryCleared } from "../data/seaMonsters.js";
 import { ensureChartState, isChartRevealed } from "../systems/chartFog.js";
 import { mountJokeTheater } from "./jokeTheater.js";
+import { CENTRAL_CONTINENT_DEV_FOCUS } from "../world/sunlightTerrainV2.js";
 
 const $ = id => document.getElementById(id);
 const distance = (from, to) => Math.hypot(from.x - to.x, from.z - to.z);
@@ -101,6 +102,11 @@ export class AdventureUI {
   }
 
   update(position, cameraYaw, enabled) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      this.course.classList.add("hidden");
+      this.action.classList.add("hidden");
+      return;
+    }
     const target = enabled ? this.target() : null;
     this.course.classList.toggle("hidden", !target);
     if (target) {

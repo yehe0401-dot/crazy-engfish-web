@@ -19,6 +19,7 @@ import {
   sampleSunlightCoastRadius,
   sampleSunlightCoastSignedDist,
   SUNLIGHT_BLANK_FLAT_MODE,
+  CENTRAL_CONTINENT_DEV_FOCUS,
   L1_Y,
 } from "./sunlightTerrainV2.js";
 import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
@@ -626,6 +627,11 @@ export class OceanLifeManager {
    * Deeper sea zones have fewer, smaller remote islands.
    */
   initSafeZoneMarkers() {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      const harbor0 = SAFE_ZONES.find((sz) => sz.id === "harbor_0");
+      if (harbor0) this._buildSafeIslandNode(harbor0, 0);
+      return;
+    }
     SAFE_ZONES.forEach((sz, idx) => this._buildSafeIslandNode(sz, idx));
   }
 
@@ -1136,6 +1142,7 @@ export class OceanLifeManager {
   }
 
   initPickableSalvage() {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) return;
     // Scarce, tactical ocean salvage pool (only 6 total: 2 crates, 2 healing barrels, 2 chests)
     // so barrels & materials feel genuinely valuable across a 10+ hour progression!
     for (let i = 0; i < 6; i++) {
@@ -1175,6 +1182,11 @@ export class OceanLifeManager {
   }
 
   syncFixedFishingReefs(islands) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      for (const old of this.fixedReefs.values()) this.removeFishingRock(old);
+      this.fixedReefs.clear();
+      return;
+    }
     for (const [i, def] of [STARTER_REEF, ...FIXED_REEFS].entries()) {
       const built = islands.some(island => island.sourceReef === def.id ||
         Math.hypot(island.x - def.x, island.z + (island.islandOffsetZ ?? -25) - def.z) < 28);
@@ -1209,6 +1221,7 @@ export class OceanLifeManager {
   }
 
   syncNaturalReefs(x, z) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) return;
     const cx = Math.floor(x / REEF_CELL_SIZE);
     const cz = Math.floor(z / REEF_CELL_SIZE);
     const pivot = cx + ":" + cz;
@@ -1314,6 +1327,11 @@ export class OceanLifeManager {
   }
 
   syncPredators(seaTier, shipX, shipZ, context, dt) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      for (const p of [...this.predators]) this.removePredator(p);
+      this.vesselAttractTimer = 0;
+      return;
+    }
     if (seaTier !== this.currentSeaTier) {
       for (const p of [...this.predators]) if (!p.harborRaid && !p.islandRaid) this.removePredator(p);
       this.currentSeaTier = seaTier;
@@ -1349,6 +1367,7 @@ export class OceanLifeManager {
   }
 
   syncIslandRaids(islands, x, z, active, dt) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) return null;
     const eligible = islands.filter(island => !island.breakwater && Math.hypot(island.x - x, island.z - z) < 165);
     const island = eligible.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
     for (const p of [...this.predators]) {
@@ -1754,6 +1773,11 @@ export class OceanLifeManager {
   }
 
   updateSchoolVisuals(schools, viewX, viewZ, waveTime, waveScale = 1) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      for (const slot of this.schoolJumpPool || []) slot.mesh.visible = false;
+      for (const slot of this.ambientFishPool || []) slot.mesh.visible = false;
+      return;
+    }
     // 1. Active Fish Schools (real multi-part 3D fish swimming in upper/mid/deep layers + periodic leaps)
     if (this.schoolJumpPool?.length) {
       let used = 0;

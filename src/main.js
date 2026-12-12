@@ -102,6 +102,7 @@ import {
   sampleSunlightTerrainHeight,
   sampleSunlightCoastRadius,
   SUNLIGHT_BLANK_FLAT_MODE,
+  CENTRAL_CONTINENT_DEV_FOCUS,
   FLAT_ISLAND_Y,
   SUNLIGHT_LANDMARKS,
   SUNLIGHT_BENCHES,
@@ -243,6 +244,9 @@ worldRuntime.bindSaveState(S);
 ensureCreationKnowledgeState(S);
 const creationRenderer = new CreationRenderer(scene, worldRuntime.assets);
 const proceduralTerrain = new ProceduralTerrainRenderer(scene, worldRuntime);
+if (CENTRAL_CONTINENT_DEV_FOCUS && proceduralTerrain.group) {
+  proceduralTerrain.group.visible = false;
+}
 residentBoard.setWorldRuntime(worldRuntime);
 const player = new PlayerController(vessel.tiltPivot);
 const initialAppearance = ensurePlayerAppearanceState(S);
@@ -2124,7 +2128,7 @@ function advanceWaterAvatar(dt) {
         return;
       }
       let land = findIslandLanding(getAllSafeZones(), waterAvatar, 2.35, true);
-      if (!land) {
+      if (!land && !CENTRAL_CONTINENT_DEV_FOCUS) {
         const nat = proceduralTerrain.findNaturalBeachLanding(waterAvatar.x, waterAvatar.z, 3.0);
         if (nat) {
           land = {
@@ -4664,7 +4668,9 @@ function tick() {
         })
       : null;
     if (!inDragonArena && !_bossFlyActive && _bossFlyAlt <= 0.05) {
-      const shoreHit = proceduralTerrain.resolveVesselTerrainSweep({
+      const shoreHit = CENTRAL_CONTINENT_DEV_FOCUS
+        ? null
+        : proceduralTerrain.resolveVesselTerrainSweep({
         prevX: previousX,
         prevZ: previousZ,
         nextX: colRes ? colRes.x : S.vessel.x,
@@ -5204,7 +5210,9 @@ function tick() {
   const viewZ = swimmerView ? waterAvatar.z : onIsland ? player.position.z : S.vessel.z;
   const viewWave = onIsland || swimmerView ? openWaterScaleAt(viewX, viewZ) : waveScale;
   worldRuntime.stepFrame({ x: viewX, z: viewZ }, { x: 0, z: 0 }, dt);
-  proceduralTerrain.syncAround(viewX, viewZ, false, Math.sin(S.vessel.heading), -Math.cos(S.vessel.heading), Math.abs(shipSpeed));
+  if (!CENTRAL_CONTINENT_DEV_FOCUS) {
+    proceduralTerrain.syncAround(viewX, viewZ, false, Math.sin(S.vessel.heading), -Math.cos(S.vessel.heading), Math.abs(shipSpeed));
+  }
   water.setVesselCenter(viewX, viewZ);
   water.setWaveHeight(viewWave);
   if (!inDragonArena && shorelineMask.updateIfNeeded(viewX, viewZ, getAllSafeZones())) {

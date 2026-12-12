@@ -8,6 +8,7 @@ import { CREATURE_ECOLOGY } from "../systems/oceanEcology.js";
 import { getSunlightMaterials, createFacetedRockGeometry } from "./stylizedGeometry.js";
 import { worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
 import { evaluateSeaMonsterPatrol, setLastPatrolTime } from "../systems/seaMonsterPatrol.js";
+import { CENTRAL_CONTINENT_DEV_FOCUS } from "./sunlightTerrainV2.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
@@ -215,6 +216,9 @@ export class SeaMonsterWorld {
     });
     this.ecoMeshes = new Map();
     this._ecoSharedGeo = new THREE.SphereGeometry(1, 10, 8);
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      this.group.visible = false;
+    }
   }
 
   getNearestChallengeable(x, z) {
@@ -244,6 +248,10 @@ export class SeaMonsterWorld {
   }
 
   update(dt, t, ctx) {
+    if (CENTRAL_CONTINENT_DEV_FOCUS) {
+      this.group.visible = false;
+      return { nearEntry: null, promptText: "", disturbances: [] };
+    }
     const { S, playerX, playerZ, waterHeightAt, hud, audio, effects, activeChallengeBossId } = ctx;
     let promptText = "";
     let nearEntry = null;
