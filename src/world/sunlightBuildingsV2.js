@@ -15,6 +15,7 @@ import {
   createFlowerGeometry,
   createBeveledBoxGeometry,
 } from "./stylizedGeometry.js";
+import { STYLIZED_TIME } from "./stylizedMaterials.js";
 import { createContactShadowDisc } from "./contactShadows.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -138,16 +139,98 @@ function addFlowerBox(p, x, y, z, ry = 0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.rotation.y = ry;
-  addBox(g, m.woodMain, 0, 0, 0, 1.38, 0.28, 0.36, 0, 0, 0, false);
-  const flGeo = createFlowerGeometry(0.15);
-  const fMats = [m.flowerPink, m.flowerYellow, m.flowerWhite];
-  for (let i = -1; i <= 1; i++) {
-    addOrb(g, m.leafMain, i * 0.38, 0.19, 0, 0.42, 0.28, 0.34);
-    const fl = new THREE.Mesh(flGeo, fMats[(i + 1) % 3]);
-    fl.position.set(i * 0.36, 0.34, 0.04);
+  addBox(g, m.woodMain, 0, 0, 0, 1.54, 0.30, 0.40, 0, 0, 0, false);
+  addBox(g, m.woodDark, 0, 0.14, 0, 1.60, 0.06, 0.44, 0, 0, 0, false);
+  const flGeo = createFlowerGeometry(0.16);
+  const fMats = [m.flowerPink, m.flowerYellow, m.flowerWhite, m.coralRed];
+  for (let i = -2; i <= 2; i++) {
+    addOrb(g, i % 2 === 0 ? m.leafLight : m.leafMain, i * 0.28, 0.21, (i % 2) * 0.05, 0.44, 0.30, 0.36);
+    const fl = new THREE.Mesh(flGeo, fMats[(i + 2) % fMats.length]);
+    fl.position.set(i * 0.27, 0.36 + (i % 2) * 0.04, 0.05);
     g.add(fl);
   }
   p.add(g);
+}
+
+/** Sculpted copper/gold fish weathervane perched on storybook cottage roof ridge (03_storybook_cottage detail). */
+function addFishWeathervane(parent, x, y, z) {
+  const m = getSunlightMaterials();
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  addCyl(g, m.woodDark, 0, 0.48, 0, 0.06, 0.96, 0.06);
+  addBox(g, m.gold, 0, 0.72, 0, 0.78, 0.04, 0.04, 0, 0, 0, false);
+  addBox(g, m.gold, 0, 0.72, 0, 0.04, 0.04, 0.78, 0, 0, 0, false);
+  const fish = new THREE.Mesh(createLeapingFishGeometry(0.55), m.gold);
+  fish.position.set(0, 1.02, 0);
+  fish.rotation.y = Math.PI * 0.25;
+  g.add(fish);
+  parent.add(g);
+  return g;
+}
+
+/** Warm glowing hanging porch lantern with wrought-iron bracket (catches HDR golden bloom!). */
+function addPorchHangingLantern(parent, x, y, z) {
+  const m = getSunlightMaterials();
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  addBox(g, m.woodDark, 0, 0.26, -0.18, 0.07, 0.07, 0.42, 0, 0, 0, false);
+  addCyl(g, m.woodDark, 0, 0.14, 0, 0.04, 0.22, 0.04);
+  addCyl(g, m.woodDark, 0, 0.01, 0, 0.34, 0.08, 0.34, HEX);
+  addCyl(g, m.glow, 0, -0.16, 0, 0.25, 0.30, 0.25, HEX);
+  addCyl(g, m.woodDark, 0, -0.32, 0, 0.30, 0.07, 0.30, HEX);
+  parent.add(g);
+  return g;
+}
+
+/** GPU-animated gentle rising chimney smoke puffs (zero per-frame CPU cost, WeChat-safe). */
+function addChimneySmoke(parent, x, y, z) {
+  const count = 10;
+  const pos = new Float32Array(count * 3);
+  const phase = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = x;
+    pos[i * 3 + 1] = y;
+    pos[i * 3 + 2] = z;
+    phase[i] = i / count;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("aPhase", new THREE.BufferAttribute(phase, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: STYLIZED_TIME },
+    vertexShader: /* glsl */ `
+      attribute float aPhase;
+      uniform float uTime;
+      varying float vFade;
+      void main() {
+        float life = fract(uTime * 0.16 + aPhase);
+        vec3 p = position;
+        p.y += life * 4.2;
+        p.x += sin(life * 5.0 + aPhase * 6.28) * (0.25 + life * 0.55) + life * 0.9;
+        p.z += cos(life * 4.2 + aPhase * 6.28) * (0.18 + life * 0.35);
+        vFade = smoothstep(0.0, 0.18, life) * (1.0 - smoothstep(0.55, 1.0, life));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp((10.0 + life * 24.0) * (24.0 / max(3.0, -mv.z)), 4.0, 46.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying float vFade;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float puff = smoothstep(0.5, 0.12, d);
+        gl_FragColor = vec4(vec3(0.98, 0.95, 0.90), puff * vFade * 0.34);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = "chimney_smoke_puffs";
+  pts.frustumCulled = false;
+  parent.add(pts);
+  return pts;
 }
 
 /**
@@ -326,6 +409,13 @@ export function createSunlightTeahouse() {
   addCyl(roofGroup, m.woodDark, -0.05, H + 1.02, signZ + 0.14, 0.52, 0.48, 0.14);
   addBox(roofGroup, m.woodDark, 0.28, H + 1.02, signZ + 0.14, 0.2, 0.28, 0.1, 0, 0, 0, false);
   addBox(roofGroup, m.woodDark, 0, H + 0.74, signZ + 0.14, 0.72, 0.08, 0.14, 0, 0, 0, false);
+  // Storybook cottage details: stone chimney + gentle rising smoke, fish weathervane & warm hanging porch lanterns
+  addBox(roofGroup, m.stoneLight, -3.1, H + 1.85, -1.2, 0.96, 2.4, 0.96);
+  addBox(roofGroup, m.stoneDark, -3.1, H + 3.08, -1.2, 1.14, 0.20, 1.14);
+  addChimneySmoke(roofGroup, -3.1, H + 3.22, -1.2);
+  addFishWeathervane(roofGroup, 3.0, H + 2.42, 0);
+  addPorchHangingLantern(root, -2.05, 2.52, hd + 1.95);
+  addPorchHangingLantern(root, 2.05, 2.52, hd + 1.95);
   root.add(roofGroup);
 
   const interiorBounds = { minX: -hw + 0.32, maxX: hw - 0.32, minY: 0.15, maxY: H + 0.15, minZ: -hd + 0.32, maxZ: hd - 0.32 };
@@ -416,10 +506,14 @@ export function createFishingShop() {
   clerk.rotation.y = Math.PI;
   root.add(clerk);
 
-  // Unified ocean-blue true-triangle gable roof + stone chimney
+  // Unified ocean-blue true-triangle gable roof + stone chimney + smoke + fish weathervane + porch lanterns
   const roofGroup = buildUnifiedGableRoof(W, D, H + 0.22, false);
   addBox(roofGroup, m.stoneLight, 2.6, H + 1.85, -1.4, 1.05, 2.6, 1.05);
   addBox(roofGroup, m.stoneDark, 2.6, H + 3.18, -1.4, 1.22, 0.22, 1.22);
+  addChimneySmoke(roofGroup, 2.6, H + 3.32, -1.4);
+  addFishWeathervane(roofGroup, -2.6, H + 2.38, 0);
+  addPorchHangingLantern(root, -2.0, 2.55, hd + 0.72);
+  addPorchHangingLantern(root, 2.0, 2.55, hd + 0.72);
   root.add(roofGroup);
 
   return { group: root, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, label: "渔具商店", id: "workshop" };

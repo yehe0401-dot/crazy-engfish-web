@@ -51,17 +51,17 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T08:38:30.703Z",
-      "gitBranch": "gemini/visual-clean-storybook-lighting",
-      "gitSha": "02c29fc",
-      "gitFullSha": "02c29fc969ab1871b8a2cb7b47bc759d293a0efc",
-      "wechatStaticKb": 3967.7,
+      "generatedAt": "2026-12-12T08:48:59.291Z",
+      "gitBranch": "gemini/visual-sunlight-cinema-polish",
+      "gitSha": "1ff18e6",
+      "gitFullSha": "1ff18e6bb713f24af732e22f5f2f09f03fa1474d",
+      "wechatStaticKb": 3976,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2295,
-        "root": 158.1
+        "src": 2302.9,
+        "root": 158.5
       },
       "wechatFileCount": 171,
       "stages": [
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-95",
+          "title": "阳光岛环境电影级精修：蓬松多层绘本草丛与发光小白花 + 茶馆/工坊鱼形风向标/门廊暖灯/溢花箱/烟囱炊烟 + 黄金空气光尘",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-sunlight-cinema-polish"
+        },
+        {
           "id": "ISSUE-94",
           "title": "阳光岛基底重调：撤除显脏碎贴图与球体拼装角色 → 干净大色块材质 + 低角度强黄金斜射光 + 深紫暗部电影布光",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/feat-ocean-diving"
-        },
-        {
-          "id": "ISSUE-89",
-          "title": "3D 视觉整改阶段三 P2（风之杖式贴浪水花涟漪 + 外海岛屿 V3 视觉统一 + Web 高画质氛围）",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-p2-vfx-islands"
         }
       ]
     },
@@ -4542,16 +4542,16 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/visual-clean-storybook-lighting",
-    "gitSha": "02c29fc",
-    "gitFullSha": "02c29fc969ab1871b8a2cb7b47bc759d293a0efc",
-    "wechatStaticKb": 3967.7,
+    "gitBranch": "gemini/visual-sunlight-cinema-polish",
+    "gitSha": "1ff18e6",
+    "gitFullSha": "1ff18e6bb713f24af732e22f5f2f09f03fa1474d",
+    "wechatStaticKb": 3976,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2295,
-      "root": 158.1
+      "src": 2302.9,
+      "root": 158.5
     },
     "wechatFileCount": 171,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -4560,6 +4560,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T08:38:30.703Z"
+    "generatedAt": "2026-12-12T08:48:59.291Z"
   }
 }

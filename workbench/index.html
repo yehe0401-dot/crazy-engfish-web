@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-95",
+          "title": "阳光岛环境电影级精修：蓬松多层绘本草丛与发光小白花 + 茶馆/工坊鱼形风向标/门廊暖灯/溢花箱/烟囱炊烟 + 黄金空气光尘",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-sunlight-cinema-polish",
+          "updatedAt": "2026-12-12T08:50:00Z",
+          "summary": "对照 Blender 5.3 绘本参考图与 03_storybook_cottage 建筑设定图完成环境精修：1) sunlightTerrainV2.js 彻底替换尖棱角多面体绿球灌木为 4 层蓬松圆润暖金草丛，草叶簇升级为 7 叶弧形迎光草簇（含珊瑚粉前景石墙沿线加密）并点缀带暖金自发光的小白花簇（自然触发 HDR 柔和泛光）；新增 140 粒 GPU 驱动黄金时段漂浮空气光尘（1 Draw Call，微信安全）；2) sunlightBuildingsV2.js 为阳光茶馆与渔具商店新增屋脊铜金鱼形风向标、门廊铁艺暖光吊灯、加宽溢出式多层木花箱以及石砌烟囱 + GPU 飘散炊烟；3) 通过全套门禁与真实浏览器实机截图验收。"
+        },
+        {
           "id": "ISSUE-94",
           "title": "阳光岛基底重调：撤除显脏碎贴图与球体拼装角色 → 干净大色块材质 + 低角度强黄金斜射光 + 深紫暗部电影布光",
           "status": "merged",
@@ -1285,10 +1294,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "1ff18e6",
+          "date": "2026-12-12 16:40",
+          "source": "codex_main",
+          "branch": "gemini/visual-sunlight-cinema-polish",
+          "title": "Merge pull request #149 from yehe0401-dot/gemini/visual-clean-storybook-lighting",
+          "files": []
+        },
+        {
+          "sha": "07d3b25",
+          "date": "2026-12-12 17:39",
+          "source": "gemini",
+          "branch": "gemini/visual-clean-storybook-lighting",
+          "title": "feat(visual): clean big-color-block storybook base, 23deg golden raking sun & deep lavender-plum cinema shadows",
+          "files": [
+            "assets/hq/models/hedgehog-buddy-hq.glb",
+            "assets/hq/models/raccoon-hero-hq.glb",
+            "assets/hq/textures/gouache_fur_pelt.png",
+            "assets/hq/textures/gouache_grass.png",
+            "assets/hq/textures/gouache_plaster_wall.png",
+            "assets/hq/textures/gouache_roof_tiles.png"
+          ]
+        },
+        {
           "sha": "02c29fc",
           "date": "2026-12-12 16:31",
-          "source": "codex_main",
-          "branch": "gemini/visual-clean-storybook-lighting",
+          "source": "gemini",
+          "branch": "gemini/visual-sunlight-cinema-polish",
           "title": "Merge pull request #148 from yehe0401-dot/gemini/hq-storybook-cinema-v1",
           "files": []
         },
@@ -1311,7 +1343,7 @@
           "sha": "ee3d4ae",
           "date": "2026-12-12 16:19",
           "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
+          "branch": "gemini/visual-sunlight-cinema-polish",
           "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
           "files": []
         },
@@ -1334,7 +1366,7 @@
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
           "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
+          "branch": "gemini/visual-sunlight-cinema-polish",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1365,7 +1397,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
+          "branch": "gemini/visual-sunlight-cinema-polish",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1380,7 +1412,7 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
+          "branch": "gemini/visual-sunlight-cinema-polish",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1429,29 +1461,6 @@
           "branch": "tag: mobile-5fed81c",
           "title": "Merge pull request #142 from yehe0401-dot/gemini/visual-p0-shoreline-shadows",
           "files": []
-        },
-        {
-          "sha": "3dc54f9",
-          "date": "2026-12-12 04:15",
-          "source": "gemini",
-          "branch": "tag: mobile-3dc54f9",
-          "title": "Merge pull request #141 from yehe0401-dot/gemini/studio-cache-bust",
-          "files": []
-        },
-        {
-          "sha": "3838400",
-          "date": "2026-12-12 05:15",
-          "source": "gemini",
-          "branch": "gemini/visual-clean-storybook-lighting",
-          "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
-          "files": [
-            "GAME_DESIGN_MASTER.md",
-            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
-            "docs/engineering/system_status.json",
-            "studio/build-studio-index.mjs",
-            "studio/studio-index.json",
-            "sw.js"
-          ]
         }
       ];
 
