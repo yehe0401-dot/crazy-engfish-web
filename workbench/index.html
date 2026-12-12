@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-92",
+          "title": "Blender 5.3 雕塑标杆角色「绘本浣熊渔夫」GLB 资产制作与阳光岛实机接入",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/hero-blender-raccoon-glb",
+          "updatedAt": "2026-12-12T08:19:00Z",
+          "summary": "使用本机 Blender 5.3.0 雕塑并导出轻量低模 GLB 标杆主角 assets/models/hero/raccoon-fisher.glb（参考 Blender 5.3 绘本浣熊比例：蓬松颊毛、炭黑眼罩、暖棕斜挎皮革包与黄铜扣、金色围巾、五段环纹蓬松尾，无外置重贴图、自动接入 stylizedMaterials.js 油画笔触与暖金逆光着色）；在 playerController.js 新增第 6 套可选角色皮肤「绘本浣熊渔夫」（id: raccoon），并在 sunlightTerrainV2.js 阳光岛阶梯广场右侧放置实机标杆展示位以便直接同框对比；通过全套门禁与 Playwright 真实浏览器阳光岛实机验收。"
+        },
+        {
           "id": "ISSUE-91",
           "title": "Blender 5.3 绘本油画笔触 Shader + 黄金逆光/薰衣草紫影布光 + 阳光岛油画草丛/白花簇",
           "status": "merged",
@@ -1258,10 +1267,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "e19d4ad",
+          "date": "2026-12-12 16:16",
+          "source": "codex_main",
+          "branch": "gemini/hero-blender-raccoon-glb",
+          "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
+          "files": []
+        },
+        {
+          "sha": "edc758a",
+          "date": "2026-12-12 17:15",
+          "source": "gemini",
+          "branch": "gemini/visual-painterly-shader-grass",
+          "title": "feat(visual): Blender 5.3 painterly oil-brush shader, golden rim/lavender shadow & sunlit grass tufts",
+          "files": [
+            "index.html",
+            "src/world/stylizedMaterials.js",
+            "src/world/sunlightTerrainV2.js",
+            "studio/studio-index.json",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "b32d3d0",
           "date": "2026-12-12 16:13",
-          "source": "codex_main",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "source": "gemini",
+          "branch": "gemini/feat-ocean-diving",
           "title": "Merge pull request #145 from yehe0401-dot/gemini/feat-ocean-diving",
           "files": []
         },
@@ -1269,7 +1301,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1284,7 +1316,7 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1329,7 +1361,7 @@
         {
           "sha": "5fed81c",
           "date": "2026-12-12 04:17",
-          "source": "codex_main",
+          "source": "gemini",
           "branch": "tag: mobile-5fed81c",
           "title": "Merge pull request #142 from yehe0401-dot/gemini/visual-p0-shoreline-shadows",
           "files": []
@@ -1346,7 +1378,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1361,7 +1393,7 @@
           "sha": "29a0d54",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
           "files": [
             "studio/index.html"
@@ -1371,7 +1403,7 @@
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1394,34 +1426,11 @@
           "sha": "de39e70",
           "date": "2026-12-12 05:08",
           "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
+          "branch": "gemini/hero-blender-raccoon-glb",
           "title": "chore(studio): remove public access passcode gate per owner request",
           "files": [
             "studio/app.js",
             "studio/index.html"
-          ]
-        },
-        {
-          "sha": "0f7d605",
-          "date": "2026-12-11 16:20",
-          "source": "gemini",
-          "branch": "tag: mobile-0f7d605",
-          "title": "Merge pull request #139 from yehe0401-dot/gemini/crab-raid-stomp-opening",
-          "files": []
-        },
-        {
-          "sha": "d1fc29e",
-          "date": "2026-12-11 17:20",
-          "source": "gemini",
-          "branch": "gemini/visual-painterly-shader-grass",
-          "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
-          "files": [
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_04_acceptance.json",
-            "docs/engineering/gameplay_05_acceptance.json"
           ]
         }
       ];

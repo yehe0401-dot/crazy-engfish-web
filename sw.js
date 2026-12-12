@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mxk538jw";
+const CACHE_NAME = "crazy-fishing-world-mxk571yw";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -155,6 +155,7 @@ const CORE_ASSETS = [
   "./assets/icons/apple-touch-icon.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
+  "./assets/models/hero/raccoon-fisher.glb",
   "./assets/models/kenney/pirate/barrel.glb",
   "./assets/models/kenney/pirate/chest.glb",
   "./assets/models/kenney/pirate/crate.glb",

@@ -31,6 +31,7 @@ import {
   createFacetedRockGeometry,
 } from "./stylizedGeometry.js";
 import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
+import { loadOptionalGLB } from "./assetLoader.js";
 
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;
@@ -849,6 +850,17 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
 
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
   batch.flush(root);
+
+  // Blender 5.3.0 Storybook Hero Showcase: Raccoon Fisherman greeting visitors at Sunlight Plaza!
+  const heroSlot = new THREE.Group();
+  heroSlot.name = "blender_raccoon_hero_showcase";
+  heroSlot.position.set(3.2, L2_Y, 24.4);
+  heroSlot.rotation.y = -0.35;
+  root.add(heroSlot);
+  loadOptionalGLB("./assets/models/hero/raccoon-fisher.glb", { targetHeight: 1.72 }).then((model) => {
+    if (!model || !heroSlot.parent) return;
+    heroSlot.add(model);
+  });
   root.userData.occluders = occluders;
   root.userData.colliders = terrainColliders;
 

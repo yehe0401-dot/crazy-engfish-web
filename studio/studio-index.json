@@ -51,19 +51,19 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T08:15:01.885Z",
-      "gitBranch": "gemini/visual-painterly-shader-grass",
-      "gitSha": "b32d3d0",
-      "gitFullSha": "b32d3d0822fc090aa3913806ac7b29f354f3ab96",
-      "wechatStaticKb": 3955,
+      "generatedAt": "2026-12-12T08:18:00.273Z",
+      "gitBranch": "gemini/hero-blender-raccoon-glb",
+      "gitSha": "e19d4ad",
+      "gitFullSha": "e19d4adeb0725e51f024b9d1469e22dfcd5472dc",
+      "wechatStaticKb": 4051.8,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
-        "assets": 777.3,
+        "assets": 871.4,
         "vendor": 737.3,
-        "src": 2283.6,
-        "root": 156.7
+        "src": 2285.9,
+        "root": 157.1
       },
-      "wechatFileCount": 170,
+      "wechatFileCount": 171,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-92",
+          "title": "Blender 5.3 雕塑标杆角色「绘本浣熊渔夫」GLB 资产制作与阳光岛实机接入",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/hero-blender-raccoon-glb"
+        },
+        {
           "id": "ISSUE-91",
           "title": "Blender 5.3 绘本油画笔触 Shader + 黄金逆光/薰衣草紫影布光 + 阳光岛油画草丛/白花簇",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p0-shoreline-shadows"
-        },
-        {
-          "id": "ISSUE-86",
-          "title": "开场高潮互动桥段「巨蟹突袭码头」（3.4倍巨蟹Boss + 蹦跳单词鱼踩踏反击 + 变大魔法）",
-          "status": "merged",
-          "owner": "Gemini",
-          "branch": "gemini/crab-raid-stomp-opening"
         }
       ]
     },
@@ -213,6 +213,7 @@
         "kind": "3D_MODEL",
         "description": "Kenney 海盗道具、船只低模与声明资产清单",
         "assetIds": [
+          "asset_models_hero_raccoon_fisher_glb",
           "asset_models_kenney_pirate_barrel_glb",
           "asset_models_kenney_pirate_chest_glb",
           "asset_models_kenney_pirate_crate_glb",
@@ -222,9 +223,9 @@
           "asset_models_kenney_watercraft_boat_sail_a_glb",
           "asset_models_lantern_glb"
         ],
-        "verifiedCount": 7,
+        "verifiedCount": 8,
         "missingCount": 1,
-        "totalBytes": 215852
+        "totalBytes": 312180
       },
       {
         "id": "pack_audio",
@@ -3519,6 +3520,17 @@
   ],
   "assets": [
     {
+      "id": "asset_models_hero_raccoon_fisher_glb",
+      "name": "raccoon-fisher.glb",
+      "path": "assets/models/hero/raccoon-fisher.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 96328,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_models_kenney_pirate_barrel_glb",
       "name": "barrel.glb",
       "path": "assets/models/kenney/pirate/barrel.glb",
@@ -4542,24 +4554,24 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/visual-painterly-shader-grass",
-    "gitSha": "b32d3d0",
-    "gitFullSha": "b32d3d0822fc090aa3913806ac7b29f354f3ab96",
-    "wechatStaticKb": 3955,
+    "gitBranch": "gemini/hero-blender-raccoon-glb",
+    "gitSha": "e19d4ad",
+    "gitFullSha": "e19d4adeb0725e51f024b9d1469e22dfcd5472dc",
+    "wechatStaticKb": 4051.8,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
-      "assets": 777.3,
+      "assets": 871.4,
       "vendor": 737.3,
-      "src": 2283.6,
-      "root": 156.7
+      "src": 2285.9,
+      "root": 157.1
     },
-    "wechatFileCount": 170,
+    "wechatFileCount": 171,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T08:15:01.885Z"
+    "generatedAt": "2026-12-12T08:18:00.273Z"
   }
 }
