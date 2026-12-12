@@ -272,8 +272,8 @@ export class HUD {
         : nearRock
           ? (nearRock.tutorial ? "🎣 长按 E 抛竿 · R 收竿" : "🎣 长按 E 抛竿 · R 收竿 · Q 采石")
           : onIsland && safeZone?.id === "harbor_0"
-            ? "🎣 朝海面长按 E · 空格跳跃"
-            : "🚶 走近NPC按B雇佣 · 空格跳跃";
+            ? "🌊 按 G 下水/下潜 · 空格跳跃 · E 钓鱼"
+            : "🌊 按 G 下水/下潜 · 空格跳跃";
     }
     const touchControls = document.body.classList.contains("mobile-ui");
     if (this.sailBtn) {

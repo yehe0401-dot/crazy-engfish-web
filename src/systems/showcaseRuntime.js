@@ -317,7 +317,7 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
       base.vessel.heading = 0;
       base.vessel.distance = Math.round(Math.hypot(26, 22));
       base.world.onIsland = false;
-      toast = "🤿 【海水潜水体验】已直达阳光岛珊瑚浅滩水下！按住 Shift/C 下潜，Space 上浮，抬头可看 Snell 折射窗，靠近海底贝壳自动拾取！";
+      toast = "🤿 【海水潜水体验】已直达阳光岛珊瑚浅滩水下！按住 G 下潜，Space 上浮，抬头可看 Snell 折射窗，靠近海底贝壳自动拾取！";
       break;
     }
     default:

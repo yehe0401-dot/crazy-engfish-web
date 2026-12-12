@@ -18,6 +18,7 @@ import {
   sampleSunlightTerrainHeight,
   sampleSunlightCoastRadius,
   sampleSunlightCoastSignedDist,
+  SUNLIGHT_BLANK_FLAT_MODE,
   L1_Y,
 } from "./sunlightTerrainV2.js";
 import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
@@ -654,7 +655,7 @@ export class OceanLifeManager {
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.14;
     ring.renderOrder = 3;
-    g.add(ring);
+    if (!(sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE)) g.add(ring);
 
     const iz = sz.islandOffsetZ ?? -28;
     const ir = sz.islandR ?? 15.0;
@@ -821,55 +822,58 @@ export class OceanLifeManager {
     }
 
     // 8. Wooden Fishing Pier extending south into the calm sheltered harbor bay!
-    const pierLen = 10.8;
-    const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, pierLen), woodMat);
-    pierDeck.position.set(0, 1.27 + rise, iz + ir + 2.0);
-    g.add(pierDeck);
+    // (Skipped on harbor_0 when SUNLIGHT_BLANK_FLAT_MODE is enabled — clean flat island only)
+    if (!(sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE)) {
+      const pierLen = 10.8;
+      const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, pierLen), woodMat);
+      pierDeck.position.set(0, 1.27 + rise, iz + ir + 2.0);
+      g.add(pierDeck);
 
-    for (const px of [-2.4, 2.4]) {
-      for (const pz of [iz + ir - 1.5, iz + ir + 2.5, iz + ir + 6.6]) {
-        const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 12 + rise, 7), postMat);
-        pile.position.set(px, -4.3 + rise / 2, pz);
-        g.add(pile);
+      for (const px of [-2.4, 2.4]) {
+        for (const pz of [iz + ir - 1.5, iz + ir + 2.5, iz + ir + 6.6]) {
+          const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 12 + rise, 7), postMat);
+          pile.position.set(px, -4.3 + rise / 2, pz);
+          g.add(pile);
+        }
+        const tipLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), lanternMat);
+        tipLamp.position.set(px, 2.35 + rise, iz + ir + 6.6);
+        g.add(tipLamp);
       }
-      const tipLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), lanternMat);
-      tipLamp.position.set(px, 2.35 + rise, iz + ir + 6.6);
-      g.add(tipLamp);
+
+      if (rise > 0) {
+        const ladderZ = iz + ir + 7.48;
+        const ladderHeight = rise + 2.7;
+        for (const x of [1.1, 2.1]) {
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, ladderHeight, 6), woodMat);
+          rail.position.set(x, ladderHeight / 2 - 0.9, ladderZ);
+          g.add(rail);
+        }
+        for (let y = -0.6; y < rise + 1.48; y += 0.32) {
+          const rung = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.07, 0.11), woodMat);
+          rung.position.set(1.6, y, ladderZ);
+          g.add(rung);
+        }
+      }
+
+      // Glowing golden Mooring Berth Ring right beside the wooden pier tip
+      const dockRing = new THREE.Mesh(
+        new THREE.RingGeometry(6.2, 7.1, 36),
+        new THREE.MeshBasicMaterial({
+          color: 0xffdf73,
+          transparent: true,
+          opacity: 0.48,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      dockRing.rotation.x = -Math.PI / 2;
+      dockRing.position.set(0, 0.16, iz + ir + 6.8);
+      dockRing.renderOrder = 4;
+      g.add(dockRing);
     }
 
-    if (rise > 0) {
-      const ladderZ = iz + ir + 7.48;
-      const ladderHeight = rise + 2.7;
-      for (const x of [1.1, 2.1]) {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, ladderHeight, 6), woodMat);
-        rail.position.set(x, ladderHeight / 2 - 0.9, ladderZ);
-        g.add(rail);
-      }
-      for (let y = -0.6; y < rise + 1.48; y += 0.32) {
-        const rung = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.07, 0.11), woodMat);
-        rung.position.set(1.6, y, ladderZ);
-        g.add(rung);
-      }
-    }
-
-    // Glowing golden Mooring Berth Ring right beside the wooden pier tip
-    const dockRing = new THREE.Mesh(
-      new THREE.RingGeometry(6.2, 7.1, 36),
-      new THREE.MeshBasicMaterial({
-        color: 0xffdf73,
-        transparent: true,
-        opacity: 0.48,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    dockRing.rotation.x = -Math.PI / 2;
-    dockRing.position.set(0, 0.16, iz + ir + 6.8);
-    dockRing.renderOrder = 4;
-    g.add(dockRing);
-
-    // 9. Lively Recruitable Island NPCs (natural islands start with residents; custom islands start open for stationed crew & settling boats!)
-    const npcCount = sz.isCustom ? 0 : Math.max(2, sz.npcCount ?? 2);
+    // 9. Lively Recruitable Island NPCs (removed on harbor_0 in blank flat mode)
+    const npcCount = (sz.isCustom || (sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE)) ? 0 : Math.max(2, sz.npcCount ?? 2);
     for (let n = 0; n < npcCount; n++) {
       const randSkinIdx = Math.floor(Math.random() * ANIMAL_SKINS.length);
       const npc = buildNpcAngler(randSkinIdx);
@@ -895,7 +899,7 @@ export class OceanLifeManager {
       this.npcAnglers.push(npc);
     }
 
-    if (sz.id === "harbor_0") {
+    if (sz.id === "harbor_0" && !SUNLIGHT_BLANK_FLAT_MODE) {
       const owner = buildCuteAnimalRig({ ...ANIMAL_SKINS[0], tunic: 0x235983, cap: 0x163b60, scarf: 0xffc45e });
       owner.name = "阳光岛主";
       owner.scale.setScalar(1.38);
@@ -906,6 +910,8 @@ export class OceanLifeManager {
       owner.add(marker);
       g.add(owner);
       this.islandOwner = owner;
+    } else if (sz.id === "harbor_0") {
+      this.islandOwner = null;
     }
 
     g.add(islandGrp);

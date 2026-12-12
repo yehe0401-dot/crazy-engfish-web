@@ -27,6 +27,8 @@ import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
 import { buildZeldaGrassSea } from "../zeldaGame/zeldaGrassSea.js";
 import { attachZeldaProp, populateZeldaSunlightScenics, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
+export const SUNLIGHT_BLANK_FLAT_MODE = true;
+export const FLAT_ISLAND_Y = 1.85;
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;
 export const L2_Y = 2.95;
@@ -232,6 +234,13 @@ function sdRotatedRect(x, z, cx, cz, rotY, halfW, halfD) {
  * Shared by Terrain Mesh, Shoreline Foam, ShorelineMaskManager, OceanFish & Vessel Collision!
  */
 export function sampleSunlightCoastSignedDist(x, z) {
+  if (SUNLIGHT_BLANK_FLAT_MODE) {
+    // Clean, smooth blank flat island (radius ~46m) with subtle natural shore curve
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    const coastR = 46.0 + 1.6 * Math.sin(a * 3 + 0.5) + 0.9 * Math.cos(a * 5 - 0.8);
+    return r - coastR;
+  }
   // Subtle organic coastline domain warp (breaks circularity cleanly without jagged noise)
   const wx = x + 1.85 * Math.sin(z * 0.085 + 0.6) + 0.95 * Math.cos(z * 0.17 - 0.9);
   const wz = z + 1.65 * Math.cos(x * 0.082 - 0.4) + 0.85 * Math.sin(x * 0.16 + 1.1);
@@ -368,6 +377,14 @@ function evaluateAnalyticalTerrain(x, z) {
   }
 
   const inland = -coastSD; // meters inside the coastline (> 0)
+
+  if (SUNLIGHT_BLANK_FLAT_MODE) {
+    // Completely flattened blank Sunlight Island canvas: smooth sandy beach ramp -> dead-flat 1.85m plateau!
+    const y = lerp(0.06, FLAT_ISLAND_Y, smoothstep(0.0, 7.2, inland));
+    const beachMask = 1 - smoothstep(3.8, 7.2, inland);
+    const surfaceType = y < 0.62 ? "intertidal" : (beachMask > 0.42 ? "beach" : "meadow");
+    return { y, coastSD, roadMask: 0, padMask: 1, beachMask, surfaceType };
+  }
 
   // 2. Gentle organic undulating meadow noise (broad Zelda rolling hills, NEVER flat table!)
   const hills =
@@ -994,6 +1011,16 @@ export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
   root.add(shoreFoam);
   root.userData.shoreFoam = shoreFoam;
 
+  if (SUNLIGHT_BLANK_FLAT_MODE) {
+    // Flattened clean blank Sunlight Island: keep ONLY the island terrain & shore foam!
+    root.userData.zeldaGrassSea = null;
+    root.userData.zeldaScenics = null;
+    root.userData.occluders = occluders;
+    root.userData.colliders = [];
+    islandGrp.add(root);
+    return root;
+  }
+
   // 3. HAND-LAID BEVELED COBBLESTONE PLAZA RING around Off-Center Fish Fountain + Organic Stepping Stones along Hillside Paths!
   const tileGeo = createStoneTileGeometry();
   const tileShades = [P.flowerWhite, P.roadWarm, P.stoneLight];
@@ -1410,6 +1437,14 @@ export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
  * Guarantees 0.000m vertical discrepancy on every rolling hill, curved road, terrace & cliff rim!
  */
 export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0 } = {}) {
+  if (SUNLIGHT_BLANK_FLAT_MODE) {
+    const hf = sampleHeightfieldExact(x, z);
+    if (!hf.inGrid || hf.y < 0.08) {
+      return { valid: false, y: 0.0, walkable: false, tier: -1, surfaceId: "ocean", surfaceType: "ocean" };
+    }
+    const surfaceType = hf.y < 0.62 ? "intertidal" : (hf.beachMask > 0.38 || hf.y < 1.45 ? "beach" : "meadow");
+    return { valid: true, y: hf.y, tier: hf.y >= 1.45 ? 1 : 0, walkable: true, surfaceId: `sunlight_${surfaceType}`, surfaceType };
+  }
   const candidates = [];
   const push = (y, tier, walkable, surfaceId, surfaceType) => candidates.push({ y, tier, walkable, surfaceId, surfaceType });
 

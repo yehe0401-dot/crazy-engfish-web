@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T12:35:02.321Z",
-      "gitBranch": "gemini/m1-sunlight-natural-terrain-village",
-      "gitSha": "1c76ead",
-      "gitFullSha": "1c76eadad4af5ff4b1391395e433c7664b423b30",
+      "generatedAt": "2026-12-12T13:01:25.987Z",
+      "gitBranch": "gemini/sunlight-flat-clean-g-dive",
+      "gitSha": "539c3f1",
+      "gitFullSha": "539c3f1d4671234176d6cdea89ddc36f8938fda7",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 6626,
-      "taptapH5TotalMb": 6.47,
+      "taptapH5TotalKb": 6634.5,
+      "taptapH5TotalMb": 6.48,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 2585.7,
       "taptapH5FileCount": 214,
-      "wechatStaticKb": 4040.3,
+      "wechatStaticKb": 4048.7,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2361.7,
-        "root": 164
+        "src": 2369.6,
+        "root": 164.5
       },
       "wechatFileCount": 175,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-100",
+          "title": "阳光岛彻底铲平为纯净空岛（移除全部建筑/道具/NPC/开场巨蟹与气泡）+ 下水/下潜快捷键统一改为 G",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/sunlight-flat-clean-g-dive"
+        },
+        {
           "id": "ISSUE-99",
           "title": "Milestone 1：阳光岛自然起伏地形骨架与四级错落村落布局重做（告别圆蛋糕平盘与对称盒子布局）",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-sunlight-cinema-polish"
-        },
-        {
-          "id": "ISSUE-94",
-          "title": "阳光岛基底重调：撤除显脏碎贴图与球体拼装角色 → 干净大色块材质 + 低角度强黄金斜射光 + 深紫暗部电影布光",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-clean-storybook-lighting"
         }
       ]
     },
@@ -5026,22 +5026,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/m1-sunlight-natural-terrain-village",
-    "gitSha": "1c76ead",
-    "gitFullSha": "1c76eadad4af5ff4b1391395e433c7664b423b30",
+    "gitBranch": "gemini/sunlight-flat-clean-g-dive",
+    "gitSha": "539c3f1",
+    "gitFullSha": "539c3f1d4671234176d6cdea89ddc36f8938fda7",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 6626,
-    "taptapH5TotalMb": 6.47,
+    "taptapH5TotalKb": 6634.5,
+    "taptapH5TotalMb": 6.48,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 2585.7,
     "taptapH5FileCount": 214,
-    "wechatStaticKb": 4040.3,
+    "wechatStaticKb": 4048.7,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2361.7,
-      "root": 164
+      "src": 2369.6,
+      "root": 164.5
     },
     "wechatFileCount": 175,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5050,6 +5050,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T12:35:02.321Z"
+    "generatedAt": "2026-12-12T13:01:25.987Z"
   }
 }

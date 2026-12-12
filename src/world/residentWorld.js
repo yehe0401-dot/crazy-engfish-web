@@ -16,7 +16,7 @@ import {
   SUNLIGHT_WALK_NODES,
   RESIDENT_DEFINITIONS,
 } from "../data/islandManagementData.js";
-import { sampleGround } from "./sunlightTerrainV2.js";
+import { sampleGround, SUNLIGHT_BLANK_FLAT_MODE } from "./sunlightTerrainV2.js";
 import { buildingColliders } from "../systems/buildingColliderRegistry.js";
 import { SUNLIGHT_SURFERS, createSurferAgent, stepBeachSurfers } from "../systems/surfPhysics.js";
 
@@ -71,13 +71,17 @@ export class ResidentWorldManager {
     this.bubbles = [];
     this.beachSurfers = [];
     this.surferVisuals = [];
-    this._initBeachSurfers(); // { residentId, text, expiresAt, el }
+    if (!SUNLIGHT_BLANK_FLAT_MODE) {
+      this._initBeachSurfers(); // { residentId, text, expiresAt, el }
+    }
     this.bubbleLayer = typeof document !== "undefined" ? document.getElementById("resident-bubble-layer") : null;
     this._tmpVec = new THREE.Vector3();
 
     this._buildMines();
-    this._buildTestFishFarm();
-    this._buildResidents();
+    if (!SUNLIGHT_BLANK_FLAT_MODE) {
+      this._buildTestFishFarm();
+      this._buildResidents();
+    }
   }
 
   _buildMines() {
@@ -86,6 +90,7 @@ export class ResidentWorldManager {
     const crystalGeo = new THREE.OctahedronGeometry(0.55, 0);
 
     for (const def of WORLD_MINES) {
+      if (SUNLIGHT_BLANK_FLAT_MODE && def.onIsland) continue;
       const ore = ORE_TYPES[def.type] || ORE_TYPES.rock;
       const grp = new THREE.Group();
       const base = new THREE.Mesh(rockGeo, new THREE.MeshToonMaterial({ color: ore.color, gradientMap: grad }));

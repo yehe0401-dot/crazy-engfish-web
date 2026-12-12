@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   L1_Y,
+  SUNLIGHT_BLANK_FLAT_MODE,
   SUNLIGHT_LANDMARKS,
   sampleSunlightCoastRadius,
   sampleSunlightTerrainHeight,
@@ -254,6 +255,22 @@ function buildYard(parent, radius, islandId = null) {
 }
 
 export function addPortBuildings(parent, island, radius) {
+  if (island.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE) {
+    const emptyShop = new THREE.Group();
+    const emptyBoard = new THREE.Group();
+    emptyShop.visible = false;
+    emptyBoard.visible = false;
+    return {
+      shop: emptyShop,
+      board: emptyBoard,
+      yard: null,
+      tavern: null,
+      interiors: [],
+      colliders: [],
+      landmarks: null,
+      v2Props: null,
+    };
+  }
   const shop = buildStore(parent, radius);
   const board = stand(parent, -radius * 0.22, radius * 0.54);
   block(board, boards, -0.92, 1.11, 0, 0.15, 2.25, 0.23);
@@ -543,9 +560,13 @@ export class PortFauna {
       });
     });
 
-    // Skip shore-critter animation when player is far offshore
+    // Skip shore-critter animation when player is far offshore or Sunlight Island is in blank flat mode
     const nearShore = Math.hypot(island.x - x, centerZ - z) < radius + 36;
     const isSunlight = island.id === "harbor_0";
+    if (isSunlight && SUNLIGHT_BLANK_FLAT_MODE) {
+      this.crawlers.forEach((item) => { item.root.visible = false; });
+      return;
+    }
     this.crawlers.forEach((item, i) => {
       const { root, crab, claws, limbs } = item;
       root.visible = nearShore;

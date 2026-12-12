@@ -1,6 +1,7 @@
 
 import { getCustomIslandEngineering } from "../data/vesselData.js";
 import { clamp } from "../utils/utils.js";
+import { SUNLIGHT_BLANK_FLAT_MODE, sampleSunlightCoastRadius, FLAT_ISLAND_Y } from "../world/sunlightTerrainV2.js";
 
 export function getIslandWalk(island) {
   const centerZ = island.z + (island.islandOffsetZ ?? -28);
@@ -26,6 +27,22 @@ export function findIslandLanding(islands, from, range, swimming = false) {
   for (const island of islands) {
     const { centerZ, radius, rise, pier, meadow } = getIslandWalk(island);
     if (Math.hypot(from.x - island.x, from.z - centerZ) > radius + range + 10) continue;
+    if (island.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE) {
+      const dx = from.x - island.x;
+      const dz = from.z - centerZ;
+      const distance = Math.hypot(dx, dz) || 1;
+      const coastR = sampleSunlightCoastRadius(Math.atan2(dz, dx));
+      const safeRadius = coastR - 2.6;
+      const shoreX = island.x + (dx / distance) * safeRadius;
+      const shoreZ = centerZ + (dz / distance) * safeRadius;
+      const shoreDistance = Math.hypot(from.x - shoreX, from.z - shoreZ);
+      const approach = swimming ? Math.max(0, shoreDistance - 3.2) : shoreDistance;
+      if (approach < best) {
+        best = approach;
+        nearest = { island, x: shoreX, y: FLAT_ISLAND_Y, z: shoreZ };
+      }
+      continue;
+    }
     // Tall islands have a ladder at the seaward end of the pier.
     const atLadder = swimming && rise > 1;
     const pierX = atLadder ? island.x + 1.6 : clamp(from.x, pier.minX + 0.3, pier.maxX - 0.3);

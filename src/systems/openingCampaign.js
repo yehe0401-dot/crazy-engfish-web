@@ -13,6 +13,7 @@ import { buildCuteCrab } from "../world/portLife.js";
 import { createFishMesh } from "../fish/fishFactory.js";
 import { FISH_SPECIES } from "../data/fishData.js";
 import { recordFishKnowledgeDiscovery } from "./fishKnowledge.js";
+import { SUNLIGHT_BLANK_FLAT_MODE } from "../world/sunlightTerrainV2.js";
 
 const HARBOR_DOCK_POS = new THREE.Vector3(9.2, 0.25, -4.5);
 const TEACH_ISLAND_POS = new THREE.Vector3(0, 0, -148);
@@ -548,6 +549,12 @@ export class OpeningCampaign {
   update(dt, ctx) {
     const { S, playerPos, vesselPos, waterHeightAt, onIsland, swimming, audio, effects, hud, saveGame, events } = ctx;
     this.t += dt;
+    if (SUNLIGHT_BLANK_FLAT_MODE) {
+      this.crabBoss.visible = false;
+      this.guideGroup.visible = false;
+      if (this.barEl) this.barEl.classList.add("hidden");
+      return;
+    }
     this._updateCrabRaid(dt, ctx);
     const oq = S.openingQuest;
     if (!oq) return;

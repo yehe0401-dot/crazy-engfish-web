@@ -98,7 +98,14 @@ import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseAct
 import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reserveAvailableSchoolFish } from "./systems/fishSchools.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
-import { sampleSunlightTerrainHeight, SUNLIGHT_LANDMARKS, SUNLIGHT_BENCHES } from "./world/sunlightTerrainV2.js";
+import {
+  sampleSunlightTerrainHeight,
+  sampleSunlightCoastRadius,
+  SUNLIGHT_BLANK_FLAT_MODE,
+  FLAT_ISLAND_Y,
+  SUNLIGHT_LANDMARKS,
+  SUNLIGHT_BENCHES,
+} from "./world/sunlightTerrainV2.js";
 import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { updateZeldaGrassSea } from "./zeldaGame/zeldaGrassSea.js";
@@ -1027,7 +1034,7 @@ let diveExhaleT = 0;
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", (e) => {
     if (isEditableInput(e.target)) return;
-    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || (e.code === "KeyC" && swimming)) {
+    if (e.code === "KeyG" && swimming) {
       diveKeyDown = true;
     }
     if (e.code === "Space" && swimming) {
@@ -1035,7 +1042,7 @@ if (typeof window !== "undefined") {
     }
   });
   window.addEventListener("keyup", (e) => {
-    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyC") diveKeyDown = false;
+    if (e.code === "KeyG") diveKeyDown = false;
     if (e.code === "Space") diveKeyUp = false;
   });
   window.addEventListener("blur", () => {
@@ -1929,24 +1936,40 @@ function disembarkToIsland(sz, landing, restoring = false) {
         meadow: { minX: sz.x - sz.radius, maxX: sz.x + sz.radius, minZ: sz.z - sz.radius, maxZ: sz.z + sz.radius, y: 1.0 },
       }
     : getIslandWalk(sz);
-  const fallback = new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
+  const fallback = sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE
+    ? new THREE.Vector3(sz.x, FLAT_ISLAND_Y, sz.z + (sz.islandOffsetZ ?? -54) + 26)
+    : new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
   const spawnSpot = landing ? new THREE.Vector3(landing.x, landing.y, landing.z) : fallback;
   const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
   const extraWalkZones = [meadow];
   if (sz.id === "harbor_0") {
     const icZ = sz.z + (sz.islandOffsetZ ?? -54);
     const ir = sz.islandR ?? 42.0;
-    // Sunlight Island V4 expanded natural headlands & coves: let sampleSunlightTerrainHeight be the exact coastline truth!
-    extraWalkZones[0] = {
-      minX: sz.x - 62, maxX: sz.x + 62,
-      minZ: icZ - 56, maxZ: icZ + 52,
-      y: 2.95, bowTaper: 1.0, sternTaper: 1.0,
-    };
-    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on Sunlight Island
-    extraWalkZones.push(
-      { minX: sz.x - 19.2, maxX: sz.x - 9.8, minZ: icZ - ir - 6.0, maxZ: icZ - ir + 2.8, y: 1.85 },
-      { minX: sz.x + 5.5, maxX: sz.x + 11.0, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 5.2, y: 1.72 }
-    );
+    if (SUNLIGHT_BLANK_FLAT_MODE) {
+      extraWalkZones[0] = {
+        minX: sz.x - 60, maxX: sz.x + 60,
+        minZ: icZ - 60, maxZ: icZ + 60,
+        y: FLAT_ISLAND_Y, bowTaper: 1.0, sternTaper: 1.0,
+      };
+      const chk = sampleSunlightTerrainHeight(spawnSpot.x - sz.x, spawnSpot.z - icZ);
+      if (!chk.valid) {
+        spawnSpot.copy(fallback);
+      } else {
+        spawnSpot.y = chk.y;
+      }
+    } else {
+      // Sunlight Island V4 expanded natural headlands & coves: let sampleSunlightTerrainHeight be the exact coastline truth!
+      extraWalkZones[0] = {
+        minX: sz.x - 62, maxX: sz.x + 62,
+        minZ: icZ - 56, maxZ: icZ + 52,
+        y: 2.95, bowTaper: 1.0, sternTaper: 1.0,
+      };
+      // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on Sunlight Island
+      extraWalkZones.push(
+        { minX: sz.x - 19.2, maxX: sz.x - 9.8, minZ: icZ - ir - 6.0, maxZ: icZ - ir + 2.8, y: 1.85 },
+        { minX: sz.x + 5.5, maxX: sz.x + 11.0, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 5.2, y: 1.72 }
+      );
+    }
   }
   scene.add(player.root);
   player.setSpawn(spawnSpot, pier, extraWalkZones);
@@ -2012,7 +2035,7 @@ function enterSwimming(position, announce = true) {
   rememberAvatar();
   if (announce) {
     effects.splash(position, 1.35);
-    hud.showMoorTip("已入水。WASD 游泳，按住 Shift/C 可下潜探索海底，Space 上浮，靠近船/岸边自动爬上去。", 4200);
+    hud.showMoorTip("已下水。WASD 游泳，按住 G 下潜探索海底，Space 上浮，靠近岸边/船自动爬上去。", 4200);
     saveGame();
   }
 }
@@ -2042,7 +2065,7 @@ function advanceWaterAvatar(dt) {
     if (progress === 1) {
       if (flight.island) disembarkToIsland(flight.island, flight.target);
       else if (flight.kind === "board") boardVessel();
-      else if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
+      else if (flight.kind !== "swim" && S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
         S.vessel.x = waterAvatar.x;
         S.vessel.z = waterAvatar.z;
         S.vessel.heading = flight.yaw;
@@ -2468,7 +2491,12 @@ function travelTo(locId, silent = false) {
     disembarkToIsland(savedIsland || legacyIsland, savedAvatar, true);
   } else if (startOnSunlight) {
     const harbor0 = getAllSafeZones().find((z) => z.id === "harbor_0");
-    if (harbor0) disembarkToIsland(harbor0, { x: 0, y: 1.85, z: -14.5, yaw: 0 }, true);
+    if (harbor0) {
+      const spawnPos = SUNLIGHT_BLANK_FLAT_MODE
+        ? { x: 0, y: FLAT_ISLAND_Y, z: -26, yaw: 0 }
+        : { x: 0, y: 1.85, z: -14.5, yaw: 0 };
+      disembarkToIsland(harbor0, spawnPos, true);
+    }
   } else if (savedAvatar?.mode === "swim") {
     charLookYaw = savedAvatar.yaw || 0;
     enterSwimming(new THREE.Vector3(savedAvatar.x, waterHeightAt(savedAvatar.x, savedAvatar.z) - 0.55, savedAvatar.z), false);
@@ -2490,7 +2518,7 @@ function travelTo(locId, silent = false) {
 
 // Interactive Sunlight Island seats: Tavern interior stools, Tavern terrace chairs, Plaza outdoor benches & Pier edges
 function getSunlightSeats(islandZone) {
-  if (!islandZone || islandZone.id !== "harbor_0") return [];
+  if (!islandZone || islandZone.id !== "harbor_0" || SUNLIGHT_BLANK_FLAT_MODE) return [];
   const ix = islandZone.x ?? 0;
   const iz = (islandZone.z ?? 0) + (islandZone.islandOffsetZ ?? -54);
   const seats = [];
@@ -3224,16 +3252,59 @@ function jumpPlayer(inputEvent = { isNewPress: true, repeat: false }) {
       startCrossing(from, shipCenterPos.clone(), "board");
       return;
     }
-    const x = from.x + move.x * 2.2, z = from.z + move.y * 2.2;
-    const walkable = player.clampToWalkable(x, z);
-    if (Math.hypot(x - walkable.x, z - walkable.z) < 0.4 || oceanLife.isPointOnLand(x, z)) {
-      player.hop();
-      return;
-    }
+    // Space on island is pure jump (water entry is dedicated to G key via enterWaterWithG)
+    player.hop();
+    return;
   }
   const target = from.clone().add(new THREE.Vector3(move.x * 3.3, 0, move.y * 3.3));
   target.y = waterHeightAt(target.x, target.z) - 0.55;
   startCrossing(from, target, "splash");
+}
+
+function enterWaterWithG() {
+  if (paused || harborDialogue.open || adventure.open || harborBoard.open || localDuel() || vessel.capsized || surfState.rescueRequired || !machine.is(Phase.IDLE) || crossing || swimming) return;
+  const from = player.getWorldPos(new THREE.Vector3());
+  const yaw = onIsland ? charLookYaw : S.vessel.heading + charLookYaw;
+  const dirX = Math.sin(yaw);
+  const dirZ = -Math.cos(yaw);
+  let target = null;
+
+  if (onIsland) {
+    for (let dist = 2.0; dist <= 72.0; dist += 1.5) {
+      const tx = from.x + dirX * dist;
+      const tz = from.z + dirZ * dist;
+      if (!oceanLife.isPointOnLand(tx, tz)) {
+        const wx = tx + dirX * 2.5;
+        const wz = tz + dirZ * 2.5;
+        target = new THREE.Vector3(wx, waterHeightAt(wx, wz) - 0.55, wz);
+        break;
+      }
+    }
+    if (!target && activeIslandZone) {
+      const icZ = activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54);
+      const dx = from.x - activeIslandZone.x;
+      const dz = from.z - icZ;
+      const ang = Math.hypot(dx, dz) > 0.1 ? Math.atan2(dz, dx) : Math.PI * 0.5;
+      const outR = (activeIslandZone.id === "harbor_0" ? sampleSunlightCoastRadius(ang) : (activeIslandZone.islandR ?? 20)) + 4.5;
+      const tx = activeIslandZone.x + Math.cos(ang) * outR;
+      const tz = icZ + Math.sin(ang) * outR;
+      target = new THREE.Vector3(tx, waterHeightAt(tx, tz) - 0.55, tz);
+    }
+  } else {
+    const tx = from.x + dirX * 3.8;
+    const tz = from.z + dirZ * 3.8;
+    target = new THREE.Vector3(tx, waterHeightAt(tx, tz) - 0.55, tz);
+  }
+
+  if (!target) return;
+  audio.init();
+  const jumpDist = Math.hypot(target.x - from.x, target.z - from.z);
+  if (jumpDist <= 14.0) {
+    startCrossing(from, target, "swim");
+  } else {
+    charLookYaw = Math.atan2(target.x - from.x, from.z - target.z);
+    enterSwimming(target, true);
+  }
 }
 
 function boostSailing() {
@@ -4097,6 +4168,9 @@ window.addEventListener("keydown", (e) => {
       break;
     case "KeyF":
       toggleSail();
+      break;
+    case "KeyG":
+      enterWaterWithG();
       break;
     case "KeyQ":
       mineSeaRockStone();
