@@ -8,6 +8,7 @@ import { loadGLB } from "./assetLoader.js";
 import { sampleWaveHeight } from "./water.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { disposeObject3D, lerp, clamp } from "../utils/utils.js";
+import { STYLIZED_TIME, injectStylizedLighting } from "./stylizedMaterials.js";
 
 const KP = "./assets/models/kenney/pirate";
 const KW = "./assets/models/kenney/watercraft";
@@ -29,10 +30,146 @@ function placeGLB(parent, url, opts, pos = [0, 0, 0], rotY = 0, onLoaded = null)
     if (rotY) model.rotation.y = rotY;
     if (onLoaded) {
       model.updateMatrixWorld(true);
-      onLoaded(new THREE.Box3().setFromObject(model));
+      onLoaded(new THREE.Box3().setFromObject(model), model);
     }
     parent.add(model);
   });
+}
+
+// ---------------------------------------------------------------------------
+// VISUAL_P1-3: vessel dressing — sail wind billow, mast pennant, warm lantern glow sprites,
+// speed-reactive bow foam collar and stage 3/4 superstructure silhouettes.
+// Everything is procedural (DataTexture / GLSL), WeChat-safe (no canvas / DOM), and kept
+// OUTSIDE hullWrap so deck raycasts, walk bounds and collision stay byte-for-byte identical.
+// ---------------------------------------------------------------------------
+
+let glowTexture = null;
+/** 64x64 soft radial glow (procedural DataTexture, shared). */
+function getGlowTexture() {
+  if (glowTexture) return glowTexture;
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x + 0.5) / size - 0.5;
+      const dy = (y + 0.5) / size - 0.5;
+      const r = Math.min(1, Math.sqrt(dx * dx + dy * dy) * 2);
+      const a = Math.pow(1 - r, 2.2);
+      const i = (y * size + x) * 4;
+      data[i] = 255;
+      data[i + 1] = 255;
+      data[i + 2] = 255;
+      data[i + 3] = Math.round(a * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  tex.userData.shared = true;
+  glowTexture = tex;
+  return tex;
+}
+
+// Kenney boat-sail-a: hull mesh is "boat-sail-a_1", rig mesh is exactly "sail" (must not match the hull).
+const SAIL_NAME_RE = /^sail(_\d+)?$/i;
+
+const sharedVesselGeo = {};
+function vesselGeo(key, make) {
+  if (!sharedVesselGeo[key]) {
+    sharedVesselGeo[key] = make();
+    sharedVesselGeo[key].userData.shared = true;
+  }
+  return sharedVesselGeo[key];
+}
+
+const BOW_FOAM_VERT = /* glsl */ `
+  varying vec2 vXZ;
+  void main() {
+    vXZ = position.xz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BOW_FOAM_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uIntensity;
+  uniform float uInner;
+  uniform float uOuter;
+  varying vec2 vXZ;
+  float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float fn(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main() {
+    float r = length(vXZ);
+    float k = clamp((r - uInner) / max(uOuter - uInner, 0.01), 0.0, 1.0);
+    float ang = atan(vXZ.x, -vXZ.y);
+    float n = fn(vec2(ang * 5.0, k * 4.0 - uTime * 2.6)) * 0.6 + fn(vec2(ang * 11.0, k * 9.0 - uTime * 4.1)) * 0.4;
+    float edge = smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.55, 1.0, k));
+    float sideFade = 1.0 - smoothstep(1.2, 1.57, abs(ang));
+    float a = smoothstep(0.35, 0.75, n + (1.0 - k) * 0.35) * edge * sideFade * uIntensity;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), a * 0.9);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+/** Sail billow: displaces the GLB "sail" mesh along its thickness axis (local X). */
+function applySailWind(mat, bounds, amp) {
+  const uniforms = {
+    uWindTime: STYLIZED_TIME,
+    uSailZ: { value: new THREE.Vector2(bounds.min.z, Math.max(0.01, bounds.max.z - bounds.min.z)) },
+    uSailH: { value: Math.max(0.01, bounds.max.y) },
+    uBillow: { value: amp },
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uWindTime;\nuniform vec2 uSailZ;\nuniform float uSailH;\nuniform float uBillow;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        {
+          float zn = clamp((position.z - uSailZ.x) / uSailZ.y, 0.0, 1.0);
+          float hn = clamp(position.y / uSailH, 0.0, 1.0);
+          float gust = 0.78 + 0.22 * sin(uWindTime * 1.7 + position.y * 0.9) + 0.08 * sin(uWindTime * 4.3 + position.z * 2.0);
+          transformed.x += uBillow * sin(3.14159 * zn) * smoothstep(0.08, 0.6, hn) * gust;
+        }`
+      );
+    injectStylizedLighting(shader, mat);
+  };
+  mat.customProgramCacheKey = () => "SAIL_WIND_V1";
+  mat.needsUpdate = true;
+}
+
+/** Flag / pennant flutter material (geometry spans +X from the hoist edge at x = 0). */
+function createFlagMaterial(color) {
+  const mat = new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient(), side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFlagTime = STYLIZED_TIME;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uFlagTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        {
+          float fx = max(position.x, 0.0);
+          transformed.z += (sin(fx * 4.6 - uFlagTime * 8.5) * 0.11 + sin(fx * 9.0 - uFlagTime * 13.0) * 0.035) * fx;
+          transformed.y += sin(fx * 3.0 - uFlagTime * 6.0) * 0.03 * fx;
+        }`
+      );
+    injectStylizedLighting(shader, mat);
+  };
+  mat.customProgramCacheKey = () => "FLAG_WAVE_V1";
+  return mat;
+}
+
+function toonMat(color, extra = {}) {
+  return new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient(), ...extra });
 }
 
 export class VesselManager {
@@ -79,6 +216,36 @@ export class VesselManager {
     this.worldX = 0;
     this.worldZ = 0;
     this.heading = 0;
+
+    // VISUAL_P1-3: shared dressing materials (kept across stage rebuilds)
+    this.lanternGlowMat = new THREE.SpriteMaterial({
+      map: getGlowTexture(),
+      color: 0xffc46b,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.1,
+    });
+    this.lanternGlowMat.userData.shared = true;
+    this.bowFoamMat = new THREE.ShaderMaterial({
+      vertexShader: BOW_FOAM_VERT,
+      fragmentShader: BOW_FOAM_FRAG,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+      uniforms: {
+        uTime: STYLIZED_TIME,
+        uIntensity: { value: 0 },
+        uInner: { value: 0.3 },
+        uOuter: { value: 1.0 },
+      },
+    });
+    this.bowFoamMat.userData.shared = true;
+    this.lanternGlows = [];
+    this.bowFoam = null;
+    this._foamK = 0;
+    this._glowT = 0;
   }
 
   buildStage(stage) {
@@ -88,6 +255,9 @@ export class VesselManager {
     }
     this.stage = stage;
     this.steamPuffs = [];
+    this.lanternGlows = [];
+    this.bowFoam = null;
+    this._foamK = 0;
     this.hullMeshRoot = null;
     this._occludedMats.clear();
     this.rightVessel();
@@ -100,6 +270,11 @@ export class VesselManager {
     const snapBowToHull = (localBox, bowTipY) => {
       // Strictly 0.75m AHEAD of the hull front tip — ZERO clipping on any ship stage!
       this.bowMarker.position.set(0, bowTipY, localBox.min.z - 0.75);
+      if (this.vesselGroup === g) this._placeBowFoam(localBox.min.z);
+    };
+    const onSailHull = (bowTipY) => (box, model) => {
+      snapBowToHull(box, bowTipY);
+      if (this.vesselGroup === g) this._rigSail(g, model, stage);
     };
 
     let extraZones = [];
@@ -206,7 +381,7 @@ export class VesselManager {
       this.bowMarker.position.set(0, 2.75, -5.2);
     } else if (stage === 2) {
       this.deckY = 2.05;
-      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 13.5, scaleX: 1.25, rotY: Math.PI }, [0, -1.55, 1.25], 0, (b) => snapBowToHull(b, 3.35));
+      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 13.5, scaleX: 1.25, rotY: Math.PI }, [0, -1.55, 1.25], 0, onSailHull(3.35));
       placeGLB(g, `${KP}/chest.glb`, { targetHeight: 0.85 }, [2.2, 2.0, 5.2], -0.3);
 
       this.walkBounds = { minX: -3.25, maxX: 3.25, minZ: -4.45, maxZ: 6.6, y: 2.05, bowTaper: 0.36, sternTaper: 0.82 };
@@ -214,7 +389,7 @@ export class VesselManager {
       this.bowMarker.position.set(0, 3.35, -6.2);
     } else if (stage === 3) {
       this.deckY = 5.4;
-      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 22.0, scaleX: 1.28, rotY: Math.PI }, [0, -1.2, 1.8], 0, (b) => snapBowToHull(b, 6.6));
+      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 22.0, scaleX: 1.28, rotY: Math.PI }, [0, -1.2, 1.8], 0, onSailHull(6.6));
       placeGLB(g, `${KP}/chest.glb`, { targetHeight: 1.05 }, [3.1, 6.2, 7.6], -0.4);
       placeGLB(g, `${KP}/barrel.glb`, { targetHeight: 1.2 }, [-3.1, 6.2, 7.4]);
 
@@ -223,7 +398,7 @@ export class VesselManager {
       this.bowMarker.position.set(0, 6.6, -9.8);
     } else {
       this.deckY = 5.95;
-      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 32.0, scaleX: 1.55, rotY: Math.PI }, [0, -1.1, 3.5], 0, (b) => snapBowToHull(b, 7.4));
+      placeGLB(hullWrap, `${KW}/boat-sail-a.glb`, { targetLength: 32.0, scaleX: 1.55, rotY: Math.PI }, [0, -1.1, 3.5], 0, onSailHull(7.4));
       placeGLB(g, `${KP}/chest.glb`, { targetHeight: 1.15 }, [2.5, 5.9, -10.0], -0.4);
 
       for (const fz of [3.6, 7.6]) {
@@ -247,6 +422,8 @@ export class VesselManager {
       this.bowMarker.position.set(0, 7.4, -14.2);
     }
 
+    this._dressVessel(g, stage);
+
     this.vesselGroup = g;
     this.tiltPivot.add(g);
     return {
@@ -254,6 +431,306 @@ export class VesselManager {
       walkBounds: this.walkBounds,
       extraZones,
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // VISUAL_P1-3 vessel dressing (purely visual; never added to hullWrap)
+  // -------------------------------------------------------------------------
+
+  _addLantern(g, x, y, z, glowSize, postBaseY = null) {
+    const body = new THREE.Mesh(
+      vesselGeo("lanternBody", () => new THREE.BoxGeometry(0.22, 0.3, 0.22)),
+      toonMat(0x4a3220, { emissive: 0xffb347, emissiveIntensity: 0.9 })
+    );
+    body.position.set(x, y, z);
+    body.scale.setScalar(Math.max(1, glowSize / 1.6));
+    if (postBaseY !== null && y - postBaseY > 0.2) {
+      const h = y - postBaseY;
+      const post = new THREE.Mesh(vesselGeo("lanternPost", () => new THREE.CylinderGeometry(0.04, 0.055, 1, 6)), toonMat(0x3a2a1c));
+      post.scale.y = h;
+      post.position.set(x, postBaseY + h / 2, z);
+      g.add(post);
+    }
+    const glow = new THREE.Sprite(this.lanternGlowMat);
+    glow.position.set(x, y, z);
+    glow.scale.setScalar(glowSize);
+    glow.renderOrder = 5;
+    glow.userData.baseScale = glowSize;
+    g.add(body, glow);
+    this.lanternGlows.push(glow);
+  }
+
+  _placeBowFoam(bowZ) {
+    if (!this.bowFoam) return;
+    const inner = this.bowFoamMat.uniforms.uInner.value;
+    this.bowFoam.position.z = bowZ + inner * 0.9;
+  }
+
+  /** Clones the GLB "sail" material with a wind-billow shader and hoists a fluttering pennant at the mast top. */
+  _rigSail(g, model, stage) {
+    let sail = null;
+    model.traverse((o) => {
+      if (!sail && o.isMesh && SAIL_NAME_RE.test(o.name || "")) sail = o;
+    });
+    if (!sail || Array.isArray(sail.material)) return;
+    const geo = sail.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const mat = sail.material.clone();
+    applySailWind(mat, geo.boundingBox, 0.055);
+    sail.material = mat;
+
+    // Mast top = highest vertex of the sail rig, expressed in vessel-group space
+    const pos = geo.attributes.position;
+    let top = 0;
+    for (let i = 1; i < pos.count; i++) if (pos.getY(i) > pos.getY(top)) top = i;
+    sail.updateMatrixWorld(true);
+    const mastTop = new THREE.Vector3(pos.getX(top), pos.getY(top), pos.getZ(top)).applyMatrix4(sail.matrixWorld);
+
+    const flagColor = [0xffffff, 0xffffff, 0x2fb7c9, 0xc8372d, 0x1f3a5f][stage] ?? 0xffffff;
+    const flagScale = [1, 1, 1.1, 1.7, 2.1][stage] ?? 1;
+    const flagGeo = vesselGeo("flag", () => new THREE.PlaneGeometry(1.2, 0.62, 12, 2).translate(0.6, -0.31, 0));
+    const flag = new THREE.Mesh(flagGeo, createFlagMaterial(flagColor));
+    flag.position.copy(mastTop);
+    flag.rotation.y = -Math.PI / 2; // flies toward the stern (+Z)
+    flag.scale.setScalar(flagScale);
+    g.add(flag);
+
+    if (stage === 3) {
+      // Warship crow's nest ring around the mast at ~78% height
+      const nestY = lerp(this.deckY, mastTop.y, 0.78);
+      const nest = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.75, 0.7, 12, 1, true), toonMat(0x6b4226, { side: THREE.DoubleSide }));
+      nest.position.set(mastTop.x, nestY, mastTop.z);
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 12), toonMat(0x4a2f1a));
+      floor.position.set(mastTop.x, nestY - 0.32, mastTop.z);
+      g.add(nest, floor);
+    }
+    if (stage >= 2) this._addLantern(g, mastTop.x, mastTop.y - 0.35 * flagScale, mastTop.z, 1.2 + stage * 0.3);
+    if (stage === 4) this._hangLifeboats(g, model);
+  }
+
+  /** Builds stage dressing: bow foam collar, lantern glows and stage 3/4 superstructure silhouettes. */
+  _dressVessel(g, stage) {
+    const phys = HULL_PHYSICS[stage] || HULL_PHYSICS[0];
+    const wb = this.walkBounds;
+    const deck = this.deckY;
+
+    // Speed-reactive bow foam collar hugging the stem at the waterline
+    const halfW = stage === 0 ? 0.55 : phys.halfBeam * 0.78;
+    const inner = halfW * 0.42;
+    const outer = halfW * 1.35;
+    const foamGeo = new THREE.RingGeometry(inner, outer, 36, 2, 0, Math.PI);
+    foamGeo.rotateX(-Math.PI / 2); // arc opens toward the bow (-Z)
+    this.bowFoamMat.uniforms.uInner.value = inner;
+    this.bowFoamMat.uniforms.uOuter.value = outer;
+    this.bowFoam = new THREE.Mesh(foamGeo, this.bowFoamMat);
+    this.bowFoam.position.set(0, stage === 0 ? 0.07 : 0.14, 0);
+    this.bowFoam.renderOrder = 3;
+    this.bowFoam.visible = false;
+    g.add(this.bowFoam);
+    this._placeBowFoam(stage === 0 ? -2.05 : phys.hull.minZ);
+
+    // Warm ship lanterns (bow + stern), additive sprite halos brighten at night
+    if (stage >= 1) {
+      const glow = [0, 1.5, 1.8, 2.6, 3.0][stage];
+      this._addLantern(g, 0, deck + 0.9 + stage * 0.15, phys.hull.minZ + 0.7, glow, deck);
+      const sternOnRoof = stage >= 3; // stage 3/4 stern lantern stands on the castle / wheelhouse roof
+      this._addLantern(
+        g,
+        0,
+        sternOnRoof ? deck + 3.4 : deck + 1.4 + stage * 0.2,
+        Math.min(phys.hull.maxZ - 0.6, wb.maxZ + 0.55),
+        glow,
+        sternOnRoof ? deck + (stage === 3 ? 2.4 : 2.72) : deck
+      );
+    }
+
+    if (stage === 3) this._buildWarshipSuperstructure(g, phys, wb, deck);
+    else if (stage === 4) this._buildLinerSuperstructure(g, phys, wb, deck);
+  }
+
+  /** Stage 3 双桅探险战舰: broadside cannons, raised stern castle with lit windows, bowsprit + jib. */
+  _buildWarshipSuperstructure(g, phys, wb, deck) {
+    const wood = toonMat(0x6b4226);
+    const trim = toonMat(0xd9a441);
+    const iron = toonMat(0x2b2f36);
+    const glass = new THREE.MeshBasicMaterial({ color: 0xffcf7a });
+
+    // Broadside cannons outside the walkable deck strip (2 instanced draw calls)
+    const zs = [-3, 0, 3, 6];
+    const xs = wb.maxX + 0.75;
+    const barrelGeo = new THREE.CylinderGeometry(0.16, 0.21, 1.6, 10);
+    barrelGeo.rotateZ(Math.PI / 2);
+    const barrels = new THREE.InstancedMesh(barrelGeo, iron, zs.length * 2);
+    const carriages = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.42, 0.85), wood, zs.length * 2);
+    const m = new THREE.Matrix4();
+    let idx = 0;
+    for (const side of [-1, 1]) {
+      for (const z of zs) {
+        m.makeTranslation(side * xs, deck + 0.21, z);
+        carriages.setMatrixAt(idx, m);
+        m.makeTranslation(side * (xs + 0.55), deck + 0.52, z);
+        barrels.setMatrixAt(idx, m);
+        idx++;
+      }
+    }
+    barrels.castShadow = carriages.castShadow = true;
+    g.add(barrels, carriages);
+
+    // Raised stern castle beyond the walkable area
+    const zFront = wb.maxZ + 0.35;
+    const zBack = Math.max(zFront + 1.2, phys.hull.maxZ - 0.3);
+    const depth = zBack - zFront;
+    const zMid = (zFront + zBack) / 2;
+    const castle = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.3, depth), wood);
+    castle.position.set(0, deck + 1.0, zMid);
+    castle.castShadow = true;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.25, depth + 0.5), trim);
+    roof.position.set(0, deck + 2.27, zMid);
+    g.add(castle, roof);
+    const winGeo = new THREE.PlaneGeometry(0.7, 0.55);
+    for (const wx of [-1.8, 0, 1.8]) {
+      const w = new THREE.Mesh(winGeo, glass);
+      w.position.set(wx, deck + 1.25, zBack + 0.02);
+      g.add(w);
+    }
+
+    // Bowsprit angled up & forward with a cream jib sail
+    const base = new THREE.Vector3(0, deck + 0.9, phys.hull.minZ + 1.0);
+    const dir = new THREE.Vector3(0, Math.sin(0.32), -Math.cos(0.32));
+    const len = 6.5;
+    const sprit = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, len, 8), wood);
+    sprit.rotation.x = -(Math.PI / 2 - 0.32);
+    sprit.position.copy(base).addScaledVector(dir, len / 2);
+    g.add(sprit);
+    const tip = base.clone().addScaledVector(dir, len);
+    const jibGeo = new THREE.BufferGeometry();
+    jibGeo.setAttribute("position", new THREE.Float32BufferAttribute([
+      tip.x, tip.y, tip.z,
+      base.x, base.y + 5.2, base.z + 1.2,
+      base.x, base.y + 0.3, base.z + 0.4,
+    ], 3));
+    jibGeo.computeVertexNormals();
+    const jib = new THREE.Mesh(jibGeo, toonMat(0xf3ead2, { side: THREE.DoubleSide }));
+    g.add(jib);
+  }
+
+  /** Stage 4 终极蒸汽大邮轮: stern wheelhouse with lit window band, twin raked funnels, davit lifeboats. */
+  _buildLinerSuperstructure(g, phys, wb, deck) {
+    const white = toonMat(0xf4f1ea);
+    const navy = toonMat(0x1f3a5f);
+    const red = toonMat(0xc8372d);
+    const black = toonMat(0x1c1c1c);
+    const glass = new THREE.MeshBasicMaterial({ color: 0xffd58a });
+
+    // Wheelhouse beyond the walkable stern edge
+    const zFront = wb.maxZ + 0.35;
+    const zBack = Math.max(zFront + 1.6, phys.hull.maxZ - 0.5);
+    const depth = zBack - zFront;
+    const zMid = (zFront + zBack) / 2;
+    const house = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.6, depth), white);
+    house.position.set(0, deck + 1.2, zMid);
+    house.castShadow = true;
+    const band = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.35, depth + 0.1), navy);
+    band.position.set(0, deck + 0.05, zMid);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.22, depth + 0.6), navy);
+    roof.position.set(0, deck + 2.6, zMid);
+    g.add(house, band, roof);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 0.55), glass);
+    strip.position.set(0, deck + 1.75, zFront - 0.02);
+    strip.rotation.y = Math.PI;
+    g.add(strip);
+    for (const side of [-1, 1]) {
+      const sideStrip = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.6, depth - 0.4), 0.5), glass);
+      sideStrip.position.set(side * 3.82, deck + 1.75, zMid);
+      sideStrip.rotation.y = side * Math.PI / 2;
+      g.add(sideStrip);
+    }
+
+    // Twin raked funnels on the wheelhouse roof; existing steam puffs now rise from their tops
+    const funnelH = 4.2;
+    const funnelBase = deck + 2.7;
+    const funnelTop = funnelBase + funnelH;
+    const bodyGeo = new THREE.CylinderGeometry(0.85, 1.0, funnelH, 16);
+    const capGeo = new THREE.CylinderGeometry(0.88, 0.88, 0.9, 16);
+    const ringGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.28, 16);
+    const funnelXs = [-1.7, 1.7];
+    for (const fx of funnelXs) {
+      const f = new THREE.Group();
+      f.position.set(fx, funnelBase, zMid);
+      f.rotation.x = 0.08; // raked toward the stern
+      const body = new THREE.Mesh(bodyGeo, red);
+      body.position.y = funnelH / 2;
+      body.castShadow = true;
+      const cap = new THREE.Mesh(capGeo, black);
+      cap.position.y = funnelH - 0.4;
+      const ring = new THREE.Mesh(ringGeo, white);
+      ring.position.y = funnelH - 1.15;
+      f.add(body, cap, ring);
+      g.add(f);
+    }
+    this.steamPuffs.forEach((puff, i) => {
+      const fx = funnelXs[i < 3 ? 0 : 1];
+      puff.userData.baseX = fx;
+      puff.userData.baseY = funnelTop + 0.2;
+      puff.userData.baseZ = zMid + 0.4;
+      puff.position.set(fx, funnelTop + 0.2, zMid + 0.4);
+    });
+
+    // Aerial mast + pennant on the wheelhouse
+    const aerial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.2, 6), black);
+    aerial.position.set(0, deck + 4.3, zMid);
+    g.add(aerial);
+    const flagGeo = vesselGeo("flag", () => new THREE.PlaneGeometry(1.2, 0.62, 12, 2).translate(0.6, -0.31, 0));
+    const pennant = new THREE.Mesh(flagGeo, createFlagMaterial(0xc8372d));
+    pennant.position.set(0, deck + 5.85, zMid);
+    pennant.rotation.y = -Math.PI / 2;
+    pennant.scale.setScalar(1.4);
+    g.add(pennant);
+
+    // Davit lifeboats are hung on the real hull rim once the GLB hull is loaded (see _hangLifeboats)
+  }
+
+  /** Stage 4: raycasts the loaded hull to find the gunwale top and hangs 4 davit lifeboats on it. */
+  _hangLifeboats(g, model) {
+    const hullMeshes = [];
+    model.traverse((o) => {
+      if (o.isMesh && !SAIL_NAME_RE.test(o.name || "")) hullMeshes.push(o);
+    });
+    if (!hullMeshes.length) return;
+    const box = new THREE.Box3();
+    hullMeshes.forEach((h) => box.expandByObject(h));
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    const origin = new THREE.Vector3();
+    const white = toonMat(0xf4f1ea);
+    const orange = toonMat(0xff8a3d);
+    const boatGeo = new THREE.CapsuleGeometry(0.5, 2.3, 4, 10);
+    boatGeo.rotateX(Math.PI / 2);
+    const davitGeo = new THREE.BoxGeometry(0.12, 1.6, 0.12);
+    for (const side of [-1, 1]) {
+      for (const bz of [-3, 5]) {
+        // Walk inward from the hull edge until the ray lands on the gunwale
+        let rim = null;
+        for (let f = 0.97; f > 0.6 && !rim; f -= 0.04) {
+          origin.set(side * box.max.x * f, box.max.y + 5, bz);
+          ray.set(origin, down);
+          const hit = ray.intersectObjects(hullMeshes, false)[0];
+          if (hit && hit.point.y > this.deckY - 1) rim = hit.point;
+        }
+        if (!rim) continue;
+        const boat = new THREE.Mesh(boatGeo, orange);
+        boat.scale.set(1, 0.62, 1);
+        boat.position.set(rim.x + side * 0.55, rim.y + 1.25, bz);
+        boat.castShadow = true;
+        g.add(boat);
+        for (const dz of [-1.1, 1.1]) {
+          const davit = new THREE.Mesh(davitGeo, white);
+          davit.position.set(rim.x, rim.y + 0.8, bz + dz);
+          davit.rotation.z = side * -0.3;
+          g.add(davit);
+        }
+      }
+    }
   }
 
   setWorldTransform(x, z, heading) {
@@ -476,7 +953,23 @@ export class VesselManager {
    * real pitch, roll, heave, and physical 180° capsize when overwhelmed by deep waves!
    * Returns { justCapsized: boolean, tiltRatio: number }
    */
-  update(dt, { sailing = false, waveTime = 0, waveScale = 0.7, danger = 0, turnInput = 0, headOn = 0, nightFactor = 0, surfRatio = 0 } = {}) {
+  update(dt, { sailing = false, waveTime = 0, waveScale = 0.7, danger = 0, turnInput = 0, headOn = 0, nightFactor = 0, surfRatio = 0, speed = 0 } = {}) {
+    // VISUAL_P1-3: bow foam collar stretches with hull speed; lantern halos glow at night
+    if (this.bowFoam) {
+      const targetK = this.capsized ? 0 : clamp((Math.abs(speed) - 1.5) / 16, 0, 1);
+      this._foamK = lerp(this._foamK, targetK, 1 - Math.exp(-4 * dt));
+      this.bowFoamMat.uniforms.uIntensity.value = this._foamK;
+      this.bowFoam.visible = this._foamK > 0.02;
+      this.bowFoam.scale.set(1 + this._foamK * 0.3, 1, 0.7 + this._foamK * 0.9);
+    }
+    if (this.lanternGlows.length) {
+      this._glowT += dt;
+      this.lanternGlowMat.opacity = 0.06 + clamp(nightFactor, 0, 1) * 0.86;
+      for (let i = 0; i < this.lanternGlows.length; i++) {
+        const s = this.lanternGlows[i];
+        s.scale.setScalar(s.userData.baseScale * (1 + Math.sin(this._glowT * 7.3 + i * 1.7) * 0.05));
+      }
+    }
     // Animate glowing surfboard speed wake proportional to wave-pumping speed!
     if (this.stage === 0 && this.surfWake) {
       this.surfWake.visible = sailing && surfRatio > 0.04;
@@ -540,6 +1033,7 @@ export class VesselManager {
       puff.userData.phase = (puff.userData.phase + dt * (sailing ? 0.65 : 0.25)) % 1;
       const t = puff.userData.phase;
       puff.position.y = puff.userData.baseY + t * 3.0;
+      puff.position.x = puff.userData.baseX ?? 0;
       puff.position.z = puff.userData.baseZ + (sailing ? t * 2.8 : t * 0.5);
       puff.scale.setScalar(0.65 + t * 1.4);
       puff.material.opacity = (1 - t) * 0.6;

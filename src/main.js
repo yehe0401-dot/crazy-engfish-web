@@ -4628,6 +4628,7 @@ function tick() {
     headOn,
     nightFactor,
     surfRatio,
+    speed: shipSpeed,
   });
   if (_bossFlyAlt > 0.01 && vessel.root) vessel.root.position.y = _bossFlyAlt;
 

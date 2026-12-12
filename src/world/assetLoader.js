@@ -5,9 +5,17 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { getToonGradient } from "../core/scene.js";
+import { enhanceStylizedMaterial } from "./stylizedMaterials.js";
 
 const loader = new GLTFLoader();
 const cache = new Map();
+
+function ensureSRGB(tex) {
+  if (tex && tex.colorSpace !== THREE.SRGBColorSpace) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  }
+}
 
 function stylizeModel(root, { toon = false } = {}) {
   const gradientMap = getToonGradient();
@@ -18,19 +26,23 @@ function stylizeModel(root, { toon = false } = {}) {
     const oldMat = obj.material;
     if (!oldMat) return;
     const enhance = (m) => {
+      // VISUAL_P1-1: Kenney "colormap" albedo atlases are sRGB — make it explicit (no washed-out GLBs).
+      ensureSRGB(m.map);
+      ensureSRGB(m.emissiveMap);
       if (toon) {
-        return new THREE.MeshToonMaterial({
+        return enhanceStylizedMaterial(new THREE.MeshToonMaterial({
           color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
           map: m.map || null,
           gradientMap,
           side: m.side ?? THREE.FrontSide,
-        });
+        }));
       }
       // Keep crisp PBR/stylized material, tune roughness for clean Wind Waker HD look
       const cloned = m.clone();
       if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
       if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
-      return cloned;
+      // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)
+      return enhanceStylizedMaterial(cloned, { rim: 0.3, ao: 0.18, aoHeight: 0.6 });
     };
     obj.material = Array.isArray(oldMat) ? oldMat.map(enhance) : enhance(oldMat);
   });

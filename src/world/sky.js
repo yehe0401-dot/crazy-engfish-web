@@ -3,6 +3,61 @@
 
 import * as THREE from "three";
 import { lerp, clamp, smoothstep01, degToRad, randRange } from "../utils/utils.js";
+import { STYLIZED_TIME, tickStylizedTime, updateStylizedLighting } from "./stylizedMaterials.js";
+
+// VISUAL_P1-2: Ghibli two-tone lit cloud puffs — all puffs in ONE InstancedMesh (1 draw call).
+const CLOUD_VERT = /* glsl */ `
+  attribute float aPhase;
+  uniform float uTime;
+  varying vec3 vNormalW;
+  varying vec3 vPosW;
+  varying float vLocalY;
+  void main() {
+    vec4 local = instanceMatrix * vec4(position, 1.0);
+    // Slow per-puff billow & drift (no CPU work per frame)
+    float t = uTime * 0.05 + aPhase * 6.2831;
+    local.xyz += vec3(sin(t) * 3.5, sin(t * 1.7) * 1.2, cos(t * 0.8) * 2.5);
+    vec4 world = modelMatrix * local;
+    vPosW = world.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+    vLocalY = position.y;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const CLOUD_FRAG = /* glsl */ `
+  uniform vec3 uLitColor;
+  uniform vec3 uShadeColor;
+  uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
+  uniform float uOpacity;
+  uniform float uDayFactor;
+  varying vec3 vNormalW;
+  varying vec3 vPosW;
+  varying float vLocalY;
+  void main() {
+    vec3 n = normalize(vNormalW);
+    vec3 toCam = normalize(cameraPosition - vPosW);
+    vec3 s = normalize(uSunDir);
+    // Two-tone lighting: warm bright top / sun side, soft sky-blue or dusk-violet underside
+    float lit = clamp(0.55 * dot(n, s) + 0.45 * n.y + 0.25, 0.0, 1.0);
+    lit = smoothstep(0.12, 0.85, lit) * smoothstep(-0.95, 0.35, vLocalY + n.y * 0.25);
+    vec3 col = mix(uShadeColor, uLitColor, lit);
+    // Silver lining: rim glow when looking toward the sun through the cloud edge
+    float ndv = clamp(dot(n, toCam), 0.0, 1.0);
+    float rim = pow(1.0 - ndv, 3.0);
+    float towardSun = pow(max(dot(-toCam, s), 0.0), 6.0);
+    col += uSunColor * rim * (0.25 + 1.6 * towardSun) * uDayFactor;
+    // Soft puffy edges + horizon dissolve into the haze
+    float alpha = uOpacity * (1.0 - rim * 0.55);
+    vec3 viewDir = normalize(vPosW - cameraPosition);
+    alpha *= smoothstep(0.015, 0.16, viewDir.y);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(col, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vWorldDir;
@@ -21,8 +76,27 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 uSunColor;
   uniform vec3 uMoonDir;
   uniform float uDayFactor;
+  uniform float uTime;
+  uniform float uCloudiness;
 
   varying vec3 vWorldDir;
+
+  // VISUAL_P1-2: cheap value noise for high-altitude cirrus streaks
+  float skyHash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float skyNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = skyHash(i);
+    float b = skyHash(i + vec2(1.0, 0.0));
+    float c = skyHash(i + vec2(0.0, 1.0));
+    float d = skyHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
 
   void main() {
     vec3 dir = normalize(vWorldDir);
@@ -32,8 +106,28 @@ const SKY_FRAG = /* glsl */ `
     vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
     col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
 
-    // ---- Daytime Radiant Golden Sun ----
     vec3 sDir = normalize(uSunDir);
+
+    // ---- Horizon sun-side warm haze scattering (Ghibli golden mist) ----
+    vec2 hDir = normalize(dir.xz + vec2(1e-4));
+    vec2 hSun = normalize(sDir.xz + vec2(1e-4));
+    float azimuthToSun = max(dot(hDir, hSun), 0.0);
+    float horizonBand = 1.0 - smoothstep(0.0, 0.24, h);
+    float lowSun = 0.35 + 0.65 * (1.0 - smoothstep(0.08, 0.7, sDir.y));
+    col += uSunColor * vec3(1.0, 0.74, 0.48) * horizonBand * pow(azimuthToSun, 5.0) * 0.32 * lowSun * uDayFactor;
+
+    // ---- High-altitude procedural cirrus streaks (slow drift) ----
+    vec2 cuv = dir.xz / (dir.y + 0.18);
+    vec2 suv = vec2(cuv.x * 0.9 + cuv.y * 0.35, cuv.y * 0.9 - cuv.x * 0.35) * vec2(1.1, 5.2);
+    suv += vec2(uTime * 0.012, uTime * 0.003);
+    float streak = skyNoise(suv) * 0.65 + skyNoise(suv * 2.3 + 7.1) * 0.35;
+    float cirrus = smoothstep(0.56, 0.86, streak);
+    cirrus *= smoothstep(0.1, 0.32, h) * (1.0 - smoothstep(0.72, 0.95, h));
+    cirrus *= 0.32 * (1.0 - uCloudiness * 0.5);
+    vec3 cirrusCol = mix(vec3(0.42, 0.52, 0.72), mix(vec3(1.0), uSunColor, 0.35), uDayFactor);
+    col = mix(col, cirrusCol, cirrus * (0.35 + 0.65 * uDayFactor));
+
+    // ---- Daytime Radiant Golden Sun ----
     float sunDot = max(dot(dir, sDir), 0.0);
     float sunHalo = pow(sunDot, 10.0) * 0.42 * uDayFactor;
     float sunRing = smoothstep(0.992, 0.996, sunDot) * 0.45 * uDayFactor;
@@ -80,6 +174,8 @@ export class SkySystem {
         uSunColor: { value: new THREE.Color(0xfff4d2) },
         uMoonDir: { value: new THREE.Vector3(-0.22, 0.44, -0.87).normalize() },
         uDayFactor: { value: 1 },
+        uTime: STYLIZED_TIME,
+        uCloudiness: { value: 0 },
       },
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), this.skyMat);
@@ -126,6 +222,9 @@ export class SkySystem {
     this._cloudDay = new THREE.Color(0xfffcf5);
     this._cloudDusk = new THREE.Color(0xffd2a6);
     this._cloudNight = new THREE.Color(0x2d4368);
+    this._cloudShadeDay = new THREE.Color(0xaecbea);
+    this._cloudShadeDusk = new THREE.Color(0xa58cc0);
+    this._cloudShadeNight = new THREE.Color(0x18243e);
     this._tmpColor = new THREE.Color();
 
     // VISUAL_P0-3: follow-shadow scratch vectors (zero per-frame allocation)
@@ -163,35 +262,65 @@ export class SkySystem {
     return points;
   }
 
-  /** Fluffy Ghibli / Wind Waker style puffy cloud clusters ringing the upper sky. */
+  /**
+   * VISUAL_P1-2: Fluffy Ghibli / Wind Waker cloud clusters ringing the upper sky.
+   * Previously ~110 separate puff meshes; now ONE InstancedMesh (1 draw call) with a two-tone
+   * lit cloud ShaderMaterial (warm lit tops, sky-blue / dusk-violet bellies, silver lining,
+   * horizon dissolve and slow GPU drift).
+   */
   buildClouds() {
     const group = new THREE.Group();
-    this.cloudMat = new THREE.MeshBasicMaterial({
-      color: 0xfffcf5,
+    this.cloudMat = new THREE.ShaderMaterial({
+      vertexShader: CLOUD_VERT,
+      fragmentShader: CLOUD_FRAG,
       transparent: true,
-      opacity: 0.88,
+      depthWrite: false,
       fog: false,
+      uniforms: {
+        uTime: STYLIZED_TIME,
+        uLitColor: { value: new THREE.Color(0xfffcf5) },
+        uShadeColor: { value: new THREE.Color(0xb9d4ee) },
+        uSunDir: { value: new THREE.Vector3(0.25, 0.52, -0.82).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff4d2) },
+        uOpacity: { value: 0.88 },
+        uDayFactor: { value: 1 },
+      },
     });
-    const puffGeo = new THREE.IcosahedronGeometry(1, 1);
 
+    // Lay out the same cluster/puff composition as before, then bake each puff into an instance matrix.
+    const matrices = [];
+    const phases = [];
+    const cluster = new THREE.Object3D();
+    const puff = new THREE.Object3D();
+    cluster.add(puff);
     for (let i = 0; i < 24; i++) {
-      const cluster = new THREE.Group();
       const angle = (i / 24) * Math.PI * 2 + randRange(-0.12, 0.12);
       const radius = randRange(420, 980);
       const y = randRange(135, 290);
       cluster.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
+      cluster.rotation.set(0, 0, 0);
       cluster.lookAt(0, y, 0);
-
       const puffs = 3 + Math.floor(Math.random() * 4);
+      const clusterPhase = Math.random();
       for (let p = 0; p < puffs; p++) {
         const s = randRange(18, 42);
-        const m = new THREE.Mesh(puffGeo, this.cloudMat);
-        m.position.set((p - (puffs - 1) / 2) * s * 0.85, randRange(-6, 12), randRange(-10, 10));
-        m.scale.set(s * randRange(1.1, 1.6), s * randRange(0.55, 0.85), s * randRange(0.7, 1.0));
-        cluster.add(m);
+        puff.position.set((p - (puffs - 1) / 2) * s * 0.85, randRange(-6, 12), randRange(-10, 10));
+        puff.scale.set(s * randRange(1.1, 1.6), s * randRange(0.55, 0.85), s * randRange(0.7, 1.0));
+        cluster.updateMatrixWorld(true);
+        matrices.push(puff.matrixWorld.clone());
+        phases.push(clusterPhase + p * 0.013);
       }
-      group.add(cluster);
     }
+
+    const puffGeo = new THREE.IcosahedronGeometry(1, 2);
+    puffGeo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(new Float32Array(phases), 1));
+    const inst = new THREE.InstancedMesh(puffGeo, this.cloudMat, matrices.length);
+    matrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
+    inst.instanceMatrix.needsUpdate = true;
+    inst.frustumCulled = false; // sky-locked, always around the camera
+    inst.renderOrder = -1;
+    group.add(inst);
+    this.cloudMesh = inst;
     return group;
   }
 
@@ -301,12 +430,17 @@ export class SkySystem {
       u.uMidColor.value.lerp(this._fogMix, cloud * 0.35);
     }
 
-    // Drifting clouds tint + gentle rotation
+    // Drifting clouds: two-tone lit tint (warm tops, sky-blue / dusk-violet bellies) + gentle rotation
     this.clouds.rotation.y += 0.00018;
+    const cu = this.cloudMat.uniforms;
     this._tmpColor.copy(this._cloudNight).lerp(this._cloudDay, df);
     this._tmpColor.lerp(this._cloudDusk, horizonWarmth * 0.55);
-    this.cloudMat.color.copy(this._tmpColor);
-    this.cloudMat.opacity = lerp(0.55, 0.92, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
+    cu.uLitColor.value.copy(this._tmpColor);
+    cu.uShadeColor.value.copy(this._cloudShadeNight).lerp(this._cloudShadeDay, df);
+    cu.uShadeColor.value.lerp(this._cloudShadeDusk, horizonWarmth * 0.6);
+    cu.uOpacity.value = lerp(0.55, 0.92, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
+    cu.uDayFactor.value = df;
+    u.uCloudiness.value = clamp(cloud, 0, 1);
 
     // Directional sun/moon light blended with sea-zone warm/cool tint
     if (df > 0.5) {
@@ -321,6 +455,17 @@ export class SkySystem {
       this._applyShadowFocus(this.moonDir);
     }
     u.uSunColor.value.copy(this.sunColor);
+    const lightDir = df > 0.5 ? this.sunDir : this.moonDir;
+    this.cloudMat.uniforms.uSunDir.value.copy(lightDir);
+    this.cloudMat.uniforms.uSunColor.value.copy(this.sunColor);
+
+    // VISUAL_P1-1: drive the unified stylized lighting + dim the baked sky IBL at night
+    tickStylizedTime(dt);
+    updateStylizedLighting(lightDir, df);
+    if (this.scene.environment && "environmentIntensity" in this.scene) {
+      const base = this.scene.userData.envBaseIntensity ?? 0.5;
+      this.scene.environmentIntensity = base * lerp(0.22, 1.0, df) * (1 - cloud * 0.2);
+    }
 
     // Hemisphere light synthesizes day/night + active sea-zone cool/warm contrast
     this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df);

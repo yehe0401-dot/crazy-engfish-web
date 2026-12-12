@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-88",
+          "title": "3D 视觉整改阶段二 P1（统一风格化材质 + 程序化 Sky IBL + 云层合批 + 鱼/船/海龙模型升级）",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p1-materials-models",
+          "updatedAt": "2026-12-11T20:50:00Z",
+          "summary": "新增 src/world/stylizedMaterials.js：onBeforeCompile 为 Lambert/Toon/Standard(Kenney GLB) 注入暖阳冷影偏移、风格化菲涅尔边缘光与落地 AO（原型级默认 + enhanceStylizedMaterial 显式增强，userData.noStylize 可退出），scene.js 用 PMREMGenerator 从程序化渐变天空烘焙 1 张 64px 环境贴图（零 HDR 文件、零包体资源）；assetLoader.stylizeModel 接入增强器并显式 SRGB colormap。sky.js 将约 110 个云团 Mesh 合并为 1 个 InstancedMesh（1 Draw Call）+ 双色受光云 Shader（暖顶/天蓝暮紫云底/太阳银边/地平线溶雾/GPU 漂移），SKY_FRAG 新增程序化高空卷云与地平线太阳暖雾散射。fishFactory 统一为 1 份共享缓存基础鱼几何（纺锤体+背/胸/腹/叉尾鳍+眼），物种仅以缩放+主辅色+发光 tint 区分，Shader 程序化鳞片/侧线/鳍条+湿润菲涅尔高光+顶点摆尾，移除 document canvas 贴图（微信兼容），预留 FISH_MODEL_OVERRIDES/registerFishModelOverride GLB 挂载钩子。vesselBuilder：GLB sail 风鼓顶点微动、桅顶旗帜飘动、暖色船灯精灵光晕（夜间增强）、随航速伸缩船首白沫领，3 阶战舰补舷炮/艉楼/艏斜桅三角帆/瞭望台，4 阶邮轮补艉驾驶楼+双烟囱（蒸汽从烟囱冒出）+舷侧救生艇；全部挂在 hullWrap 之外，甲板射线/行走/碰撞不变。dragonBoss：倒角锥化八棱多面体颅骨/吻部/下颌/眉骨、锥化弯曲龙角、DataTexture 能量脉络龙翼膜与背鳍（脉冲流动），竞技场新增半透明旋涡光墙 + 24 根石柱火焰（2 个实例化 Draw Call）。Playwright 实测 WebGL 着色器全部编译、控制台 0 错误；全套门禁通过，视觉效果待负责人实机目视验收。"
+        },
+        {
           "id": "ISSUE-87",
           "title": "3D 视觉整改阶段一 P0（清包体 + 海岸线水体 + 跟随阴影与接触阴影）",
           "status": "ready_for_review",
@@ -1222,10 +1231,51 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "5fed81c",
+          "date": "2026-12-12 04:17",
+          "source": "codex_main",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "Merge pull request #142 from yehe0401-dot/gemini/visual-p0-shoreline-shadows",
+          "files": []
+        },
+        {
+          "sha": "3dc54f9",
+          "date": "2026-12-12 04:15",
+          "source": "gemini",
+          "branch": "tag: mobile-3dc54f9",
+          "title": "Merge pull request #141 from yehe0401-dot/gemini/studio-cache-bust",
+          "files": []
+        },
+        {
+          "sha": "3838400",
+          "date": "2026-12-12 05:15",
+          "source": "gemini",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
+          "files": [
+            "GAME_DESIGN_MASTER.md",
+            "docs/engineering/GAMEPLAY_COMPLETION_ROADMAP_V1.md",
+            "docs/engineering/system_status.json",
+            "studio/build-studio-index.mjs",
+            "studio/studio-index.json",
+            "sw.js"
+          ]
+        },
+        {
+          "sha": "29a0d54",
+          "date": "2026-12-12 05:15",
+          "source": "gemini",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
+          "files": [
+            "studio/index.html"
+          ]
+        },
+        {
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/visual-p0-shoreline-shadows",
+          "branch": "gemini/visual-p1-materials-models",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1237,9 +1287,28 @@
           ]
         },
         {
+          "sha": "7d3a306",
+          "date": "2026-12-12 04:09",
+          "source": "gemini",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "Merge pull request #140 from yehe0401-dot/gemini/remove-studio-passcode",
+          "files": []
+        },
+        {
+          "sha": "de39e70",
+          "date": "2026-12-12 05:08",
+          "source": "gemini",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "chore(studio): remove public access passcode gate per owner request",
+          "files": [
+            "studio/app.js",
+            "studio/index.html"
+          ]
+        },
+        {
           "sha": "0f7d605",
           "date": "2026-12-11 16:20",
-          "source": "codex_main",
+          "source": "gemini",
           "branch": "tag: mobile-0f7d605",
           "title": "Merge pull request #139 from yehe0401-dot/gemini/crab-raid-stomp-opening",
           "files": []
@@ -1248,7 +1317,7 @@
           "sha": "d1fc29e",
           "date": "2026-12-11 17:20",
           "source": "gemini",
-          "branch": "origin/gemini/crab-raid-stomp-opening",
+          "branch": "gemini/visual-p1-materials-models",
           "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1271,7 +1340,7 @@
           "sha": "5927e13",
           "date": "2026-12-11 15:43",
           "source": "gemini",
-          "branch": "gemini/visual-p0-shoreline-shadows",
+          "branch": "gemini/visual-p1-materials-models",
           "title": "revert: restore repository state to PR #126 (e6a2afa)",
           "files": [
             "assets/painterly/cypress_bark_oil.jpg",
@@ -1294,7 +1363,7 @@
           "sha": "6bb72bc",
           "date": "2026-12-05 12:17",
           "source": "gemini",
-          "branch": "origin/gemini/van-gogh-art-refinement-v3",
+          "branch": "gemini/visual-p1-materials-models",
           "title": "feat(art): VAN_GOGH_ART_REFINEMENT_V3 — fix harbor_0 invisible legacy colliders blocking boarding, 5-seg curved 3D grass clumps, silver-blue color blocks & controlled character glow",
           "files": [
             "index.html",
@@ -1317,7 +1386,7 @@
           "sha": "3a75862",
           "date": "2026-12-04 18:57",
           "source": "gemini",
-          "branch": "origin/gemini/p0-art-unification-pilgrim",
+          "branch": "gemini/visual-p1-materials-models",
           "title": "feat(art): P0 art unification — 1:1 sculpted Red-Robed Pilgrim & staff light, cohesive grass color blocks & legacy prop cleanup",
           "files": [
             "index.html",
@@ -1326,74 +1395,6 @@
             "src/world/oceanFish.js",
             "src/world/painterlyFoliage.js",
             "src/world/pilgrimCharacter.js"
-          ]
-        },
-        {
-          "sha": "7bc2514",
-          "date": "2026-12-05 02:46",
-          "source": "gemini",
-          "branch": "tag: mobile-7bc2514",
-          "title": "Merge pull request #135 from yehe0401-dot/gemini/exact-starry-pilgrimage-port",
-          "files": []
-        },
-        {
-          "sha": "090c742",
-          "date": "2026-12-04 18:46",
-          "source": "gemini",
-          "branch": "origin/gemini/exact-starry-pilgrimage-port",
-          "title": "feat(art): 1:1 port of Starry Pilgrimage V2 Bloom/color-grading post-pass, 3-row curved 4-tuft grass & deep Prussian-teal cypresses",
-          "files": [
-            "index.html",
-            "src/core/scene.js",
-            "src/main.js",
-            "src/world/painterlyFoliage.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "ebbaef3",
-          "date": "2026-12-05 02:38",
-          "source": "gemini",
-          "branch": "tag: mobile-ebbaef3",
-          "title": "Merge pull request #134 from yehe0401-dot/gemini/fix-r160-srgb-grass-cypress-parity",
-          "files": []
-        },
-        {
-          "sha": "61f6674",
-          "date": "2026-12-04 18:38",
-          "source": "gemini",
-          "branch": "origin/gemini/fix-r160-srgb-grass-cypress-parity",
-          "title": "fix(art): fix Three.js r160 sRGB colorspace bug in grass/cypress shaders, restore 14K dense cobalt-gold grass & 42-frond cypresses",
-          "files": [
-            "index.html",
-            "src/world/painterlyFoliage.js",
-            "src/world/sunlitOilIsland.js",
-            "sw.js",
-            "workbench/index.html"
-          ]
-        },
-        {
-          "sha": "eeb5ff1",
-          "date": "2026-12-05 02:31",
-          "source": "gemini",
-          "branch": "tag: mobile-eeb5ff1",
-          "title": "Merge pull request #133 from yehe0401-dot/gemini/sunlit-island-visual-parity",
-          "files": []
-        },
-        {
-          "sha": "64237c7",
-          "date": "2026-12-04 18:31",
-          "source": "gemini",
-          "branch": "origin/gemini/sunlit-island-visual-parity",
-          "title": "fix(art): expose glowing temple portal & rings, extend sunlit grass visibility to 175m, brighten cypresses/stone & hide stray ramp",
-          "files": [
-            "index.html",
-            "src/world/oceanFish.js",
-            "src/world/painterlyFoliage.js",
-            "src/world/sunlitOilIsland.js",
-            "sw.js",
-            "workbench/index.html"
           ]
         }
       ];

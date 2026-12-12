@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { CONFIG } from "../data/config.js";
 import { clamp } from "../utils/utils.js";
 import { setContactShadowStrength } from "../world/contactShadows.js";
+import { installStylizedLightingDefaults, bakeProceduralSkyEnvironment } from "../world/stylizedMaterials.js";
 
 /** True inside the WeChat mini-game runtime (global `wx` with mini-game APIs, no DOM window chrome). */
 export function isWechatMiniGame() {
@@ -46,6 +47,11 @@ export function createCore(container) {
   const scene = new THREE.Scene();
   // Soft painterly atmospheric haze (Hyrule horizon)
   scene.fog = new THREE.FogExp2(0x9be2ea, 0.0014);
+
+  // VISUAL_P1-1: unified stylized lighting (warm sun / cool shadow, Fresnel rim, contact AO)
+  // + ONE lightweight PMREM env map baked from a procedural gradient sky (no HDR file, WeChat-safe).
+  installStylizedLightingDefaults();
+  bakeProceduralSkyEnvironment(renderer, scene, { size: 64, intensity: 0.5 });
 
   const camera = new THREE.PerspectiveCamera(
     CONFIG.camera.fov,

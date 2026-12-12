@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
 import { sampleWaveHeight } from "./water.js";
 import { randRange, clamp } from "../utils/utils.js";
+import { STYLIZED_TIME, injectStylizedLighting } from "./stylizedMaterials.js";
 
 export const DRAGON_WORLD_POS = { x: 0, z: -20000 };
 export const DRAGON_VOYAGE_LABEL = `${Math.abs(DRAGON_WORLD_POS.z).toLocaleString("en-US")}m`;
@@ -28,8 +29,232 @@ export function crossesDragonGate(x, z, previousX = x, previousZ = z) {
   return Math.hypot(previousX + t * dx - DRAGON_WORLD_POS.x, previousZ + t * dz - DRAGON_WORLD_POS.z) <= DRAGON_GATE_RADIUS;
 }
 
+// ---------------------------------------------------------------------------
+// VISUAL_P1-3 helpers: faceted chamfered/tapered polyhedra, curved tapered horns, procedural
+// energy-vein DataTexture (no canvas / DOM — WeChat-safe) and the vortex arena light wall.
+// ---------------------------------------------------------------------------
+
+/** Non-indexed copy with per-face normals = crisp faceted look (MeshToonMaterial has no flatShading). */
+function facetedGeo(geo) {
+  const flat = geo.toNonIndexed();
+  flat.computeVertexNormals();
+  geo.dispose();
+  return flat;
+}
+
+/** Octagonal prism tapered toward +Z (front) = chamfered, tapered box. Scale the mesh to size. */
+function taperedChamferGeo(taper = 0.6, segments = 8) {
+  const geo = new THREE.CylinderGeometry(taper, 1, 1, segments, 2);
+  geo.rotateY(Math.PI / segments); // flats face up / sides
+  geo.rotateX(Math.PI / 2); // axis +Y -> +Z, narrow end forward
+  return facetedGeo(geo);
+}
+
+/** Curved horn: TubeGeometry along a sweeping curve with radius tapering to a point. */
+function curvedHornGeo(length = 5.4, baseR = 0.55) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.15 * length, 0.3 * length, -0.25 * length),
+    new THREE.Vector3(0.22 * length, 0.55 * length, -0.62 * length),
+    new THREE.Vector3(0.12 * length, 0.62 * length, -0.95 * length),
+  ]);
+  const tubular = 14;
+  const radial = 7;
+  const geo = new THREE.TubeGeometry(curve, tubular, baseR, radial, false);
+  const pos = geo.attributes.position;
+  const c = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= tubular; i++) {
+    curve.getPointAt(i / tubular, c);
+    const k = Math.max(0.04, 1 - (i / tubular) * 0.96);
+    for (let j = 0; j <= radial; j++) {
+      const idx = i * (radial + 1) + j;
+      v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(k).add(c);
+      pos.setXYZ(idx, v.x, v.y, v.z);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+let veinTexture = null;
+/** 128x128 branching energy-vein mask radiating from the wing root (procedural DataTexture). */
+function getVeinTexture() {
+  if (veinTexture) return veinTexture;
+  const size = 128;
+  const segs = [];
+  const branch = (x, y, ang, len, depth) => {
+    const x2 = x + Math.cos(ang) * len;
+    const y2 = y + Math.sin(ang) * len;
+    segs.push([x, y, x2, y2, depth]);
+    if (depth >= 3) return;
+    branch(x2, y2, ang + 0.42, len * 0.62, depth + 1);
+    branch(x2, y2, ang - 0.36, len * 0.58, depth + 1);
+  };
+  for (let f = 0; f < 5; f++) branch(0.04, 0.5, -0.95 + f * 0.47, 0.42, 0);
+  const data = new Uint8Array(size * size * 4);
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const x = (px + 0.5) / size;
+      const y = (py + 0.5) / size;
+      let best = 0;
+      for (const [ax, ay, bx, by, depth] of segs) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+        const d = Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+        const w = 0.016 / (1 + depth * 0.7);
+        const v = Math.max(0, 1 - d / w);
+        if (v > best) best = v;
+      }
+      const i = (py * size + px) * 4;
+      const val = Math.round(Math.min(1, best * 1.4) * 255);
+      data[i] = val;
+      data[i + 1] = val;
+      data[i + 2] = val;
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  tex.userData.shared = true;
+  veinTexture = tex;
+  return tex;
+}
+
+/** Bat-wing membrane in XY (root at origin, span toward +X) with uv normalised to its bounds. */
+function wingMembraneGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(4.5, 3.6);
+  s.lineTo(9.5, 5.8);
+  s.lineTo(14.5, 4.4);
+  s.quadraticCurveTo(12.6, 2.4, 13.2, 0.2);
+  s.quadraticCurveTo(11.0, 0.6, 10.4, -2.2);
+  s.quadraticCurveTo(8.2, -1.2, 7.0, -3.8);
+  s.quadraticCurveTo(4.6, -1.8, 2.6, -2.6);
+  s.quadraticCurveTo(1.4, -1.0, 0, 0);
+  const geo = new THREE.ShapeGeometry(s, 8);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x), (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y));
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
+/** Sail-like dorsal fin blade in the YZ plane (uv normalised), used instead of plain cones. */
+function dorsalFinGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.6, 0);
+  s.quadraticCurveTo(-0.5, 0.8, 0.35, 1.25);
+  s.quadraticCurveTo(0.05, 0.6, 0.6, 0);
+  s.closePath();
+  const geo = new THREE.ShapeGeometry(s, 6);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x) * 0.5, (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y));
+  }
+  geo.rotateY(Math.PI / 2); // blade lies along the spine (Z)
+  return geo;
+}
+
+/** Adds a slow outward-travelling energy pulse along the vein emissive map. */
+function addVeinPulse(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uVeinTime = STYLIZED_TIME;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uVeinTime;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        #ifdef USE_EMISSIVEMAP
+          totalEmissiveRadiance *= 0.55 + 0.65 * ( 0.5 + 0.5 * sin( vEmissiveMapUv.x * 16.0 - uVeinTime * 3.2 ) );
+        #endif`
+      );
+    injectStylizedLighting(shader, mat);
+  };
+  mat.customProgramCacheKey = () => "DRAGON_VEIN_V1";
+  return mat;
+}
+
+const ARENA_WALL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const ARENA_WALL_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  varying vec2 vUv;
+  void main() {
+    float a = vUv.x * 6.2831853;
+    float h = vUv.y;
+    // Swirling vortex bands spiralling upward + fine shimmering streaks
+    float swirl = sin(a * 18.0 + h * 9.0 - uTime * 1.6) * 0.5 + 0.5;
+    float swirl2 = sin(a * 41.0 - h * 14.0 + uTime * 2.3) * 0.5 + 0.5;
+    float bands = smoothstep(0.55, 0.95, swirl) * 0.75 + smoothstep(0.7, 1.0, swirl2) * 0.35;
+    float base = 1.0 - smoothstep(0.0, 0.35, h);
+    float fade = (1.0 - smoothstep(0.45, 1.0, h));
+    float alpha = (bands * 0.55 + base * 0.6) * fade;
+    vec3 col = mix(uColorB, uColorA, clamp(base + bands * 0.5, 0.0, 1.0));
+    gl_FragColor = vec4(col, alpha * 0.7);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const ARENA_FLAME_VERT = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+  varying float vPhase;
+  void main() {
+    vUv = uv;
+    vec4 inst = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vPhase = fract(inst.x * 0.013 + inst.z * 0.029);
+    vec3 p = position;
+    float sway = sin(uTime * 5.0 + vPhase * 30.0 + p.y * 2.5) * 0.12 * uv.y;
+    p.x += sway;
+    p.y *= 0.9 + 0.15 * sin(uTime * 7.0 + vPhase * 20.0);
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+  }
+`;
+
+const ARENA_FLAME_FRAG = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+  varying float vPhase;
+  void main() {
+    float x = (vUv.x - 0.5) * 2.0;
+    float y = vUv.y;
+    float width = (1.0 - y) * (0.75 + 0.25 * sin(y * 9.0 - uTime * 8.0 + vPhase * 12.0));
+    float body = 1.0 - smoothstep(width * 0.55, width, abs(x));
+    float tip = 1.0 - smoothstep(0.55, 1.0, y);
+    float a = body * tip;
+    if (a < 0.02) discard;
+    vec3 col = mix(vec3(1.0, 0.32, 0.12), vec3(1.0, 0.86, 0.45), (1.0 - y) * (1.0 - abs(x)));
+    gl_FragColor = vec4(col * 1.4, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
 function buildArena() {
   const group = new THREE.Group();
+  // Glowing waterline ring (kept) + translucent swirling vortex light wall
   const boundary = new THREE.Mesh(
     new THREE.RingGeometry(DRAGON_ARENA_RADIUS - 3, DRAGON_ARENA_RADIUS, 96),
     new THREE.MeshBasicMaterial({ color: 0xff674d, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false })
@@ -38,25 +263,86 @@ function buildArena() {
   boundary.position.y = 0.7;
   group.add(boundary);
 
-  const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
-  const rockMaterial = new THREE.MeshToonMaterial({ color: 0x352148, gradientMap: getToonGradient() });
-  const emberGeometry = new THREE.OctahedronGeometry(1);
-  const emberMaterial = new THREE.MeshBasicMaterial({ color: 0xff7048 });
+  const wallMat = new THREE.ShaderMaterial({
+    vertexShader: ARENA_WALL_VERT,
+    fragmentShader: ARENA_WALL_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    uniforms: {
+      uTime: STYLIZED_TIME,
+      uColorA: { value: new THREE.Color(0xff7a4d) },
+      uColorB: { value: new THREE.Color(0x8f3dff) },
+    },
+  });
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(DRAGON_ARENA_RADIUS, DRAGON_ARENA_RADIUS, 34, 128, 1, true), wallMat);
+  wall.position.y = 16.5;
+  wall.renderOrder = 6;
+  wall.frustumCulled = false;
+  group.add(wall);
+
+  // 24 faceted stone pillars + flickering flame crowns (2 instanced draw calls)
+  const pillarGeo = facetedGeo(new THREE.CylinderGeometry(0.62, 1, 1, 7, 1).translate(0, 0.5, 0));
+  const pillarMat = new THREE.MeshToonMaterial({ color: 0x3b2a4f, gradientMap: getToonGradient() });
+  const pillars = new THREE.InstancedMesh(pillarGeo, pillarMat, 24);
+  const capGeo = facetedGeo(new THREE.CylinderGeometry(1.25, 0.9, 0.6, 7));
+  const capMat = new THREE.MeshToonMaterial({ color: 0x5a4370, gradientMap: getToonGradient(), emissive: 0x3a0f0a, emissiveIntensity: 0.4 });
+  const caps = new THREE.InstancedMesh(capGeo, capMat, 24);
+  const flameGeo = new THREE.PlaneGeometry(1, 1, 1, 4);
+  flameGeo.translate(0, 0.5, 0);
+  const flameGeo2 = flameGeo.clone().rotateY(Math.PI / 2);
+  const flameMerged = new THREE.BufferGeometry();
+  for (const key of ["position", "uv"]) {
+    const a = flameGeo.attributes[key];
+    const b = flameGeo2.attributes[key];
+    const merged = new Float32Array(a.array.length + b.array.length);
+    merged.set(a.array, 0);
+    merged.set(b.array, a.array.length);
+    flameMerged.setAttribute(key, new THREE.BufferAttribute(merged, a.itemSize));
+  }
+  const idxA = flameGeo.index.array;
+  const offset = flameGeo.attributes.position.count;
+  const idx = new Uint16Array(idxA.length * 2);
+  idx.set(idxA, 0);
+  for (let i = 0; i < idxA.length; i++) idx[idxA.length + i] = flameGeo2.index.array[i] + offset;
+  flameMerged.setIndex(new THREE.BufferAttribute(idx, 1));
+  flameGeo.dispose();
+  flameGeo2.dispose();
+  const flameMat = new THREE.ShaderMaterial({
+    vertexShader: ARENA_FLAME_VERT,
+    fragmentShader: ARENA_FLAME_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    uniforms: { uTime: STYLIZED_TIME },
+  });
+  const flames = new THREE.InstancedMesh(flameMerged, flameMat, 24);
+  flames.frustumCulled = false;
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  const e = new THREE.Euler();
   for (let i = 0; i < 24; i++) {
     const angle = i * Math.PI / 12;
     const radius = DRAGON_ARENA_RADIUS + 12 + (i % 3) * 8;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
     const height = 12 + (i * 7) % 18;
-    const rock = new THREE.Mesh(rockGeometry, rockMaterial);
-    rock.scale.set(8 + (i % 4) * 2, height, 8);
-    rock.position.set(x, 0, z);
-    rock.rotation.set(0.22 * Math.sin(i), angle, 0.32 * Math.cos(i));
-    const ember = new THREE.Mesh(emberGeometry, emberMaterial);
-    ember.scale.set(1.8, 3.3, 1.8);
-    ember.position.set(x, height * 0.9 + 3, z);
-    group.add(rock, ember);
+    const w = 4 + (i % 4);
+    m.compose(p.set(x, -2, z), q.setFromEuler(e.set(0.05 * Math.sin(i), angle, 0.05 * Math.cos(i))), sc.set(w, height + 2, w));
+    pillars.setMatrixAt(i, m);
+    m.compose(p.set(x, height, z), q.setFromEuler(e.set(0, angle, 0)), sc.set(w * 0.9, 1, w * 0.9));
+    caps.setMatrixAt(i, m);
+    m.compose(p.set(x, height + 0.25, z), q.identity(), sc.set(w * 0.9, w * 1.7, w * 0.9));
+    flames.setMatrixAt(i, m);
   }
+  pillars.castShadow = true;
+  group.add(pillars, caps, flames);
   group.visible = false;
   return group;
 }
@@ -64,36 +350,51 @@ function buildArena() {
 function buildDragonMesh() {
   const root = new THREE.Group();
   const grad = getToonGradient();
+  const veins = getVeinTexture();
 
   const scaleMat = new THREE.MeshToonMaterial({ color: 0x1e1429, gradientMap: grad });
   const bellyMat = new THREE.MeshToonMaterial({ color: 0x5c1a2e, gradientMap: grad });
-  const spikeMat = new THREE.MeshToonMaterial({
+  const spikeMat = addVeinPulse(new THREE.MeshToonMaterial({
     color: 0xff4252,
     emissive: 0xd91c34,
-    emissiveIntensity: 0.55,
-    gradientMap: grad,
-  });
-  const hornMat = new THREE.MeshToonMaterial({ color: 0xe8d5a8, gradientMap: grad });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd23f });
-  const wingMat = new THREE.MeshToonMaterial({
-    color: 0x3b1224,
-    emissive: 0x6b0f1e,
-    emissiveIntensity: 0.3,
+    emissiveIntensity: 1.1,
+    emissiveMap: veins,
     gradientMap: grad,
     side: THREE.DoubleSide,
-  });
+  }));
+  const hornMat = new THREE.MeshToonMaterial({ color: 0xe8d5a8, gradientMap: grad });
+  const skullMat = new THREE.MeshToonMaterial({ color: 0x1e1429, gradientMap: grad });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd23f });
+  const wingMat = addVeinPulse(new THREE.MeshToonMaterial({
+    color: 0x3b1224,
+    emissive: 0xff3b52,
+    emissiveIntensity: 1.25,
+    emissiveMap: veins,
+    gradientMap: grad,
+    side: THREE.DoubleSide,
+  }));
 
-  // Colossal Horned Dragon Head
+  // Colossal Horned Dragon Head — faceted chamfered / tapered polyhedra instead of boxes
   const headGrp = new THREE.Group();
   headGrp.position.set(0, 7.5, 9.5);
-  const skull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 6.8), scaleMat);
-  const snout = new THREE.Mesh(new THREE.ConeGeometry(2.3, 6.2, 5), scaleMat);
-  snout.rotation.x = Math.PI / 2;
-  snout.position.set(0, -0.1, 5.2);
-  const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 5.6), bellyMat);
-  lowerJaw.position.set(0, -1.75, 2.8);
+  const skull = new THREE.Mesh(taperedChamferGeo(0.72), skullMat);
+  skull.scale.set(2.2, 1.7, 6.8);
+  const snout = new THREE.Mesh(taperedChamferGeo(0.32), skullMat);
+  snout.scale.set(1.75, 1.15, 6.2);
+  snout.position.set(0, -0.25, 5.4);
+  const lowerJaw = new THREE.Mesh(taperedChamferGeo(0.45, 6), bellyMat);
+  lowerJaw.scale.set(1.55, 0.55, 5.8);
+  lowerJaw.position.set(0, -1.75, 3.1);
   lowerJaw.rotation.x = 0.22;
   headGrp.add(skull, snout, lowerJaw);
+  // Brow ridges over the eyes (silhouette accent)
+  for (const sx of [-1, 1]) {
+    const brow = new THREE.Mesh(taperedChamferGeo(0.4, 6), skullMat);
+    brow.scale.set(0.55, 0.38, 2.6);
+    brow.position.set(sx * 1.75, 1.35, 2.3);
+    brow.rotation.set(-0.18, sx * 0.22, 0);
+    headGrp.add(brow);
+  }
 
   // Glowing fangs
   for (let i = 0; i < 6; i++) {
@@ -102,19 +403,21 @@ function buildDragonMesh() {
     f.position.set((i % 2 === 0 ? -1 : 1) * 1.15, -1.2, 2.2 + Math.floor(i / 2) * 1.45);
     headGrp.add(f);
   }
-  // Curved horns & fierce glowing eyes
+  // Curved tapered horns & fierce glowing eyes
+  const hornGeo = curvedHornGeo(5.4, 0.55);
   for (const sx of [-1, 1]) {
-    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.55, 5.4, 6), hornMat);
-    horn.position.set(sx * 1.85, 2.6, -2.0);
-    horn.rotation.x = -0.68;
-    horn.rotation.z = sx * -0.28;
+    const horn = new THREE.Mesh(hornGeo, hornMat);
+    horn.position.set(sx * 1.6, 1.3, -1.6);
+    horn.scale.set(sx, 1, 1); // mirrored (renderer flips winding for negative determinant)
+    horn.rotation.z = sx * -0.12;
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), eyeMat);
     eye.position.set(sx * 2.1, 0.75, 2.4);
     headGrp.add(horn, eye);
   }
   root.add(headGrp);
 
-  // 8 Articulated Undulating Dragon Spine Segments + Glowing Dorsal Spikes
+  // 8 Articulated Undulating Dragon Spine Segments + glowing vein dorsal fins
+  const finGeo = dorsalFinGeo();
   const segments = [];
   for (let i = 0; i < 8; i++) {
     const t = i / 7;
@@ -126,23 +429,24 @@ function buildDragonMesh() {
     const belly = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.82, 10, 8), bellyMat);
     belly.position.y = -rad * 0.35;
     belly.scale.set(0.88, 0.55, 1.35);
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.32, rad * 1.35, 4), spikeMat);
-    spike.position.set(0, rad * 1.15, 0);
-    spike.rotation.x = -0.28;
+    const spike = new THREE.Mesh(finGeo, spikeMat);
+    spike.position.set(0, rad * 0.78, 0);
+    spike.scale.setScalar(rad * 1.25);
     seg.add(body, belly, spike);
     root.add(seg);
     segments.push(seg);
   }
 
-  // Huge Dragon Wings attached to shoulders
+  // Huge Dragon Wings: bat membranes with pulsing energy veins
+  const wingGeo = wingMembraneGeo();
   const wings = [];
   for (const sx of [-1, 1]) {
     const wPivot = new THREE.Group();
     wPivot.position.set(sx * 2.4, 5.5, 3.2);
-    const wingBlade = new THREE.Mesh(new THREE.ConeGeometry(7.2, 15.5, 3), wingMat);
-    wingBlade.scale.set(0.14, 1, 0.85);
-    wingBlade.rotation.z = sx * -1.32;
-    wingBlade.position.set(sx * 6.8, 1.2, -1.2);
+    const wingBlade = new THREE.Mesh(wingGeo, wingMat);
+    wingBlade.scale.set(sx, 1, 1);
+    wingBlade.rotation.set(-0.35, sx * 0.25, 0);
+    wingBlade.position.set(sx * 0.4, 0.6, -0.8);
     wPivot.add(wingBlade);
     root.add(wPivot);
     wings.push({ pivot: wPivot, side: sx });
@@ -162,7 +466,7 @@ function buildDragonMesh() {
   aura.renderOrder = 4;
   root.add(aura);
 
-  return { root, headGrp, segments, wings, aura, scaleMat, spikeMat, eyeMat, auraMat };
+  return { root, headGrp, segments, wings, aura, scaleMat, skullMat, spikeMat, eyeMat, auraMat };
 }
 
 function buildSummonedFishMesh(kind) {
@@ -260,6 +564,7 @@ export class DragonBossManager {
   /** Switches dragon appearance between normal abyssal scales and Phase-2 molten-crimson/gold Transformed form! */
   setTransformed(on) {
     this.dragon.scaleMat.color.setHex(on ? 0x5c0c18 : 0x1e1429);
+    this.dragon.skullMat.color.setHex(on ? 0x5c0c18 : 0x1e1429);
     this.dragon.spikeMat.color.setHex(on ? 0xffd84d : 0xff4252);
     this.dragon.spikeMat.emissive.setHex(on ? 0xff8800 : 0xd91c34);
     this.dragon.auraMat.color.setHex(on ? 0xffc83b : 0xff3b52);
@@ -449,5 +754,7 @@ export class DragonBossManager {
     this.dragon.aura.scale.setScalar(1 + Math.sin(t * 3.5) * 0.08);
     this.dragon.scaleMat.emissive.setHex(flash ? 0xffffff : 0x000000);
     this.dragon.scaleMat.emissiveIntensity = flash ? 0.6 : 0;
+    this.dragon.skullMat.emissive.setHex(flash ? 0xffffff : 0x000000);
+    this.dragon.skullMat.emissiveIntensity = flash ? 0.6 : 0;
   }
 }
