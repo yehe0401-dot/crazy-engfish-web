@@ -1,0 +1,2973 @@
+{
+  "schemaVersion": "central-continent-assets-v1",
+  "wave": "Wave 1B",
+  "artDirection": "Sunlit Medieval Mediterranean Coastal Civilization x The Legend of Zelda (Whitewash Stucco, Terracotta Tiles, Aegean Blue, Warm Limestone & Oak)",
+  "scaleStandard": {
+    "units": "meters",
+    "upAxis": "+Y (glTF 2.0 standard)",
+    "characterHeightBaselineM": 1.7,
+    "groundAnchorY": 0.0
+  },
+  "licenseSummary": {
+    "allCommercialFree": true,
+    "zeroPaidApiUsed": true,
+    "spdxLicenses": [
+      "CC0-1.0"
+    ],
+    "upstreamLibraries": [
+      {
+        "name": "Poly Haven",
+        "license": "CC0-1.0",
+        "url": "https://polyhaven.com/"
+      },
+      {
+        "name": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/"
+      },
+      {
+        "name": "KayKit by Kay Lousberg",
+        "license": "CC0-1.0",
+        "url": "https://kaylousberg.com/"
+      },
+      {
+        "name": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://kenney.nl/"
+      }
+    ]
+  },
+  "summary": {
+    "totalAssets": 38,
+    "categories": {
+      "harbor": 6,
+      "town": 8,
+      "nature": 10,
+      "props": 7,
+      "characters": 7
+    },
+    "totalBytes": 34600092,
+    "totalMB": 33.0,
+    "maxSingleAssetBytes": 2558868,
+    "maxSingleAssetKB": 2498.9,
+    "singleAssetBudgetMB": 3.0
+  },
+  "categories": {
+    "harbor": [
+      "harbor/cliff_lighthouse",
+      "harbor/harbor_fishing_boat",
+      "harbor/medieval_sailing_ship",
+      "harbor/mediterranean_stone_pier",
+      "harbor/shipyard_slipway_keel",
+      "harbor/wooden_jetty"
+    ],
+    "town": [
+      "town/cargo_crates_barrels",
+      "town/market_canvas_stall",
+      "town/market_canvas_stall_blue",
+      "town/mediterranean_house_a",
+      "town/mediterranean_house_b",
+      "town/mediterranean_house_c",
+      "town/mediterranean_house_d",
+      "town/stone_archway_stairs"
+    ],
+    "nature": [
+      "nature/broadleaf_tree",
+      "nature/coastal_cliff_rock_a",
+      "nature/coastal_cliff_rock_b",
+      "nature/island_palm_tree",
+      "nature/lush_bush_flowers",
+      "nature/mediterranean_cypress",
+      "nature/pastoral_farmhouse",
+      "nature/sea_reef_boulder",
+      "nature/wildflower_cluster",
+      "nature/windmill_tower"
+    ],
+    "props": [
+      "props/beach_parasol",
+      "props/farm_supply_crates",
+      "props/street_lamp",
+      "props/wheat_sheaf_hay",
+      "props/wooden_bench",
+      "props/wooden_cart",
+      "props/wooden_fence"
+    ],
+    "characters": [
+      "characters/animal_cow",
+      "characters/animal_sheep",
+      "characters/npc_craftsman",
+      "characters/npc_fisherman",
+      "characters/npc_surfer",
+      "characters/npc_villager",
+      "characters/npc_villager_male"
+    ]
+  },
+  "assets": [
+    {
+      "id": "characters/animal_cow",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/animal_cow.glb",
+      "relativePath": "characters/animal_cow.glb",
+      "titleZh": "牧场奶牛（带骨骼动画）",
+      "titleEn": "Pastoral Dairy Cow (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "animal",
+        "farm",
+        "animated",
+        "COW"
+      ],
+      "dimensionsMeters": {
+        "width": 0.62,
+        "height": 1.421,
+        "depth": 2.53
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "role": "farm_animal"
+      },
+      "stats": {
+        "fileBytes": 157324,
+        "fileKB": 153.6,
+        "triangles": 796,
+        "meshCount": 1,
+        "skinned": true,
+        "animations": [
+          "Idle",
+          "Jump",
+          "Run",
+          "Walk",
+          "WalkSlow"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Farm Animal Pack (CC0)",
+            "assets": [
+              "Cow"
+            ],
+            "url": "https://quaternius.com/packs/farmanimal.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/animal_sheep",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/animal_sheep.glb",
+      "relativePath": "characters/animal_sheep.glb",
+      "titleZh": "牧场绵羊（带骨骼动画）",
+      "titleEn": "Pastoral Woolly Sheep (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "animal",
+        "farm",
+        "animated",
+        "SHEEP"
+      ],
+      "dimensionsMeters": {
+        "width": 0.469,
+        "height": 0.92,
+        "depth": 1.248
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "role": "farm_animal"
+      },
+      "stats": {
+        "fileBytes": 128192,
+        "fileKB": 125.2,
+        "triangles": 612,
+        "meshCount": 1,
+        "skinned": true,
+        "animations": [
+          "Idle",
+          "Jump",
+          "Run",
+          "Walk",
+          "WalkSlow"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Farm Animal Pack (CC0)",
+            "assets": [
+              "Sheep"
+            ],
+            "url": "https://quaternius.com/packs/farmanimal.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/npc_craftsman",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/npc_craftsman.glb",
+      "relativePath": "characters/npc_craftsman.glb",
+      "titleZh": "造船工匠（带骨骼动画）",
+      "titleEn": "Shipyard Craftsman NPC (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "npc",
+        "craftsman",
+        "shipwright",
+        "animated",
+        "CRAFTSMAN"
+      ],
+      "dimensionsMeters": {
+        "width": 0.881,
+        "height": 1.7,
+        "depth": 0.921
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "characterBaselineM": 1.7,
+        "role": "craftsman"
+      },
+      "stats": {
+        "fileBytes": 310840,
+        "fileKB": 303.6,
+        "triangles": 7288,
+        "meshCount": 8,
+        "skinned": true,
+        "animations": [
+          "Cheer",
+          "Chop",
+          "Dig",
+          "Hammer",
+          "Idle",
+          "Interact",
+          "Jump",
+          "Run",
+          "Walk"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Character Pack: Adventurers 2.0 & Character Animations 1.1 (CC0)",
+            "assets": [
+              "Engineer",
+              "Rig_Medium_General",
+              "Rig_Medium_MovementBasic",
+              "Rig_Medium_Simulation",
+              "Rig_Medium_Tools"
+            ],
+            "url": "https://kaylousberg.itch.io/kaykit-adventurers"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/npc_fisherman",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/npc_fisherman.glb",
+      "relativePath": "characters/npc_fisherman.glb",
+      "titleZh": "海岛渔民（带骨骼动画）",
+      "titleEn": "Island Fisherman NPC (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "npc",
+        "fisherman",
+        "animated",
+        "FISHERMAN"
+      ],
+      "dimensionsMeters": {
+        "width": 0.928,
+        "height": 1.7,
+        "depth": 0.769
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "characterBaselineM": 1.7,
+        "role": "fisherman"
+      },
+      "stats": {
+        "fileBytes": 321052,
+        "fileKB": 313.5,
+        "triangles": 8248,
+        "meshCount": 7,
+        "skinned": true,
+        "animations": [
+          "Cheer",
+          "Fishing_Cast",
+          "Fishing_Catch",
+          "Fishing_Idle",
+          "Fishing_Reeling",
+          "Idle",
+          "Interact",
+          "Jump",
+          "Run",
+          "Walk"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Character Pack: Adventurers 2.0 & Character Animations 1.1 (CC0)",
+            "assets": [
+              "Ranger",
+              "Rig_Medium_General",
+              "Rig_Medium_MovementBasic",
+              "Rig_Medium_Simulation",
+              "Rig_Medium_Tools"
+            ],
+            "url": "https://kaylousberg.itch.io/kaykit-adventurers"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/npc_surfer",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/npc_surfer.glb",
+      "relativePath": "characters/npc_surfer.glb",
+      "titleZh": "阳光海滩冲浪手（带骨骼动画）",
+      "titleEn": "Sunny Beach Surfer NPC (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "npc",
+        "surfer",
+        "beach",
+        "animated",
+        "SURFER"
+      ],
+      "dimensionsMeters": {
+        "width": 0.928,
+        "height": 1.7,
+        "depth": 0.769
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "characterBaselineM": 1.7,
+        "role": "surfer"
+      },
+      "stats": {
+        "fileBytes": 255388,
+        "fileKB": 249.4,
+        "triangles": 8169,
+        "meshCount": 6,
+        "skinned": true,
+        "animations": [
+          "Cheer",
+          "Idle",
+          "Interact",
+          "Jump",
+          "Run",
+          "Sit",
+          "Walk"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Character Pack: Adventurers 2.0 & Character Animations 1.1 (CC0)",
+            "assets": [
+              "Ranger",
+              "Rig_Medium_General",
+              "Rig_Medium_MovementBasic",
+              "Rig_Medium_Simulation"
+            ],
+            "url": "https://kaylousberg.itch.io/kaykit-adventurers"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/npc_villager",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/npc_villager.glb",
+      "relativePath": "characters/npc_villager.glb",
+      "titleZh": "地中海城镇居民 A（带骨骼动画）",
+      "titleEn": "Mediterranean Townsfolk Villager A (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "npc",
+        "villager",
+        "animated",
+        "VILLAGER"
+      ],
+      "dimensionsMeters": {
+        "width": 0.933,
+        "height": 1.66,
+        "depth": 0.884
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "characterBaselineM": 1.7,
+        "role": "villager_a"
+      },
+      "stats": {
+        "fileBytes": 248080,
+        "fileKB": 242.3,
+        "triangles": 7224,
+        "meshCount": 6,
+        "skinned": true,
+        "animations": [
+          "Cheer",
+          "Idle",
+          "Interact",
+          "Jump",
+          "Run",
+          "Sit",
+          "Walk"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Character Pack: Adventurers 2.0 & Character Animations 1.1 (CC0)",
+            "assets": [
+              "Rogue",
+              "Rig_Medium_General",
+              "Rig_Medium_MovementBasic",
+              "Rig_Medium_Simulation"
+            ],
+            "url": "https://kaylousberg.itch.io/kaykit-adventurers"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "characters/npc_villager_male",
+      "category": "characters",
+      "path": "assets/hq/central_continent/characters/npc_villager_male.glb",
+      "relativePath": "characters/npc_villager_male.glb",
+      "titleZh": "地中海城镇居民 B（带骨骼动画）",
+      "titleEn": "Mediterranean Townsfolk Villager B (Rigged & Animated)",
+      "tags": [
+        "characters",
+        "npc",
+        "villager",
+        "animated",
+        "VILLAGER"
+      ],
+      "dimensionsMeters": {
+        "width": 0.983,
+        "height": 1.72,
+        "depth": 0.826
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "characterBaselineM": 1.7,
+        "role": "villager_b"
+      },
+      "stats": {
+        "fileBytes": 231068,
+        "fileKB": 225.7,
+        "triangles": 5969,
+        "meshCount": 6,
+        "skinned": true,
+        "animations": [
+          "Cheer",
+          "Idle",
+          "Interact",
+          "Jump",
+          "Run",
+          "Sit",
+          "Walk"
+        ],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Character Pack: Adventurers 2.0 & Character Animations 1.1 (CC0)",
+            "assets": [
+              "Mage",
+              "Rig_Medium_General",
+              "Rig_Medium_MovementBasic",
+              "Rig_Medium_Simulation"
+            ],
+            "url": "https://kaylousberg.itch.io/kaykit-adventurers"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/cliff_lighthouse",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/cliff_lighthouse.glb",
+      "relativePath": "harbor/cliff_lighthouse.glb",
+      "titleZh": "悬崖灯塔",
+      "titleEn": "Cliff Lighthouse",
+      "tags": [
+        "harbor",
+        "landmark",
+        "lighthouse",
+        "cliff",
+        "LIGHTHOUSE"
+      ],
+      "dimensionsMeters": {
+        "width": 7.562,
+        "height": 18.0,
+        "depth": 6.656
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "beaconHeightY": 15.1
+      },
+      "stats": {
+        "fileBytes": 2183552,
+        "fileKB": 2132.4,
+        "triangles": 13151,
+        "meshCount": 10,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "coral_stone_wall",
+              "old_stone_wall",
+              "clay_roof_tiles_02",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          },
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Door_1_Round",
+              "WindowShutters_Thin_Round_Open",
+              "Roof_RoundTiles_4x4"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/harbor_fishing_boat",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/harbor_fishing_boat.glb",
+      "relativePath": "harbor/harbor_fishing_boat.glb",
+      "titleZh": "港湾单桅帆船",
+      "titleEn": "Harbor Fishing Sailboat",
+      "tags": [
+        "harbor",
+        "boat",
+        "sailboat",
+        "fishing",
+        "BOAT"
+      ],
+      "dimensionsMeters": {
+        "width": 2.527,
+        "height": 5.358,
+        "depth": 6.2
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "waterlineY": 0.42
+      },
+      "stats": {
+        "fileBytes": 496072,
+        "fileKB": 484.4,
+        "triangles": 1010,
+        "meshCount": 2,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ships Pack (CC0)",
+            "assets": [
+              "BoatWSail"
+            ],
+            "url": "https://quaternius.com/packs/ships.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "oak_wood_planks",
+              "caban"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/medieval_sailing_ship",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/medieval_sailing_ship.glb",
+      "relativePath": "harbor/medieval_sailing_ship.glb",
+      "titleZh": "中世纪大帆船",
+      "titleEn": "Medieval Sailing Ship",
+      "tags": [
+        "harbor",
+        "ship",
+        "galleon",
+        "sailing",
+        "SHIP"
+      ],
+      "dimensionsMeters": {
+        "width": 4.144,
+        "height": 15.0,
+        "depth": 14.646
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "waterlineY": 1.25
+      },
+      "stats": {
+        "fileBytes": 1517220,
+        "fileKB": 1481.7,
+        "triangles": 29081,
+        "meshCount": 3,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (Smugglers Cove Collection)",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "dutch_ship_medium"
+            ],
+            "url": "https://polyhaven.com/a/dutch_ship_medium"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/mediterranean_stone_pier",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/mediterranean_stone_pier.glb",
+      "relativePath": "harbor/mediterranean_stone_pier.glb",
+      "titleZh": "地中海石砌码头",
+      "titleEn": "Mediterranean Stone Pier",
+      "tags": [
+        "harbor",
+        "pier",
+        "quay",
+        "stone",
+        "dock",
+        "PIER"
+      ],
+      "dimensionsMeters": {
+        "width": 6.744,
+        "height": 5.034,
+        "depth": 12.005
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "deckHeightY": 2.2,
+        "mooringSide": "both"
+      },
+      "stats": {
+        "fileBytes": 2273960,
+        "fileKB": 2220.7,
+        "triangles": 10874,
+        "meshCount": 7,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular",
+          "KHR_materials_transmission",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (Dimitrios Savva, Rico Cilliers, James Ray Cock, Sergej Majboroda)",
+            "pack": "Poly Haven CC0 Models & PBR Textures",
+            "assets": [
+              "coral_stone_wall",
+              "old_stone_wall",
+              "cobblestone_01",
+              "oak_wood_planks",
+              "Lantern_01",
+              "wine_barrel_01"
+            ],
+            "url": "https://polyhaven.com/"
+          },
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Stairs_Exterior_Straight"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/shipyard_slipway_keel",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/shipyard_slipway_keel.glb",
+      "relativePath": "harbor/shipyard_slipway_keel.glb",
+      "titleZh": "造船厂龙骨与船台",
+      "titleEn": "Shipyard Slipway & Ship Keel",
+      "tags": [
+        "harbor",
+        "shipyard",
+        "keel",
+        "slipway",
+        "scaffolding",
+        "SHIPYARD"
+      ],
+      "dimensionsMeters": {
+        "width": 8.172,
+        "height": 4.411,
+        "depth": 13.5
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "launchDirection": "+Z"
+      },
+      "stats": {
+        "fileBytes": 1701336,
+        "fileKB": 1661.5,
+        "triangles": 30907,
+        "meshCount": 5,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (James Ray Cock, Smugglers Cove)",
+            "pack": "Poly Haven CC0 Models & PBR Textures (shipyard slipway & timber hull ribs authored in Blender 5.3)",
+            "assets": [
+              "oak_wood_planks",
+              "weathered_planks",
+              "wooden_crate_01",
+              "wine_barrel_01"
+            ],
+            "url": "https://polyhaven.com/"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "harbor/wooden_jetty",
+      "category": "harbor",
+      "path": "assets/hq/central_continent/harbor/wooden_jetty.glb",
+      "relativePath": "harbor/wooden_jetty.glb",
+      "titleZh": "海岸木栈桥",
+      "titleEn": "Coastal Wooden Jetty",
+      "tags": [
+        "harbor",
+        "jetty",
+        "dock",
+        "wood",
+        "DOCK"
+      ],
+      "dimensionsMeters": {
+        "width": 3.564,
+        "height": 7.515,
+        "depth": 12.4
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "deckHeightY": 2.4
+      },
+      "stats": {
+        "fileBytes": 1194284,
+        "fileKB": 1166.3,
+        "triangles": 14785,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (Smugglers Cove Collection)",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "modular_wooden_pier"
+            ],
+            "url": "https://polyhaven.com/a/modular_wooden_pier"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/broadleaf_tree",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/broadleaf_tree.glb",
+      "relativePath": "nature/broadleaf_tree.glb",
+      "titleZh": "高大阔叶树",
+      "titleEn": "Tall Broadleaf Canopy Tree",
+      "tags": [
+        "nature",
+        "tree",
+        "broadleaf",
+        "oak",
+        "TREE"
+      ],
+      "dimensionsMeters": {
+        "width": 5.191,
+        "height": 8.8,
+        "depth": 3.516
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 290516,
+        "fileKB": 283.7,
+        "triangles": 11836,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ultimate Stylized Nature Pack (CC0)",
+            "assets": [
+              "NormalTree_1"
+            ],
+            "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/coastal_cliff_rock_a",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/coastal_cliff_rock_a.glb",
+      "relativePath": "nature/coastal_cliff_rock_a.glb",
+      "titleZh": "风化海崖岩石 A",
+      "titleEn": "Weathered Coastal Cliff Rock A",
+      "tags": [
+        "nature",
+        "cliff",
+        "rock",
+        "coastal",
+        "CLIFF",
+        "ROCK"
+      ],
+      "dimensionsMeters": {
+        "width": 13.5,
+        "height": 6.68,
+        "depth": 4.602
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 370024,
+        "fileKB": 361.4,
+        "triangles": 8493,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (Smugglers Cove Collection)",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "coastal_cliff_01"
+            ],
+            "url": "https://polyhaven.com/a/coastal_cliff_01"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/coastal_cliff_rock_b",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/coastal_cliff_rock_b.glb",
+      "relativePath": "nature/coastal_cliff_rock_b.glb",
+      "titleZh": "风化海崖岩石 B",
+      "titleEn": "Weathered Coastal Cliff Rock B",
+      "tags": [
+        "nature",
+        "cliff",
+        "rock",
+        "coastal",
+        "CLIFF",
+        "ROCK"
+      ],
+      "dimensionsMeters": {
+        "width": 10.5,
+        "height": 6.954,
+        "depth": 4.651
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 464704,
+        "fileKB": 453.8,
+        "triangles": 9424,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_ior",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (Smugglers Cove Collection)",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "coastal_cliff_02"
+            ],
+            "url": "https://polyhaven.com/a/coastal_cliff_02"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/island_palm_tree",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/island_palm_tree.glb",
+      "relativePath": "nature/island_palm_tree.glb",
+      "titleZh": "海岛棕榈树",
+      "titleEn": "Curved Island Palm Tree",
+      "tags": [
+        "nature",
+        "tree",
+        "palm",
+        "beach",
+        "PALM",
+        "TREE"
+      ],
+      "dimensionsMeters": {
+        "width": 8.182,
+        "height": 8.2,
+        "depth": 7.948
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 182772,
+        "fileKB": 178.5,
+        "triangles": 760,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ultimate Stylized Nature Pack (CC0)",
+            "assets": [
+              "PalmTree_1"
+            ],
+            "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/lush_bush_flowers",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/lush_bush_flowers.glb",
+      "relativePath": "nature/lush_bush_flowers.glb",
+      "titleZh": "蓬松灌木花丛",
+      "titleEn": "Lush Flowering Bush Cluster",
+      "tags": [
+        "nature",
+        "bush",
+        "flowers",
+        "foliage",
+        "BUSH",
+        "FLOWER"
+      ],
+      "dimensionsMeters": {
+        "width": 2.811,
+        "height": 1.55,
+        "depth": 2.443
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 116660,
+        "fileKB": 113.9,
+        "triangles": 1352,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ultimate Stylized Nature Pack (CC0)",
+            "assets": [
+              "Bush_Large_Flowers",
+              "Bush_Small_Flowers"
+            ],
+            "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/mediterranean_cypress",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/mediterranean_cypress.glb",
+      "relativePath": "nature/mediterranean_cypress.glb",
+      "titleZh": "地中海柏树",
+      "titleEn": "Mediterranean Italian Cypress Tree",
+      "tags": [
+        "nature",
+        "tree",
+        "cypress",
+        "mediterranean",
+        "TREE"
+      ],
+      "dimensionsMeters": {
+        "width": 3.103,
+        "height": 10.2,
+        "depth": 3.162
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 258332,
+        "fileKB": 252.3,
+        "triangles": 5428,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ultimate Stylized Nature Pack (CC0)",
+            "assets": [
+              "PineTree_1",
+              "PineTree_2"
+            ],
+            "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/pastoral_farmhouse",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/pastoral_farmhouse.glb",
+      "relativePath": "nature/pastoral_farmhouse.glb",
+      "titleZh": "田园石基农舍",
+      "titleEn": "Mediterranean Pastoral Farmhouse",
+      "tags": [
+        "nature",
+        "farm",
+        "farmhouse",
+        "barn",
+        "FARM"
+      ],
+      "dimensionsMeters": {
+        "width": 9.59,
+        "height": 7.4,
+        "depth": 8.184
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 1436280,
+        "fileKB": 1402.6,
+        "triangles": 5133,
+        "meshCount": 2,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Farm Buildings Pack (CC0)",
+            "assets": [
+              "Barn",
+              "Silo_House"
+            ],
+            "url": "https://quaternius.com/packs/farmbuildings.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "coral_stone_wall",
+              "clay_roof_tiles_02",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/sea_reef_boulder",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/sea_reef_boulder.glb",
+      "relativePath": "nature/sea_reef_boulder.glb",
+      "titleZh": "海岸礁石巨石簇",
+      "titleEn": "Coastal Sea Reef Boulder Cluster",
+      "tags": [
+        "nature",
+        "reef",
+        "boulder",
+        "rock",
+        "ROCK"
+      ],
+      "dimensionsMeters": {
+        "width": 5.2,
+        "height": 2.123,
+        "depth": 3.644
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 649952,
+        "fileKB": 634.7,
+        "triangles": 7200,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "boulder_01"
+            ],
+            "url": "https://polyhaven.com/a/boulder_01"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/wildflower_cluster",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/wildflower_cluster.glb",
+      "relativePath": "nature/wildflower_cluster.glb",
+      "titleZh": "田园野花簇",
+      "titleEn": "Coastal Meadow Wildflower Cluster",
+      "tags": [
+        "nature",
+        "flowers",
+        "meadow",
+        "FLOWER"
+      ],
+      "dimensionsMeters": {
+        "width": 1.769,
+        "height": 0.85,
+        "depth": 1.54
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 87276,
+        "fileKB": 85.2,
+        "triangles": 2716,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Ultimate Stylized Nature Pack (CC0)",
+            "assets": [
+              "Flower_1_Clump",
+              "Flower_2_Clump",
+              "Flower_3_Clump",
+              "Flower_4_Clump",
+              "Plant_Flowers"
+            ],
+            "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "nature/windmill_tower",
+      "category": "nature",
+      "path": "assets/hq/central_continent/nature/windmill_tower.glb",
+      "relativePath": "nature/windmill_tower.glb",
+      "titleZh": "地中海风车塔",
+      "titleEn": "Mediterranean Windmill Tower",
+      "tags": [
+        "nature",
+        "windmill",
+        "farm",
+        "landmark",
+        "MILL",
+        "WINDMILL"
+      ],
+      "dimensionsMeters": {
+        "width": 9.373,
+        "height": 13.5,
+        "depth": 5.904
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "rotorNode": "WindmillBlades",
+        "rotorAxis": "localY_or_Z"
+      },
+      "stats": {
+        "fileBytes": 2085040,
+        "fileKB": 2036.2,
+        "triangles": 6765,
+        "meshCount": 2,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Farm Buildings Pack (CC0)",
+            "assets": [
+              "TowerWindmill"
+            ],
+            "url": "https://quaternius.com/packs/farmbuildings.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "coral_stone_wall",
+              "clay_roof_tiles_02",
+              "oak_wood_planks",
+              "caban"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/beach_parasol",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/beach_parasol.glb",
+      "relativePath": "props/beach_parasol.glb",
+      "titleZh": "海滩蓝白遮阳伞",
+      "titleEn": "Mediterranean Striped Beach Parasol",
+      "tags": [
+        "props",
+        "english_dict",
+        "UMBRELLA",
+        "PARASOL",
+        "beach"
+      ],
+      "dimensionsMeters": {
+        "width": 2.664,
+        "height": 2.58,
+        "depth": 2.572
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 901832,
+        "fileKB": 880.7,
+        "triangles": 1056,
+        "meshCount": 4,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures (authored mesh in Blender 5.3)",
+            "assets": [
+              "caban",
+              "oak_wood_planks",
+              "old_stone_wall"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/farm_supply_crates",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/farm_supply_crates.glb",
+      "relativePath": "props/farm_supply_crates.glb",
+      "titleZh": "田园种子粮袋与手推车组",
+      "titleEn": "Farm Wheelbarrow, Seed Sacks & Crates",
+      "tags": [
+        "props",
+        "english_dict",
+        "SEED",
+        "BREAD",
+        "BUCKET",
+        "farm"
+      ],
+      "dimensionsMeters": {
+        "width": 2.891,
+        "height": 1.02,
+        "depth": 2.747
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 22832,
+        "fileKB": 22.3,
+        "triangles": 950,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Medieval Hexagon Pack 1.0 (CC0)",
+            "assets": [
+              "wheelbarrow",
+              "sack",
+              "crate_open",
+              "bucket_water"
+            ],
+            "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/street_lamp",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/street_lamp.glb",
+      "relativePath": "props/street_lamp.glb",
+      "titleZh": "锻铁海港路灯",
+      "titleEn": "Coastal Wrought-Iron Street Lamp",
+      "tags": [
+        "props",
+        "english_dict",
+        "LAMP",
+        "lighting",
+        "town"
+      ],
+      "dimensionsMeters": {
+        "width": 1.183,
+        "height": 3.45,
+        "depth": 0.562
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "lightOriginY": 2.75
+      },
+      "stats": {
+        "fileBytes": 614004,
+        "fileKB": 599.6,
+        "triangles": 3591,
+        "meshCount": 4,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 Models & PBR Textures (wrought-iron coastal post authored in Blender 5.3)",
+            "assets": [
+              "Lantern_01",
+              "old_stone_wall"
+            ],
+            "url": "https://polyhaven.com/a/Lantern_01"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/wheat_sheaf_hay",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/wheat_sheaf_hay.glb",
+      "relativePath": "props/wheat_sheaf_hay.glb",
+      "titleZh": "金色麦捆与干草垛",
+      "titleEn": "Golden Wheat Sheaf & Hay Bundle",
+      "tags": [
+        "props",
+        "english_dict",
+        "WHEAT",
+        "HAY",
+        "farm"
+      ],
+      "dimensionsMeters": {
+        "width": 1.882,
+        "height": 1.25,
+        "depth": 1.327
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 721032,
+        "fileKB": 704.1,
+        "triangles": 1696,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village Pack (CC0)",
+            "assets": [
+              "Hay"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillage.html"
+          },
+          {
+            "author": "Kenney",
+            "pack": "Kenney Nature Kit (CC0)",
+            "assets": [
+              "crops_wheatStageB"
+            ],
+            "url": "https://kenney.nl/assets/nature-kit"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "thatch_roof_angled"
+            ],
+            "url": "https://polyhaven.com/a/thatch_roof_angled"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/wooden_bench",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/wooden_bench.glb",
+      "relativePath": "props/wooden_bench.glb",
+      "titleZh": "城镇海滨长椅",
+      "titleEn": "Painted Wooden Coastal Bench",
+      "tags": [
+        "props",
+        "english_dict",
+        "BENCH",
+        "town",
+        "seating"
+      ],
+      "dimensionsMeters": {
+        "width": 1.553,
+        "height": 0.88,
+        "depth": 0.577
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "seatHeightY": 0.45
+      },
+      "stats": {
+        "fileBytes": 259092,
+        "fileKB": 253.0,
+        "triangles": 620,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "painted_wooden_bench"
+            ],
+            "url": "https://polyhaven.com/a/painted_wooden_bench"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/wooden_cart",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/wooden_cart.glb",
+      "relativePath": "props/wooden_cart.glb",
+      "titleZh": "木质手推车",
+      "titleEn": "Wooden Farm Cart",
+      "tags": [
+        "props",
+        "english_dict",
+        "CART",
+        "farm"
+      ],
+      "dimensionsMeters": {
+        "width": 1.171,
+        "height": 2.017,
+        "depth": 2.35
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 1151284,
+        "fileKB": 1124.3,
+        "triangles": 2958,
+        "meshCount": 2,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village Pack (CC0)",
+            "assets": [
+              "Cart",
+              "Hay"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillage.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "oak_wood_planks",
+              "caban",
+              "thatch_roof_angled"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "props/wooden_fence",
+      "category": "props",
+      "path": "assets/hq/central_continent/props/wooden_fence.glb",
+      "relativePath": "props/wooden_fence.glb",
+      "titleZh": "牧场木栅栏",
+      "titleEn": "Pasture Wooden Fence Segment",
+      "tags": [
+        "props",
+        "english_dict",
+        "FENCE",
+        "farm"
+      ],
+      "dimensionsMeters": {
+        "width": 3.0,
+        "height": 1.218,
+        "depth": 0.174
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 189088,
+        "fileKB": 184.7,
+        "triangles": 40,
+        "meshCount": 1,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Prop_WoodenFence_Single"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "weathered_planks"
+            ],
+            "url": "https://polyhaven.com/a/weathered_planks"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/cargo_crates_barrels",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/cargo_crates_barrels.glb",
+      "relativePath": "town/cargo_crates_barrels.glb",
+      "titleZh": "港口货箱与橡木桶组",
+      "titleEn": "Harbor Cargo Crates & Oak Barrels",
+      "tags": [
+        "town",
+        "harbor",
+        "crate",
+        "barrel",
+        "cargo",
+        "BARREL",
+        "CRATE"
+      ],
+      "dimensionsMeters": {
+        "width": 1.864,
+        "height": 0.885,
+        "depth": 1.912
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 1305224,
+        "fileKB": 1274.6,
+        "triangles": 10799,
+        "meshCount": 4,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_mesh_quantization"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Poly Haven (James Ray Cock, Smugglers Cove)",
+            "pack": "Poly Haven CC0 Models",
+            "assets": [
+              "wine_barrel_01",
+              "wooden_crate_01",
+              "wooden_crate_02",
+              "wooden_bucket_01"
+            ],
+            "url": "https://polyhaven.com/models"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/market_canvas_stall",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/market_canvas_stall.glb",
+      "relativePath": "town/market_canvas_stall.glb",
+      "titleZh": "中世纪集市红白帆布摊位",
+      "titleEn": "Medieval Market Canvas Stall (Terracotta)",
+      "tags": [
+        "town",
+        "market",
+        "stall",
+        "canvas",
+        "MARKET"
+      ],
+      "dimensionsMeters": {
+        "width": 2.913,
+        "height": 3.08,
+        "depth": 3.489
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 362636,
+        "fileKB": 354.1,
+        "triangles": 1930,
+        "meshCount": 2,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village Pack (CC0)",
+            "assets": [
+              "MarketStand_1"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillage.html"
+          },
+          {
+            "author": "Kay Lousberg (KayKit)",
+            "pack": "KayKit Medieval Hexagon Pack 1.0 (CC0)",
+            "assets": [
+              "crate_open",
+              "sack",
+              "barrel"
+            ],
+            "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "caban",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/market_canvas_stall_blue",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/market_canvas_stall_blue.glb",
+      "relativePath": "town/market_canvas_stall_blue.glb",
+      "titleZh": "中世纪集市海蓝帆布摊位",
+      "titleEn": "Medieval Market Canvas Stall (Aegean Blue)",
+      "tags": [
+        "town",
+        "market",
+        "stall",
+        "seafood",
+        "MARKET"
+      ],
+      "dimensionsMeters": {
+        "width": 3.123,
+        "height": 3.08,
+        "depth": 3.492
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z"
+      },
+      "stats": {
+        "fileBytes": 1274844,
+        "fileKB": 1245.0,
+        "triangles": 6341,
+        "meshCount": 4,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village Pack (CC0)",
+            "assets": [
+              "MarketStand_1"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillage.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 Models & PBR Textures",
+            "assets": [
+              "wooden_crate_01",
+              "wooden_bucket_01",
+              "wine_barrel_01",
+              "caban",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/mediterranean_house_a",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/mediterranean_house_a.glb",
+      "relativePath": "town/mediterranean_house_a.glb",
+      "titleZh": "地中海白墙红瓦民居 A（临海二层小院）",
+      "titleEn": "Mediterranean House A (2-Story Coastal Cottage)",
+      "tags": [
+        "town",
+        "house",
+        "mediterranean",
+        "whitewash",
+        "terracotta",
+        "HOUSE"
+      ],
+      "dimensionsMeters": {
+        "width": 4.243,
+        "height": 7.8,
+        "depth": 6.073
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "roofTopY": 7.8,
+        "doorSide": "-Z"
+      },
+      "stats": {
+        "fileBytes": 2366968,
+        "fileKB": 2311.5,
+        "triangles": 30467,
+        "meshCount": 10,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Wall_Plaster_*",
+              "Door_1_Round",
+              "WindowShutters_Wide_Round_Open",
+              "Balcony_Simple_Straight",
+              "Roof_RoundTiles_4x6",
+              "Prop_Chimney",
+              "Prop_Vine1"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "clay_roof_tiles_02",
+              "coral_stone_wall",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/mediterranean_house_b",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/mediterranean_house_b.glb",
+      "relativePath": "town/mediterranean_house_b.glb",
+      "titleZh": "地中海白墙红瓦民居 B（三层角楼与屋顶露台）",
+      "titleEn": "Mediterranean House B (3-Story Tower & Rooftop Terrace)",
+      "tags": [
+        "town",
+        "house",
+        "tower",
+        "terrace",
+        "rooftop",
+        "HOUSE"
+      ],
+      "dimensionsMeters": {
+        "width": 6.892,
+        "height": 10.2,
+        "depth": 4.271
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "terraceY": 6.0,
+        "roofTopY": 10.2,
+        "doorSide": "-Z"
+      },
+      "stats": {
+        "fileBytes": 1442796,
+        "fileKB": 1409.0,
+        "triangles": 70454,
+        "meshCount": 12,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 512,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Wall_UnevenBrick_*",
+              "Wall_Plaster_*",
+              "Roof_Tower_RoundTiles",
+              "Balcony_Cross_Straight",
+              "Floor_Brick",
+              "Prop_Vine4"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "clay_roof_tiles_02",
+              "coral_stone_wall",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/mediterranean_house_c",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/mediterranean_house_c.glb",
+      "relativePath": "town/mediterranean_house_c.glb",
+      "titleZh": "地中海白墙红瓦民居 C（石基拱廊商铺住宅）",
+      "titleEn": "Mediterranean House C (Stone-Base Merchant Townhouse)",
+      "tags": [
+        "town",
+        "house",
+        "shop",
+        "awning",
+        "dormer",
+        "HOUSE"
+      ],
+      "dimensionsMeters": {
+        "width": 6.533,
+        "height": 8.4,
+        "depth": 5.348
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "roofTopY": 8.4,
+        "doorSide": "-Z"
+      },
+      "stats": {
+        "fileBytes": 2558868,
+        "fileKB": 2498.9,
+        "triangles": 31632,
+        "meshCount": 10,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Wall_UnevenBrick_*",
+              "Wall_Plaster_*",
+              "Roof_RoundTiles_4x6",
+              "Roof_Dormer_RoundTile",
+              "Prop_Chimney2"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "clay_roof_tiles_02",
+              "coral_stone_wall",
+              "caban",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/mediterranean_house_d",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/mediterranean_house_d.glb",
+      "relativePath": "town/mediterranean_house_d.glb",
+      "titleZh": "地中海白墙红瓦民居 D（山坡高石基庭院宅）",
+      "titleEn": "Mediterranean House D (Hillside Terraced Villa)",
+      "tags": [
+        "town",
+        "house",
+        "villa",
+        "hillside",
+        "stairs",
+        "HOUSE"
+      ],
+      "dimensionsMeters": {
+        "width": 6.285,
+        "height": 8.8,
+        "depth": 6.81
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": 0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "plinthHeightY": 0.85,
+        "roofTopY": 8.8,
+        "doorSide": "-Z"
+      },
+      "stats": {
+        "fileBytes": 2397096,
+        "fileKB": 2340.9,
+        "triangles": 31700,
+        "meshCount": 10,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_specular",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Wall_Plaster_*",
+              "Roof_RoundTiles_6x6",
+              "Stairs_Exterior_Straight",
+              "Balcony_Simple_Straight",
+              "Prop_Vine1"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 PBR Textures",
+            "assets": [
+              "white_stucco",
+              "clay_roof_tiles_02",
+              "coral_stone_wall",
+              "old_stone_wall",
+              "oak_wood_planks"
+            ],
+            "url": "https://polyhaven.com/textures"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    },
+    {
+      "id": "town/stone_archway_stairs",
+      "category": "town",
+      "path": "assets/hq/central_continent/town/stone_archway_stairs.glb",
+      "relativePath": "town/stone_archway_stairs.glb",
+      "titleZh": "地中海拱门石阶",
+      "titleEn": "Mediterranean Stone Archway & Stairs",
+      "tags": [
+        "town",
+        "archway",
+        "stairs",
+        "limestone",
+        "ARCH",
+        "STAIRS"
+      ],
+      "dimensionsMeters": {
+        "width": 6.695,
+        "height": 5.8,
+        "depth": 5.911
+      },
+      "anchor": {
+        "pivot": "bottom_center",
+        "bottomY": -0.0,
+        "groundOffsetY": 0.0,
+        "frontAxis": "+Z",
+        "upperLandingY": 2.0,
+        "archClearanceY": 3.4
+      },
+      "stats": {
+        "fileBytes": 2072572,
+        "fileKB": 2024.0,
+        "triangles": 5123,
+        "meshCount": 6,
+        "skinned": false,
+        "animations": [],
+        "extensionsUsed": [
+          "EXT_meshopt_compression",
+          "EXT_texture_webp",
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular",
+          "KHR_materials_transmission",
+          "KHR_mesh_quantization",
+          "KHR_texture_transform"
+        ]
+      },
+      "compression": {
+        "tool": "gltf-transform optimize",
+        "textureFormat": "webp",
+        "maxTextureSize": 1024,
+        "geometryCompression": "meshopt"
+      },
+      "license": {
+        "spdx": "CC0-1.0",
+        "name": "Creative Commons Zero v1.0 Universal (Public Domain)",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "attribution": {
+        "sources": [
+          {
+            "author": "Quaternius",
+            "pack": "Medieval Village MegaKit (CC0)",
+            "assets": [
+              "Stairs_Exterior_Straight",
+              "Stairs_Exterior_Platform",
+              "Prop_Vine1",
+              "Prop_Vine2"
+            ],
+            "url": "https://quaternius.com/packs/medievalvillagemegakit.html"
+          },
+          {
+            "author": "Poly Haven",
+            "pack": "Poly Haven CC0 Models & PBR Textures",
+            "assets": [
+              "coral_stone_wall",
+              "old_stone_wall",
+              "cobblestone_01",
+              "clay_roof_tiles_02",
+              "Lantern_01"
+            ],
+            "url": "https://polyhaven.com/"
+          }
+        ],
+        "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
+      }
+    }
+  ]
+}
