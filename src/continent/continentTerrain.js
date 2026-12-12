@@ -148,6 +148,10 @@ function sampleSplineClosest(compiled, x, z) {
   let bestY = 0;
   let bestWidth = 10;
   let bestDepth = 0;
+  let bestCx = x;
+  let bestCz = z;
+  let bestTx = 0;
+  let bestTz = 1;
 
   const blocks = compiled.blocks;
   for (let bi = 0; bi < blocks.length; bi++) {
@@ -165,11 +169,50 @@ function sampleSplineClosest(compiled, x, z) {
         bestY = s.ay + s.dy * u;
         bestWidth = s.aw + s.dw * u;
         bestDepth = s.ad + s.dd * u;
+        bestCx = px;
+        bestCz = pz;
+        const len = Math.sqrt(s.len2) || 1;
+        bestTx = s.dx / len;
+        bestTz = s.dz / len;
       }
     }
   }
   if (!Number.isFinite(bestD2)) return null;
-  return { dist: Math.sqrt(bestD2), y: bestY, width: bestWidth, depth: bestDepth };
+  return {
+    dist: Math.sqrt(bestD2),
+    y: bestY,
+    width: bestWidth,
+    depth: bestDepth,
+    cx: bestCx,
+    cz: bestCz,
+    tx: bestTx,
+    tz: bestTz,
+  };
+}
+
+/**
+ * Authoritative mountain stream query in WORLD coordinates.
+ * Used by walking wade protection, stream swimming/current flow, G-key stream entry & freshwater fishing!
+ */
+export function sampleContinentStreamAt(worldX, worldZ, extraMargin = 0) {
+  const hit = sampleSplineClosest(COMPILED_STREAM, worldX, worldZ);
+  if (!hit) return null;
+  const halfWidth = hit.width * 0.5;
+  if (hit.dist > halfWidth + extraMargin) return null;
+  const effDepth = Math.min(hit.depth, 1.35);
+  return {
+    inChannel: hit.dist <= halfWidth + 0.6,
+    inCore: hit.dist <= halfWidth * 0.62,
+    dist: hit.dist,
+    halfWidth,
+    waterY: hit.y,
+    bedY: hit.y - effDepth,
+    depth: effDepth,
+    centerX: hit.cx,
+    centerZ: hit.cz,
+    flowDirX: hit.tx,
+    flowDirZ: hit.tz,
+  };
 }
 
 // =========================================================================
@@ -463,12 +506,13 @@ export function evaluateContinentTerrain(wx, wz) {
       const bankTargetY = stHit.y + 2.4 + (stHit.dist - hw) * 0.14;
       y = lerp(y, Math.min(y, bankTargetY), valleyW * 0.85);
 
-      // Smooth U-shaped carved riverbed below water surface (`waterY - depth`)
-      if (stHit.dist < hw + 6.5) {
-        const bedShape = 1.0 - smoothstep(hw * 0.48, hw + 5.5, stHit.dist);
-        const bedY = stHit.y - stHit.depth * (0.45 + 0.55 * (1.0 - smoothstep(0.0, hw * 0.85, stHit.dist)));
+      // Smooth gentle U-shaped riverbed below water surface (keeps bank slope soft & never forms blocking cliffs!)
+      if (stHit.dist < hw + 8.0) {
+        const effDepth = Math.min(stHit.depth, 1.35);
+        const bedShape = 1.0 - smoothstep(hw * 0.25, hw + 7.5, stHit.dist);
+        const bedY = stHit.y - effDepth * (0.35 + 0.65 * (1.0 - smoothstep(0.0, hw * 0.9, stHit.dist)));
         y = lerp(y, bedY, bedShape);
-        streamMask = 1.0 - smoothstep(hw * 0.65, hw + 4.5, stHit.dist);
+        streamMask = 1.0 - smoothstep(hw * 0.65, hw + 5.5, stHit.dist);
         roadMask *= 1.0 - streamMask * 0.9;
       }
     }
@@ -517,25 +561,27 @@ export function sampleContinentSurfaceInfo(worldX, worldZ) {
   const invLen = 1.0 / Math.hypot(dydx, 1.0, dydz);
 
   const onRoad = ev.roadMask > 0.25;
-  const inStream = ev.streamMask > 0.45;
-  const dry = ev.coastSD <= 0.15 && ev.y >= 0.06;
-  // Walkable everywhere except genuinely sheer vertical sea-cliffs (slope > 1.28)
-  const walkable = dry && (onRoad || slope <= 1.28);
+  const st = sampleContinentStreamAt(worldX, worldZ, 2.5);
+  const inStream = Boolean(st?.inChannel || ev.streamMask > 0.30);
+  // Keep stream banks & wadeable channel solid on land (NEVER drop into void or lock on bank slope!)
+  const dry = ev.coastSD <= 0.15 && (ev.y >= 0.06 || inStream);
+  const walkable = dry && (onRoad || inStream || slope <= 1.28);
+  const safeY = inStream && st ? Math.max(ev.y, st.waterY - 0.60, 0.14) : ev.y;
 
   let surfaceType = "meadow";
   if (!dry) surfaceType = "ocean";
   else if (!walkable) surfaceType = "steep_cliff";
   else if (inStream) surfaceType = "stream_bed";
   else if (onRoad) surfaceType = "road";
-  else if (ev.y < 0.62) surfaceType = "intertidal";
-  else if (ev.beachMask > 0.35 || ev.y < 2.2) surfaceType = "beach";
-  else if (ev.y >= 88.0) surfaceType = "alpine_summit";
-  else if (ev.y >= 34.0) surfaceType = "highland";
+  else if (safeY < 0.62) surfaceType = "intertidal";
+  else if (ev.beachMask > 0.35 || safeY < 2.2) surfaceType = "beach";
+  else if (safeY >= 88.0) surfaceType = "alpine_summit";
+  else if (safeY >= 34.0) surfaceType = "highland";
 
   return {
     valid: walkable,
     walkable,
-    y: ev.y,
+    y: safeY,
     coastSD: ev.coastSD,
     slope,
     normalX: -dydx * invLen,

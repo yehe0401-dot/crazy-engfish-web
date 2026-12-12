@@ -26,6 +26,7 @@ import { CENTRAL_CONTINENT_V2_ENABLED } from "../data/centralContinentLayout.js"
 import {
   sampleContinentCoastSignedDist,
   sampleContinentCoastGradient,
+  sampleContinentStreamAt,
 } from "../continent/continentTerrain.js";
 import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
@@ -1411,6 +1412,9 @@ export class OceanLifeManager {
       const dz = z - lm.mesh.position.z;
       if (lm.islandId === "harbor_0") {
         if (CENTRAL_CONTINENT_V2_ENABLED) {
+          // Mountain stream channel is swimmable & fishable water (NOT blocking dry land!)
+          const st = sampleContinentStreamAt(x, z);
+          if (st && st.inChannel) return false;
           if (sampleContinentCoastSignedDist(x, z) <= 0.4) return true;
         } else if (Math.hypot(dx, dz) < 64 && sampleSunlightCoastSignedDist(dx, dz) <= 0.4) {
           return true;

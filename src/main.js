@@ -117,6 +117,7 @@ import {
   sampleContinentCoastSignedDist,
   sampleContinentCoastGradient,
   sampleContinentHeight,
+  sampleContinentStreamAt,
 } from "./continent/continentTerrain.js";
 import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
@@ -1192,6 +1193,7 @@ function awardSurfGold(amount) {
 }
 let crossing = null;
 let swimClimbDelay = 0;
+let streamExitCooldown = 0;
 const waterAvatar = new THREE.Vector3();
 const swimHeading = new THREE.Vector2();
 let activeIslandZone = null;
@@ -2141,12 +2143,26 @@ function advanceWaterAvatar(dt) {
   }
   if (!swimming) return;
   swimClimbDelay = Math.max(0, swimClimbDelay - dt);
+  const stNow = CENTRAL_CONTINENT_V2_ENABLED ? sampleContinentStreamAt(waterAvatar.x, waterAvatar.z, 1.5) : null;
+  const inMountainStream = Boolean(stNow?.inChannel && stNow.waterY > 0.35);
+
+  // Natural gentle downstream current when swimming in the alpine mountain stream (drifts smoothly toward the sea!)
+  if (stNow?.inChannel) {
+    const flowSpeed = inMountainStream ? 2.8 : 1.4;
+    const fx = waterAvatar.x + stNow.flowDirX * flowSpeed * dt;
+    const fz = waterAvatar.z + stNow.flowDirZ * flowSpeed * dt;
+    if (!oceanLife.isPointOnLand(fx, fz)) {
+      waterAvatar.x = wrapCoord(fx);
+      waterAvatar.z = wrapCoord(fz);
+    }
+  }
+
   const move = waterMoveDirection(charLookYaw);
   const moving = move.lengthSq() > 0;
   if (moving) {
-    const x = waterAvatar.x + move.x * 4.4 * dt;
-    const z = waterAvatar.z + move.y * 4.4 * dt;
-    // Tall cliff faces remain solid. The pier ladder is reachable from the water.
+    const x = waterAvatar.x + move.x * 4.6 * dt;
+    const z = waterAvatar.z + move.y * 4.6 * dt;
+    // Tall cliff faces remain solid. Mountain stream channel & ocean remain freely swimmable!
     if (!oceanLife.isPointOnLand(x, z)) {
       const wrappedX = wrapCoord(x);
       const wrappedZ = wrapCoord(z);
@@ -2160,8 +2176,20 @@ function advanceWaterAvatar(dt) {
         S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
         applyWorldWrapShift(dxW, dzW);
       }
+    } else if (stNow?.inChannel && swimClimbDelay === 0 && diveDepth < 0.45) {
+      // Smoothly climb right out of the mountain stream onto either grassy bank when steering onto dry land!
+      const bankX = waterAvatar.x + move.x * 2.4;
+      const bankZ = waterAvatar.z + move.y * 2.4;
+      const bankStream = sampleContinentStreamAt(bankX, bankZ);
+      const bankGround = sampleContinentHeight(bankX, bankZ);
+      const harbor0 = getAllSafeZones().find((sz) => sz.id === "harbor_0");
+      if (harbor0 && bankGround.valid && !bankStream?.inCore) {
+        streamExitCooldown = 1.5;
+        startCrossing(waterAvatar.clone(), new THREE.Vector3(bankX, bankGround.y, bankZ), "climb", harbor0);
+        return;
+      }
     }
-    if (swimClimbDelay === 0 && diveDepth < 0.45) {
+    if (swimClimbDelay === 0 && diveDepth < 0.45 && !inMountainStream) {
       const hull = vessel.getHullBounds();
       const dx = waterAvatar.x - S.vessel.x;
       const dz = waterAvatar.z - S.vessel.z;
@@ -2204,8 +2232,14 @@ function advanceWaterAvatar(dt) {
     }
   }
   // OCEAN_DIVING_V1: vertical dive depth, 40s kid-friendly oxygen & gentle auto-surface
-  const seabedDepth = underwater.sampleSeabedDepth(waterAvatar.x, waterAvatar.z);
-  const maxDive = Math.max(0, Math.min(seabedDepth - 0.8, 12));
+  const stAfter = CENTRAL_CONTINENT_V2_ENABLED ? sampleContinentStreamAt(waterAvatar.x, waterAvatar.z, 1.5) : null;
+  const inStreamAfter = Boolean(stAfter?.inChannel && stAfter.waterY > 0.35);
+  const seabedDepth = inStreamAfter
+    ? Math.max(0.8, stAfter.depth)
+    : underwater.sampleSeabedDepth(waterAvatar.x, waterAvatar.z);
+  const maxDive = inStreamAfter
+    ? Math.max(0, stAfter.depth - 0.55)
+    : Math.max(0, Math.min(seabedDepth - 0.8, 12));
   const wantDown = (diveKeyDown || mobDiveDown) && !diveAutoSurface;
   const wantUp = diveKeyUp || mobDiveUp || diveAutoSurface;
   if (wantDown && maxDive > 0.35) {
@@ -2236,10 +2270,13 @@ function advanceWaterAvatar(dt) {
     if (diveAutoSurface && diveOxygen >= 8) diveAutoSurface = false;
   }
 
-  waterAvatar.y = waterHeightAt(waterAvatar.x, waterAvatar.z) - 0.55 - diveDepth + Math.sin(water.time * (isDiving ? 2.8 : 5)) * 0.08;
+  const surfaceWaterY = stAfter?.inChannel
+    ? Math.max(waterHeightAt(waterAvatar.x, waterAvatar.z), stAfter.waterY)
+    : waterHeightAt(waterAvatar.x, waterAvatar.z);
+  waterAvatar.y = surfaceWaterY - 0.55 - diveDepth + Math.sin(water.time * (isDiving ? 2.8 : 5)) * 0.08;
   const yaw = moving ? Math.atan2(move.x, -move.y) : charLookYaw;
   player.updateWaterPose(dt, waterAvatar, yaw, moving, true, isDiving);
-  if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized && !isDiving) {
+  if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized && !isDiving && !inStreamAfter) {
     // Tow surfboard gently on surf leash ~2.3m behind freestyle swimmer
     const targetBx = waterAvatar.x - Math.sin(yaw) * 2.3;
     const targetBz = waterAvatar.z + Math.cos(yaw) * 2.3;
@@ -3324,14 +3361,28 @@ function enterWaterWithG() {
   let target = null;
 
   if (onIsland) {
+    // If standing inside or right beside the mountain stream, pressing G splashes straight into the stream!
+    if (activeIslandZone?.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED) {
+      const nearStream = sampleContinentStreamAt(from.x, from.z, 9.0);
+      if (nearStream) {
+        const wy = Math.max(waterHeightAt(nearStream.centerX, nearStream.centerZ), nearStream.waterY) - 0.55;
+        target = new THREE.Vector3(nearStream.centerX, wy, nearStream.centerZ);
+      }
+    }
     const maxLookSearch = activeIslandZone?.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED ? 110.0 : 72.0;
-    for (let dist = 2.0; dist <= maxLookSearch; dist += 1.5) {
+    for (let dist = 2.0; !target && dist <= maxLookSearch; dist += 1.5) {
       const tx = from.x + dirX * dist;
       const tz = from.z + dirZ * dist;
       if (!oceanLife.isPointOnLand(tx, tz)) {
-        const wx = tx + dirX * 2.5;
-        const wz = tz + dirZ * 2.5;
-        target = new THREE.Vector3(wx, waterHeightAt(wx, wz) - 0.55, wz);
+        const stHit = CENTRAL_CONTINENT_V2_ENABLED ? sampleContinentStreamAt(tx, tz, 1.5) : null;
+        if (stHit?.inChannel) {
+          const wy = Math.max(waterHeightAt(stHit.centerX, stHit.centerZ), stHit.waterY) - 0.55;
+          target = new THREE.Vector3(stHit.centerX, wy, stHit.centerZ);
+        } else {
+          const wx = tx + dirX * 2.5;
+          const wz = tz + dirZ * 2.5;
+          target = new THREE.Vector3(wx, waterHeightAt(wx, wz) - 0.55, wz);
+        }
         break;
       }
     }
@@ -5931,6 +5982,22 @@ function tick() {
       player.bodyPivot.position.y = -0.18;
     }
     player.getWorldPos(playerWorldPos);
+    if (streamExitCooldown > 0) streamExitCooldown = Math.max(0, streamExitCooldown - dt);
+    if (
+      onIsland &&
+      activeIslandZone?.id === "harbor_0" &&
+      CENTRAL_CONTINENT_V2_ENABLED &&
+      streamExitCooldown <= 0 &&
+      !crossing &&
+      !player.isSitting &&
+      phase === Phase.IDLE
+    ) {
+      const stWalk = sampleContinentStreamAt(playerWorldPos.x, playerWorldPos.z);
+      if (stWalk?.inCore) {
+        const wy = Math.max(waterHeightAt(playerWorldPos.x, playerWorldPos.z), stWalk.waterY) - 0.55;
+        enterSwimming(new THREE.Vector3(playerWorldPos.x, wy, playerWorldPos.z), true);
+      }
+    }
     if (onIsland) rememberAvatar();
     // Walk-up island NPC proximity detection (press B beside an NPC to inspect random attributes & hire!)
     if (onIsland && phase === Phase.IDLE && !paused && !stagedDuel) {

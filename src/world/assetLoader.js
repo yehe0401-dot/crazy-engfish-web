@@ -3,11 +3,13 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { getToonGradient } from "../core/scene.js";
 import { enhanceStylizedMaterial } from "./stylizedMaterials.js";
 
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 
 function ensureSRGB(tex) {
@@ -52,8 +54,8 @@ function stylizeModel(root, { toon = false } = {}) {
  * Loads a real sculpted .glb model from ./assets/models/kenney/<fileName> (or any path),
  * centers its XZ pivot, aligns bottom to y=0, and scales cleanly.
  */
-export async function loadGLB(url, { targetHeight = null, targetLength = null, scale = null, scaleX = 1, toon = false, rotY = 0 } = {}) {
-  const cacheKey = `${url}|${targetHeight}|${targetLength}|${scale}|${scaleX}|${toon}|${rotY}`;
+export async function loadGLB(url, { targetHeight = null, targetLength = null, scale = null, scaleX = 1, toon = false, rotY = 0, preservePivot = false } = {}) {
+  const cacheKey = `${url}|${targetHeight}|${targetLength}|${scale}|${scaleX}|${toon}|${rotY}|${preservePivot}`;
   if (cache.has(cacheKey)) {
     const cached = cache.get(cacheKey);
     if (!cached) return null;
@@ -79,7 +81,9 @@ export async function loadGLB(url, { targetHeight = null, targetLength = null, s
     else if (targetLength && Math.max(size.x, size.z) > 0.001) s = targetLength / Math.max(size.x, size.z);
 
     model.scale.set(model.scale.x * s * scaleX, model.scale.y * s, model.scale.z * s);
-    model.position.set(-center.x * s * scaleX, -box.min.y * s, -center.z * s);
+    if (!preservePivot) {
+      model.position.set(-center.x * s * scaleX, -box.min.y * s, -center.z * s);
+    }
 
     const wrapper = new THREE.Group();
     wrapper.add(model);

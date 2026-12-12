@@ -22,7 +22,18 @@ import {
   sampleContinentCoastSignedDist,
   sampleContinentCoastGradient,
   sampleContinentSurfaceInfo,
+  sampleContinentStreamAt,
 } from "./continentTerrain.js";
+import { loadGLB } from "../world/assetLoader.js";
+
+/** One-line loader for Wave 1B CC0 Meshopt+WebP GLBs under `assets/hq/central_continent/`. */
+export function loadContinentAsset(assetId, opts = {}) {
+  const cleanId = String(assetId || "").replace(/^assets\/hq\/central_continent\//, "").replace(/\.glb$/i, "");
+  return loadGLB(`./assets/hq/central_continent/${cleanId}.glb`, {
+    preservePivot: true,
+    ...opts,
+  });
+}
 
 /** Ordered slot registry so Wave 2A/2B/2C & Wave 3 mount deterministically regardless of import order. */
 export const CONTINENT_MODULE_ORDER = Object.freeze([
@@ -96,6 +107,8 @@ export class CentralContinentHub {
       sampleCoastSignedDist: sampleContinentCoastSignedDist,
       sampleCoastGradient: sampleContinentCoastGradient,
       sampleSurfaceInfo: sampleContinentSurfaceInfo,
+      sampleStreamAt: sampleContinentStreamAt,
+      loadAsset: loadContinentAsset,
     };
   }
 
