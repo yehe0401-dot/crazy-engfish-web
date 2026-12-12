@@ -4227,6 +4227,47 @@ window.addEventListener("keydown", (e) => {
           },
         },
         {
+          type: INTERACTION_TYPES.CONTINENT_INTERACTABLE,
+          priority: 628,
+          enabled: Boolean(
+            onIsland && activeIslandZone?.id === "harbor_0" && machine.is(Phase.IDLE) && !paused && !miningModal.active &&
+            !harborDialogue.open && !adventure.open && !duel.open && !harborBoard.open &&
+            oceanLife.continentHub?.findNearestInteractable?.(playerWorldPos.x, playerWorldPos.y, playerWorldPos.z, { actionableOnly: true, state: S })
+          ),
+          run: () => {
+            const hit = oceanLife.continentHub?.findNearestInteractable?.(
+              playerWorldPos.x,
+              playerWorldPos.y,
+              playerWorldPos.z,
+              { actionableOnly: true, state: S }
+            );
+            if (!hit?.item || typeof hit.item.onInteract !== "function") return false;
+            return Boolean(hit.item.onInteract({
+              state: S,
+              hud,
+              audio,
+              effects,
+              player,
+              vessel,
+              economy,
+              saveGame,
+              embarkAtBerth: (berth) => {
+                if (!berth?.position) return false;
+                S.vessel.x = berth.position.x;
+                S.vessel.z = berth.position.z;
+                S.vessel.heading = berth.heading ?? Math.PI;
+                S.vessel.distance = worldDistance({ x: S.vessel.x, z: S.vessel.z }, { x: 0, z: 0 });
+                S.vessel.moored = false;
+                vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading);
+                boardVessel(true);
+                isSailing = true;
+                saveGame();
+                return true;
+              },
+            }));
+          },
+        },
+        {
           type: INTERACTION_TYPES.SEAT,
           priority: 620,
           enabled: Boolean(
@@ -5914,6 +5955,10 @@ function tick() {
     oceanLife.continentHub.update(dt, {
       cameraPos: camera.position,
       focusPos: { x: viewX, y: viewY, z: viewZ },
+      playerPos: playerWorldPos,
+      hours: gclock.hours,
+      onIsland,
+      isSailing,
     });
   }
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
@@ -6024,6 +6069,18 @@ function tick() {
           hud.setPrompt(mobileControls.enabled
             ? `${formatCreationPromptLabel(nearCreation.entity)} · 点 B 互动`
             : `${formatCreationPromptLabel(nearCreation.entity)} · <b>B</b> 互动`);
+        } else if (activeIslandZone?.id === "harbor_0" && oceanLife.continentHub) {
+          const nearContinent = oceanLife.continentHub.findNearestInteractable?.(
+            playerWorldPos.x,
+            playerWorldPos.y,
+            playerWorldPos.z,
+            { state: S }
+          );
+          if (nearContinent?.prompt) {
+            hud.setPrompt(nearContinent.prompt);
+          } else if (!nearAutonomyTarget && !insideRoomLabel && !nearSeaMonster) {
+            hud.setPrompt("");
+          }
         } else if (!nearAutonomyTarget && !insideRoomLabel && !nearSeaMonster) {
           hud.setPrompt("");
         }

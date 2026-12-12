@@ -25,6 +25,7 @@ import {
   sampleContinentStreamAt,
 } from "./continentTerrain.js";
 import { loadGLB } from "../world/assetLoader.js";
+import "./harborShipyard.js";
 import "./mediterraneanTown.js";
 import "./highlandsAndFun.js";
 
@@ -45,14 +46,27 @@ export const CONTINENT_MODULE_ORDER = Object.freeze([
   "continentLivingWorld",
 ]);
 
+// Use `var` + lazy getter so self-registering Wave 2/3 modules imported by this file
+// never hit ES module Temporal Dead Zone (TDZ) during circular top-level registration!
 var _registeredFactories;
 function _getFactoryRegistry() {
   if (!_registeredFactories) _registeredFactories = new Map();
   return _registeredFactories;
 }
+var _activeContinentHub;
+
+/** Returns the currently mounted CentralContinentHub instance (if any). */
+export function getActiveContinentHub() {
+  return _activeContinentHub || null;
+}
+
+/** Queries walkable deck/pier/rooftop/stair surfaces contributed by mounted Wave 2/3 modules. */
+export function sampleActiveContinentWalkableSurface(worldX, worldZ, currentY = null, opts = {}) {
+  return _activeContinentHub?.sampleWalkableSurface?.(worldX, worldZ, currentY, opts) || null;
+}
 
 /**
- * Registers an optional continent subsystem factory (`(context) => { group?, update?, colliders?, occluders?, dispose? }`).
+ * Registers an optional continent subsystem factory (`(context) => { group?, update?, colliders?, occluders?, walkableSurfaces?, interactables?, dispose? }`).
  * Wave 2A/2B/2C and Wave 3 call this (or add one import line inside `continentHub.js`).
  */
 export function registerContinentModule(slotName, factoryFn) {
@@ -91,6 +105,7 @@ export class CentralContinentHub {
     this.modules = new Map();
     this.colliders = [];
     this.occluders = [];
+    this.walkableSurfaces = [];
     this.interactables = [];
     this._mounted = false;
 
@@ -147,6 +162,7 @@ export class CentralContinentHub {
     }
 
     this._rebuildRegistries();
+    _activeContinentHub = this;
     return this;
   }
 
@@ -166,13 +182,88 @@ export class CentralContinentHub {
   _rebuildRegistries() {
     this.colliders = [];
     this.occluders = [];
+    this.walkableSurfaces = [];
     this.interactables = [];
     if (this.terrain?.colliders?.length) this.colliders.push(...this.terrain.colliders);
     for (const mod of this.modules.values()) {
       if (Array.isArray(mod?.colliders)) this.colliders.push(...mod.colliders);
       if (Array.isArray(mod?.occluders)) this.occluders.push(...mod.occluders);
+      if (Array.isArray(mod?.walkableSurfaces)) this.walkableSurfaces.push(...mod.walkableSurfaces);
       if (Array.isArray(mod?.interactables)) this.interactables.push(...mod.interactables);
     }
+  }
+
+  /**
+   * Authoritative walkable top-deck sampler for piers, jetties, stairs, bridges & rooftops
+   * registered by mounted Wave 2/3 modules (`walkableSurfaces`).
+   */
+  sampleWalkableSurface(worldX, worldZ, currentY = null, { maxStepUp = 1.45, maxStepDown = 6.5 } = {}) {
+    if (!this.walkableSurfaces.length) return null;
+    let best = null;
+    for (let i = 0; i < this.walkableSurfaces.length; i++) {
+      const s = this.walkableSurfaces[i];
+      let inside = false;
+      if (s.rotY) {
+        const c = Math.cos(s.rotY);
+        const sn = Math.sin(s.rotY);
+        const rx = worldX - s.ox;
+        const rz = worldZ - s.oz;
+        const lx = rx * c - rz * sn;
+        const lz = rx * sn + rz * c;
+        inside = lx >= -s.halfW && lx <= s.halfW && lz >= -s.halfD && lz <= s.halfD;
+      } else {
+        inside = worldX >= s.minX && worldX <= s.maxX && worldZ >= s.minZ && worldZ <= s.maxZ;
+      }
+      if (!inside) continue;
+
+      const y = typeof s.getTopY === "function" ? s.getTopY(worldX, worldZ) : s.topY;
+      if (!Number.isFinite(y)) continue;
+      if (typeof currentY === "number") {
+        if (y > currentY + maxStepUp || y < currentY - maxStepDown) continue;
+      }
+      if (!best || y > best.y) {
+        best = {
+          valid: true,
+          walkable: true,
+          y,
+          tier: y >= 75 ? 3 : y >= 26 ? 2 : y >= 6 ? 1 : 0,
+          onRamp: s.surfaceType === "stairs" || s.surfaceType === "ramp",
+          surfaceId: s.id || "continent_deck",
+          surfaceType: s.surfaceType || "pier",
+        };
+      }
+    }
+    return best;
+  }
+
+  /** Finds the highest-priority enabled module interactable within range of world `(wx, wy, wz)`. */
+  findNearestInteractable(wx, wy, wz, { actionableOnly = false, hubManagedOnly = true, state = null } = {}) {
+    if (!this.interactables.length) return null;
+    let best = null;
+    let bestPrio = -Infinity;
+    let bestDist = Infinity;
+    for (let i = 0; i < this.interactables.length; i++) {
+      const item = this.interactables[i];
+      if (!item || !item.position) continue;
+      if (hubManagedOnly && typeof item.onInteract !== "function" && typeof item.getPrompt !== "function") continue;
+      if (actionableOnly && !item.actionable) continue;
+      if (typeof item.isEnabled === "function" && !item.isEnabled(state)) continue;
+      const dist = Math.hypot(wx - item.position.x, wz - item.position.z);
+      const maxR = item.radius ?? 3.2;
+      if (dist > maxR) continue;
+      if (typeof wy === "number" && Number.isFinite(item.position.y) && Math.abs(wy - item.position.y) > 3.5) {
+        continue;
+      }
+      const prio = Number.isFinite(item.priority) ? item.priority : 500;
+      if (prio > bestPrio || (prio === bestPrio && dist < bestDist)) {
+        best = item;
+        bestPrio = prio;
+        bestDist = dist;
+      }
+    }
+    if (!best) return null;
+    const prompt = typeof best.getPrompt === "function" ? best.getPrompt(state) : (best.prompt || "");
+    return { item: best, dist: bestDist, prompt };
   }
 
   /** Per-frame update: drives chunk LOD streaming, animated stream water, and mounted Wave 2/3 modules. */
@@ -215,6 +306,9 @@ export class CentralContinentHub {
     this.modules.clear();
     if (this.root.parent) {
       this.root.parent.remove(this.root);
+    }
+    if (_activeContinentHub === this) {
+      _activeContinentHub = null;
     }
     this._mounted = false;
   }

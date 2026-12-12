@@ -31,7 +31,7 @@ import {
   sampleContinentCoastSignedDist,
   sampleContinentHeight,
 } from "../continent/continentTerrain.js";
-import { createCentralContinentHub } from "../continent/continentHub.js";
+import { createCentralContinentHub, sampleActiveContinentWalkableSurface } from "../continent/continentHub.js";
 
 export const SUNLIGHT_BLANK_FLAT_MODE = true;
 export const CENTRAL_CONTINENT_DEV_FOCUS = true;
@@ -1459,12 +1459,15 @@ export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
  */
 export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0 } = {}) {
   if (CENTRAL_CONTINENT_V2_ENABLED) {
-    return sampleContinentHeight(
-      x + CONTINENT_WORLD_ANCHOR.x,
-      z + CONTINENT_WORLD_ANCHOR.z,
-      currentY,
-      { maxStepUp: Math.max(maxStepUp, 1.45), maxStepDown: Math.max(maxStepDown, 6.5) }
-    );
+    const wx = x + CONTINENT_WORLD_ANCHOR.x;
+    const wz = z + CONTINENT_WORLD_ANCHOR.z;
+    const stepOpts = { maxStepUp: Math.max(maxStepUp, 1.45), maxStepDown: Math.max(maxStepDown, 6.5) };
+    const terrainHit = sampleContinentHeight(wx, wz, currentY, stepOpts);
+    const deckHit = sampleActiveContinentWalkableSurface(wx, wz, currentY, stepOpts);
+    if (deckHit && deckHit.valid && (!terrainHit.valid || deckHit.y >= terrainHit.y - 0.18)) {
+      return deckHit;
+    }
+    return terrainHit;
   }
   if (SUNLIGHT_BLANK_FLAT_MODE) {
     const hf = sampleHeightfieldExact(x, z);

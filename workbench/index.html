@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-104",
+          "title": "中央大陆 V2（Wave 2A · Batch 2）：阳光大沙滩、深水港与四阶段运转造船厂（18 套 Wave 1B CC0 GLB 装配 + 码头可走碰撞 + Wave 3 NPC 买船出海接口）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b2-harbor-shipyard",
+          "updatedAt": "2026-12-12T14:58:00Z",
+          "summary": "在独立 worktree（..\\cfw-wt-b2-harbor）中零冲突完成中央大陆 V2 Wave 2A · Batch 2（严守不动 continentTerrain.js / water.js / 2B / 2C 模块）：1) 新建 src/continent/harborShipyard.js 并通过 registerContinentModule(\"harborShipyard\", ...) 自注册至 continentHub.js，全程复用 18 套已入库 Wave 1B Meshopt+WebP CC0 高精 GLB 并做并发去重克隆，彻底杜绝方块/圆柱凑数；2) 阳光大沙滩（sunny_beach）在保证出生点 (0, 1.85, -54) 面朝东南大海 100% 无遮挡的前提下，布置海滨遮阳伞、可坐木长椅、椰林簇、海崖礁石、冲浪俱乐部与雕塑弧面冲浪板架、8 处可按 B 拾取并自动刷新的贝壳采集点及 3 处带牌示与提示的沙滩钓鱼区；3) 深水港（deep_harbor）严格对齐 centralContinentLayout.js 的 4 处 HARBOR_BERTHS 搭建近岸木栈桥、西主石码头+侧翼木栈桥、中贸易 T 型石码头与东远航石木联运码头，停泊随浪微晃的中世纪大帆船与港湾渔船并点缀货箱酒桶与夜亮路灯，为全部 8 段石码头与木栈桥提供真实可走顶面采样（walkableSurfaces）、边缘阻挡防穿出（colliders）及码头按 B 靠泊登船出海互动；4) 造船厂（shipyard）按 SHIPYARD_SLIPWAYS 搭建双滑道船台、CC0 木材堆场与吊架及船匠蓝图棚，实装四阶段可见建造状态机（运木备料 → 搭龙骨骨架 → 装船板与船帆 → 沿滑道下水入海），玩家可按 B 捐赠木材加速造船领取津贴、协助搬木或围观新船下水入海，并暴露 requestNpcShipPurchase / dispatchNpcExpeditionShip / onShipLaunched / getShipyardStatus 供 Wave 3 NPC 买船出海拓荒直接驱动；5) 在 continentHub.js、sunlightTerrainV2.js、interactionRouter.js 与 main.js 补齐通用的可走平台采样与 B 键/HUD 互动管线，为后续 Wave 2B/2C/3 共享复用。"
+        },
+        {
           "id": "ISSUE-106",
           "title": "中央大陆 V2（Wave 2C · Batch 4）：田园牧场立体英语词典、风车工坊与叶片跳跃、森林溪谷、山顶古堡与悬崖灯塔 + 山地滑板与溪流漂流",
           "status": "merged",
@@ -1384,7 +1393,30 @@
 
       const HISTORY_ITEMS = [
         {
-          "sha": "65ff792",
+          "sha": "1fcf583",
+          "date": "2026-12-12 22:57",
+          "source": "codex_main",
+          "branch": "HEAD",
+          "title": "Merge pull request #161 from yehe0401-dot/gemini/continent-b4-highlands-fun",
+          "files": []
+        },
+        {
+          "sha": "cae6a3b",
+          "date": "2026-12-12 23:56",
+          "source": "gemini",
+          "branch": "HEAD",
+          "title": "feat(continent): Wave 2C Batch 4 — highlands districts, English 3D farm dictionary, windmill jump, lighthouse dive & skate/rafting (ISSUE-106)",
+          "files": [
+            "index.html",
+            "src/continent/continentHub.js",
+            "src/continent/highlandsAndFun.js",
+            "studio/studio-index.json",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
+          "sha": "1ffeb41",
           "date": "2026-12-12 23:54",
           "source": "gemini",
           "branch": "gemini/continent-b2-harbor-shipyard",
@@ -1401,8 +1433,8 @@
         {
           "sha": "a47f0f4",
           "date": "2026-12-12 22:51",
-          "source": "codex_main",
-          "branch": "gemini/continent-b4-highlands-fun",
+          "source": "gemini",
+          "branch": "tag: mobile-a47f0f4",
           "title": "Merge pull request #160 from yehe0401-dot/gemini/continent-b3-mediterranean-town",
           "files": []
         },
@@ -1410,7 +1442,7 @@
           "sha": "7f78ea1",
           "date": "2026-12-12 23:51",
           "source": "gemini",
-          "branch": "gemini/continent-b4-highlands-fun",
+          "branch": "HEAD",
           "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
           "files": [
             "index.html",
@@ -1456,7 +1488,7 @@
           "sha": "3ba24ce",
           "date": "2026-12-12 23:12",
           "source": "gemini",
-          "branch": "gemini/continent-b4-highlands-fun",
+          "branch": "HEAD",
           "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
           "files": [
             "assets/hq/central_continent/characters/animal_cow.glb",
@@ -1479,7 +1511,7 @@
           "sha": "a01163b",
           "date": "2026-12-12 22:53",
           "source": "gemini",
-          "branch": "gemini/continent-b4-highlands-fun",
+          "branch": "HEAD",
           "title": "feat(continent): Wave 1A Batch 1 — 2km×1.5km central continent LOD terrain, layout contract, Zelda sunlit ocean & Poly Haven HDRI (ISSUE-102)",
           "files": [
             "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
@@ -1535,22 +1567,6 @@
             "docs/engineering/gameplay_04_acceptance.json",
             "docs/engineering/gameplay_05_acceptance.json"
           ]
-        },
-        {
-          "sha": "97439ed",
-          "date": "2026-12-12 22:01",
-          "source": "gemini",
-          "branch": "refs/stash",
-          "title": "On gemini/sunlight-flat-clean-g-dive: preserve-m2-untracked-hdri-loaders",
-          "files": []
-        },
-        {
-          "sha": "eae8fea",
-          "date": "2026-12-12 22:01",
-          "source": "gemini",
-          "branch": "gemini/continent-b4-highlands-fun",
-          "title": "index on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
-          "files": []
         }
       ];
 

@@ -26,6 +26,7 @@ export const INTERACTION_TYPES = Object.freeze({
   TOUR_GUIDE: "tour_guide",
   CRAB: "crab",
   SEAT: "seat",
+  CONTINENT_INTERACTABLE: "continent_interactable",
   FALLBACK_MENU: "fallback_menu",
 });
 

@@ -52,25 +52,25 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T14:56:03.355Z",
-      "gitBranch": "gemini/continent-b4-highlands-fun",
-      "gitSha": "a47f0f4",
-      "gitFullSha": "a47f0f48a4cf834925fb6ec596f7e992a75d72a0",
+      "generatedAt": "2026-12-12T14:59:33.561Z",
+      "gitBranch": "gemini/continent-b2-harbor-shipyard",
+      "gitSha": "891fb8c",
+      "gitFullSha": "891fb8ce9c7c44271f9226011d178d076cde6e98",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 42021.3,
-      "taptapH5TotalMb": 41.04,
+      "taptapH5TotalKb": 42116.1,
+      "taptapH5TotalMb": 41.13,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 37622.8,
-      "taptapH5FileCount": 261,
-      "wechatStaticKb": 4398.5,
+      "taptapH5FileCount": 262,
+      "wechatStaticKb": 4493.3,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2679.1,
-        "root": 168.8
+        "src": 2772.9,
+        "root": 169.7
       },
-      "wechatFileCount": 182,
+      "wechatFileCount": 183,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-104",
+          "title": "中央大陆 V2（Wave 2A · Batch 2）：阳光大沙滩、深水港与四阶段运转造船厂（18 套 Wave 1B CC0 GLB 装配 + 码头可走碰撞 + Wave 3 NPC 买船出海接口）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b2-harbor-shipyard"
+        },
+        {
           "id": "ISSUE-106",
           "title": "中央大陆 V2（Wave 2C · Batch 4）：田园牧场立体英语词典、风车工坊与叶片跳跃、森林溪谷、山顶古堡与悬崖灯塔 + 山地滑板与溪流漂流",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/focus-clear-ocean-clutter"
-        },
-        {
-          "id": "ISSUE-100",
-          "title": "阳光岛彻底铲平为纯净空岛（移除全部建筑/道具/NPC/开场巨蟹与气泡）+ 下水/下潜快捷键统一改为 G",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/sunlight-flat-clean-g-dive"
         }
       ]
     },
@@ -5506,30 +5506,30 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/continent-b4-highlands-fun",
-    "gitSha": "a47f0f4",
-    "gitFullSha": "a47f0f48a4cf834925fb6ec596f7e992a75d72a0",
+    "gitBranch": "gemini/continent-b2-harbor-shipyard",
+    "gitSha": "891fb8c",
+    "gitFullSha": "891fb8ce9c7c44271f9226011d178d076cde6e98",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 42021.3,
-    "taptapH5TotalMb": 41.04,
+    "taptapH5TotalKb": 42116.1,
+    "taptapH5TotalMb": 41.13,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 37622.8,
-    "taptapH5FileCount": 261,
-    "wechatStaticKb": 4398.5,
+    "taptapH5FileCount": 262,
+    "wechatStaticKb": 4493.3,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2679.1,
-      "root": 168.8
+      "src": 2772.9,
+      "root": 169.7
     },
-    "wechatFileCount": 182,
+    "wechatFileCount": 183,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T14:56:03.355Z"
+    "generatedAt": "2026-12-12T14:59:33.561Z"
   }
 }
