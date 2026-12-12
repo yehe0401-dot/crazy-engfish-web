@@ -4,6 +4,7 @@ import { EventBus } from "../utils/utils.js";
 import { createAdventureState } from "../data/adventure.js";
 import { CONFIG } from "../data/config.js";
 import { INTRO_VESSEL_SPAWN, HARBOR_RAID_FISH } from "../data/vesselData.js";
+import { CONTINENT_PLAYER_SPAWN } from "../data/centralContinentLayout.js";
 import { createDefaultLighthouses } from "../systems/chartFog.js";
 
 export const events = new EventBus();
@@ -80,7 +81,14 @@ export function createDefaultState() {
       hour: CONFIG.time.startHour,
       weather: "clear",
       onIsland: true,
-      avatar: { mode: "island", islandId: "harbor_0", x: 0, y: 1.85, z: -14.5, yaw: 0 },
+      avatar: {
+        mode: "island",
+        islandId: "harbor_0",
+        x: CONTINENT_PLAYER_SPAWN.x,
+        y: CONTINENT_PLAYER_SPAWN.y,
+        z: CONTINENT_PLAYER_SPAWN.z,
+        yaw: CONTINENT_PLAYER_SPAWN.yaw,
+      },
     },
     journal: {}, // speciesId -> { count, bestSize, bestWeight, first, crowns: { large, small } }
     fishKnowledge: {}, // speciesId -> { discoveredLetters: ['A', ...] }

@@ -68,48 +68,49 @@ const FRAG_BODY = /* glsl */ `
 
   // 1. Breath-of-the-Wild Painterly Meadow Brushstrokes + Elevation Sunlight + Rolling Cloud Shadows!
   if ( isGrassTop > 0.01 ) {
-    float broadPatch = zFbm( zXZ * 0.075 );
-    vec2 strokeUV = vec2( zXZ.x * 0.36 + zXZ.y * 0.24, zXZ.y * 0.12 - zXZ.x * 0.09 );
-    float brush = zNoise( strokeUV * 2.0 ) * 0.65 + zNoise( zXZ * 0.95 ) * 0.35;
-    float elevWarm = smoothstep( 2.2, 8.8, vZPos.y );
-    vec3 shadowLush = diffuseColor.rgb * vec3( 0.84, 0.95, 0.87 );
-    vec3 sunlitLush = diffuseColor.rgb * mix( vec3( 1.12, 1.10, 0.86 ), vec3( 1.20, 1.14, 0.82 ), elevWarm );
-    vec3 paintedGrass = mix( shadowLush, sunlitLush, smoothstep( 0.24, 0.82, broadPatch * 0.74 + brush * 0.26 ) );
-    // Subtle moving Hyrule drifting cloud-shadow bands across the rolling hills!
-    float cloudDrift = zFbm( zXZ * 0.025 + vec2( uZTime * 0.032, uZTime * 0.018 ) );
-    float cloudShadow = mix( 0.89, 1.05, smoothstep( 0.36, 0.68, cloudDrift ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, paintedGrass * cloudShadow, isGrassTop * 0.82 );
+    float broadPatch = zFbm( zXZ * 0.022 );
+    vec2 strokeUV = vec2( zXZ.x * 0.22 + zXZ.y * 0.16, zXZ.y * 0.08 - zXZ.x * 0.06 );
+    float brush = zNoise( strokeUV * 1.8 ) * 0.65 + zNoise( zXZ * 0.68 ) * 0.35;
+    float elevWarm = smoothstep( 4.0, 95.0, vZPos.y );
+    vec3 shadowLush = diffuseColor.rgb * vec3( 0.86, 0.96, 0.89 );
+    vec3 sunlitLush = diffuseColor.rgb * mix( vec3( 1.11, 1.09, 0.88 ), vec3( 1.18, 1.13, 0.84 ), elevWarm );
+    vec3 paintedGrass = mix( shadowLush, sunlitLush, smoothstep( 0.22, 0.82, broadPatch * 0.72 + brush * 0.28 ) );
+    // Sweeping Hyrule drifting cloud-shadow bands gliding gracefully across 2km hills & valleys!
+    float cloudDrift = zFbm( zXZ * 0.0065 + vec2( uZTime * 0.014, uZTime * 0.009 ) );
+    float cloudShadow = mix( 0.90, 1.05, smoothstep( 0.36, 0.68, cloudDrift ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, paintedGrass * cloudShadow, isGrassTop * 0.78 );
   }
 
   // 2. Hyrule Stratified Coastal Limestone Cliffs + Organic Slope-Driven Mossy Crests (NO fixed-height rings!)
   if ( isCliffWall > 0.01 ) {
-    float warp = ( zNoise( zXZ * 0.18 ) - 0.5 ) * 1.15;
-    float strata = sin( ( vZPos.y + warp ) * 3.1 ) * 0.5 + 0.5;
-    float crack = zNoise( vec2( ( zXZ.x + zXZ.y ) * 0.48, vZPos.y * 1.05 ) );
-    vec3 rockDark = vec3( 0.58, 0.49, 0.38 );
-    vec3 rockLight = vec3( 0.90, 0.80, 0.65 );
-    vec3 cliffCol = mix( rockDark, rockLight, smoothstep( 0.22, 0.80, strata * 0.64 + crack * 0.36 ) );
-    // Organic lush mossy overhang lip wherever steep rock rolls smoothly into meadow crest (zUp 0.58..0.82)
-    float crestBand = smoothstep( 0.54, 0.78, zUp ) * smoothstep( 1.65, 2.65, vZPos.y );
-    float mossMask = clamp( crestBand * ( 0.45 + 0.75 * zNoise( zXZ * 0.38 ) ), 0.0, 1.0 );
-    cliffCol = mix( cliffCol, vec3( 0.44, 0.74, 0.32 ), mossMask * 0.75 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, cliffCol, isCliffWall * 0.84 );
+    float warp = ( zNoise( zXZ * 0.06 ) - 0.5 ) * 2.4;
+    float strata = sin( ( vZPos.y + warp ) * 1.15 ) * 0.5 + 0.5;
+    float fineStrata = sin( ( vZPos.y + warp * 0.5 ) * 3.1 ) * 0.5 + 0.5;
+    float crack = zNoise( vec2( ( zXZ.x + zXZ.y ) * 0.18, vZPos.y * 0.45 ) );
+    vec3 rockDark = vec3( 0.62, 0.53, 0.42 );
+    vec3 rockLight = vec3( 0.92, 0.83, 0.69 );
+    vec3 cliffCol = mix( rockDark, rockLight, smoothstep( 0.20, 0.82, strata * 0.46 + fineStrata * 0.22 + crack * 0.32 ) );
+    // Organic lush mossy overhang lip wherever steep rock rolls smoothly into meadow crest (zUp 0.54..0.78)
+    float crestBand = smoothstep( 0.54, 0.78, zUp ) * smoothstep( 2.2, 6.0, vZPos.y );
+    float mossMask = clamp( crestBand * ( 0.42 + 0.72 * zNoise( zXZ * 0.14 ) ), 0.0, 1.0 );
+    cliffCol = mix( cliffCol, vec3( 0.45, 0.75, 0.34 ), mossMask * 0.68 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, cliffCol, isCliffWall * 0.82 );
   }
 
   // 3. Soft Sunlit Beach Sand Ripples + Wet Shoreline Sheen
   if ( isBeachSand > 0.01 ) {
-    float ripple = sin( length( zXZ ) * 2.2 + zNoise( zXZ * 0.32 ) * 4.2 ) * 0.5 + 0.5;
-    float grain = zNoise( zXZ * 1.4 ) * 0.5 + 0.5;
-    vec3 sandMod = mix( vec3( 0.95, 0.92, 0.87 ), vec3( 1.04, 1.02, 0.98 ), ripple * 0.58 + grain * 0.42 );
-    float wet = 1.0 - smoothstep( 0.12, 0.68, vZPos.y );
+    float ripple = sin( ( zXZ.x * 0.28 + zXZ.y * 0.72 ) + zNoise( zXZ * 0.16 ) * 3.8 ) * 0.5 + 0.5;
+    float grain = zNoise( zXZ * 1.25 ) * 0.5 + 0.5;
+    vec3 sandMod = mix( vec3( 0.95, 0.92, 0.87 ), vec3( 1.04, 1.02, 0.98 ), ripple * 0.56 + grain * 0.44 );
+    float wet = 1.0 - smoothstep( 0.12, 0.72, vZPos.y );
     sandMod *= mix( vec3( 1.0 ), vec3( 0.84, 0.80, 0.74 ), wet );
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * sandMod, isBeachSand * 0.78 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * sandMod, isBeachSand * 0.76 );
   }
 
-  // 4. Clean Warm Sunlit Compacted Earth Village Footpaths (soft painterly variation, zero dirty noise!)
+  // 4. Clean Warm Sunlit Compacted Earth & Limestone Switchback Roads (soft painterly variation)
   if ( isDirtTrail > 0.01 ) {
-    float pathVar = zFbm( zXZ * 0.24 );
-    vec3 pathCol = diffuseColor.rgb * mix( vec3( 0.95, 0.91, 0.85 ), vec3( 1.05, 1.02, 0.96 ), smoothstep( 0.25, 0.78, pathVar ) );
+    float pathVar = zFbm( zXZ * 0.12 );
+    vec3 pathCol = diffuseColor.rgb * mix( vec3( 0.94, 0.90, 0.84 ), vec3( 1.06, 1.02, 0.95 ), smoothstep( 0.24, 0.78, pathVar ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, pathCol, isDirtTrail * 0.58 );
   }
 }

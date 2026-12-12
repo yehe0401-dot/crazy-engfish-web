@@ -293,6 +293,7 @@ export class OpeningCampaign {
   }
 
   startCrabRaid(S, { audio, effects, hud } = {}) {
+    if (SUNLIGHT_BLANK_FLAT_MODE) return false;
     if (!S?.openingQuest || S.openingQuest.crabRaidDone) return false;
     this.clearCrabRaid();
     const r = this.crabRaid;

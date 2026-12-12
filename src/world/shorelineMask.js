@@ -5,13 +5,15 @@
 
 import * as THREE from "three";
 import { sampleSunlightCoastSignedDist, CENTRAL_CONTINENT_DEV_FOCUS } from "./sunlightTerrainV2.js";
+import { CENTRAL_CONTINENT_V2_ENABLED, CONTINENT_BOUNDS } from "../data/centralContinentLayout.js";
+import { sampleContinentCoastSignedDist, evaluateContinentTerrain } from "../continent/continentTerrain.js";
 
-const DEFAULT_RES = 128; // Fast CPU rasterization (<4ms per cell shift), smooth bilinear GPU filtering
-const DEFAULT_SIZE = 440; // 440m x 440m world coverage around snapped origin
+const DEFAULT_RES = 256; // Covers the entire 2km x 1.5km continent smoothly with zero box edge at any altitude!
+const DEFAULT_SIZE = 2400; // Full continent + offshore coastal shelf coverage (baked once on continent, zero per-frame cost)
 const MAX_SHORE_DIST = 28.0;
 const MAX_DEPTH_M = 24.0;
-const RECENTER_THRESHOLD = 95.0;
-const CELL_SNAP = 32.0;
+const RECENTER_THRESHOLD = 320.0;
+const CELL_SNAP = 64.0;
 
 export class ShorelineMaskManager {
   constructor(resolution = DEFAULT_RES, coverageMeters = DEFAULT_SIZE) {
@@ -40,18 +42,39 @@ export class ShorelineMaskManager {
   /** Evaluates signed distance to nearest island shoreline and approximate seabed depth at world (wx, wz). */
   sampleWorldDepth(wx, wz, islands = []) {
     let minShoreDist = 999;
+    let continentDepthM = null;
 
-    // 1. Sunlight Island (harbor_0) exact signed coastal distance centered around (0, -54)
-    //    Wraps shallow turquoise water, caustics & swash foam tightly around every crescent bay & headland!
-    const lx = wx;
-    const lz = wz + 54;
-    const distSun = Math.hypot(lx, lz);
-    if (distSun < 115) {
-      const coastSD = sampleSunlightCoastSignedDist(lx, lz);
-      if (coastSD <= 0) {
-        minShoreDist = 0;
-      } else if (coastSD < minShoreDist) {
-        minShoreDist = coastSD;
+    // 1. Central Continent V2 (2km x 1.5km) or legacy Sunlight Island exact signed coastal distance
+    if (CENTRAL_CONTINENT_V2_ENABLED) {
+      if (
+        wx >= CONTINENT_BOUNDS.minX - 180 &&
+        wx <= CONTINENT_BOUNDS.maxX + 180 &&
+        wz >= CONTINENT_BOUNDS.minZ - 180 &&
+        wz <= CONTINENT_BOUNDS.maxZ + 180
+      ) {
+        const coastSD = sampleContinentCoastSignedDist(wx, wz);
+        if (coastSD <= 0) {
+          minShoreDist = 0;
+          continentDepthM = 0;
+        } else {
+          minShoreDist = coastSD;
+          if (coastSD < 150) {
+            const ev = evaluateContinentTerrain(wx, wz);
+            continentDepthM = Math.max(0, Math.min(MAX_DEPTH_M, -ev.y));
+          }
+        }
+      }
+    } else {
+      const lx = wx;
+      const lz = wz + 54;
+      const distSun = Math.hypot(lx, lz);
+      if (distSun < 115) {
+        const coastSD = sampleSunlightCoastSignedDist(lx, lz);
+        if (coastSD <= 0) {
+          minShoreDist = 0;
+        } else if (coastSD < minShoreDist) {
+          minShoreDist = coastSD;
+        }
       }
     }
 
@@ -72,17 +95,29 @@ export class ShorelineMaskManager {
     }
 
     const clampedShore = Math.max(0, Math.min(MAX_SHORE_DIST, minShoreDist));
-    // Realistic coastal shelf: gentle shallow slope near beach (0..12m), steeper drop-off beyond 12m
-    const t = clampedShore / MAX_SHORE_DIST;
-    const depthM = minShoreDist <= 0 ? 0 : Math.min(MAX_DEPTH_M, MAX_DEPTH_M * Math.pow(t, 1.35));
+    // Use real sculpted bathymetry when near Central Continent V2 (wide turquoise beach shelf vs deep harbor!)
+    let depthM;
+    if (continentDepthM !== null && (CENTRAL_CONTINENT_DEV_FOCUS || minShoreDist < 90)) {
+      depthM = continentDepthM;
+    } else {
+      const t = clampedShore / MAX_SHORE_DIST;
+      depthM = minShoreDist <= 0 ? 0 : Math.min(MAX_DEPTH_M, MAX_DEPTH_M * Math.pow(t, 1.35));
+    }
     return { shoreDist: clampedShore, depthM };
   }
 
   /** Rebuilds the local mask ONLY on cell shift or when custom islands change. */
   updateIfNeeded(centerX, centerZ, islands = [], force = false) {
-    const snappedX = Math.round(centerX / CELL_SNAP) * CELL_SNAP;
-    const snappedZ = Math.round(centerZ / CELL_SNAP) * CELL_SNAP;
-    const moved = Math.hypot(centerX - this.originX, centerZ - this.originZ);
+    // When on or near the 2km Central Continent V2, lock the 2400m shoreline mask onto the continent center
+    // so every single bay, beach, harbor & cliff across the entire 2km landmass renders with zero box edges!
+    const nearContinent =
+      CENTRAL_CONTINENT_V2_ENABLED &&
+      Math.hypot(centerX - CONTINENT_BOUNDS.centerX, centerZ - CONTINENT_BOUNDS.centerZ) < 1250;
+    const targetX = nearContinent ? CONTINENT_BOUNDS.centerX : centerX;
+    const targetZ = nearContinent ? CONTINENT_BOUNDS.centerZ : centerZ;
+    const snappedX = nearContinent ? targetX : Math.round(targetX / CELL_SNAP) * CELL_SNAP;
+    const snappedZ = nearContinent ? targetZ : Math.round(targetZ / CELL_SNAP) * CELL_SNAP;
+    const moved = Math.hypot(targetX - this.originX, targetZ - this.originZ);
     const islandCount = Array.isArray(islands) ? islands.length : 0;
 
     if (

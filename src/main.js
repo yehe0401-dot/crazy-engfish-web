@@ -107,6 +107,17 @@ import {
   SUNLIGHT_LANDMARKS,
   SUNLIGHT_BENCHES,
 } from "./world/sunlightTerrainV2.js";
+import {
+  CENTRAL_CONTINENT_V2_ENABLED,
+  CONTINENT_BOUNDS,
+  CONTINENT_PLAYER_SPAWN,
+  CONTINENT_CAMERA_PRESETS,
+} from "./data/centralContinentLayout.js";
+import {
+  sampleContinentCoastSignedDist,
+  sampleContinentCoastGradient,
+  sampleContinentHeight,
+} from "./continent/continentTerrain.js";
 import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { updateZeldaGrassSea } from "./zeldaGame/zeldaGrassSea.js";
@@ -216,7 +227,7 @@ const { renderer, scene, camera } = core;
 const gclock = new GameClock(S.world.hour);
 const rig = new CameraRig(camera);
 const water = new WaterSurface(scene, S.settings.quality);
-const shorelineMask = new ShorelineMaskManager(128, 440);
+const shorelineMask = new ShorelineMaskManager(256, 2400);
 const underwater = new UnderwaterWorld(scene, shorelineMask, { quality: "high" });
 const diveO2HudEl = document.getElementById("dive-oxygen-hud");
 const diveO2FillEl = document.getElementById("dive-o2-fill");
@@ -460,7 +471,16 @@ if (typeof window !== "undefined") {
       CAM06: { label: "半山茶馆与风车海角近景", pos: [-4, 7.6, -34], target: [-18, 5.6, -49] },
       CAM07: { label: "双峰灯塔与观景亭崖脊", pos: [24, 16.5, -42], target: [-4, 8.8, -74] },
       CAM08: { label: "临海渔具工坊与东湾沙滩", pos: [26, 6.4, -18], target: [14, 3.6, -38] },
+      ...CONTINENT_CAMERA_PRESETS,
     },
+    getContinentDebug: () => ({
+      hub: oceanLife.continentHub?.getDebugSummary?.() || null,
+      hdriLoaded: Boolean(scene.userData.hdriLoaded),
+      hdriSource: scene.userData.hdriSource || "procedural",
+      playerPos: { x: +player.position.x.toFixed(2), y: +player.position.y.toFixed(2), z: +player.position.z.toFixed(2) },
+      playerYaw: +charLookYaw.toFixed(3),
+      cameraPos: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) },
+    }),
     _overrideCam: null,
     setCam(idOrNull) {
       if (typeof location === "undefined" || !/^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname)) return false;
@@ -1940,16 +1960,44 @@ function disembarkToIsland(sz, landing, restoring = false) {
         meadow: { minX: sz.x - sz.radius, maxX: sz.x + sz.radius, minZ: sz.z - sz.radius, maxZ: sz.z + sz.radius, y: 1.0 },
       }
     : getIslandWalk(sz);
-  const fallback = sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE
-    ? new THREE.Vector3(sz.x, FLAT_ISLAND_Y, sz.z + (sz.islandOffsetZ ?? -54) + 26)
-    : new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
-  const spawnSpot = landing ? new THREE.Vector3(landing.x, landing.y, landing.z) : fallback;
-  const landingYaw = landing?.yaw ?? (sz.id === "harbor_0" ? 0 : Math.PI);
+  const fallback = sz.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED
+    ? new THREE.Vector3(CONTINENT_PLAYER_SPAWN.x, CONTINENT_PLAYER_SPAWN.y, CONTINENT_PLAYER_SPAWN.z)
+    : sz.id === "harbor_0" && SUNLIGHT_BLANK_FLAT_MODE
+      ? new THREE.Vector3(sz.x, FLAT_ISLAND_Y, sz.z + (sz.islandOffsetZ ?? -54) + 26)
+      : new THREE.Vector3(sz.x, pier.y, pier.maxZ - 2.3);
+  const isLegacyOldIslandSpawn =
+    sz.id === "harbor_0" &&
+    CENTRAL_CONTINENT_V2_ENABLED &&
+    Boolean(landing) &&
+    Math.abs((landing.x ?? 0) - 0) < 0.2 &&
+    (Math.abs((landing.z ?? 0) - (-14.5)) < 0.5 || Math.abs((landing.z ?? 0) - (-26)) < 0.5);
+  const spawnSpot = landing && !isLegacyOldIslandSpawn
+    ? new THREE.Vector3(landing.x, landing.y, landing.z)
+    : fallback.clone();
+  const landingYaw = isLegacyOldIslandSpawn
+    ? CONTINENT_PLAYER_SPAWN.yaw
+    : (landing?.yaw ?? (sz.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED ? CONTINENT_PLAYER_SPAWN.yaw : sz.id === "harbor_0" ? 0 : Math.PI));
   const extraWalkZones = [meadow];
   if (sz.id === "harbor_0") {
     const icZ = sz.z + (sz.islandOffsetZ ?? -54);
     const ir = sz.islandR ?? 42.0;
-    if (SUNLIGHT_BLANK_FLAT_MODE) {
+    if (CENTRAL_CONTINENT_V2_ENABLED) {
+      extraWalkZones[0] = {
+        minX: CONTINENT_BOUNDS.walkMinX,
+        maxX: CONTINENT_BOUNDS.walkMaxX,
+        minZ: CONTINENT_BOUNDS.walkMinZ,
+        maxZ: CONTINENT_BOUNDS.walkMaxZ,
+        y: CONTINENT_PLAYER_SPAWN.y,
+        bowTaper: 1.0,
+        sternTaper: 1.0,
+      };
+      const chk = sampleContinentHeight(spawnSpot.x, spawnSpot.z);
+      if (!chk.valid) {
+        spawnSpot.copy(fallback);
+      } else {
+        spawnSpot.y = chk.y;
+      }
+    } else if (SUNLIGHT_BLANK_FLAT_MODE) {
       extraWalkZones[0] = {
         minX: sz.x - 60, maxX: sz.x + 60,
         minZ: icZ - 60, maxZ: icZ + 60,
@@ -2496,9 +2544,11 @@ function travelTo(locId, silent = false) {
   } else if (startOnSunlight) {
     const harbor0 = getAllSafeZones().find((z) => z.id === "harbor_0");
     if (harbor0) {
-      const spawnPos = SUNLIGHT_BLANK_FLAT_MODE
-        ? { x: 0, y: FLAT_ISLAND_Y, z: -26, yaw: 0 }
-        : { x: 0, y: 1.85, z: -14.5, yaw: 0 };
+      const spawnPos = CENTRAL_CONTINENT_V2_ENABLED
+        ? { x: CONTINENT_PLAYER_SPAWN.x, y: CONTINENT_PLAYER_SPAWN.y, z: CONTINENT_PLAYER_SPAWN.z, yaw: CONTINENT_PLAYER_SPAWN.yaw }
+        : SUNLIGHT_BLANK_FLAT_MODE
+          ? { x: 0, y: FLAT_ISLAND_Y, z: -26, yaw: 0 }
+          : { x: 0, y: 1.85, z: -14.5, yaw: 0 };
       disembarkToIsland(harbor0, spawnPos, true);
     }
   } else if (savedAvatar?.mode === "swim") {
@@ -3274,7 +3324,8 @@ function enterWaterWithG() {
   let target = null;
 
   if (onIsland) {
-    for (let dist = 2.0; dist <= 72.0; dist += 1.5) {
+    const maxLookSearch = activeIslandZone?.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED ? 110.0 : 72.0;
+    for (let dist = 2.0; dist <= maxLookSearch; dist += 1.5) {
       const tx = from.x + dirX * dist;
       const tz = from.z + dirZ * dist;
       if (!oceanLife.isPointOnLand(tx, tz)) {
@@ -3283,6 +3334,20 @@ function enterWaterWithG() {
         target = new THREE.Vector3(wx, waterHeightAt(wx, wz) - 0.55, wz);
         break;
       }
+    }
+    if (!target && activeIslandZone?.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED) {
+      // Steepest-descent march along continent coastline SDF straight to the nearest clear ocean bay!
+      let px = from.x;
+      let pz = from.z;
+      for (let step = 0; step < 36; step++) {
+        const sd = sampleContinentCoastSignedDist(px, pz);
+        if (sd >= 4.2) break;
+        const grad = sampleContinentCoastGradient(px, pz);
+        const hop = Math.max(4.5, Math.min(48.0, -sd * 0.72 + 5.5));
+        px += grad.nx * hop;
+        pz += grad.nz * hop;
+      }
+      target = new THREE.Vector3(px, waterHeightAt(px, pz) - 0.55, pz);
     }
     if (!target && activeIslandZone) {
       const icZ = activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -54);
@@ -3402,11 +3467,17 @@ function validateCastLandingPoint(origin, velocity) {
   const landX = (origin?.x ?? 0) + (velocity?.x ?? 0) * tFlight;
   const landZ = (origin?.z ?? 0) + (velocity?.z ?? 0) * tFlight;
 
-  const localSunZ = landZ - (-54);
-  if (Math.hypot(landX, localSunZ) <= 52) {
-    const gSun = sampleSunlightGround({ x: landX, z: localSunZ });
-    if (gSun.valid) {
+  if (CENTRAL_CONTINENT_V2_ENABLED) {
+    if (sampleContinentCoastSignedDist(landX, landZ) <= 0.15) {
       return { valid: false, reason: "SOLID_LAND_SUNLIGHT", landX, landZ };
+    }
+  } else {
+    const localSunZ = landZ - (-54);
+    if (Math.hypot(landX, localSunZ) <= 52) {
+      const gSun = sampleSunlightGround({ x: landX, z: localSunZ });
+      if (gSun.valid) {
+        return { valid: false, reason: "SOLID_LAND_SUNLIGHT", landX, landZ };
+      }
     }
   }
   for (const sz of getAllSafeZones()) {
@@ -4678,7 +4749,7 @@ function tick() {
         hullRadius: shipColRadius,
         draftHeight: S.vessel.stage === 0 ? 0.05 : -0.35,
       });
-      if (shoreHit.hit) {
+      if (shoreHit?.hit) {
         colRes = {
           x: shoreHit.x,
           z: shoreHit.z,
@@ -5786,7 +5857,14 @@ function tick() {
     oceanLife.zeldaScenics.windmillBlades.rotation.z -= dt * 0.58;
   }
   sky.setCenter(viewX, viewZ);
-  sky.updateShadowFocus(viewX, viewZ, onIsland ? 42 : 65);
+  const viewY = swimmerView ? waterAvatar.y : onIsland ? player.position.y : 0;
+  sky.updateShadowFocus(viewX, viewZ, onIsland ? 52 : 65, viewY);
+  if (oceanLife.continentHub) {
+    oceanLife.continentHub.update(dt, {
+      cameraPos: camera.position,
+      focusPos: { x: viewX, y: viewY, z: viewZ },
+    });
+  }
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
   if (oceanLife.zeldaGrassSea) {
     updateZeldaGrassSea(oceanLife.zeldaGrassSea, scene, playerWorldPos, sky.dayFactor);
@@ -6009,7 +6087,11 @@ function tick() {
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
   rig.setAimYaw(openingCampaign.ridingBoat ? openingCampaign.escortBoat.rotation.y + Math.PI + charLookYaw : surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
   rig.setDiving(Boolean(swimming && diveDepth > 0.3));
-  rig.setOccluders(onIsland && activeIslandZone?.id === "harbor_0" ? (oceanLife.sunlightOccluders || []) : []);
+  rig.setOccluders(
+    onIsland && activeIslandZone?.id === "harbor_0"
+      ? (oceanLife.continentHub ? oceanLife.continentHub.getOccluders() : (oceanLife.sunlightOccluders || []))
+      : []
+  );
   rig.update(dt);
   if (typeof window !== "undefined" && window.__ISLAND_V2_ARCH__?._overrideCam) {
     const oc = window.__ISLAND_V2_ARCH__._overrideCam;

@@ -26,6 +26,12 @@ import {
 import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
 import { buildZeldaGrassSea } from "../zeldaGame/zeldaGrassSea.js";
 import { attachZeldaProp, populateZeldaSunlightScenics, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
+import { CENTRAL_CONTINENT_V2_ENABLED, CONTINENT_WORLD_ANCHOR } from "../data/centralContinentLayout.js";
+import {
+  sampleContinentCoastSignedDist,
+  sampleContinentHeight,
+} from "../continent/continentTerrain.js";
+import { createCentralContinentHub } from "../continent/continentHub.js";
 
 export const SUNLIGHT_BLANK_FLAT_MODE = true;
 export const CENTRAL_CONTINENT_DEV_FOCUS = true;
@@ -235,6 +241,9 @@ function sdRotatedRect(x, z, cx, cz, rotY, halfW, halfD) {
  * Shared by Terrain Mesh, Shoreline Foam, ShorelineMaskManager, OceanFish & Vessel Collision!
  */
 export function sampleSunlightCoastSignedDist(x, z) {
+  if (CENTRAL_CONTINENT_V2_ENABLED) {
+    return sampleContinentCoastSignedDist(x + CONTINENT_WORLD_ANCHOR.x, z + CONTINENT_WORLD_ANCHOR.z);
+  }
   if (SUNLIGHT_BLANK_FLAT_MODE) {
     // Clean, smooth blank flat island (radius ~46m) with subtle natural shore curve
     const a = Math.atan2(z, x);
@@ -989,6 +998,17 @@ export function isClearForSunlightGrass(x, z, h) {
 // =========================================================================
 
 export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
+  if (CENTRAL_CONTINENT_V2_ENABLED) {
+    const hub = createCentralContinentHub(islandGrp, { parentIsHarborLocal: true, quality: "high" });
+    const root = hub.root;
+    root.userData.continentHub = hub;
+    root.userData.shoreFoam = null;
+    root.userData.zeldaGrassSea = null;
+    root.userData.zeldaScenics = null;
+    root.userData.occluders = hub.getOccluders();
+    root.userData.colliders = hub.colliders;
+    return root;
+  }
   const mats = getSunlightMaterials();
   const P = SUNLIGHT_PALETTE;
   const root = new THREE.Group();
@@ -1438,6 +1458,14 @@ export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
  * Guarantees 0.000m vertical discrepancy on every rolling hill, curved road, terrace & cliff rim!
  */
 export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0 } = {}) {
+  if (CENTRAL_CONTINENT_V2_ENABLED) {
+    return sampleContinentHeight(
+      x + CONTINENT_WORLD_ANCHOR.x,
+      z + CONTINENT_WORLD_ANCHOR.z,
+      currentY,
+      { maxStepUp: Math.max(maxStepUp, 1.45), maxStepDown: Math.max(maxStepDown, 6.5) }
+    );
+  }
   if (SUNLIGHT_BLANK_FLAT_MODE) {
     const hf = sampleHeightfieldExact(x, z);
     if (!hf.inGrid || hf.y < 0.08) {

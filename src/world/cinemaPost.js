@@ -117,8 +117,8 @@ export class CinemaPostPipeline {
       fragmentShader: BRIGHT_FRAG,
       uniforms: {
         tDiffuse: { value: null },
-        uThreshold: { value: 0.94 },
-        uSoftKnee: { value: 0.42 },
+        uThreshold: { value: 1.14 },
+        uSoftKnee: { value: 0.36 },
       },
       depthTest: false,
       depthWrite: false,
@@ -140,8 +140,8 @@ export class CinemaPostPipeline {
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
-        uBloomStrength: { value: 0.20 },
-        uExposure: { value: 1.12 },
+        uBloomStrength: { value: 0.14 },
+        uExposure: { value: 1.04 },
         uDayFactor: { value: 1.0 },
         uUnderwater: { value: 0.0 },
       },

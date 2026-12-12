@@ -1,11 +1,63 @@
 // Renderer, scene, camera, lights and shared Zelda-style Toon gradient texture.
 
 import * as THREE from "three";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { CONFIG } from "../data/config.js";
 import { clamp } from "../utils/utils.js";
 import { setContactShadowStrength } from "../world/contactShadows.js";
 import { installStylizedLightingDefaults, bakeProceduralSkyEnvironment } from "../world/stylizedMaterials.js";
 import { CinemaPostPipeline } from "../world/cinemaPost.js";
+
+const POLYHAVEN_SEA_HDRI_PATH = "./assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr";
+
+/**
+ * Loads the free Poly Haven (CC0) sunlit clear-sea HDRI via RGBELoader and compiles it into a
+ * prefiltered PMREM environment map on Web browsers (instant procedural sky fallback stays active
+ * for frame 0, WeChat mini-game, and headless test environments).
+ */
+function upgradeSceneWithPolyHavenHDRI(renderer, scene, { intensity = 0.78 } = {}) {
+  if (
+    !renderer ||
+    !scene ||
+    isWechatMiniGame() ||
+    typeof window === "undefined" ||
+    typeof THREE.PMREMGenerator !== "function"
+  ) {
+    return;
+  }
+  const loader = new RGBELoader();
+  loader.load(
+    POLYHAVEN_SEA_HDRI_PATH,
+    (hdrTex) => {
+      let pmrem = null;
+      try {
+        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+        pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envRT = pmrem.fromEquirectangular(hdrTex);
+        const prevEnv = scene.environment;
+        scene.environment = envRT.texture;
+        if ("environmentIntensity" in scene) scene.environmentIntensity = intensity;
+        scene.userData.envBaseIntensity = intensity;
+        scene.userData.hdriLoaded = true;
+        scene.userData.hdriSource = "polyhaven_sunlight_clear_sea_1k";
+        scene.userData.hdriEnvRT = envRT;
+        if (prevEnv && prevEnv !== envRT.texture && !prevEnv.userData?.shared) {
+          prevEnv.dispose?.();
+        }
+      } catch (err) {
+        console.warn("Poly Haven HDRI PMREM bake skipped:", err?.message || err);
+      } finally {
+        hdrTex?.dispose?.();
+        pmrem?.dispose?.();
+      }
+    },
+    undefined,
+    (err) => {
+      console.warn("Poly Haven HDRI load fallback to procedural sky IBL:", err?.message || err);
+    }
+  );
+}
 
 /** True inside the WeChat mini-game runtime (global `wx` with mini-game APIs, no DOM window chrome). */
 export function isWechatMiniGame() {
@@ -46,19 +98,20 @@ export function createCore(container) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  // Soft painterly atmospheric haze (Hyrule horizon)
-  scene.fog = new THREE.FogExp2(0x9be2ea, 0.0014);
+  // Soft painterly atmospheric haze (Hyrule / Mediterranean horizon)
+  scene.fog = new THREE.FogExp2(0xaedff8, 0.00058);
 
-  // VISUAL_P1-1: unified stylized lighting (warm sun / cool shadow, Fresnel rim, contact AO)
-  // + ONE lightweight PMREM env map baked from a procedural gradient sky (no HDR file, WeChat-safe).
+  // VISUAL_P1-1 + Central Continent V2: unified stylized lighting + frame-0 procedural sky IBL
+  // upgraded asynchronously to real free Poly Haven (CC0) Clear Sea HDRI PMREM on Web browsers.
   installStylizedLightingDefaults();
-  bakeProceduralSkyEnvironment(renderer, scene, { size: 64, intensity: 0.5 });
+  bakeProceduralSkyEnvironment(renderer, scene, { size: 64, intensity: 0.55 });
+  upgradeSceneWithPolyHavenHDRI(renderer, scene, { intensity: 0.78 });
 
   const camera = new THREE.PerspectiveCamera(
     CONFIG.camera.fov,
     window.innerWidth / window.innerHeight,
     0.1,
-    5000
+    6500
   );
   camera.position.set(0, 3, 8);
 
@@ -66,7 +119,7 @@ export function createCore(container) {
   sunLight.position.set(-35, 55, 30);
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 220;
+  sunLight.shadow.camera.far = 280;
   sunLight.shadow.camera.left = -48;
   sunLight.shadow.camera.right = 48;
   sunLight.shadow.camera.top = 48;

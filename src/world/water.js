@@ -415,28 +415,74 @@ const FRAG = /* glsl */ `
   varying float vFogDepth;
   varying float vDisturb;
 
-  // Fast loop-free stylized Wind Waker foam interference pattern
-  float fastFoamWeb(vec2 p, float t) {
-    float a = sin(p.x * 2.1 + sin(p.y * 1.6 + t * 0.7));
-    float b = sin(p.y * 2.3 - cos(p.x * 1.5 - t * 0.55));
-    float c = sin((p.x + p.y) * 1.45 + t * 0.45);
-    return abs(a + b * 0.75 + c * 0.45);
+  // Smooth hash & 2D value-noise with analytical derivatives (100% organic liquid ripples, ZERO waffle grid or zebra lines!)
+  float oHash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.53);
+    return fract(p.x * p.y);
   }
 
-  // Loop-free triangle-interference caustics (0 texture bytes, ~6 ALU ops)
+  // Returns vec3(value, dVal/dx, dVal/dy) with smooth C2 quintic interpolation
+  vec3 oNoiseGrad(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+
+    float a = oHash(i);
+    float b = oHash(i + vec2(1.0, 0.0));
+    float c = oHash(i + vec2(0.0, 1.0));
+    float d = oHash(i + vec2(1.0, 1.0));
+
+    float k0 = a;
+    float k1 = b - a;
+    float k2 = c - a;
+    float k3 = a - b - c + d;
+
+    float val = k0 + k1 * u.x + k2 * u.y + k3 * u.x * u.y;
+    vec2 grad = du * vec2(k1 + k3 * u.y, k2 + k3 * u.x);
+    return vec3(val, grad);
+  }
+
+  // Multi-scale domain-warped organic liquid water ripples (silky at eye-level & clean from 320m aerial view!)
+  vec3 sampleMicroRipples(vec2 p, float t, float detailFade) {
+    // Rotated coordinates prevent axis-aligned patterns
+    vec2 p1 = vec2(p.x * 0.86 - p.y * 0.51, p.x * 0.51 + p.y * 0.86) * 0.14 + vec2(t * 0.24, -t * 0.17);
+    vec2 p2 = vec2(p.x * 0.42 + p.y * 0.91, -p.x * 0.91 + p.y * 0.42) * 0.34 + vec2(-t * 0.32, t * 0.28);
+    vec2 p3 = vec2(p.x * 0.77 - p.y * 0.64, p.x * 0.64 + p.y * 0.77) * 0.78 + vec2(t * 0.46, t * 0.35);
+
+    vec3 n1 = oNoiseGrad(p1);
+    vec3 n2 = oNoiseGrad(p2 + n1.yz * 0.42);
+    vec3 n3 = oNoiseGrad(p3 - n2.yz * 0.28);
+
+    // Combine broad liquid swells (visible even from distance) + crisp sunlit capillary shimmer (near)
+    float midFade = 1.0 - smoothstep(260.0, 1450.0, vFogDepth);
+    vec2 grad = (n1.yz * 0.09 * midFade) + (n2.yz * 0.065 + n3.yz * 0.042) * detailFade;
+    float glintVal = clamp(n2.x * 0.52 + n3.x * 0.48, 0.0, 1.0);
+    return vec3(grad.x, grad.y, glintVal);
+  }
+
+  // Soft organic shoreline breakup noise (gentle lacy beach swash, zero open-sea lines)
+  float shoreOrganicNoise(vec2 p, float t) {
+    vec3 nA = oNoiseGrad(p * 0.22 + vec2(t * 0.14, -t * 0.11));
+    vec3 nB = oNoiseGrad(p * 0.51 - vec2(t * 0.18, t * 0.15) + nA.yz * 0.35);
+    return clamp(nA.x * 0.58 + nB.x * 0.42, 0.0, 1.0);
+  }
+
+  // Loop-free shallow sunlight caustics over golden sandy shoals
   float shallowCaustics(vec2 p, float t) {
-    float a = sin(p.x * 1.7 + t * 1.1 + sin(p.y * 1.3 - t * 0.6));
-    float b = sin(p.y * 1.9 - t * 0.9 + sin(p.x * 1.1 + t * 0.7));
-    float c = sin((p.x - p.y) * 1.25 + t * 0.8);
+    float a = sin(p.x * 1.45 + t * 0.95 + sin(p.y * 1.15 - t * 0.55));
+    float b = sin(p.y * 1.65 - t * 0.82 + sin(p.x * 0.98 + t * 0.62));
+    float c = sin((p.x - p.y) * 1.10 + t * 0.72);
     float v = abs(a + b + c) / 3.0;
-    return pow(1.0 - v, 6.0);
+    return pow(clamp(1.0 - v, 0.0, 1.0), 5.5);
   }
 
   void main() {
     vec2 wp = vWorldPos.xz;
     vec2 rel = wp - uVesselPos;
     float dist = length(rel);
-    vec3 N = normalize(vNormal);
+    vec3 baseN = normalize(vNormal);
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
@@ -444,8 +490,8 @@ const FRAG = /* glsl */ `
     // through a ~48.6 deg cone toward the sun; outside the cone total internal reflection (deep teal).
     if (!gl_FrontFacing) {
       vec3 Ru = -V;
-      float cosI = clamp(dot(Ru, N), 0.0, 1.0);
-      vec3 Tr = refract(Ru, -N, 1.333);
+      float cosI = clamp(dot(Ru, baseN), 0.0, 1.0);
+      vec3 Tr = refract(Ru, -baseN, 1.333);
       float win = smoothstep(0.625, 0.70, cosI);
       float rim = smoothstep(0.58, 0.655, cosI) * (1.0 - smoothstep(0.665, 0.75, cosI));
       float dayU = mix(0.28, 1.0, uDayFactor);
@@ -454,88 +500,133 @@ const FRAG = /* glsl */ `
       float sunD = dot(Tr, Tr) > 1e-4 ? max(dot(normalize(Tr), L), 0.0) : 0.0;
       skyU += uSunColor * (pow(sunD, 70.0) * 2.4 + pow(sunD, 7.0) * 0.32) * dayU;
       vec3 tirU = uFogColor * 0.6 + uShallowColor * 0.06;
-      float rip = 1.0 - smoothstep(0.05, 0.22, fastFoamWeb(wp * 0.34 + vec2(uTime * 0.07, uTime * 0.05), uTime));
+      float rip = shoreOrganicNoise(wp * 0.45, uTime * 1.1);
       vec3 colU = mix(tirU, skyU, win);
       colU += vec3(0.55, 0.92, 1.0) * rim * 0.6 * dayU;
-      colU += vec3(0.62, 0.95, 1.0) * rip * (0.08 + 0.22 * win) * dayU;
+      colU += vec3(0.62, 0.95, 1.0) * rip * (0.06 + 0.16 * win) * dayU;
       float fogU = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
       gl_FragColor = vec4(mix(colU, uFogColor, clamp(fogU, 0.0, 1.0)), 1.0);
       return;
     }
-    // Real coast-attached shallows: shoreline mask drives depth tint (no more vessel-following spotlight)
+
+    // 1. Silky Micro-Wave Normal Perturbation (organic value-noise gradient -> ZERO horizontal zebra stripes or waffle grid!)
+    float detailFade = 1.0 - smoothstep(140.0, 920.0, vFogDepth);
+    vec3 micro = sampleMicroRipples(wp * (0.9 + 0.1 * uFoamScale), uTime, detailFade);
+    // Soften coarse parallel swell normal tilt in calm bays so water stays glassy and organic
+    float swellNormW = clamp(uWaveScale * 1.15, 0.16, 1.0);
+    vec3 calmBaseN = normalize(mix(vec3(0.0, 1.0, 0.0), baseN, swellNormW));
+    vec3 N = normalize(vec3(calmBaseN.x - micro.x * 1.35, calmBaseN.y, calmBaseN.z - micro.y * 1.35));
+
+    // 2. Real Coast-Attached Zelda Bathymetry Gradient (Crystal Sand-Aqua -> Turquoise -> Cerulean -> Deep Sapphire)
     float shoreDist = 28.0;
     float seabedDepth = 24.0;
     float maskW = 0.0;
     if (uShorelineRect.w > 0.5) {
       vec2 muv = (wp - uShorelineRect.xy) / uShorelineRect.z + 0.5;
       vec2 edge = min(muv, 1.0 - muv);
-      maskW = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+      maskW = smoothstep(0.0, 0.12, min(edge.x, edge.y));
       vec4 m = texture2D(uShorelineMask, clamp(muv, 0.002, 0.998));
       shoreDist = mix(28.0, m.r * 28.0, maskW);
       seabedDepth = mix(24.0, m.g * 24.0, maskW);
     }
-    float depthT = uShorelineRect.w > 0.5
-      ? clamp(max(shoreDist / 16.0, seabedDepth / 20.0), 0.0, 1.0)
-      : clamp((dist - 8.0) / 110.0, 0.0, 1.0);
-    vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.0, 1.0, depthT));
 
-    vec3 waterCol = mix(baseCol * 0.72, baseCol * 1.18, smoothstep(0.12, 0.86, vCrest));
-    float sss = smoothstep(0.48, 0.92, vCrest) * clamp(0.18 + uWaveScale * 0.35, 0.0, 0.85);
-    waterCol += vec3(0.10, 0.52, 0.62) * sss;
+    float shoreEdge = maskW * (1.0 - smoothstep(0.0, 3.6, shoreDist));
+    float shallowBand = uShorelineRect.w > 0.5
+      ? clamp(max(shoreDist / 22.0, seabedDepth / 8.5), 0.0, 1.0)
+      : clamp((dist - 12.0) / 140.0, 0.0, 1.0);
+    float deepBand = uShorelineRect.w > 0.5
+      ? clamp(seabedDepth / 20.0, 0.0, 1.0)
+      : clamp((dist - 40.0) / 360.0, 0.0, 1.0);
 
-    float ndotl = clamp(dot(N, L) * 0.45 + 0.62, 0.52, 1.14);
+    vec3 sandGlassCol = mix(uShallowColor, vec3(0.45, 0.88, 0.82), 0.45);
+    vec3 midCerulean = mix(uShallowColor, uDeepColor, 0.54) * vec3(0.92, 1.02, 1.08);
+    vec3 waterCol = mix(uShallowColor, midCerulean, smoothstep(0.0, 1.0, shallowBand));
+    waterCol = mix(waterCol, uDeepColor, smoothstep(0.16, 1.0, deepBand));
+    waterCol = mix(waterCol, sandGlassCol, shoreEdge * 0.55 * uDayFactor);
+
+    // Subtle organic wave-body depth modulation & emerald-cyan subsurface scattering through sunlit crests
+    waterCol *= mix(0.93, 1.06, smoothstep(0.15, 0.88, vCrest));
+    float sunBack = pow(max(dot(V, -L), 0.0), 3.0) * 0.55 + 0.45;
+    float sss = smoothstep(0.46, 0.92, vCrest) * sunBack * clamp(0.12 + uWaveScale * 0.30, 0.0, 0.68);
+    waterCol += vec3(0.05, 0.42, 0.52) * sss * mix(0.18, 1.0, uDayFactor);
+
+    // Soft diffuse sunlight lift across liquid wave slopes
+    float ndotl = clamp(dot(N, L) * 0.32 + 0.72, 0.62, 1.08);
     waterCol *= ndotl;
 
-    // Stylized Wind Waker foam webbing (crisp & dreamy white ocean lace!)
-    vec2 uv1 = wp * (0.28 * uFoamScale) + vec2(0.0, uTime * 0.32);
-    float edge1 = fastFoamWeb(uv1, uTime);
-    float web = (1.0 - smoothstep(0.04, 0.17, edge1)) * (1.0 - smoothstep(40.0, 185.0, dist)) * 0.36;
-
-    vec2 uFrag = fract(wp / 60000.0);
-    float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;
-    float ridgeFoam = smoothstep(0.64, 0.88, vCrest + (foamNoise - 0.4) * 0.14) * clamp((uWaveScale - 0.35) * 0.65, 0.0, 0.96);
-    float foam = clamp(web + ridgeFoam + vDisturb * 0.24 * smoothstep(0.35, 0.85, vCrest), 0.0, 0.98);
-
-    // Coast-attached breaking foam: steady contact lip + 2 shoreward-marching swash lines (0..4.5m)
-    float shoreBand = maskW * (1.0 - smoothstep(0.6, 4.5, shoreDist));
-    if (shoreBand > 0.001) {
-      float breakup = fastFoamWeb(wp * 0.42, uTime * 0.8);
-      float swashA = smoothstep(0.80, 0.97, sin(shoreDist * 1.45 + uTime * 1.6 + breakup * 0.55));
-      float swashB = smoothstep(0.84, 0.98, sin(shoreDist * 1.10 + uTime * 1.15 + 2.1 - breakup * 0.4));
-      float lip = 1.0 - smoothstep(0.25, 1.3, shoreDist + breakup * 0.35);
-      float shoreFoam = clamp(lip * 0.85 + (swashA * 0.75 + swashB * 0.55) * (0.55 + 0.45 * smoothstep(0.05, 0.5, breakup)), 0.0, 1.0);
-      foam = max(foam, shoreFoam * shoreBand * 0.92);
-    }
-
-    // Daytime shallow seabed caustics (shoreDist < 10m), fades under foam
-    float causticW = maskW * (1.0 - smoothstep(4.0, 10.0, shoreDist)) * smoothstep(0.25, 0.6, uDayFactor);
+    // 3. Crystal-Clear Shallow Seabed Sunlight Caustics (only in clear shallow coastal water < 12m!)
+    float causticW = maskW * (1.0 - smoothstep(3.5, 13.0, shoreDist)) * (1.0 - smoothstep(3.5, 8.5, seabedDepth)) * smoothstep(0.25, 0.65, uDayFactor);
     if (causticW > 0.001) {
-      float caus = shallowCaustics(wp * 0.55, uTime);
-      waterCol += vec3(0.55, 0.85, 0.72) * caus * causticW * (1.0 - foam) * 0.42;
+      float caus = shallowCaustics(wp * 0.40 + micro.xy * 1.6, uTime);
+      waterCol += vec3(0.46, 0.84, 0.78) * caus * causticW * 0.34;
     }
 
+    // 4. Physical Schlick Fresnel Sky Reflection (balanced so jewel-blue depth reads cleanly at low eye level!)
+    float ndotv = clamp(dot(V, N), 0.0, 1.0);
+    float fresnel = 0.025 + 0.975 * pow(1.0 - ndotv, 4.6);
+    vec3 reflDir = reflect(-V, N);
+    float reflElev = clamp(reflDir.y, 0.0, 1.0);
+    vec3 skyZenith = mix(vec3(0.06, 0.14, 0.30), vec3(0.14, 0.50, 0.88), uDayFactor);
+    vec3 skyHorizon = mix(uFogColor * 0.80, mix(uFogColor, vec3(0.76, 0.92, 0.99), 0.25), uDayFactor);
+    vec3 skyRefl = mix(skyHorizon, skyZenith, smoothstep(0.0, 0.55, reflElev));
+    waterCol = mix(waterCol, skyRefl, clamp(fresnel * 0.48, 0.0, 0.54));
+
+    // 5. Soft Coast-Hugging Shoreline Swash Foam ONLY (ZERO cheap open-sea white-line grid!)
+    float foam = 0.0;
+    // Only subtle natural storm whitecaps in genuinely rough outer seas (uWaveScale > 0.85) or sea monster surge
+    if (uWaveScale > 0.85 || vDisturb > 0.05) {
+      float organicCrest = shoreOrganicNoise(wp * 0.22, uTime * 0.9);
+      float stormFoam = smoothstep(0.78, 0.95, vCrest + (organicCrest - 0.5) * 0.16) * clamp((uWaveScale - 0.85) * 0.42, 0.0, 0.65);
+      foam = max(foam, stormFoam + vDisturb * 0.22 * smoothstep(0.45, 0.88, vCrest));
+    }
+
+    // Gentle, soft shore-hugging swash ribbons where turquoise water laps golden beaches & harbor quays (0..5.4m)
+    float shoreBand = maskW * (1.0 - smoothstep(0.3, 5.4, shoreDist));
+    if (shoreBand > 0.001) {
+      float n1 = shoreOrganicNoise(wp * 0.28, uTime * 0.55);
+      float n2 = shoreOrganicNoise(wp * 0.62 + vec2(4.7, -2.3), uTime * 0.72);
+      float breath = sin(uTime * 1.1 + n1 * 2.4) * 0.42;
+      float contactLip = 1.0 - smoothstep(0.12, 1.45, shoreDist + (n1 - 0.5) * 0.95 - breath * 0.35);
+      float swashPhaseA = shoreDist * 1.15 + uTime * 1.2 + n1 * 1.6;
+      float swashPhaseB = shoreDist * 0.82 + uTime * 0.88 + 2.3 - n2 * 1.3;
+      float swashA = smoothstep(0.74, 0.96, sin(swashPhaseA)) * (1.0 - smoothstep(1.2, 4.2, shoreDist));
+      float swashB = smoothstep(0.78, 0.98, sin(swashPhaseB)) * (1.0 - smoothstep(1.8, 5.2, shoreDist));
+      float breakup = smoothstep(0.24, 0.74, n1 * 0.58 + n2 * 0.42);
+      float shoreFoam = clamp(contactLip * 0.80 + (swashA * 0.50 + swashB * 0.34) * breakup, 0.0, 0.84);
+      foam = max(foam, shoreFoam * shoreBand);
+    }
+
+    // 6. Sunlit Golden Shimmer & Dancing Diamond Glints (阳光碎金波光!)
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 46.0);
-    float sparkle = step(0.45, spec) * 0.55 + step(0.78, spec) * 0.65;
+    float ndoth = max(dot(N, H), 0.0);
+    float broadSheen = pow(ndoth, 46.0) * 0.46;
+    float tightGlint = pow(ndoth, 240.0) * 1.85;
+    float diamondSparkle = smoothstep(0.92, 0.992, ndoth) * smoothstep(0.42, 0.88, micro.z) * 1.95 * (0.25 + 0.75 * detailFade);
+    vec3 glintTint = mix(vec3(0.78, 0.90, 1.0), uSunColor * vec3(1.08, 0.96, 0.74), uDayFactor);
+    vec3 sunGlitter = glintTint * (broadSheen + tightGlint + diamondSparkle) * (1.0 - foam * 0.78);
 
-    float fresnel = pow(1.0 - max(dot(V, N), 0.0), 3.0);
-    waterCol = mix(waterCol, mix(uFogColor, uShallowColor, 0.25), fresnel * 0.35);
-
+    // 7. Day/Night modulation, subtle harbor glow & soft foam composite
     float nightFactor = 1.0 - uDayFactor;
-    float lanternPool = 1.0 - smoothstep(18.0, 82.0, dist);
-    float nightVis = mix(0.38, 1.04, lanternPool);
-
-    float lightMod = mix(nightVis, 1.08, uDayFactor);
+    float lanternPool = 1.0 - smoothstep(18.0, 92.0, dist);
+    float lightMod = mix(mix(0.42, 1.02, lanternPool), 1.04, uDayFactor);
     vec3 col = waterCol * lightMod;
-    col += vec3(0.22, 0.18, 0.09) * lanternPool * nightFactor * (0.65 + vCrest * 0.6);
-    col = mix(col, uFoamColor * mix(mix(0.45, 0.98, lanternPool), 1.0, uDayFactor), foam);
-    float harborLight = uHarborLight.z > 0.01
-      ? 1.0 - smoothstep(8.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
-    col += vec3(0.18, 0.28, 0.25) * harborLight * mix(1.0, 0.32, uDayFactor);
-    col += uSunColor * sparkle * mix(0.38 + lanternPool * 0.45, 0.95, uDayFactor);
+    col += vec3(0.20, 0.16, 0.09) * lanternPool * nightFactor * (0.55 + vCrest * 0.45);
+    col = mix(col, uFoamColor * mix(mix(0.48, 0.96, lanternPool), 0.98, uDayFactor), foam * 0.86);
 
-    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
-    col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+    float harborLight = uHarborLight.z > 0.01
+      ? 1.0 - smoothstep(10.0, uHarborLight.z, length(wp - uHarborLight.xy)) : 0.0;
+    col += vec3(0.14, 0.24, 0.22) * harborLight * mix(0.85, 0.22, uDayFactor);
+    col += sunGlitter * mix(0.42 + lanternPool * 0.35, 0.96, uDayFactor);
+
+    // 8. Far-Horizon Rayleigh Atmospheric Scattering Blue Haze + Warm Sun-Side Mie Horizon Glow!
+    float expFog = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+    float horizonScatter = smoothstep(420.0, 2950.0, vFogDepth) * 0.88;
+    float fogFactor = clamp(max(expFog, horizonScatter), 0.0, 1.0);
+    vec3 viewRay = normalize(vWorldPos - cameraPosition);
+    float sunAz = pow(max(dot(normalize(vec2(viewRay.x, viewRay.z) + vec2(1e-4)), normalize(vec2(L.x, L.z) + vec2(1e-4))), 0.0), 4.0);
+    vec3 horizonHaze = mix(uFogColor, vec3(0.68, 0.89, 0.99), 0.28 * uDayFactor);
+    horizonHaze += uSunColor * vec3(1.0, 0.82, 0.56) * sunAz * 0.16 * uDayFactor;
+    col = mix(col, horizonHaze, fogFactor);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -603,10 +694,10 @@ export class WaterSurface {
 
     // RISK-008 fix (PERFECT_03): Exact zero-overlap inner plane + square-hole outer ocean skirt.
     // Inner plane spans [-150, 150] x [-150, 150]; outer skirt consists of 4 non-overlapping bands
-    // stitched directly along |x| = 150 and |z| = 150 out to 2400m -> zero Z-fighting, zero gap!
+    // stitched directly along |x| = 150 and |z| = 150 out to 3400m -> zero Z-fighting, boundless horizon!
     const segs = this.quality === "high" ? 84 : 60;
     const innerHalf = 150;
-    const outerExtent = 2400;
+    const outerExtent = 3400;
     const innerGeo = new THREE.PlaneGeometry(innerHalf * 2, innerHalf * 2, segs, segs);
     const innerMesh = new THREE.Mesh(innerGeo, material);
     innerMesh.rotation.x = -Math.PI / 2;

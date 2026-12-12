@@ -22,6 +22,11 @@ import {
   CENTRAL_CONTINENT_DEV_FOCUS,
   L1_Y,
 } from "./sunlightTerrainV2.js";
+import { CENTRAL_CONTINENT_V2_ENABLED } from "../data/centralContinentLayout.js";
+import {
+  sampleContinentCoastSignedDist,
+  sampleContinentCoastGradient,
+} from "../continent/continentTerrain.js";
 import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
@@ -671,10 +676,12 @@ export class OceanLifeManager {
     islandGrp.position.set(0, rise, iz);
 
     if (sz.id === "harbor_0") {
-      // Sunlight Island V2 Step 1: 3-Tier Stereoscopic Terrain, Coastline Cliffs, Stepped Ramps & Curved Ring Roads!
+      // Central Continent V2 (2km x 1.5km) or Sunlight Island V4 terrain assembly
       const v3Terrain = buildSunlightTerrainV2(islandGrp, ir);
+      islandGrp.userData.continentHub = v3Terrain.userData.continentHub || null;
       islandGrp.userData.shoreFoam = v3Terrain.userData.shoreFoam;
       islandGrp.userData.terrainOccluders = v3Terrain.userData.occluders || [];
+      this.continentHub = v3Terrain.userData.continentHub || null;
       this.zeldaGrassSea = v3Terrain.userData.zeldaGrassSea || null;
       this.zeldaScenics = v3Terrain.userData.zeldaScenics || null;
     } else {
@@ -1403,12 +1410,17 @@ export class OceanLifeManager {
       const dx = x - lm.mesh.position.x;
       const dz = z - lm.mesh.position.z;
       if (lm.islandId === "harbor_0") {
-        if (Math.hypot(dx, dz) < 64 && sampleSunlightCoastSignedDist(dx, dz) <= 0.4) return true;
+        if (CENTRAL_CONTINENT_V2_ENABLED) {
+          if (sampleContinentCoastSignedDist(x, z) <= 0.4) return true;
+        } else if (Math.hypot(dx, dz) < 64 && sampleSunlightCoastSignedDist(dx, dz) <= 0.4) {
+          return true;
+        }
         continue;
       }
       if (dx * dx + dz * dz <= lm.radius * lm.radius) return true;
     }
     for (const sz of getAllSafeZones()) {
+      if (sz.id === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED) continue;
       const iz = sz.z + (sz.islandOffsetZ ?? -28);
       const ir = sz.islandR ?? 15.0;
       if (Math.abs(x - sz.x) <= 2.9 && z >= iz + ir - 3.2 && z <= iz + ir + 7.4) return true;
@@ -1426,6 +1438,8 @@ export class OceanLifeManager {
     const out = [];
     for (const lm of this.landmarks) {
       if (!lm.isIsland) continue;
+      // Central Continent V2 uses exact SDF shoreline collision in resolveIslandCollision (supports deep harbor bay entry!)
+      if (lm.islandId === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED) continue;
       const pos = nearestWorldPosition(anchor, lm.mesh.position);
       out.push({
         x: pos.x,
@@ -1445,6 +1459,18 @@ export class OceanLifeManager {
     let hitIsland = null;
     for (const lm of this.landmarks) {
       if (!lm.isIsland) continue;
+      if (lm.islandId === "harbor_0" && CENTRAL_CONTINENT_V2_ENABLED) {
+        const coastSD = sampleContinentCoastSignedDist(x, z);
+        const minClear = shipRadius + 0.8;
+        if (coastSD < minClear) {
+          const grad = sampleContinentCoastGradient(x, z);
+          const push = minClear - coastSD + 0.18;
+          x += grad.nx * push;
+          z += grad.nz * push;
+          hitIsland = { label: lm.label, nx: grad.nx, nz: grad.nz };
+        }
+        continue;
+      }
       const dx = worldDelta(lm.mesh.position.x, x);
       const dz = worldDelta(lm.mesh.position.z, z);
       const effR = lm.islandId === "harbor_0"

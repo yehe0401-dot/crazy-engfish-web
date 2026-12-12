@@ -52,25 +52,25 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T13:16:20.336Z",
-      "gitBranch": "gemini/focus-clear-ocean-clutter",
-      "gitSha": "e21d2e7",
-      "gitFullSha": "e21d2e7304f13f7eeef199d80c3525977639d8d8",
+      "generatedAt": "2026-12-12T13:52:49.006Z",
+      "gitBranch": "gemini/continent-b1-terrain-ocean",
+      "gitSha": "66a7803",
+      "gitFullSha": "66a7803754aafa38c4cffa70132670b9c601a527",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 6636.9,
-      "taptapH5TotalMb": 6.48,
+      "taptapH5TotalKb": 7916.5,
+      "taptapH5TotalMb": 7.73,
       "taptapH5BudgetKb": 307200,
-      "taptapH5HqKb": 2585.7,
-      "taptapH5FileCount": 214,
-      "wechatStaticKb": 4051.1,
+      "taptapH5HqKb": 3742.5,
+      "taptapH5FileCount": 220,
+      "wechatStaticKb": 4174,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
-        "vendor": 737.3,
-        "src": 2371.7,
-        "root": 164.8
+        "vendor": 773.3,
+        "src": 2457.5,
+        "root": 165.8
       },
-      "wechatFileCount": 175,
+      "wechatFileCount": 180,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-102",
+          "title": "中央大陆 V2（Wave 1A · Batch 1）：2km×1.5km 十大区域坐标契约、分块 3 级 LOD 连续自然地貌、塞尔达清透晴海与 Poly Haven 晴海 HDRI 环境光",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b1-terrain-ocean"
+        },
+        {
           "id": "ISSUE-101",
           "title": "聚焦中央大陆 V2 开发模式：清空全部外海岛屿、程序化大陆、海礁、漂浮恶鱼/水面鱼群影与打捞杂物",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/zelda-art-reboot-v2-complete"
-        },
-        {
-          "id": "ISSUE-96",
-          "title": "塞尔达式风格化全盘美术重启 V1（ZELDA_ART_REBOOT_V1）：Blender 5.3 独立精雕 25 件套 + 旷野之息 GPU 风浪踩草海 + 球面法线云朵树冠 + 晴空清澈渐层海 + 黄金地平线冒险镜头 + 轻盈磨砂 UI",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/zelda-art-reboot-v1"
         }
       ]
     },
@@ -311,13 +311,14 @@
         "description": "英语笑话库、内容包清单与模型资源索引",
         "assetIds": [
           "asset_models_manifest_json",
+          "asset_hq_zelda_game_hdri_sunlight_clear_sea_1k_hdr",
           "asset_hq_zelda_game_manifest_json",
           "asset_data_english_content_manifest_json",
           "asset_data_english_jokes_vol1_json"
         ],
-        "verifiedCount": 4,
+        "verifiedCount": 5,
         "missingCount": 0,
-        "totalBytes": 38014
+        "totalBytes": 1222545
       }
     ],
     "worldConfig": {
@@ -3712,6 +3713,17 @@
       "systemIds": []
     },
     {
+      "id": "asset_hq_zelda_game_hdri_sunlight_clear_sea_1k_hdr",
+      "name": "sunlight_clear_sea_1k.hdr",
+      "path": "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
+      "kind": "DATA",
+      "ext": ".hdr",
+      "sizeBytes": 1184531,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_hq_zelda_game_manifest_json",
       "name": "manifest.json",
       "path": "assets/hq/zelda_game/manifest.json",
@@ -5026,30 +5038,30 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/focus-clear-ocean-clutter",
-    "gitSha": "e21d2e7",
-    "gitFullSha": "e21d2e7304f13f7eeef199d80c3525977639d8d8",
+    "gitBranch": "gemini/continent-b1-terrain-ocean",
+    "gitSha": "66a7803",
+    "gitFullSha": "66a7803754aafa38c4cffa70132670b9c601a527",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 6636.9,
-    "taptapH5TotalMb": 6.48,
+    "taptapH5TotalKb": 7916.5,
+    "taptapH5TotalMb": 7.73,
     "taptapH5BudgetKb": 307200,
-    "taptapH5HqKb": 2585.7,
-    "taptapH5FileCount": 214,
-    "wechatStaticKb": 4051.1,
+    "taptapH5HqKb": 3742.5,
+    "taptapH5FileCount": 220,
+    "wechatStaticKb": 4174,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
-      "vendor": 737.3,
-      "src": 2371.7,
-      "root": 164.8
+      "vendor": 773.3,
+      "src": 2457.5,
+      "root": 165.8
     },
-    "wechatFileCount": 175,
+    "wechatFileCount": 180,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T13:16:20.336Z"
+    "generatedAt": "2026-12-12T13:52:49.006Z"
   }
 }

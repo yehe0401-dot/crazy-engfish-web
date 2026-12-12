@@ -13,7 +13,7 @@ const WEB_ZONE_GRADE = Object.freeze({
   storm_sea: { exposure: 0.97, temp: -0.3 },
   ancient_abyss: { exposure: 0.95, temp: -0.5 },
 });
-const SUN_GLOW_DIST = 2000;
+const SUN_GLOW_DIST = 3200;
 
 function makeSunGlowTexture() {
   if (typeof document === "undefined" || typeof document.createElement !== "function") return null;
@@ -222,7 +222,7 @@ export class SkySystem {
         uUnderwater: { value: 0 },
       },
     });
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), this.skyMat);
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), this.skyMat);
     this.sky.renderOrder = -3;
     scene.add(this.sky);
 
@@ -396,7 +396,7 @@ export class SkySystem {
     for (let i = 0; i < count; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(Math.random() * 0.94);
-      const r = 2000;
+      const r = 3400;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi) + 40;
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -492,8 +492,10 @@ export class SkySystem {
    * VISUAL_P0-3: Shadow camera follows the player / vessel.
    * halfExtent: ~42m on land (crisper), ~65m at sea (wider coverage).
    */
-  updateShadowFocus(focusX, focusZ, halfExtent = 48) {
-    if (Number.isFinite(focusX) && Number.isFinite(focusZ)) this._shadowFocus.set(focusX, 0, focusZ);
+  updateShadowFocus(focusX, focusZ, halfExtent = 48, focusY = 0) {
+    if (Number.isFinite(focusX) && Number.isFinite(focusZ)) {
+      this._shadowFocus.set(focusX, Number.isFinite(focusY) ? focusY : 0, focusZ);
+    }
     const ext = Math.max(8, Number(halfExtent) || 48);
     const cam = this.sunLight?.shadow?.camera;
     if (cam && Math.abs(cam.right - ext) > 0.01) {
@@ -551,9 +553,10 @@ export class SkySystem {
     this.dayFactor = lerp(this.dayFactor, targetDay, 0.08);
     const df = this.dayFactor;
 
-    // Breath-of-the-Wild crisp sunlit 3/4 daylight elevation (~42 deg: fresh open-air shadows + bright readable roofs!)
-    const sunElev = degToRad(forcedDayFactor !== null ? 42 : 24 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 32);
-    const sunAz = degToRad(forcedDayFactor !== null ? -38 : -50 + clamp((hours - 7) / 10.5, 0, 1) * 80);
+    // Sculptural Mediterranean 3/4 Southeast morning sunlight (~34 deg elevation):
+    // casts crisp topographic relief shadows across valleys/cliffs AND paints golden sun-glitter over the southern sea!
+    const sunElev = degToRad(forcedDayFactor !== null ? 34 : 22 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 30);
+    const sunAz = degToRad(forcedDayFactor !== null ? 146 : 128 + clamp((hours - 7) / 10.5, 0, 1) * 76);
     this.sunDir.set(
       Math.sin(sunAz) * Math.cos(sunElev),
       Math.sin(sunElev),
@@ -605,7 +608,7 @@ export class SkySystem {
     if (df > 0.5) {
       this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.45).lerp(this._sunWarm, clamp(horizonWarmth * 0.55 + 0.08, 0, 0.55));
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = lerp(0.65, 2.38, df) * (1 - cloud * 0.22);
+      this.sunLight.intensity = lerp(0.65, 1.98, df) * (1 - cloud * 0.22);
       this._applyShadowFocus(this.sunDir);
     } else {
       this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);

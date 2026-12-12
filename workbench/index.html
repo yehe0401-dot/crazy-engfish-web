@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-102",
+          "title": "中央大陆 V2（Wave 1A · Batch 1）：2km×1.5km 十大区域坐标契约、分块 3 级 LOD 连续自然地貌、塞尔达清透晴海与 Poly Haven 晴海 HDRI 环境光",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b1-terrain-ocean",
+          "updatedAt": "2026-12-12T13:55:00Z",
+          "summary": "在独立 worktree 中完成中央大陆 V2 地基建设（严格隔离 assets/hq/central_continent/ 供并行 1B 资产包零冲突合并）：1) 新建 src/data/centralContinentLayout.js 锁死 2km×1.5km（实测 1980m×1480m）中央大陆十大区域（阳光大沙滩/深水港/造船厂/中世纪集市/居民街道/农田牧场/风车工坊/森林溪谷/山顶古堡/悬崖灯塔）坐标与海拔契约、面朝东南大海的出生点、1.8km 单调下坡山地滑板盘山道、1.3km 溪流漂流山溪路径及深水港泊位/造船滑道，并新建 src/continent/continentHub.js 统一顺序装配入口（预留 Wave 2A/2B/2C 与 Wave 3 零冲突注册槽）；2) 新建 src/continent/continentTerrain.js 分块 3 级 LOD（160m 区块 + 8m 外向防裂裙边 + 跨块一致解析法线）连续自然地貌与流动青碧山溪网格，无缝接管 harbor_0 行走、物理高度采样（0.000m 贴地误差）、精确 SDF 海岸船体碰撞、全岸线登陆与 G 键下水/下潜，并抑制旧巨蟹开场横幅残留；3) 彻底重写 src/world/water.js 片元着色器，完全移除廉价满海白线网纹，升级为有机双八度值噪声液态微浪 + 2400m 全大陆连续浅滩水深渐层 + 阳光碎金波光 + 柔和贴岸浪花 + 远海大气散射蓝雾，并在 src/core/scene.js 通过 RGBELoader 接入免费 Poly Haven CC0 晴海 HDRI（sunlight_clear_sea_1k.hdr）；4) 经全套 15 项自动化回归、Studio 10/10、V3.1R 16/16、V3.6 7/7、stage-public-web.py 与 6 视角 WebGL 真实渲染画面自检（0 控制台报错、0 404、TapTap H5 运行时包体 7.73 MB / 300 MB）后合入 main。"
+        },
+        {
           "id": "ISSUE-101",
           "title": "聚焦中央大陆 V2 开发模式：清空全部外海岛屿、程序化大陆、海礁、漂浮恶鱼/水面鱼群影与打捞杂物",
           "status": "merged",
@@ -1348,10 +1357,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "66a7803",
+          "date": "2026-12-12 21:17",
+          "source": "codex_main",
+          "branch": "gemini/continent-b1-terrain-ocean",
+          "title": "Merge pull request #156 from yehe0401-dot/gemini/focus-clear-ocean-clutter",
+          "files": []
+        },
+        {
+          "sha": "20e51fe",
+          "date": "2026-12-12 22:16",
+          "source": "gemini",
+          "branch": "gemini/focus-clear-ocean-clutter",
+          "title": "feat(world): enable CENTRAL_CONTINENT_DEV_FOCUS clearing outer islands, reefs, predators & surface clutter (ISSUE-101)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "e21d2e7",
           "date": "2026-12-12 21:01",
-          "source": "codex_main",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "source": "gemini",
+          "branch": "tag: mobile-e21d2e7",
           "title": "Merge pull request #155 from yehe0401-dot/gemini/sunlight-flat-clean-g-dive",
           "files": []
         },
@@ -1382,7 +1414,7 @@
           "sha": "eae8fea",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "gemini/continent-b1-terrain-ocean",
           "title": "index on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1390,7 +1422,7 @@
           "sha": "0ec2585",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "gemini/continent-b1-terrain-ocean",
           "title": "untracked files on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1398,7 +1430,7 @@
           "sha": "539c3f1",
           "date": "2026-12-12 20:35",
           "source": "gemini",
-          "branch": "gemini/m2-hdri-free-hq-assets",
+          "branch": "tag: mobile-539c3f1",
           "title": "Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1406,7 +1438,7 @@
           "sha": "15194d7",
           "date": "2026-12-12 21:35",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "gemini/continent-b1-terrain-ocean",
           "title": "feat(sunlight-island): Milestone 1 natural undulating terrain heightfield & staggered 4-tier village layout (ISSUE-99)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1421,7 +1453,7 @@
           "sha": "1c76ead",
           "date": "2026-12-12 20:09",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "tag: mobile-1c76ead",
           "title": "Merge pull request #153 from yehe0401-dot/gemini/repo-taptap-h5-policy",
           "files": []
         },
@@ -1444,7 +1476,7 @@
           "sha": "65cea39",
           "date": "2026-12-12 19:52",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "tag: mobile-65cea39",
           "title": "Merge pull request #152 from yehe0401-dot/gemini/zelda-art-reboot-v2-complete",
           "files": []
         },
@@ -1452,7 +1484,7 @@
           "sha": "cc65c35",
           "date": "2026-12-12 20:52",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "gemini/continent-b1-terrain-ocean",
           "title": "feat(zelda-art-reboot-v2): complete all 12 Zelda BotW x Wind Waker art modules (solid clouds, BotW painterly terrain shader, 10k wind grass sea, hand-painted shingle/timber/vine buildings, multi-peak sea islands, vessel figureheads, 5 fish molds, celestial dragon head, 5 outer island landmarks, NPC sailor hats & breezy UI)",
           "files": [
             "assets/hq/zelda_game/manifest.json",
@@ -1467,7 +1499,7 @@
           "sha": "3b6a596",
           "date": "2026-12-12 17:56",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "tag: mobile-3b6a596",
           "title": "Merge pull request #151 from yehe0401-dot/gemini/zelda-art-reboot-v1",
           "files": []
         },
@@ -1475,7 +1507,7 @@
           "sha": "99cc575",
           "date": "2026-12-12 18:55",
           "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
+          "branch": "gemini/continent-b1-terrain-ocean",
           "title": "feat(zelda-art-reboot): full Zelda BotW x Wind Waker HD art reboot (25 Blender 5.3 GLBs, GPU wind grass sea, airy cel lighting, horizon landmarks, golden camera & breezy HUD)",
           "files": [
             "assets/hq/zelda_game/manifest.json",
@@ -1484,29 +1516,6 @@
             "assets/hq/zelda_game/zelda_fish_standard.glb",
             "assets/hq/zelda_game/zelda_fish_tropical.glb",
             "assets/hq/zelda_game/zelda_fountain.glb"
-          ]
-        },
-        {
-          "sha": "77eb95d",
-          "date": "2026-12-12 16:50",
-          "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
-          "title": "Merge pull request #150 from yehe0401-dot/gemini/visual-sunlight-cinema-polish",
-          "files": []
-        },
-        {
-          "sha": "5b93b23",
-          "date": "2026-12-12 17:50",
-          "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
-          "title": "feat(visual): Sunlight Island cinema polish — puffy layered bushes, luminous wildflowers, fish weathervanes, porch lanterns, chimney smoke & golden sun motes",
-          "files": [
-            "index.html",
-            "src/world/sunlightBuildingsV2.js",
-            "src/world/sunlightTerrainV2.js",
-            "studio/studio-index.json",
-            "sw.js",
-            "workbench/handoffs.json"
           ]
         }
       ];

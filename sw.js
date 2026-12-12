@@ -1,17 +1,20 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mxkfu51g";
+const CACHE_NAME = "crazy-fishing-world-mxkh4xhe";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./manifest.json",
   "./src/audio/audioManager.js",
+  "./src/continent/continentHub.js",
+  "./src/continent/continentTerrain.js",
   "./src/core/cameraRig.js",
   "./src/core/scene.js",
   "./src/core/time.js",
   "./src/data/abcSongTimings.js",
   "./src/data/adventure.js",
   "./src/data/appearanceRegistry.js",
+  "./src/data/centralContinentLayout.js",
   "./src/data/config.js",
   "./src/data/creationDictionary.js",
   "./src/data/englishHub.js",
@@ -172,7 +175,9 @@ const CORE_ASSETS = [
   "./assets/models/manifest.json",
   "./assets/models/README.md",
   "./assets/ocean/ocean_foam.png",
+  "./vendor/three/addons/libs/meshopt_decoder.module.js",
   "./vendor/three/addons/loaders/GLTFLoader.js",
+  "./vendor/three/addons/loaders/RGBELoader.js",
   "./vendor/three/addons/utils/BufferGeometryUtils.js",
   "./vendor/three/addons/utils/SkeletonUtils.js",
   "./vendor/three/three.module.js"
