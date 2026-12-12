@@ -131,7 +131,8 @@ function createWindFoliageMaterial({ baseHex, tipHex, windAmp = 0.24, windSpeed 
 
 /**
  * Extracts all sub-meshes from a loaded Wave 1B GLB template and renders N world placements
- * as GPU `InstancedMesh` batches (1 draw call per unique sub-mesh instead of N separate objects!).
+ * split into 4 spatial quadrants (SW/SE/NW/NE) with real bounding spheres & `frustumCulled = true`
+ * so Three.js automatically skips 65–100% of out-of-view forest/foliage triangles!
  */
 function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = false, receiveShadow = true, tintColor = null } = {}) {
   if (!glbRoot || !placements.length) return [];
@@ -145,6 +146,14 @@ function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = fa
     }
   });
   if (!subMeshes.length) return [];
+
+  // Partition into 4 spatial quadrants around island center (0, -180) for hardware frustum culling!
+  const buckets = [[], [], [], []];
+  for (let i = 0; i < placements.length; i++) {
+    const p = placements[i];
+    const qIdx = (p.x >= 0 ? 1 : 0) + (p.z >= -180 ? 2 : 0);
+    buckets[qIdx].push(p);
+  }
 
   const created = [];
   const mPlace = new THREE.Matrix4();
@@ -161,25 +170,41 @@ function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = fa
       mat = mat.clone();
       mat.color.lerp(tintColor, 0.35);
     }
-    const inst = new THREE.InstancedMesh(sm.geometry, mat, placements.length);
-    inst.castShadow = castShadow;
-    inst.receiveShadow = receiveShadow;
-    inst.frustumCulled = false;
+    for (let b = 0; b < 4; b++) {
+      const list = buckets[b];
+      if (!list.length) continue;
+      const inst = new THREE.InstancedMesh(sm.geometry, mat, list.length);
+      inst.castShadow = castShadow;
+      inst.receiveShadow = receiveShadow;
+      inst.frustumCulled = true;
 
-    for (let i = 0; i < placements.length; i++) {
-      const p = placements[i];
-      pos.set(p.x, p.y, p.z);
-      q.setFromAxisAngle(up, p.rotY || 0);
-      const sy = p.scaleY ?? p.scale ?? 1;
-      const sxz = p.scale ?? 1;
-      scl.set(sxz, sy, sxz);
-      mPlace.compose(pos, q, scl);
-      mFinal.multiplyMatrices(mPlace, sm.relMat);
-      inst.setMatrixAt(i, mFinal);
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        pos.set(p.x, p.y, p.z);
+        q.setFromAxisAngle(up, p.rotY || 0);
+        const sy = p.scaleY ?? p.scale ?? 1;
+        const sxz = p.scale ?? 1;
+        scl.set(sxz, sy, sxz);
+        mPlace.compose(pos, q, scl);
+        mFinal.multiplyMatrices(mPlace, sm.relMat);
+        inst.setMatrixAt(i, mFinal);
+        const pad = 10 * sxz;
+        if (p.x - pad < minX) minX = p.x - pad;
+        if (p.x + pad > maxX) maxX = p.x + pad;
+        if (p.y - 2 < minY) minY = p.y - 2;
+        if (p.y + 18 * sy > maxY) maxY = p.y + 18 * sy;
+        if (p.z - pad < minZ) minZ = p.z - pad;
+        if (p.z + pad > maxZ) maxZ = p.z + pad;
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      inst.boundingBox = new THREE.Box3(new THREE.Vector3(minX, minY, minZ), new THREE.Vector3(maxX, maxY, maxZ));
+      inst.boundingSphere = new THREE.Sphere();
+      inst.boundingBox.getBoundingSphere(inst.boundingSphere);
+      parent.add(inst);
+      created.push(inst);
     }
-    inst.instanceMatrix.needsUpdate = true;
-    parent.add(inst);
-    created.push(inst);
   }
   return created;
 }
@@ -253,16 +278,16 @@ export function createContinentFoliage(ctx) {
   const D_WINDMILL = CONTINENT_DISTRICT_BY_ID.windmill_workshop;
 
   // =========================================================================
-  // 1. SWAYING EMERALD ZELDA GRASS SEA (20,000 plush tufts matching meadow ground -> 1 Draw Call!)
+  // 1. SWAYING EMERALD ZELDA GRASS SEA (12,500 wide lush tufts -> 1 Draw Call + frustumCulled!)
   // =========================================================================
-  const grassTarget = quality === "low" ? 7500 : 20000;
-  const grassGeo = createCrossedTuftGeometry({ width: 0.92, height: 0.64, curve: 0.16 });
+  const grassTarget = quality === "low" ? 5500 : 12500;
+  const grassGeo = createCrossedTuftGeometry({ width: 1.08, height: 0.66, curve: 0.16 });
   const grassMat = createWindFoliageMaterial({
     baseHex: 0x459930,
     tipHex: 0x9ce84c,
     windAmp: 0.22,
     windSpeed: 2.35,
-    maxDist: quality === "low" ? 115 : 180,
+    maxDist: quality === "low" ? 105 : 155,
   });
 
   const grassMatrices = [];
@@ -304,17 +329,17 @@ export function createContinentFoliage(ctx) {
   group.add(grassInst);
 
   // =========================================================================
-  // 2. SWAYING GOLDEN SUNLIT WHEAT SEA IN PASTORAL FARMLAND (10,000 stalks -> 1 Draw Call!)
+  // 2. SWAYING GOLDEN SUNLIT WHEAT SEA IN PASTORAL FARMLAND (6,500 wider stalks -> 1 Draw Call + frustumCulled!)
   //    1:1 Recreates Concept Shot 04 (04 农田与风车 — wading through golden wheat toward Windmill!)
   // =========================================================================
-  const wheatTarget = quality === "low" ? 4200 : 10000;
-  const wheatGeo = createCrossedTuftGeometry({ width: 0.52, height: 1.15, curve: 0.20 });
+  const wheatTarget = quality === "low" ? 3200 : 6500;
+  const wheatGeo = createCrossedTuftGeometry({ width: 0.68, height: 1.18, curve: 0.20 });
   const wheatMat = createWindFoliageMaterial({
     baseHex: 0xb6811d,
     tipHex: 0xffe266,
     windAmp: 0.34,
     windSpeed: 2.05,
-    maxDist: quality === "low" ? 160 : 280,
+    maxDist: quality === "low" ? 140 : 235,
   });
 
   const wheatMatrices = [];
@@ -377,8 +402,8 @@ export function createContinentFoliage(ctx) {
     return true;
   };
 
-  // A. Dense Lush Broadleaf Trees (~255 full-crown trees covering forest valley, castle mountain & hills!)
-  const treeTarget = quality === "low" ? 145 : 255;
+  // A. Dense Lush Broadleaf Trees (~195 fuller-crown trees, 4-quadrant frustum-culled!)
+  const treeTarget = quality === "low" ? 115 : 195;
   tries = 0;
   while (broadleafSpots.length < treeTarget && tries < treeTarget * 12) {
     tries++;
@@ -419,8 +444,8 @@ export function createContinentFoliage(ctx) {
     });
   }
 
-  // B. Tall Mediterranean Cypresses (~160 trees — rich sunlit hillside silhouettes!)
-  const cypressTarget = quality === "low" ? 95 : 160;
+  // B. Tall Mediterranean Cypresses (~120 trees — 4-quadrant frustum-culled!)
+  const cypressTarget = quality === "low" ? 75 : 120;
   tries = 0;
   while (cypressSpots.length < cypressTarget && tries < cypressTarget * 12) {
     tries++;

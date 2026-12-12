@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T16:06:34.189Z",
-      "gitBranch": "gemini/continent-v3-concept-overhaul",
-      "gitSha": "90ec17a",
-      "gitFullSha": "90ec17a0b3951a9b71f6e9fa071053fbb972b6f0",
+      "generatedAt": "2026-12-12T16:22:01.793Z",
+      "gitBranch": "gemini/perf-glb-decimation-60fps",
+      "gitSha": "6e4a001",
+      "gitFullSha": "6e4a00166535a60eebcf16362910b177116ff1cc",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 42325.2,
-      "taptapH5TotalMb": 41.33,
+      "taptapH5TotalKb": 39317.8,
+      "taptapH5TotalMb": 38.4,
       "taptapH5BudgetKb": 307200,
-      "taptapH5HqKb": 37744.2,
+      "taptapH5HqKb": 34731.4,
       "taptapH5FileCount": 268,
-      "wechatStaticKb": 4580.9,
+      "wechatStaticKb": 4586.4,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2858.3,
-        "root": 172
+        "src": 2863.1,
+        "root": 172.7
       },
       "wechatFileCount": 185,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-109",
+          "title": "60 FPS 极速减面与四象限视锥裁剪优化（18 套高面 GLB 保形减面高达 85% + 森林/植被四象限视锥剔除 + 桌面一键独立游戏窗口启动器）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/perf-glb-decimation-60fps"
+        },
+        {
           "id": "ISSUE-108",
           "title": "中央大陆 V3 概念图 1:1 紧凑饱满重塑：修复黑天空/锯齿岸线/挡海黑岩/白天灯塔灰锥 + 560m×420m 剧场尺度 + Blender 5.3 古堡/石拱桥/海蚀拱/彩旗拱廊 + 万簇 GPU 草海金麦浪与 400+ 绿林",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/continent-b3-mediterranean-town"
-        },
-        {
-          "id": "ISSUE-103",
-          "title": "热修：山间溪流卡岸/掉空洞缺陷彻底修复（支持顺流游泳与自然上岸）+ assetLoader 接入 MeshoptDecoder 赋能 Wave 2 加载 38 套 CC0 GLB",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/fix-stream-swim-and-meshopt"
         }
       ]
     },
@@ -306,7 +306,7 @@
         ],
         "verifiedCount": 82,
         "missingCount": 1,
-        "totalBytes": 37262624
+        "totalBytes": 34180608
       },
       {
         "id": "pack_audio",
@@ -361,7 +361,7 @@
         ],
         "verifiedCount": 6,
         "missingCount": 0,
-        "totalBytes": 1315864
+        "totalBytes": 1312693
       }
     ],
     "worldConfig": {
@@ -3838,7 +3838,7 @@
       "path": "assets/hq/central_continent/harbor/cliff_lighthouse.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 2183552,
+      "sizeBytes": 2080444,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3860,7 +3860,7 @@
       "path": "assets/hq/central_continent/harbor/medieval_sailing_ship.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 1517220,
+      "sizeBytes": 1169816,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3871,7 +3871,7 @@
       "path": "assets/hq/central_continent/harbor/mediterranean_stone_pier.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 2273960,
+      "sizeBytes": 2113740,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3882,7 +3882,7 @@
       "path": "assets/hq/central_continent/harbor/shipyard_slipway_keel.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 1701336,
+      "sizeBytes": 1596716,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3893,7 +3893,7 @@
       "path": "assets/hq/central_continent/harbor/wooden_jetty.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 1194284,
+      "sizeBytes": 1015624,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3948,7 +3948,7 @@
       "path": "assets/hq/central_continent/manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 93319,
+      "sizeBytes": 90148,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3959,7 +3959,7 @@
       "path": "assets/hq/central_continent/nature/broadleaf_tree.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 290516,
+      "sizeBytes": 141384,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3970,7 +3970,7 @@
       "path": "assets/hq/central_continent/nature/coastal_cliff_rock_a.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 370024,
+      "sizeBytes": 305792,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3981,7 +3981,7 @@
       "path": "assets/hq/central_continent/nature/coastal_cliff_rock_b.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 464704,
+      "sizeBytes": 392860,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4003,7 +4003,7 @@
       "path": "assets/hq/central_continent/nature/lush_bush_flowers.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 116660,
+      "sizeBytes": 96700,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4014,7 +4014,7 @@
       "path": "assets/hq/central_continent/nature/mediterranean_cypress.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 258332,
+      "sizeBytes": 214716,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4036,7 +4036,7 @@
       "path": "assets/hq/central_continent/nature/sea_reef_boulder.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 649952,
+      "sizeBytes": 585360,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4047,7 +4047,7 @@
       "path": "assets/hq/central_continent/nature/wildflower_cluster.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 87276,
+      "sizeBytes": 70760,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4091,7 +4091,7 @@
       "path": "assets/hq/central_continent/props/street_lamp.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 614004,
+      "sizeBytes": 587948,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4146,7 +4146,7 @@
       "path": "assets/hq/central_continent/town/cargo_crates_barrels.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 1305224,
+      "sizeBytes": 1135648,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4179,7 +4179,7 @@
       "path": "assets/hq/central_continent/town/mediterranean_house_a.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 2366968,
+      "sizeBytes": 2063796,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4190,7 +4190,7 @@
       "path": "assets/hq/central_continent/town/mediterranean_house_b.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 1442796,
+      "sizeBytes": 825120,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4201,7 +4201,7 @@
       "path": "assets/hq/central_continent/town/mediterranean_house_c.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 2558868,
+      "sizeBytes": 2224224,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4212,7 +4212,7 @@
       "path": "assets/hq/central_continent/town/mediterranean_house_d.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 2397096,
+      "sizeBytes": 2090108,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -5554,22 +5554,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/continent-v3-concept-overhaul",
-    "gitSha": "90ec17a",
-    "gitFullSha": "90ec17a0b3951a9b71f6e9fa071053fbb972b6f0",
+    "gitBranch": "gemini/perf-glb-decimation-60fps",
+    "gitSha": "6e4a001",
+    "gitFullSha": "6e4a00166535a60eebcf16362910b177116ff1cc",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 42325.2,
-    "taptapH5TotalMb": 41.33,
+    "taptapH5TotalKb": 39317.8,
+    "taptapH5TotalMb": 38.4,
     "taptapH5BudgetKb": 307200,
-    "taptapH5HqKb": 37744.2,
+    "taptapH5HqKb": 34731.4,
     "taptapH5FileCount": 268,
-    "wechatStaticKb": 4580.9,
+    "wechatStaticKb": 4586.4,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2858.3,
-      "root": 172
+      "src": 2863.1,
+      "root": 172.7
     },
     "wechatFileCount": 185,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5578,6 +5578,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T16:06:34.189Z"
+    "generatedAt": "2026-12-12T16:22:01.793Z"
   }
 }

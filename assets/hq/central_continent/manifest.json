@@ -6,7 +6,7 @@
     "units": "meters",
     "upAxis": "+Y (glTF 2.0 standard)",
     "characterHeightBaselineM": 1.7,
-    "groundAnchorY": 0.0
+    "groundAnchorY": 0
   },
   "licenseSummary": {
     "allCommercialFree": true,
@@ -46,11 +46,11 @@
       "props": 7,
       "characters": 7
     },
-    "totalBytes": 34600092,
-    "totalMB": 33.0,
-    "maxSingleAssetBytes": 2558868,
-    "maxSingleAssetKB": 2498.9,
-    "singleAssetBudgetMB": 3.0
+    "totalBytes": 31518076,
+    "totalMB": 30.06,
+    "maxSingleAssetBytes": 2224224,
+    "maxSingleAssetKB": 2172.1,
+    "singleAssetBudgetMB": 3
   },
   "categories": {
     "harbor": [
@@ -124,8 +124,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "role": "farm_animal"
       },
@@ -196,8 +196,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "role": "farm_animal"
       },
@@ -269,8 +269,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "characterBaselineM": 1.7,
         "role": "craftsman"
@@ -350,8 +350,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "characterBaselineM": 1.7,
         "role": "fisherman"
@@ -433,8 +433,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "characterBaselineM": 1.7,
         "role": "surfer"
@@ -511,8 +511,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "characterBaselineM": 1.7,
         "role": "villager_a"
@@ -589,8 +589,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "characterBaselineM": 1.7,
         "role": "villager_b"
@@ -662,20 +662,20 @@
       ],
       "dimensionsMeters": {
         "width": 7.562,
-        "height": 18.0,
+        "height": 18,
         "depth": 6.656
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "beaconHeightY": 15.1
       },
       "stats": {
-        "fileBytes": 2183552,
-        "fileKB": 2132.4,
-        "triangles": 13151,
+        "fileBytes": 2080444,
+        "fileKB": 2031.7,
+        "triangles": 12301,
         "meshCount": 10,
         "skinned": false,
         "animations": [],
@@ -750,8 +750,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "waterlineY": 0.42
       },
@@ -822,20 +822,20 @@
       ],
       "dimensionsMeters": {
         "width": 4.144,
-        "height": 15.0,
+        "height": 15,
         "depth": 14.646
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "waterlineY": 1.25
       },
       "stats": {
-        "fileBytes": 1517220,
-        "fileKB": 1481.7,
-        "triangles": 29081,
+        "fileBytes": 1169816,
+        "fileKB": 1142.4,
+        "triangles": 9061,
         "meshCount": 3,
         "skinned": false,
         "animations": [],
@@ -894,16 +894,16 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "deckHeightY": 2.2,
         "mooringSide": "both"
       },
       "stats": {
-        "fileBytes": 2273960,
-        "fileKB": 2220.7,
-        "triangles": 10874,
+        "fileBytes": 2113740,
+        "fileKB": 2064.2,
+        "triangles": 8386,
         "meshCount": 7,
         "skinned": false,
         "animations": [],
@@ -979,15 +979,15 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "launchDirection": "+Z"
       },
       "stats": {
-        "fileBytes": 1701336,
-        "fileKB": 1661.5,
-        "triangles": 30907,
+        "fileBytes": 1596716,
+        "fileKB": 1559.3,
+        "triangles": 28536,
         "meshCount": 5,
         "skinned": false,
         "animations": [],
@@ -1050,15 +1050,15 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "deckHeightY": 2.4
       },
       "stats": {
-        "fileBytes": 1194284,
-        "fileKB": 1166.3,
-        "triangles": 14785,
+        "fileBytes": 1015624,
+        "fileKB": 991.8,
+        "triangles": 4090,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1116,14 +1116,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 290516,
-        "fileKB": 283.7,
-        "triangles": 11836,
+        "fileBytes": 141384,
+        "fileKB": 138.1,
+        "triangles": 1743,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1183,14 +1183,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 370024,
-        "fileKB": 361.4,
-        "triangles": 8493,
+        "fileBytes": 305792,
+        "fileKB": 298.6,
+        "triangles": 2110,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1249,14 +1249,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 464704,
-        "fileKB": 453.8,
-        "triangles": 9424,
+        "fileBytes": 392860,
+        "fileKB": 383.7,
+        "triangles": 2342,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1317,8 +1317,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -1384,14 +1384,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 116660,
-        "fileKB": 113.9,
-        "triangles": 1352,
+        "fileBytes": 96700,
+        "fileKB": 94.4,
+        "triangles": 280,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1451,14 +1451,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 258332,
-        "fileKB": 252.3,
-        "triangles": 5428,
+        "fileBytes": 214716,
+        "fileKB": 209.7,
+        "triangles": 2340,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1518,8 +1518,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -1597,14 +1597,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 649952,
-        "fileKB": 634.7,
-        "triangles": 7200,
+        "fileBytes": 585360,
+        "fileKB": 571.6,
+        "triangles": 1798,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1661,14 +1661,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 87276,
-        "fileKB": 85.2,
-        "triangles": 2716,
+        "fileBytes": 70760,
+        "fileKB": 69.1,
+        "triangles": 1762,
         "meshCount": 1,
         "skinned": false,
         "animations": [],
@@ -1732,8 +1732,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "rotorNode": "WindmillBlades",
         "rotorAxis": "localY_or_Z"
@@ -1813,8 +1813,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -1883,8 +1883,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -1951,15 +1951,15 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "lightOriginY": 2.75
       },
       "stats": {
-        "fileBytes": 614004,
-        "fileKB": 599.6,
-        "triangles": 3591,
+        "fileBytes": 587948,
+        "fileKB": 574.2,
+        "triangles": 1991,
         "meshCount": 4,
         "skinned": false,
         "animations": [],
@@ -2021,8 +2021,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -2104,14 +2104,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "seatHeightY": 0.45
       },
       "stats": {
         "fileBytes": 259092,
-        "fileKB": 253.0,
+        "fileKB": 253,
         "triangles": 620,
         "meshCount": 1,
         "skinned": false,
@@ -2169,8 +2169,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -2240,14 +2240,14 @@
         "farm"
       ],
       "dimensionsMeters": {
-        "width": 3.0,
+        "width": 3,
         "height": 1.218,
         "depth": 0.174
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -2323,14 +2323,14 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
-        "fileBytes": 1305224,
-        "fileKB": 1274.6,
-        "triangles": 10799,
+        "fileBytes": 1135648,
+        "fileKB": 1109,
+        "triangles": 3361,
         "meshCount": 4,
         "skinned": false,
         "animations": [],
@@ -2391,8 +2391,8 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
@@ -2477,13 +2477,13 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z"
       },
       "stats": {
         "fileBytes": 1274844,
-        "fileKB": 1245.0,
+        "fileKB": 1245,
         "triangles": 6341,
         "meshCount": 4,
         "skinned": false,
@@ -2557,16 +2557,16 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "roofTopY": 7.8,
         "doorSide": "-Z"
       },
       "stats": {
-        "fileBytes": 2366968,
-        "fileKB": 2311.5,
-        "triangles": 30467,
+        "fileBytes": 2063796,
+        "fileKB": 2015.4,
+        "triangles": 9734,
         "meshCount": 10,
         "skinned": false,
         "animations": [],
@@ -2644,17 +2644,17 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
-        "terraceY": 6.0,
+        "terraceY": 6,
         "roofTopY": 10.2,
         "doorSide": "-Z"
       },
       "stats": {
-        "fileBytes": 1442796,
-        "fileKB": 1409.0,
-        "triangles": 70454,
+        "fileBytes": 825120,
+        "fileKB": 805.8,
+        "triangles": 12501,
         "meshCount": 12,
         "skinned": false,
         "animations": [],
@@ -2731,16 +2731,16 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "roofTopY": 8.4,
         "doorSide": "-Z"
       },
       "stats": {
-        "fileBytes": 2558868,
-        "fileKB": 2498.9,
-        "triangles": 31632,
+        "fileBytes": 2224224,
+        "fileKB": 2172.1,
+        "triangles": 9729,
         "meshCount": 10,
         "skinned": false,
         "animations": [],
@@ -2817,17 +2817,17 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": 0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
         "plinthHeightY": 0.85,
         "roofTopY": 8.8,
         "doorSide": "-Z"
       },
       "stats": {
-        "fileBytes": 2397096,
-        "fileKB": 2340.9,
-        "triangles": 31700,
+        "fileBytes": 2090108,
+        "fileKB": 2041.1,
+        "triangles": 10384,
         "meshCount": 10,
         "skinned": false,
         "animations": [],
@@ -2904,15 +2904,15 @@
       },
       "anchor": {
         "pivot": "bottom_center",
-        "bottomY": -0.0,
-        "groundOffsetY": 0.0,
+        "bottomY": 0,
+        "groundOffsetY": 0,
         "frontAxis": "+Z",
-        "upperLandingY": 2.0,
+        "upperLandingY": 2,
         "archClearanceY": 3.4
       },
       "stats": {
         "fileBytes": 2072572,
-        "fileKB": 2024.0,
+        "fileKB": 2024,
         "triangles": 5123,
         "meshCount": 6,
         "skinned": false,
