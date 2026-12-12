@@ -80,6 +80,26 @@ function stylizeModel(root, { toon = false, castShadow = true, receiveShadow = t
       } else {
         // Keep crisp PBR/stylized material, tune roughness for clean Wind Waker HD look
         const cloned = m.clone();
+        // CRITICAL PERF GUARD: Never allow glTF KHR_materials_transmission to trigger Three.js's
+        // full-scene hidden 2nd render pass (renderTransmissionPass) which doubles ALL draw calls & tris!
+        if ("transmission" in cloned && cloned.transmission > 0) {
+          cloned.transmission = 0;
+          cloned.thickness = 0;
+          if ("transmissionMap" in cloned) cloned.transmissionMap = null;
+          if ("attenuationDistance" in cloned) cloned.attenuationDistance = Infinity;
+        }
+        // Convert opaque-alpha foliage/decal BLEND cards into crisp alphaTest cutout (eliminates 2-pass DoubleSide overdraw!)
+        const matName = String(cloned.name || "");
+        if (
+          cloned.transparent &&
+          cloned.map &&
+          (cloned.opacity ?? 1) >= 0.95 &&
+          !/(glass|window|water|crystal|glow|lamp|lantern|beam|halo|aura|smoke|cloud|mist|steam)/i.test(matName)
+        ) {
+          cloned.transparent = false;
+          cloned.alphaTest = Math.max(cloned.alphaTest || 0, 0.42);
+          cloned.depthWrite = true;
+        }
         if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
         if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
         // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)

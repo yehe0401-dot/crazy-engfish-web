@@ -173,7 +173,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 157324,
+      "sizeKB": 153.6
     },
     {
       "id": "characters/animal_sheep",
@@ -245,7 +247,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 128192,
+      "sizeKB": 125.2
     },
     {
       "id": "characters/npc_craftsman",
@@ -327,7 +331,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 310840,
+      "sizeKB": 303.6
     },
     {
       "id": "characters/npc_fisherman",
@@ -409,7 +415,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 321052,
+      "sizeKB": 313.5
     },
     {
       "id": "characters/npc_surfer",
@@ -488,7 +496,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 255388,
+      "sizeKB": 249.4
     },
     {
       "id": "characters/npc_villager",
@@ -566,7 +576,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 248080,
+      "sizeKB": 242.3
     },
     {
       "id": "characters/npc_villager_male",
@@ -644,7 +656,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 231068,
+      "sizeKB": 225.7
     },
     {
       "id": "harbor/cliff_lighthouse",
@@ -727,7 +741,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 709604,
+      "sizeKB": 693
     },
     {
       "id": "harbor/harbor_fishing_boat",
@@ -804,7 +820,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 496072,
+      "sizeKB": 484.4
     },
     {
       "id": "harbor/medieval_sailing_ship",
@@ -870,7 +888,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 485404,
+      "sizeKB": 474
     },
     {
       "id": "harbor/mediterranean_stone_pier",
@@ -955,7 +975,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 714328,
+      "sizeKB": 697.6
     },
     {
       "id": "harbor/shipyard_slipway_keel",
@@ -1027,7 +1049,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 1024364,
+      "sizeKB": 1000.4
     },
     {
       "id": "harbor/wooden_jetty",
@@ -1093,7 +1117,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 321232,
+      "sizeKB": 313.7
     },
     {
       "id": "nature/broadleaf_tree",
@@ -1159,7 +1185,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 62012,
+      "sizeKB": 60.6
     },
     {
       "id": "nature/coastal_cliff_rock_a",
@@ -1225,7 +1253,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 99944,
+      "sizeKB": 97.6
     },
     {
       "id": "nature/coastal_cliff_rock_b",
@@ -1293,7 +1323,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 115964,
+      "sizeKB": 113.2
     },
     {
       "id": "nature/island_palm_tree",
@@ -1360,7 +1392,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 182772,
+      "sizeKB": 178.5
     },
     {
       "id": "nature/lush_bush_flowers",
@@ -1428,7 +1462,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 96700,
+      "sizeKB": 94.4
     },
     {
       "id": "nature/mediterranean_cypress",
@@ -1495,7 +1531,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 98368,
+      "sizeKB": 96.1
     },
     {
       "id": "nature/pastoral_farmhouse",
@@ -1574,7 +1612,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 408508,
+      "sizeKB": 398.9
     },
     {
       "id": "nature/sea_reef_boulder",
@@ -1639,7 +1679,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 197840,
+      "sizeKB": 193.2
     },
     {
       "id": "nature/wildflower_cluster",
@@ -1708,7 +1750,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 46456,
+      "sizeKB": 45.4
     },
     {
       "id": "nature/windmill_tower",
@@ -1790,7 +1834,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 599700,
+      "sizeKB": 585.6
     },
     {
       "id": "props/beach_parasol",
@@ -1859,7 +1905,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 232124,
+      "sizeKB": 226.7
     },
     {
       "id": "props/farm_supply_crates",
@@ -1928,7 +1976,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 22832,
+      "sizeKB": 22.3
     },
     {
       "id": "props/street_lamp",
@@ -1998,7 +2048,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 180444,
+      "sizeKB": 176.2
     },
     {
       "id": "props/wheat_sheaf_hay",
@@ -2081,7 +2133,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 230076,
+      "sizeKB": 224.7
     },
     {
       "id": "props/wooden_bench",
@@ -2147,7 +2201,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 259092,
+      "sizeKB": 253
     },
     {
       "id": "props/wooden_cart",
@@ -2224,7 +2280,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 317112,
+      "sizeKB": 309.7
     },
     {
       "id": "props/wooden_fence",
@@ -2298,7 +2356,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 189088,
+      "sizeKB": 184.7
     },
     {
       "id": "town/cargo_crates_barrels",
@@ -2368,7 +2428,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 431736,
+      "sizeKB": 421.6
     },
     {
       "id": "town/market_canvas_stall",
@@ -2454,7 +2516,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 362636,
+      "sizeKB": 354.1
     },
     {
       "id": "town/market_canvas_stall_blue",
@@ -2533,7 +2597,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 453220,
+      "sizeKB": 442.6
     },
     {
       "id": "town/mediterranean_house_a",
@@ -2620,7 +2686,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 644000,
+      "sizeKB": 628.9
     },
     {
       "id": "town/mediterranean_house_b",
@@ -2707,7 +2775,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 779652,
+      "sizeKB": 761.4
     },
     {
       "id": "town/mediterranean_house_c",
@@ -2793,7 +2863,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 690364,
+      "sizeKB": 674.2
     },
     {
       "id": "town/mediterranean_house_d",
@@ -2880,7 +2952,9 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 657964,
+      "sizeKB": 642.5
     },
     {
       "id": "town/stone_archway_stairs",
@@ -2967,7 +3041,11 @@
           }
         ],
         "modifications": "Unified bright Mediterranean/Zelda color grading, real-world scale (1.7m character baseline), bottom-anchored at Y=0, PBR normalized in Blender 5.3.0, WebP + Meshopt compressed via gltf-transform."
-      }
+      },
+      "sizeBytes": 615748,
+      "sizeKB": 601.3
     }
-  ]
+  ],
+  "totalBytes": 13377300,
+  "totalMB": 12.76
 }

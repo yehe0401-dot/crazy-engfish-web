@@ -621,10 +621,10 @@ const CHUNK_MAX_Z = 64;
 const CHUNK_COLS = Math.ceil((CHUNK_MAX_X - CHUNK_MIN_X) / CHUNK_SIZE);
 const CHUNK_ROWS = Math.ceil((CHUNK_MAX_Z - CHUNK_MIN_Z) / CHUNK_SIZE);
 
-const LOD_SEGMENTS_HIGH = [40, 24, 12];
-const LOD_SEGMENTS_LOW = [24, 14, 8];
-const LOD0_RADIUS = 240;
-const LOD1_RADIUS = 420;
+const LOD_SEGMENTS_HIGH = [32, 18, 10];
+const LOD_SEGMENTS_LOW = [20, 12, 8];
+const LOD0_RADIUS = 175;
+const LOD1_RADIUS = 310;
 const LOD_HYSTERESIS = 24;
 const SKIRT_DROP = 3.8;
 
@@ -1124,7 +1124,7 @@ export function buildCentralContinentTerrain(parent, options = {}) {
       const mesh = new THREE.Mesh(geo, terrainMat);
       mesh.name = `continent_chunk_${col}_${row}`;
       mesh.receiveShadow = true;
-      mesh.castShadow = initialLod <= 1;
+      mesh.castShadow = false;
       group.add(mesh);
 
       const geos = [null, null, null];
@@ -1199,7 +1199,7 @@ export function buildCentralContinentTerrain(parent, options = {}) {
           buildsThisFrame++;
         }
         ch.mesh.geometry = ch.geometries[targetLod];
-        ch.mesh.castShadow = targetLod <= 1;
+        ch.mesh.castShadow = false;
         ch.currentLod = targetLod;
       }
 

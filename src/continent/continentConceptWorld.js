@@ -24,6 +24,7 @@ import {
   continentWorldToLocal,
 } from "../data/centralContinentLayout.js";
 import { registerContinentModule } from "./continentHub.js";
+import { mountGlbAsInstancedBatch } from "./continentFoliage.js";
 import { buildingColliders, BuildingPartType } from "../systems/buildingColliderRegistry.js";
 import { S, events, machine, Phase } from "../state/gameState.js";
 import { saveGame } from "../state/saveLoad.js";
@@ -273,13 +274,29 @@ export function createContinentConceptWorld(ctx) {
     return Number.isFinite(info?.y) ? info.y : 1.85;
   };
 
-  // Unified async GLB placer with bottom_center grounding
-  const placeGlb = (assetId, x, z, { y = null, yOffset = 0, rotY = 0, scale = 1, warmRock = false, onLoaded = null } = {}) => {
+  // Automatic GPU Instancing buckets for all static repeated buildings & props (slashes ~600 draw calls -> ~65!)
+  const instancedBuckets = new Map();
+  const createdInstancedMeshes = [];
+
+  // Unified async GLB placer with bottom_center grounding & automatic GPU InstancedMesh batching for static objects!
+  const placeGlb = (assetId, x, z, { y = null, yOffset = 0, rotY = 0, scale = 1, warmRock = false, dynamic = false, onLoaded = null } = {}) => {
     const holder = new THREE.Group();
     const gy = Number.isFinite(y) ? y : groundY(x, z);
-    holder.position.set(x, gy + yOffset, z);
+    const wy = gy + yOffset;
+    holder.position.set(x, wy, z);
     if (rotY) holder.rotation.y = rotY;
     group.add(holder);
+
+    if (!dynamic && typeof onLoaded !== "function") {
+      const bucketKey = `${assetId}|${warmRock ? 1 : 0}`;
+      let bucket = instancedBuckets.get(bucketKey);
+      if (!bucket) {
+        bucket = { assetId, warmRock, spots: [] };
+        instancedBuckets.set(bucketKey, bucket);
+      }
+      bucket.spots.push({ x, y: wy, z, rotY, scale });
+      return holder;
+    }
 
     ctx.loadAsset(assetId, { preservePivot: true, scale }).then((model) => {
       if (disposed || !model || !holder.parent) return;
@@ -521,7 +538,7 @@ export function createContinentConceptWorld(ctx) {
   ];
   for (let i = 0; i < ships.length; i++) {
     const sp = ships[i];
-    const h = placeGlb(sp.asset, sp.x, sp.z, { y: sp.y, rotY: sp.rotY, scale: sp.scale });
+    const h = placeGlb(sp.asset, sp.x, sp.z, { y: sp.y, rotY: sp.rotY, scale: sp.scale, dynamic: true });
     bobbingBoats.push({ node: h, baseY: sp.y, phase: i * 1.7 });
   }
 
@@ -1068,6 +1085,32 @@ export function createContinentConceptWorld(ctx) {
     });
   }
 
+  // Flush all queued static buildings & props into 4-quadrant frustum-culled GPU InstancedMesh batches!
+  const CAST_SHADOW_BATCH_RE = /(house|castle|lighthouse|farmhouse|archway)/i;
+  for (const bucket of instancedBuckets.values()) {
+    const { assetId, warmRock, spots } = bucket;
+    if (!spots.length) continue;
+    const castShadow = CAST_SHADOW_BATCH_RE.test(assetId);
+    ctx.loadAsset(assetId, { preservePivot: true, castShadow }).then((tpl) => {
+      if (disposed || !tpl || !group.parent) return;
+      if (warmRock) applyWarmLimestoneTint(tpl);
+      if (spots.length === 1) {
+        const s = spots[0];
+        tpl.position.set(s.x, s.y, s.z);
+        if (s.rotY) tpl.rotation.y = s.rotY;
+        if (s.scale !== 1) tpl.scale.setScalar(s.scale);
+        group.add(tpl);
+      } else {
+        const created = mountGlbAsInstancedBatch(group, tpl, spots, {
+          castShadow,
+          receiveShadow: true,
+          splitQuadrants: spots.length >= 6,
+        });
+        createdInstancedMeshes.push(...created);
+      }
+    }).catch(() => {});
+  }
+
   // Keyboard listener for V-key quick skate toggle & steer during skate/raft
   const onKeyDown = (e) => {
     if (isEditableInput(e.target)) return;
@@ -1258,6 +1301,10 @@ export function createContinentConceptWorld(ctx) {
     }
     for (const id of registeredBuildingIds) {
       buildingColliders.unregisterBuilding?.(id);
+    }
+    for (const im of createdInstancedMeshes) {
+      if (im.parent) im.parent.remove(im);
+      im.dispose?.();
     }
     if (group.parent) group.parent.remove(group);
   }

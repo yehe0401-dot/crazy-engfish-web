@@ -457,6 +457,50 @@ if (typeof window !== "undefined") {
       textures: renderer.info.memory.textures,
       camOccluded: Boolean(rig.lastOccluded),
     }),
+    getSceneProfile: () => {
+      const items = [];
+      let totalVisibleTris = 0;
+      let totalVisibleCalls = 0;
+      const walk = (o, vis, path) => {
+        const v = vis && o.visible;
+        if (!v) return;
+        const label = o.name || o.userData?._continentAssetId || o.type;
+        const nextPath = path ? `${path}/${label}` : label;
+        if (o.isInstancedMesh || o.isMesh) {
+          const g = o.geometry;
+          const baseT = g?.index ? g.index.count / 3 : (g?.attributes?.position ? g.attributes.position.count / 3 : 0);
+          const cnt = o.isInstancedMesh ? o.count : 1;
+          const tris = Math.round(baseT * cnt);
+          totalVisibleTris += tris;
+          totalVisibleCalls++;
+          items.push({ path: nextPath.slice(-72), type: o.isInstancedMesh ? `Inst(${cnt})` : "Mesh", tris, castShadow: o.castShadow, frustumCulled: o.frustumCulled });
+        }
+        for (let i = 0; i < o.children.length; i++) walk(o.children[i], v, nextPath);
+      };
+      walk(scene, true, "");
+      items.sort((a, b) => b.tris - a.tris);
+      // Group by parent prefix for clean summary
+      const byGroup = {};
+      for (const it of items) {
+        const parts = it.path.split("/");
+        const key = parts.slice(0, Math.min(3, parts.length)).join("/");
+        if (!byGroup[key]) byGroup[key] = { calls: 0, tris: 0 };
+        byGroup[key].calls++;
+        byGroup[key].tris += it.tris;
+      }
+      const topByGroup = Object.entries(byGroup).sort((a, b) => b[1].tris - a[1].tris).slice(0, 15);
+      return {
+        pixelRatio: renderer.getPixelRatio(),
+        shadowEnabled: renderer.shadowMap.enabled,
+        postEnabled: Boolean(core.cinemaPost?.enabled),
+        autoReset: renderer.info.autoReset,
+        renderInfo: { ...renderer.info.render },
+        totalVisibleCalls,
+        totalVisibleTris,
+        topByGroup,
+        topMeshes: items.slice(0, 20),
+      };
+    },
     getPlayerGroundDebug: () => {
       const lx = player.position.x;
       const lz = player.position.z + 54;

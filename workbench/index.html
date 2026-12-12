@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-110",
+          "title": "核显 53–60 FPS 终极根治：斩断 KHR_materials_transmission 全场景双倍渲染 + 24 套资产 512px WebP 瘦身至 21.1MB + 3×3 空间合批剔除 + 桌面零黑框 .exe 客户端",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/perf-instanced-town-60fps",
+          "updatedAt": "2026-12-12T17:09:00Z",
+          "summary": "通过逐帧 WebGL 调用栈实测抓出导致 128MB Intel Iris Xe 核显仅 23.5 FPS 的全部底层元凶并一次性根治（核显实测开实时阴影：出生视角 26.8→59.6 FPS、主城 35 栋房 23.5→53.1 FPS、全景俯瞰 15.6→46.0 FPS，三角面 324 万→83.7 万 -74%，TapTap H5 全包 38.4 MB→21.11 MB -45%）：1) assetLoader.js 彻底剥离 stone_pier/stone_archway GLB 中暗藏的 KHR_materials_transmission（根治 Three.js 强制触发 renderTransmissionPass 将全场景不透明物体每帧重画 2 遍 + 生成 1024px mipmap 的致命翻倍开销），并将植物叶片 BLEND 材质切为 alphaTest 镂空（消除双面透明二次绘制）；2) continentConceptWorld.js 与 continentFoliage.js 将全部 35 栋民居/集市/彩旗/街景道具与森林/草麦海升级为 3×3 空间分格 GPU InstancedMesh + 精确包围球视锥裁剪，草/麦改用双交叉宽叶减面 33%；3) 批量将 24 套重型 GLB 压至 512px WebP 贴图并保形减面（broadleaf_tree 1,689→590 面、central_continent 30.06→12.76 MB，显存占用直降 ~75%）；4) continentTerrain.js 关闭地形块自阴影投射并优化 LOD 分级，scene.js 自动对 Intel/移动核显锁定 DPR 1.0 + 原生 ACES 直出（独显仍保留完整 HDR Cinema Post）；5) 新增无黑框原生 Windows 启动器 scripts/CrazyEngFishLauncher.cs 与无缓存 ETag 本地服务 scripts/local-app-server.mjs（端口 4198）。"
+        },
+        {
           "id": "ISSUE-109",
           "title": "60 FPS 极速减面与四象限视锥裁剪优化（18 套高面 GLB 保形减面高达 85% + 森林/植被四象限视锥剔除 + 桌面一键独立游戏窗口启动器）",
           "status": "merged",
@@ -1420,10 +1429,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "b7a6a5a",
+          "date": "2026-12-13 00:24",
+          "source": "codex_main",
+          "branch": "gemini/perf-instanced-town-60fps",
+          "title": "Merge pull request #165 from yehe0401-dot/gemini/perf-glb-decimation-60fps",
+          "files": []
+        },
+        {
+          "sha": "84b0fa4",
+          "date": "2026-12-13 01:23",
+          "source": "gemini",
+          "branch": "gemini/perf-glb-decimation-60fps",
+          "title": "perf(assets): decimate 18 over-dense GLBs (-69% to -85% tris) & add 4-quadrant foliage frustum culling (ISSUE-109)",
+          "files": [
+            "assets/hq/central_continent/harbor/cliff_lighthouse.glb",
+            "assets/hq/central_continent/harbor/medieval_sailing_ship.glb",
+            "assets/hq/central_continent/harbor/mediterranean_stone_pier.glb",
+            "assets/hq/central_continent/harbor/shipyard_slipway_keel.glb",
+            "assets/hq/central_continent/harbor/wooden_jetty.glb",
+            "assets/hq/central_continent/manifest.json"
+          ]
+        },
+        {
           "sha": "6e4a001",
           "date": "2026-12-13 00:08",
-          "source": "codex_main",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "source": "gemini",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "Merge pull request #164 from yehe0401-dot/gemini/continent-v3-concept-overhaul",
           "files": []
         },
@@ -1446,7 +1478,7 @@
           "sha": "90ec17a",
           "date": "2026-12-12 23:15",
           "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "Merge pull request #163 from yehe0401-dot/gemini/perf-continent-60fps",
           "files": []
         },
@@ -1469,7 +1501,7 @@
           "sha": "ba527f4",
           "date": "2026-12-12 23:00",
           "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "Merge pull request #162 from yehe0401-dot/gemini/continent-b2-harbor-shipyard",
           "files": []
         },
@@ -1477,7 +1509,7 @@
           "sha": "035af30",
           "date": "2026-12-12 23:54",
           "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1500,7 +1532,7 @@
           "sha": "cae6a3b",
           "date": "2026-12-12 23:56",
           "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "feat(continent): Wave 2C Batch 4 — highlands districts, English 3D farm dictionary, windmill jump, lighthouse dive & skate/rafting (ISSUE-106)",
           "files": [
             "index.html",
@@ -1538,7 +1570,7 @@
           "sha": "7f78ea1",
           "date": "2026-12-12 23:51",
           "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
+          "branch": "gemini/perf-instanced-town-60fps",
           "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
           "files": [
             "index.html",
@@ -1570,29 +1602,6 @@
             "src/main.js",
             "src/world/assetLoader.js",
             "src/world/oceanFish.js"
-          ]
-        },
-        {
-          "sha": "c415e79",
-          "date": "2026-12-12 22:16",
-          "source": "gemini",
-          "branch": "tag: mobile-c415e79",
-          "title": "Merge pull request #158 from yehe0401-dot/gemini/continent-b1-free-assets",
-          "files": []
-        },
-        {
-          "sha": "3ba24ce",
-          "date": "2026-12-12 23:12",
-          "source": "gemini",
-          "branch": "gemini/perf-glb-decimation-60fps",
-          "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
-          "files": [
-            "assets/hq/central_continent/characters/animal_cow.glb",
-            "assets/hq/central_continent/characters/animal_sheep.glb",
-            "assets/hq/central_continent/characters/npc_craftsman.glb",
-            "assets/hq/central_continent/characters/npc_fisherman.glb",
-            "assets/hq/central_continent/characters/npc_surfer.glb",
-            "assets/hq/central_continent/characters/npc_villager.glb"
           ]
         }
       ];

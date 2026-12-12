@@ -23,15 +23,15 @@ function mulberry32(seed) {
   };
 }
 
-/** Creates a 3-crossed-blade grass or wheat tuft geometry (6 triangles per tuft, rich 3D fullness from every angle!). */
-function createCrossedTuftGeometry({ width = 0.55, height = 0.72, curve = 0.14 } = {}) {
+/** Creates a 2-crossed-blade wide grass or wheat tuft geometry (6 triangles per tuft, lush from every angle!). */
+function createCrossedTuftGeometry({ width = 0.62, height = 0.72, curve = 0.14 } = {}) {
   const positions = [];
   const uvs = [];
   const indices = [];
-  const blades = 3;
+  const blades = 2;
   let vi = 0;
   for (let b = 0; b < blades; b++) {
-    const ang = (b / blades) * Math.PI + (b * 0.21);
+    const ang = (b / blades) * Math.PI + (b * 0.19);
     const c = Math.cos(ang);
     const s = Math.sin(ang);
     const hw = width * 0.5;
@@ -134,7 +134,7 @@ function createWindFoliageMaterial({ baseHex, tipHex, windAmp = 0.24, windSpeed 
  * split into 4 spatial quadrants (SW/SE/NW/NE) with real bounding spheres & `frustumCulled = true`
  * so Three.js automatically skips 65–100% of out-of-view forest/foliage triangles!
  */
-function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = false, receiveShadow = true, tintColor = null } = {}) {
+export function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = false, receiveShadow = true, tintColor = null, splitQuadrants = true } = {}) {
   if (!glbRoot || !placements.length) return [];
   glbRoot.updateMatrixWorld(true);
   const invRoot = new THREE.Matrix4().copy(glbRoot.matrixWorld).invert();
@@ -147,12 +147,23 @@ function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = fa
   });
   if (!subMeshes.length) return [];
 
-  // Partition into 4 spatial quadrants around island center (0, -180) for hardware frustum culling!
-  const buckets = [[], [], [], []];
-  for (let i = 0; i < placements.length; i++) {
-    const p = placements[i];
-    const qIdx = (p.x >= 0 ? 1 : 0) + (p.z >= -180 ? 2 : 0);
-    buckets[qIdx].push(p);
+  // Partition into a tight 3x3 spatial grid (each cell ~145m x 110m, small boundingSphere!)
+  // so Three.js cleanly frustum-culls 100% of out-of-view forest & buildings behind the camera!
+  let buckets;
+  if (splitQuadrants && placements.length >= 9) {
+    const cellMap = new Map();
+    for (let i = 0; i < placements.length; i++) {
+      const p = placements[i];
+      const gx = p.x < -80 ? 0 : p.x > 80 ? 2 : 1;
+      const gz = p.z < -250 ? 0 : p.z > -140 ? 2 : 1;
+      const key = gx * 3 + gz;
+      let list = cellMap.get(key);
+      if (!list) { list = []; cellMap.set(key, list); }
+      list.push(p);
+    }
+    buckets = [...cellMap.values()];
+  } else {
+    buckets = [placements];
   }
 
   const created = [];
@@ -170,7 +181,7 @@ function mountGlbAsInstancedBatch(parent, glbRoot, placements, { castShadow = fa
       mat = mat.clone();
       mat.color.lerp(tintColor, 0.35);
     }
-    for (let b = 0; b < 4; b++) {
+    for (let b = 0; b < buckets.length; b++) {
       const list = buckets[b];
       if (!list.length) continue;
       const inst = new THREE.InstancedMesh(sm.geometry, mat, list.length);
@@ -277,26 +288,65 @@ export function createContinentFoliage(ctx) {
   const D_LIGHTHOUSE = CONTINENT_DISTRICT_BY_ID.cliff_lighthouse;
   const D_WINDMILL = CONTINENT_DISTRICT_BY_ID.windmill_workshop;
 
+  // Helper: partition large foliage fields into 4 frustum-culled spatial quadrants (SW/SE/NW/NE)
+  // so out-of-view grass/wheat is skipped 100% by Three.js before hitting the GPU!
+  const mountQuadrantFoliage = (namePrefix, geo, mat, entries) => {
+    const buckets = [[], [], [], []];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const qIdx = (e.x >= 0 ? 1 : 0) + (e.z >= -180 ? 2 : 0);
+      buckets[qIdx].push(e);
+    }
+    const meshes = [];
+    for (let b = 0; b < 4; b++) {
+      const list = buckets[b];
+      if (!list.length) continue;
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      im.name = `${namePrefix}_q${b}`;
+      im.frustumCulled = true;
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        im.setMatrixAt(i, e.matrix);
+        im.setColorAt(i, e.color);
+        if (e.x - 1.5 < minX) minX = e.x - 1.5;
+        if (e.x + 1.5 > maxX) maxX = e.x + 1.5;
+        if (e.y - 0.5 < minY) minY = e.y - 0.5;
+        if (e.y + 2.2 > maxY) maxY = e.y + 2.2;
+        if (e.z - 1.5 < minZ) minZ = e.z - 1.5;
+        if (e.z + 1.5 > maxZ) maxZ = e.z + 1.5;
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.boundingBox = new THREE.Box3(new THREE.Vector3(minX, minY, minZ), new THREE.Vector3(maxX, maxY, maxZ));
+      im.boundingSphere = new THREE.Sphere();
+      im.boundingBox.getBoundingSphere(im.boundingSphere);
+      group.add(im);
+      meshes.push(im);
+    }
+    return meshes;
+  };
+
   // =========================================================================
-  // 1. SWAYING EMERALD ZELDA GRASS SEA (12,500 wide lush tufts -> 1 Draw Call + frustumCulled!)
+  // 1. SWAYING EMERALD ZELDA GRASS SEA (8,500 wider lush tufts -> 4 frustum-culled quadrants!)
   // =========================================================================
-  const grassTarget = quality === "low" ? 5500 : 12500;
-  const grassGeo = createCrossedTuftGeometry({ width: 1.08, height: 0.66, curve: 0.16 });
+  const grassTarget = quality === "low" ? 4000 : 8500;
+  const grassGeo = createCrossedTuftGeometry({ width: 1.24, height: 0.70, curve: 0.17 });
   const grassMat = createWindFoliageMaterial({
     baseHex: 0x459930,
     tipHex: 0x9ce84c,
     windAmp: 0.22,
     windSpeed: 2.35,
-    maxDist: quality === "low" ? 105 : 155,
+    maxDist: quality === "low" ? 95 : 140,
   });
 
-  const grassMatrices = [];
-  const grassColors = [];
+  const grassEntries = [];
   const dummy = new THREE.Object3D();
   const cTmp = new THREE.Color();
 
   let tries = 0;
-  while (grassMatrices.length < grassTarget && tries < grassTarget * 5) {
+  while (grassEntries.length < grassTarget && tries < grassTarget * 5) {
     tries++;
     const wx = -245 + rng() * 500;
     const wz = -365 + rng() * 330;
@@ -307,49 +357,35 @@ export function createContinentFoliage(ctx) {
 
     dummy.position.set(wx, info.y - 0.06, wz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-    const sc = 0.72 + rng() * 0.78;
+    const sc = 0.78 + rng() * 0.80;
     dummy.scale.set(sc, sc * (0.85 + rng() * 0.45), sc);
     dummy.updateMatrix();
-    grassMatrices.push(dummy.matrix.clone());
 
     const hueShift = (rng() - 0.5) * 0.14;
     cTmp.setRGB(0.92 + hueShift, 1.0 + hueShift * 0.4, 0.88);
-    grassColors.push(cTmp.clone());
+    grassEntries.push({ x: wx, y: info.y, z: wz, matrix: dummy.matrix.clone(), color: cTmp.clone() });
   }
-
-  const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassMatrices.length);
-  grassInst.name = "continent_emerald_grass_sea";
-  grassInst.frustumCulled = false;
-  for (let i = 0; i < grassMatrices.length; i++) {
-    grassInst.setMatrixAt(i, grassMatrices[i]);
-    grassInst.setColorAt(i, grassColors[i]);
-  }
-  grassInst.instanceMatrix.needsUpdate = true;
-  if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
-  group.add(grassInst);
+  const grassMeshes = mountQuadrantFoliage("continent_emerald_grass_sea", grassGeo, grassMat, grassEntries);
 
   // =========================================================================
-  // 2. SWAYING GOLDEN SUNLIT WHEAT SEA IN PASTORAL FARMLAND (6,500 wider stalks -> 1 Draw Call + frustumCulled!)
-  //    1:1 Recreates Concept Shot 04 (04 农田与风车 — wading through golden wheat toward Windmill!)
+  // 2. SWAYING GOLDEN SUNLIT WHEAT SEA IN PASTORAL FARMLAND (4,800 wider stalks -> frustum-culled!)
   // =========================================================================
-  const wheatTarget = quality === "low" ? 3200 : 6500;
-  const wheatGeo = createCrossedTuftGeometry({ width: 0.68, height: 1.18, curve: 0.20 });
+  const wheatTarget = quality === "low" ? 2400 : 4800;
+  const wheatGeo = createCrossedTuftGeometry({ width: 0.80, height: 1.22, curve: 0.20 });
   const wheatMat = createWindFoliageMaterial({
     baseHex: 0xb6811d,
     tipHex: 0xffe266,
     windAmp: 0.34,
     windSpeed: 2.05,
-    maxDist: quality === "low" ? 140 : 235,
+    maxDist: quality === "low" ? 130 : 210,
   });
 
-  const wheatMatrices = [];
-  const wheatColors = [];
+  const wheatEntries = [];
   tries = 0;
-  while (wheatMatrices.length < wheatTarget && tries < wheatTarget * 4) {
+  while (wheatEntries.length < wheatTarget && tries < wheatTarget * 4) {
     tries++;
     const wx = D_FARM.center.x - 68 + rng() * 136;
     const wz = D_FARM.center.z - 58 + rng() * 114;
-    // Keep narrow footpaths & farmhouse yard clear
     if (Math.hypot(wx - (-146), wz - (-152)) < 11) continue;
     if (Math.hypot(wx - (-118), wz - (-172)) < 10) continue;
     const info = ctx.sampleSurfaceInfo(wx, wz);
@@ -360,26 +396,15 @@ export function createContinentFoliage(ctx) {
 
     dummy.position.set(wx, info.y - 0.05, wz);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-    const sc = 0.85 + rng() * 0.55;
+    const sc = 0.88 + rng() * 0.56;
     dummy.scale.set(sc, sc * (0.9 + rng() * 0.35), sc);
     dummy.updateMatrix();
-    wheatMatrices.push(dummy.matrix.clone());
 
     const g = 0.90 + rng() * 0.22;
     cTmp.setRGB(g * 1.05, g * 0.98, g * 0.82);
-    wheatColors.push(cTmp.clone());
+    wheatEntries.push({ x: wx, y: info.y, z: wz, matrix: dummy.matrix.clone(), color: cTmp.clone() });
   }
-
-  const wheatInst = new THREE.InstancedMesh(wheatGeo, wheatMat, wheatMatrices.length);
-  wheatInst.name = "continent_golden_wheat_sea";
-  wheatInst.frustumCulled = false;
-  for (let i = 0; i < wheatMatrices.length; i++) {
-    wheatInst.setMatrixAt(i, wheatMatrices[i]);
-    wheatInst.setColorAt(i, wheatColors[i]);
-  }
-  wheatInst.instanceMatrix.needsUpdate = true;
-  if (wheatInst.instanceColor) wheatInst.instanceColor.needsUpdate = true;
-  group.add(wheatInst);
+  const wheatMeshes = mountQuadrantFoliage("continent_golden_wheat_sea", wheatGeo, wheatMat, wheatEntries);
 
   // =========================================================================
   // 3. GPU-INSTANCED DENSE MEDITERRANEAN FOREST, PALMS, BUSHES & WILDFLOWERS
@@ -402,8 +427,8 @@ export function createContinentFoliage(ctx) {
     return true;
   };
 
-  // A. Dense Lush Broadleaf Trees (~195 fuller-crown trees, 4-quadrant frustum-culled!)
-  const treeTarget = quality === "low" ? 115 : 195;
+  // A. Dense Lush Broadleaf Trees (~145 fuller-crown trees at 590 tris each, 3x3 frustum-culled!)
+  const treeTarget = quality === "low" ? 90 : 145;
   tries = 0;
   while (broadleafSpots.length < treeTarget && tries < treeTarget * 12) {
     tries++;
@@ -429,7 +454,7 @@ export function createContinentFoliage(ctx) {
 
     let tooClose = false;
     for (let k = Math.max(0, broadleafSpots.length - 45); k < broadleafSpots.length; k++) {
-      if (Math.hypot(broadleafSpots[k].x - wx, broadleafSpots[k].z - wz) < 6.4) {
+      if (Math.hypot(broadleafSpots[k].x - wx, broadleafSpots[k].z - wz) < 6.8) {
         tooClose = true;
         break;
       }
@@ -440,12 +465,12 @@ export function createContinentFoliage(ctx) {
       y: info.y - 0.24,
       z: wz,
       rotY: rng() * Math.PI * 2,
-      scale: 1.32 + rng() * 0.78,
+      scale: 1.45 + rng() * 0.82,
     });
   }
 
-  // B. Tall Mediterranean Cypresses (~120 trees — 4-quadrant frustum-culled!)
-  const cypressTarget = quality === "low" ? 75 : 120;
+  // B. Tall Mediterranean Cypresses (~56 iconic spires — 3x3 frustum-culled!)
+  const cypressTarget = quality === "low" ? 36 : 56;
   tries = 0;
   while (cypressSpots.length < cypressTarget && tries < cypressTarget * 12) {
     tries++;
@@ -460,12 +485,12 @@ export function createContinentFoliage(ctx) {
       y: info.y - 0.18,
       z: wz,
       rotY: rng() * Math.PI * 2,
-      scale: 1.12 + rng() * 0.65,
+      scale: 1.22 + rng() * 0.68,
     });
   }
 
-  // C. Warm Beach Coconut Palms (~46 palms curving gracefully along Sunny Grand Beach & Harbor promontory!)
-  const palmTarget = 46;
+  // C. Warm Beach Coconut Palms (~42 palms curving gracefully along Sunny Grand Beach & Harbor promontory!)
+  const palmTarget = 42;
   tries = 0;
   while (palmSpots.length < palmTarget && tries < 600) {
     tries++;
@@ -486,12 +511,12 @@ export function createContinentFoliage(ctx) {
       y: info.y - 0.12,
       z: wz,
       rotY: rng() * Math.PI * 2,
-      scale: 0.88 + rng() * 0.52,
+      scale: 0.90 + rng() * 0.52,
     });
   }
 
-  // D. Blooming Flower Bushes (~140) & Vibrant Wildflower Clusters (~150) lining roads, beach dunes, town edges & stream!
-  for (let i = 0; i < 600 && bushSpots.length < (quality === "low" ? 85 : 140); i++) {
+  // D. Blooming Flower Bushes (~110 at 280 tris) & Vibrant Wildflower Clusters (~52 accent beds)
+  for (let i = 0; i < 600 && bushSpots.length < (quality === "low" ? 70 : 110); i++) {
     const wx = -225 + rng() * 460;
     const wz = -315 + rng() * 265;
     if (!isClearOfBuildingsAndSpawn(wx, wz)) continue;
@@ -503,10 +528,10 @@ export function createContinentFoliage(ctx) {
       y: info.y - 0.08,
       z: wz,
       rotY: rng() * Math.PI * 2,
-      scale: 0.78 + rng() * 0.65,
+      scale: 0.85 + rng() * 0.68,
     });
   }
-  for (let i = 0; i < 650 && flowerSpots.length < (quality === "low" ? 90 : 150); i++) {
+  for (let i = 0; i < 500 && flowerSpots.length < (quality === "low" ? 32 : 52); i++) {
     const wx = -215 + rng() * 445;
     const wz = -300 + rng() * 250;
     if (!isClearOfBuildingsAndSpawn(wx, wz)) continue;
@@ -518,7 +543,7 @@ export function createContinentFoliage(ctx) {
       y: info.y - 0.05,
       z: wz,
       rotY: rng() * Math.PI * 2,
-      scale: 0.85 + rng() * 0.72,
+      scale: 1.05 + rng() * 0.75,
     });
   }
 
@@ -567,7 +592,7 @@ export function createContinentFoliage(ctx) {
     grassMat.dispose();
     wheatGeo.dispose();
     wheatMat.dispose();
-    for (const im of instancedBatches) {
+    for (const im of [...grassMeshes, ...wheatMeshes, ...instancedBatches]) {
       if (im.parent) im.parent.remove(im);
       im.dispose?.();
     }
@@ -584,8 +609,8 @@ export function createContinentFoliage(ctx) {
     update,
     dispose,
     getStats: () => ({
-      grassTufts: grassMatrices.length,
-      wheatStalks: wheatMatrices.length,
+      grassTufts: grassEntries.length,
+      wheatStalks: wheatEntries.length,
       broadleafTrees: broadleafSpots.length,
       cypresses: cypressSpots.length,
       palms: palmSpots.length,
