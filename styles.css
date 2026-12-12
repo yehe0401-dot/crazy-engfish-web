@@ -125,3 +125,49 @@
   #screen-map .chart-actions{flex-wrap:nowrap!important;gap:4px;overflow-x:auto;}
   #mob-toggle-btn{min-height:36px;padding:6px 10px;}
 }
+
+/* OCEAN_DIVING_V1: Kid-friendly Bubble Oxygen HUD */
+.dive-oxygen-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  min-width: 220px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(6, 36, 56, 0.78);
+  border: 1px solid rgba(110, 231, 255, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 20, 40, 0.35);
+  color: #e6fbff;
+  font-size: 12px;
+  z-index: 26;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.dive-o2-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.dive-o2-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.dive-o2-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #5eead4);
+  transition: width 0.12s linear;
+}
+.dive-oxygen-hud.low .dive-o2-fill {
+  background: linear-gradient(90deg, #f59e0b, #fb7185);
+}
+.dive-o2-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(205, 244, 255, 0.82);
+  text-align: center;
+}

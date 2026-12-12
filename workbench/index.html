@@ -320,9 +320,18 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-90",
+          "title": "阶段四：海水潜水系统（水底 Snell 折射窗 + 海床生态/鱼群 + 潜泳控制/氧气柔浮 + 体验台 diving 直达卡片）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/feat-ocean-diving",
+          "updatedAt": "2026-12-12T08:12:00Z",
+          "summary": "P3-1 water.js：开启 DoubleSide 双面海洋材质，通过 !gl_FrontFacing 分支为水下抬头视角渲染 Snell's Window 太阳折射亮窗与全反射青色波光穹顶（严守 ART-001/002 零重叠拓扑）。P3-2 新建 src/world/underwaterWorld.js（纯程序化 Shader/InstancedMesh/Points，零 DOM 贴图、微信安全）并接入 sky.applyUnderwater：镜头入水自动平滑切换青绿水下浓雾与灯光、跟随玩家的局部海床沙地（对齐 shorelineMask 水深最深 -18m）、浅滩珊瑚/摇曳海草/礁石/可拾取贝壳、上升气泡与白天丁达尔光束，复用统一基础鱼模型生成 3 组水下观光鱼群。P3-3 playerController.js / cameraRig.js / mobileControls.js / main.js / index.html / showcase/scenes.js：在 swimming 状态扩展 diving 子状态（PC: Shift/C 下潜、Space 上浮；手机端动态显示下潜/上浮触控键），下潜 >0.3m 隐藏游泳圈并切换流线潜泳姿态与呼出气泡；40 秒全年龄友好氧气条（回水面 2 秒回满、耗尽温柔自动上浮无死亡惩罚）；新增体验台第 19 张直达卡片 diving；通过全套回归门禁与 Playwright 真实浏览器水下画面验收。"
+        },
+        {
           "id": "ISSUE-89",
           "title": "3D 视觉整改阶段三 P2（风之杖式贴浪水花涟漪 + 外海岛屿 V3 视觉统一 + Web 高画质氛围）",
-          "status": "ready_for_review",
+          "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p2-vfx-islands",
           "updatedAt": "2026-12-12T04:26:42Z",
@@ -331,7 +340,7 @@
         {
           "id": "ISSUE-88",
           "title": "3D 视觉整改阶段二 P1（统一风格化材质 + 程序化 Sky IBL + 云层合批 + 鱼/船/海龙模型升级）",
-          "status": "ready_for_review",
+          "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p1-materials-models",
           "updatedAt": "2026-12-11T20:50:00Z",
@@ -340,7 +349,7 @@
         {
           "id": "ISSUE-87",
           "title": "3D 视觉整改阶段一 P0（清包体 + 海岸线水体 + 跟随阴影与接触阴影）",
-          "status": "ready_for_review",
+          "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p0-shoreline-shadows",
           "updatedAt": "2026-12-11T20:11:35Z",
@@ -1240,10 +1249,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "4f9a534",
+          "date": "2026-12-12 12:36",
+          "source": "codex_main",
+          "branch": "gemini/feat-ocean-diving",
+          "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
+          "files": []
+        },
+        {
+          "sha": "1f933e4",
+          "date": "2026-12-12 13:34",
+          "source": "gemini",
+          "branch": "gemini/visual-p2-vfx-islands",
+          "title": "feat(visual): P2 wave-hugging ripples + pooled 3D cartoon splash crowns, outer/custom islands on V3 shore + SUNLIGHT_PALETTE, Web-high sun glow + per-sea ACES grading",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "c55b885",
           "date": "2026-12-12 12:12",
-          "source": "codex_main",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "source": "gemini",
+          "branch": "tag: mobile-c55b885",
           "title": "Merge pull request #143 from yehe0401-dot/gemini/visual-p1-materials-models",
           "files": []
         },
@@ -1282,7 +1314,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1297,7 +1329,7 @@
           "sha": "29a0d54",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
           "files": [
             "studio/index.html"
@@ -1307,7 +1339,7 @@
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1330,7 +1362,7 @@
           "sha": "de39e70",
           "date": "2026-12-12 05:08",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "chore(studio): remove public access passcode gate per owner request",
           "files": [
             "studio/app.js",
@@ -1349,7 +1381,7 @@
           "sha": "d1fc29e",
           "date": "2026-12-11 17:20",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1372,7 +1404,7 @@
           "sha": "5927e13",
           "date": "2026-12-11 15:43",
           "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
+          "branch": "gemini/feat-ocean-diving",
           "title": "revert: restore repository state to PR #126 (e6a2afa)",
           "files": [
             "assets/painterly/cypress_bark_oil.jpg",
@@ -1381,29 +1413,6 @@
             "assets/painterly/fabric_red_oil.jpg",
             "assets/painterly/grass_tuft_0.png",
             "assets/painterly/grass_tuft_1.png"
-          ]
-        },
-        {
-          "sha": "67b313e",
-          "date": "2026-12-05 20:17",
-          "source": "gemini",
-          "branch": "tag: mobile-67b313e",
-          "title": "Merge pull request #137 from yehe0401-dot/gemini/van-gogh-art-refinement-v3",
-          "files": []
-        },
-        {
-          "sha": "6bb72bc",
-          "date": "2026-12-05 12:17",
-          "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
-          "title": "feat(art): VAN_GOGH_ART_REFINEMENT_V3 — fix harbor_0 invisible legacy colliders blocking boarding, 5-seg curved 3D grass clumps, silver-blue color blocks & controlled character glow",
-          "files": [
-            "index.html",
-            "src/core/scene.js",
-            "src/world/oceanFish.js",
-            "src/world/painterlyFoliage.js",
-            "src/world/pilgrimCharacter.js",
-            "src/world/sky.js"
           ]
         }
       ];

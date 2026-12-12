@@ -307,6 +307,19 @@ export function applyShowcaseScene(params, { S, worldRuntime, now = Date.now() }
       toast = "🎣 【好友偷鱼体验】已打开 G20 语义答题偷鱼面板（授权+答题+最多3鱼+岛主保底>=1）！";
       break;
     }
+    case "diving": {
+      startMode = "dive";
+      base.world.hour = 11.2;
+      base.world.weather = "clear";
+      base.vessel.stage = 0;
+      base.vessel.x = 26;
+      base.vessel.z = 22;
+      base.vessel.heading = 0;
+      base.vessel.distance = Math.round(Math.hypot(26, 22));
+      base.world.onIsland = false;
+      toast = "🤿 【海水潜水体验】已直达阳光岛珊瑚浅滩水下！按住 Shift/C 下潜，Space 上浮，抬头可看 Snell 折射窗，靠近海底贝壳自动拾取！";
+      break;
+    }
     default:
       break;
   }

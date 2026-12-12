@@ -1855,6 +1855,61 @@
       "unimplementedAndBugs": [
         "微信小游戏真包同步与自定义花纹按负责人指令暂缓。"
       ]
+    },
+    "diving": {
+      "id": "diving",
+      "title": "海水潜水系统",
+      "priority": false,
+      "statusTag": "已实现",
+      "purpose": "拓展自由探索维度，让玩家在游泳时自由下潜观赏水底 Snell 折射窗、珊瑚海草生态、统一水下鱼群与海底贝壳拾取。",
+      "initialResources": "一键直达阳光岛南岸珊瑚浅滩并自动潜入水下 2.6m，满格 40 秒气泡氧气。",
+      "steps": [
+        {
+          "id": "dive_1_submerge",
+          "title": "1. 下潜观察水下光影与折射窗",
+          "detail": "按住 Shift/C（手机端按住下潜）下潜至珊瑚礁浅滩，抬头可看水底 Snell's Window 太阳折射亮圈。",
+          "triggerHint": "Shift / C 下潜"
+        },
+        {
+          "id": "dive_2_explore",
+          "title": "2. 游览珊瑚海草鱼群并拾取贝壳",
+          "detail": "WASD 自由潜泳，观察摇曳海草、统一鱼群与白天丁达尔光束，靠近发光贝壳自动拾取。",
+          "triggerHint": "WASD 潜泳探索"
+        },
+        {
+          "id": "dive_3_surface",
+          "title": "3. 换气上浮与温柔氧气保护",
+          "detail": "按住 Space（手机端按住上浮）回到水面 2 秒自动回满氧气；氧气耗尽自动温柔上浮，无死亡惩罚。",
+          "triggerHint": "Space 上浮"
+        }
+      ],
+      "flowchart": [
+        { "id": "dive_1_submerge", "label": "入水下潜（自动收起游泳圈）", "type": "start", "next": ["dive_2_explore"] },
+        { "id": "dive_2_explore", "label": "观赏折射窗/光束/珊瑚/鱼群/拾取贝壳", "type": "success", "next": ["dive_3_surface"] },
+        { "id": "dive_3_surface", "label": "上浮换气或氧气耗尽自动柔浮", "type": "success", "next": ["dive_1_submerge"] }
+      ],
+      "triggers": [
+        "任何水域进入游泳状态后按住 Shift/C 下潜、Space 上浮；手机端游泳时自动显示下潜/上浮按钮。"
+      ],
+      "normalResults": [
+        "镜头入水平滑切换青绿雾效与灯光、隐藏游泳圈、显示氧气条与水深、呼出上升气泡并可拾取海底贝壳。"
+      ],
+      "failureBranches": [
+        "氧气归零时触发温柔自动上浮回水面换气，不扣金币也不死亡。"
+      ],
+      "economy": {
+        "cost": ["免费自由探索，不消耗任何资源"],
+        "reward": ["海底贝壳视觉收集纪念（不影响水面权威捕鱼与经济结算）"]
+      },
+      "relatedSystems": ["海洋渲染", "游泳与冲浪", "统一鱼类模型"],
+      "qaChecklist": [
+        "水下抬头可见 Snell's Window 折射亮窗且水面无 Z-fighting",
+        "下潜 >0.3m 自动隐藏游泳圈，氧气条与水深实时刷新",
+        "氧气耗尽后温柔自动浮回水面且无报错"
+      ],
+      "unimplementedAndBugs": [
+        "当前为纯探索观光版（不介入水面捕鱼引擎）；水下抓鱼/沉船玩法留待后续立项。"
+      ]
     }
   }
 }

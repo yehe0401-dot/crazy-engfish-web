@@ -16,9 +16,11 @@ export class MobileControls {
     onCancelFishing,
     onMine,
     onBoost,
+    onDiveHold,
+    onAscendHold,
   }) {
     this.container = container;
-    this.cb = { onMove, onLook, onOrbit, onFishDown, onFishUp, onSail, onBag, onRecruit, onJump, onCancelFishing, onMine, onBoost };
+    this.cb = { onMove, onLook, onOrbit, onFishDown, onFishUp, onSail, onBag, onRecruit, onJump, onCancelFishing, onMine, onBoost, onDiveHold, onAscendHold };
 
     this.root = document.getElementById("mobile-controls");
     this.joyZone = document.getElementById("mobile-joy");
@@ -31,6 +33,8 @@ export class MobileControls {
     this.btnCancel = document.getElementById("mob-btn-cancel-fishing");
     this.btnMine = document.getElementById("mob-btn-mine");
     this.btnOrbit = document.getElementById("mob-btn-orbit");
+    this.btnDive = document.getElementById("mob-btn-dive");
+    this.btnAscend = document.getElementById("mob-btn-ascend");
     this.toggleBtn = document.getElementById("mob-toggle-btn");
 
     this.isTouchDevice =
@@ -85,6 +89,18 @@ export class MobileControls {
     this._resetJoy();
     this._lookTouchId = null;
     this._endOrbit();
+    this.cb.onDiveHold?.(false);
+    this.cb.onAscendHold?.(false);
+  }
+
+  setSwimming(isSwimming) {
+    const show = Boolean(isSwimming && this.enabled);
+    this.btnDive?.classList.toggle("hidden", !show);
+    this.btnAscend?.classList.toggle("hidden", !show);
+    if (!show) {
+      this.cb.onDiveHold?.(false);
+      this.cb.onAscendHold?.(false);
+    }
   }
 
   _endOrbit() {
@@ -308,6 +324,26 @@ export class MobileControls {
     bindTap(this.btnJump, () => this.cb.onJump?.());
     bindTap(this.btnCancel, () => this.cb.onCancelFishing?.());
     bindTap(this.btnMine, () => this.cb.onMine?.());
+
+    const bindHold = (el, cb) => {
+      if (!el) return;
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.setPointerCapture?.(e.pointerId);
+        cb?.(true);
+      });
+      const release = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        cb?.(false);
+      };
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+      el.addEventListener("lostpointercapture", release);
+    };
+    bindHold(this.btnDive, (down) => this.cb.onDiveHold?.(down));
+    bindHold(this.btnAscend, (down) => this.cb.onAscendHold?.(down));
 
     if (this.toggleBtn) {
       this.toggleBtn.addEventListener("click", (e) => {

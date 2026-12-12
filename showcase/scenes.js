@@ -202,6 +202,17 @@ export const SHOWCASE_SCENES = [
 
   // === 完整正式游戏 ===
   {
+    id: "diving",
+    title: "海水潜水系统",
+    icon: "🤿",
+    category: "航海与探索",
+    status: "PLAYABLE",
+    summary: "一键直达阳光岛南岸珊瑚浅滩并自动入水，体验水底 Snell's Window 折射穹顶、青绿水下雾效、白天丁达尔光束、摇曳海草/珊瑚/贝壳拾取、统一水下鱼群与 40 秒全年龄友好氧气柔浮。",
+    controls: "Shift / C 下潜 · Space 上浮 · WASD 游动 · 手机端游泳时显示下潜/上浮键",
+    selectors: [],
+    unimplementedNotes: "",
+  },
+  {
     id: "full_game",
     title: "完整正式游戏",
     icon: "🌊",

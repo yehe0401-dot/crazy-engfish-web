@@ -34,6 +34,7 @@ export class CameraRig {
     this.shipRoll = 0;
     this.sailOrbitYaw = 0;
     this.sailOrbitPitch = 0;
+    this.diving = false;
 
     this._pos = new THREE.Vector3();
     this._look = new THREE.Vector3();
@@ -86,6 +87,10 @@ export class CameraRig {
 
   setInteriorZoom(level = 0) {
     this.interiorZoom = clamp(level, 0, 1);
+  }
+
+  setDiving(active = false) {
+    this.diving = Boolean(active);
   }
 
   setFocus(point) {
@@ -181,11 +186,19 @@ export class CameraRig {
       const vRightZ = Math.sin(viewYaw);
 
       const zoomScale = lerp(1.0, 0.56, this.interiorZoom);
-      const back = ([4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2) * zoomScale;
-      const baseHeight = ([3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8) * lerp(1.0, 0.64, this.interiorZoom);
-      const height = Math.max(1.8, baseHeight + this.sailOrbitPitch * back * 0.45);
+      const back = this.diving
+        ? 4.6
+        : (([4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2) * zoomScale);
+      const baseHeight = this.diving
+        ? 1.05
+        : (([3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8) * lerp(1.0, 0.64, this.interiorZoom));
+      const height = this.diving
+        ? clamp(baseHeight + this.sailOrbitPitch * back * 0.85, -2.4, 3.2)
+        : Math.max(1.8, baseHeight + this.sailOrbitPitch * back * 0.45);
       const orbitBlend = clamp(Math.abs(this.sailOrbitYaw) / 0.35, 0, 1);
-      const sideOffset = ([1.5, 1.9, 2.4, 3.1, 4.0][this.vesselStage] ?? 1.9) * (1 - orbitBlend);
+      const sideOffset = this.diving
+        ? 0.6 * (1 - orbitBlend)
+        : (([1.5, 1.9, 2.4, 3.1, 4.0][this.vesselStage] ?? 1.9) * (1 - orbitBlend));
 
       this._desired.set(
         this.anchor.x - vDirX * back + vRightX * sideOffset,
@@ -193,10 +206,10 @@ export class CameraRig {
         this.anchor.z - vDirZ * back + vRightZ * sideOffset
       );
 
-      const lookAhead = lerp(3.6 + this.vesselStage * 0.9, 0.5, orbitBlend);
+      const lookAhead = this.diving ? 3.2 : lerp(3.6 + this.vesselStage * 0.9, 0.5, orbitBlend);
       this._look.set(
         this.anchor.x + vDirX * lookAhead,
-        this.anchor.y + 1.0,
+        this.anchor.y + (this.diving ? 0.55 - this.sailOrbitPitch * 2.2 : 1.0),
         this.anchor.z + vDirZ * lookAhead
       );
     }

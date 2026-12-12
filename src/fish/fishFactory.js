@@ -73,7 +73,7 @@ function finGeometry(shape, depth = 0.03) {
 }
 
 /** Builds the single shared base fish geometry (unit length along +X = nose, body radius 0.5). */
-function getBaseFishGeometry() {
+export function getBaseFishGeometry() {
   if (baseFishGeometry) return baseFishGeometry;
   const acc = { pos: [], nor: [], part: [] };
 
@@ -175,6 +175,9 @@ vFishPart = aFishPart;
   // Lightweight tail wag: amplitude grows quadratically toward the tail
   float back = clamp( ( 0.22 - position.x ) / 0.72, 0.0, 1.0 );
   float inst = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.21;
+#ifdef USE_INSTANCING
+  inst += instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.21;
+#endif
   float wag = sin( uFishTime * uWagSpeed + uFishPhase + inst - position.x * 5.5 ) * uWagAmp;
   transformed.z += ( wag + uTailExtra * 0.35 ) * back * back;
 }
@@ -238,6 +241,11 @@ const FISH_SHEEN_BODY = /* glsl */ `
   if ( fishPart < 1.5 ) outgoingLight += uFishGlow * uFishGlowAmt * ( 0.6 + 0.4 * sin( uFishTimeF * 2.4 + vFishLocal.x * 8.0 ) );
 }
 `;
+
+/** OCEAN_DIVING_V1: shared base fish material for instanced underwater eco-schools (visual only). */
+export function createBaseFishMaterial(species) {
+  return createFishMaterial({ id: species?.id, look: species?.look || {} });
+}
 
 function createFishMaterial(species) {
   const { look } = species;

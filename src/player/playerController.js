@@ -892,32 +892,43 @@ export class PlayerController {
    * @param {number} dt
    * @param {object} opts { canMove: boolean, aimYaw: number, reeling: boolean, sampleDeck?: fn, sailingSpot?: Vector3 }
    */
-  updateWaterPose(dt, position, yaw, moving, swimming) {
+  updateWaterPose(dt, position, yaw, moving, swimming, diving = false) {
     this.position.copy(position);
     this.root.position.copy(position);
     this.facingYaw = yaw;
     this.targetFacingYaw = yaw;
     this.root.rotation.y = -yaw;
     this.idleT += dt;
-    // Authentic Freestyle (自由泳): prone horizontal body, full overhead alternating crawl strokes, fast flutter kick!
-    this.waddleT += dt * (moving ? 10.5 : 3.6);
+    // Authentic Freestyle (自由泳) / Streamlined Underwater Diving (OCEAN_DIVING_V1)
+    this.waddleT += dt * (moving ? (diving ? 8.2 : 10.5) : 3.6);
     const stroke = Math.sin(this.waddleT);
-    const kick = Math.sin(this.waddleT * 2.1);
+    const kick = Math.sin(this.waddleT * (diving ? 1.6 : 2.1));
     if (this.contactShadow) this.contactShadow.visible = false;
     if (this.swimRing) {
-      this.swimRing.visible = Boolean(swimming);
+      this.swimRing.visible = Boolean(swimming && !diving);
       this.swimRing.position.set(0, swimming && moving ? 0.46 : 0.62, 0);
       this.swimRing.rotation.y = this.idleT * 0.6;
     }
-    // Character faces -Z, so negative rotation.x pitches head forward into prone Freestyle (自由泳)!
-    this.bodyPivot.rotation.x = swimming ? (moving ? -1.18 : -0.45) : -0.06;
-    this.bodyPivot.rotation.z = swimming && moving ? stroke * 0.22 : 0;
-    this.head.rotation.x = swimming && moving ? 0.48 : 0;
-    this.head.rotation.y = swimming && moving ? stroke * 0.34 : 0;
-    this.leftArm.rotation.x = swimming ? (moving ? -this.waddleT : stroke * 0.45 - 0.4) : -0.55;
-    this.rightArm.rotation.x = swimming ? (moving ? -(this.waddleT + Math.PI) : -stroke * 0.45 - 0.4) : -0.55;
-    this.leftLeg.rotation.x = swimming ? (moving ? kick * 0.58 : -stroke * 0.3) : 0.24;
-    this.rightLeg.rotation.x = swimming ? (moving ? -kick * 0.58 : stroke * 0.3) : -0.24;
+    if (diving) {
+      this.bodyPivot.rotation.x = moving ? -1.42 : -1.08;
+      this.bodyPivot.rotation.z = moving ? stroke * 0.14 : 0;
+      this.head.rotation.x = moving ? 0.62 : 0.35;
+      this.head.rotation.y = moving ? stroke * 0.18 : 0;
+      this.leftArm.rotation.x = moving ? -0.9 + stroke * 0.65 : -0.45 + stroke * 0.25;
+      this.rightArm.rotation.x = moving ? -0.9 - stroke * 0.65 : -0.45 - stroke * 0.25;
+      this.leftLeg.rotation.x = moving ? kick * 0.52 : stroke * 0.22;
+      this.rightLeg.rotation.x = moving ? -kick * 0.52 : -stroke * 0.22;
+    } else {
+      // Character faces -Z, so negative rotation.x pitches head forward into prone Freestyle (自由泳)!
+      this.bodyPivot.rotation.x = swimming ? (moving ? -1.18 : -0.45) : -0.06;
+      this.bodyPivot.rotation.z = swimming && moving ? stroke * 0.22 : 0;
+      this.head.rotation.x = swimming && moving ? 0.48 : 0;
+      this.head.rotation.y = swimming && moving ? stroke * 0.34 : 0;
+      this.leftArm.rotation.x = swimming ? (moving ? -this.waddleT : stroke * 0.45 - 0.4) : -0.55;
+      this.rightArm.rotation.x = swimming ? (moving ? -(this.waddleT + Math.PI) : -stroke * 0.45 - 0.4) : -0.55;
+      this.leftLeg.rotation.x = swimming ? (moving ? kick * 0.58 : -stroke * 0.3) : 0.24;
+      this.rightLeg.rotation.x = swimming ? (moving ? -kick * 0.58 : stroke * 0.3) : -0.24;
+    }
     if (this.mixer) {
       this._playGlbAction(swimming ? (moving ? "walk" : "idle") : "jump");
       this.mixer.update(dt);

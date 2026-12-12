@@ -108,6 +108,8 @@ const SKY_FRAG = /* glsl */ `
   uniform float uDayFactor;
   uniform float uTime;
   uniform float uCloudiness;
+  uniform vec3 uUnderColor;
+  uniform float uUnderwater;
 
   varying vec3 vWorldDir;
 
@@ -177,6 +179,9 @@ const SKY_FRAG = /* glsl */ `
     col += vec3(0.55, 0.72, 0.98) * (moonHalo + moonGlow);
     col = mix(col, moonCol * 1.15, clamp(moonDisc, 0.0, 1.0));
 
+    // OCEAN_DIVING_V1: underwater the dome dissolves into the teal water haze
+    col = mix(col, uUnderColor, uUnderwater);
+
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -206,6 +211,8 @@ export class SkySystem {
         uDayFactor: { value: 1 },
         uTime: STYLIZED_TIME,
         uCloudiness: { value: 0 },
+        uUnderColor: { value: new THREE.Color(0x1f8f9a) },
+        uUnderwater: { value: 0 },
       },
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), this.skyMat);
@@ -272,6 +279,42 @@ export class SkySystem {
     this._gradeCool = new THREE.Color(0xc9ddff);
     this._gradeHemiWarm = new THREE.Color(0xffe6c4);
     this._gradeHemiCool = new THREE.Color(0xb8d2ff);
+
+    // OCEAN_DIVING_V1: underwater atmosphere targets (applied after update(), idempotent per frame)
+    this.underwaterBlend = 0;
+    this._lightDir = this.sunDir;
+    this._uwFogDay = new THREE.Color(0x1f9aa6);
+    this._uwFogNight = new THREE.Color(0x06263a);
+    this._uwFog = new THREE.Color();
+    this._uwHemiSky = new THREE.Color(0x7fe6ff);
+    this._uwHemiGnd = new THREE.Color(0x1d6f7a);
+  }
+
+  /**
+   * OCEAN_DIVING_V1: blends teal underwater fog, dims direct sun and boosts a cyan hemisphere light.
+   * Call every frame AFTER update() (update() re-derives fog/lights from scratch, so this is idempotent).
+   */
+  applyUnderwater(blend = 0) {
+    const b = clamp(Number(blend) || 0, 0, 1);
+    this.underwaterBlend = b;
+    this.skyMat.uniforms.uUnderwater.value = b;
+    if (b <= 0.001) return;
+    const df = this.dayFactor;
+    this._uwFog.copy(this._uwFogNight).lerp(this._uwFogDay, df);
+    this.skyMat.uniforms.uUnderColor.value.copy(this._uwFog);
+    this.scene.fog.color.lerp(this._uwFog, b);
+    this.scene.fog.density = lerp(this.scene.fog.density, lerp(0.052, 0.036, df), b);
+    this.sunLight.intensity *= lerp(1, 0.42, b);
+    this.hemiLight.color.lerp(this._uwHemiSky, b * 0.85);
+    this.hemiLight.groundColor.lerp(this._uwHemiGnd, b * 0.85);
+    this.hemiLight.intensity *= lerp(1, 1.45, b);
+    this.renderer.toneMappingExposure *= lerp(1, 0.96, b);
+    if (this.sunGlow) {
+      this.sunGlow.halo.visible = this.sunGlow.halo.visible && b < 0.5;
+      this.sunGlow.core.visible = this.sunGlow.core.visible && b < 0.5;
+    }
+    // Re-sync the ocean shader fog uniforms with the underwater haze
+    this.water.setSun(this._lightDir, this.sunColor);
   }
 
   /** True when Web "high" quality atmosphere polish is active (set by core.setQuality, never in WeChat). */
@@ -569,6 +612,7 @@ export class SkySystem {
     }
     u.uSunColor.value.copy(this.sunColor);
     const lightDir = df > 0.5 ? this.sunDir : this.moonDir;
+    this._lightDir = lightDir;
     this.cloudMat.uniforms.uSunDir.value.copy(lightDir);
     this.cloudMat.uniforms.uSunColor.value.copy(this.sunColor);
 

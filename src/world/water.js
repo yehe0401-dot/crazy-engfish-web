@@ -440,6 +440,28 @@ const FRAG = /* glsl */ `
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
+    // VISUAL_P3-1 / OCEAN_DIVING_V1: underside (diver looking up). Snell's window = sky refracted
+    // through a ~48.6 deg cone toward the sun; outside the cone total internal reflection (deep teal).
+    if (!gl_FrontFacing) {
+      vec3 Ru = -V;
+      float cosI = clamp(dot(Ru, N), 0.0, 1.0);
+      vec3 Tr = refract(Ru, -N, 1.333);
+      float win = smoothstep(0.625, 0.70, cosI);
+      float rim = smoothstep(0.58, 0.655, cosI) * (1.0 - smoothstep(0.665, 0.75, cosI));
+      float dayU = mix(0.28, 1.0, uDayFactor);
+      vec3 skyU = mix(vec3(0.30, 0.72, 0.96), vec3(0.78, 0.96, 1.0), smoothstep(0.72, 1.0, cosI));
+      skyU = mix(vec3(0.05, 0.13, 0.27), skyU, uDayFactor);
+      float sunD = dot(Tr, Tr) > 1e-4 ? max(dot(normalize(Tr), L), 0.0) : 0.0;
+      skyU += uSunColor * (pow(sunD, 70.0) * 2.4 + pow(sunD, 7.0) * 0.32) * dayU;
+      vec3 tirU = uFogColor * 0.6 + uShallowColor * 0.06;
+      float rip = 1.0 - smoothstep(0.05, 0.22, fastFoamWeb(wp * 0.34 + vec2(uTime * 0.07, uTime * 0.05), uTime));
+      vec3 colU = mix(tirU, skyU, win);
+      colU += vec3(0.55, 0.92, 1.0) * rim * 0.6 * dayU;
+      colU += vec3(0.62, 0.95, 1.0) * rip * (0.08 + 0.22 * win) * dayU;
+      float fogU = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+      gl_FragColor = vec4(mix(colU, uFogColor, clamp(fogU, 0.0, 1.0)), 1.0);
+      return;
+    }
     // Real coast-attached shallows: shoreline mask drives depth tint (no more vessel-following spotlight)
     float shoreDist = 28.0;
     float seabedDepth = 24.0;
@@ -554,6 +576,8 @@ export class WaterSurface {
     const material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
+      // VISUAL_P3-1: double-sided so divers see the wavy surface dome + Snell's window from below
+      side: THREE.DoubleSide,
       uniforms: {
         uTime: { value: this.time },
         uWaveScale: { value: this.waveScale },

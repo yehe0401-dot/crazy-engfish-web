@@ -51,19 +51,19 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-02T14:19:04.518Z",
-      "gitBranch": "main",
-      "gitSha": "090ed2a",
-      "gitFullSha": "090ed2a6da63776c0e190f965407928a1b7145cc",
-      "wechatStaticKb": 3807.7,
+      "generatedAt": "2026-12-12T08:12:26.357Z",
+      "gitBranch": "gemini/feat-ocean-diving",
+      "gitSha": "4f9a534",
+      "gitFullSha": "4f9a534fb7b9de7481d2b76facd3784096687e6d",
+      "wechatStaticKb": 3951.5,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
-        "assets": 987.1,
+        "assets": 777.3,
         "vendor": 737.3,
-        "src": 1938.9,
-        "root": 144.4
+        "src": 2280.5,
+        "root": 156.4
       },
-      "wechatFileCount": 160,
+      "wechatFileCount": 170,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -163,46 +163,46 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-90",
+          "title": "阶段四：海水潜水系统（水底 Snell 折射窗 + 海床生态/鱼群 + 潜泳控制/氧气柔浮 + 体验台 diving 直达卡片）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/feat-ocean-diving"
+        },
+        {
+          "id": "ISSUE-89",
+          "title": "3D 视觉整改阶段三 P2（风之杖式贴浪水花涟漪 + 外海岛屿 V3 视觉统一 + Web 高画质氛围）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p2-vfx-islands"
+        },
+        {
+          "id": "ISSUE-88",
+          "title": "3D 视觉整改阶段二 P1（统一风格化材质 + 程序化 Sky IBL + 云层合批 + 鱼/船/海龙模型升级）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p1-materials-models"
+        },
+        {
+          "id": "ISSUE-87",
+          "title": "3D 视觉整改阶段一 P0（清包体 + 海岸线水体 + 跟随阴影与接触阴影）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p0-shoreline-shadows"
+        },
+        {
+          "id": "ISSUE-86",
+          "title": "开场高潮互动桥段「巨蟹突袭码头」（3.4倍巨蟹Boss + 蹦跳单词鱼踩踏反击 + 变大魔法）",
+          "status": "merged",
+          "owner": "Gemini",
+          "branch": "gemini/crab-raid-stomp-opening"
+        },
+        {
           "id": "ISSUE-85",
           "title": "空地双按 B 随身魔法书（1st B 手持 3D 发光魔法书 + 2nd B 翻开仅含自身与魔法内容）",
           "status": "ready_for_review",
           "owner": "Gemini",
           "branch": "gemini/magic-book-double-b"
-        },
-        {
-          "id": "ISSUE-82",
-          "title": "CREATION_ENGINE_V2 1000词真实英语造物系统（259 真实3D低模 + 语义组合 + 1000词3D图鉴）",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/creation-engine-v2"
-        },
-        {
-          "id": "ISSUE-81",
-          "title": "GAMEPLAY_SHOWCASE_V2 可交互游戏系统说明书（左右分栏 + 18系统01-12策划流程 + 实时只读遥测）",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/gameplay-showcase-v2"
-        },
-        {
-          "id": "ISSUE-78",
-          "title": "GAMEPLAY_SHOWCASE_V1 独立玩法体验中心（18场景单入口 + 零存档污染 + 资源自动释放）",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/gameplay-showcase-v1"
-        },
-        {
-          "id": "ISSUE-77",
-          "title": "补齐 G12 万物点亮与 G20 好友偷鱼游戏内交互 UI 弹窗与防输入穿透门禁",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/gameplay-ui-illumination-steal"
-        },
-        {
-          "id": "ISSUE-76",
-          "title": "FULL_WORLD_PLAYABLE_V1（CORE-COMPLETION-02 3鱼正式造物经济 + WAVE_01..04 全世界可玩闭环 + 11-Sheet 规则表）",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/full-world-playable-v1"
         }
       ]
     },
@@ -253,14 +253,11 @@
           "asset_icons_apple_touch_icon_png",
           "asset_icons_icon_192_png",
           "asset_icons_icon_512_png",
-          "asset_ocean_ocean_cartoon_wave_png",
-          "asset_ocean_ocean_caustics_png",
-          "asset_ocean_ocean_foam_png",
-          "asset_ocean_ocean_normal_png"
+          "asset_ocean_ocean_foam_png"
         ],
-        "verifiedCount": 9,
+        "verifiedCount": 6,
         "missingCount": 0,
-        "totalBytes": 370463
+        "totalBytes": 155646
       },
       {
         "id": "pack_data",
@@ -279,13 +276,13 @@
     ],
     "worldConfig": {
       "topology": "TORUS",
-      "width": 12288,
-      "height": 12288,
-      "chunkSize": 128,
-      "chunksX": 96,
-      "chunksZ": 96,
+      "width": 60000,
+      "height": 60000,
+      "chunkSize": 125,
+      "chunksX": 480,
+      "chunksZ": 480,
       "maxPlayers": 4,
-      "tuningStatus": "PROVISIONAL",
+      "tuningStatus": "WORLD_WRAP_V1",
       "originIsland": {
         "id": "harbor_0",
         "x": 0,
@@ -295,25 +292,25 @@
         {
           "id": "SUNLIGHT_SHALLOWS",
           "name": "阳光浅滩湾",
-          "radiusM": 1152,
+          "radiusM": 4800,
           "theme": "新手安全、基础捕鱼与字母启蒙"
         },
         {
           "id": "EMERALD_CORAL_SEA",
           "name": "翡翠珊瑚海",
-          "radiusM": 2304,
+          "radiusM": 19200,
           "theme": "属性修饰词、构词进阶与珊瑚岛"
         },
         {
           "id": "STORM_OCEAN",
           "name": "狂风怒涛洋",
-          "radiusM": 3600,
+          "radiusM": 24000,
           "theme": "高速冲浪、复杂海况与行为表达"
         },
         {
           "id": "MOON_ABYSS",
           "name": "月影无尽渊",
-          "radiusM": 6144,
+          "radiusM": 42426.406871192856,
           "theme": "神秘巨兽、深海赋灵与最终恶龙线索"
         }
       ],
@@ -598,6 +595,20 @@
         "unimplementedNotes": "",
         "showcaseUrl": "../showcase/index.html?launch=friend_steal",
         "gameUrl": "../index.html?showcase=friend_steal"
+      },
+      {
+        "id": "diving",
+        "title": "海水潜水系统",
+        "icon": "🤿",
+        "category": "航海与探索",
+        "priority": false,
+        "status": "PLAYABLE",
+        "summary": "一键直达阳光岛南岸珊瑚浅滩并自动入水，体验水底 Snell's Window 折射穹顶、青绿水下雾效、白天丁达尔光束、摇曳海草/珊瑚/贝壳拾取、统一水下鱼群与 40 秒全年龄友好氧气柔浮。",
+        "controls": "Shift / C 下潜 · Space 上浮 · WASD 游动 · 手机端游泳时显示下潜/上浮键",
+        "selectors": [],
+        "unimplementedNotes": "",
+        "showcaseUrl": "../showcase/index.html?launch=diving",
+        "gameUrl": "../index.html?showcase=diving"
       },
       {
         "id": "full_game",
@@ -1039,11 +1050,9 @@
         "asset_audio_abc_little_girl_song_mp3",
         "asset_audio_ocean_waves_loop_mp3",
         "asset_audio_shore_seagulls_loop_mp3",
-        "asset_models_kenney_watercraft_boat_fishing_small_glb",
-        "asset_ocean_ocean_caustics_png",
-        "asset_ocean_ocean_normal_png"
+        "asset_models_kenney_watercraft_boat_fishing_small_glb"
       ],
-      "assetCountVerified": 6,
+      "assetCountVerified": 4,
       "showcaseSceneId": "fishing",
       "bugs": [],
       "ownerAccepted": false,
@@ -1290,12 +1299,10 @@
         }
       ],
       "assetIds": [
-        "asset_ocean_ocean_cartoon_wave_png",
         "asset_ocean_ocean_foam_png",
-        "asset_audio_ocean_waves_loop_mp3",
-        "asset_ocean_ocean_normal_png"
+        "asset_audio_ocean_waves_loop_mp3"
       ],
-      "assetCountVerified": 4,
+      "assetCountVerified": 2,
       "showcaseSceneId": "surfing",
       "bugs": [],
       "ownerAccepted": false,
@@ -1395,10 +1402,9 @@
         }
       ],
       "assetIds": [
-        "asset_data_english_content_manifest_json",
-        "asset_ocean_ocean_caustics_png"
+        "asset_data_english_content_manifest_json"
       ],
-      "assetCountVerified": 2,
+      "assetCountVerified": 1,
       "showcaseSceneId": "illumination",
       "bugs": [],
       "ownerAccepted": false,
@@ -1923,10 +1929,9 @@
       ],
       "assetIds": [
         "asset_models_kenney_watercraft_boat_sail_a_glb",
-        "asset_ocean_ocean_normal_png",
         "asset_audio_deep_sea_bgm_loop_mp3"
       ],
-      "assetCountVerified": 3,
+      "assetCountVerified": 2,
       "showcaseSceneId": "torus_world",
       "bugs": [],
       "ownerAccepted": false,
@@ -2023,10 +2028,9 @@
       ],
       "assetIds": [
         "asset_audio_deep_sea_bgm_loop_mp3",
-        "asset_models_kenney_pirate_rocks_sand_a_glb",
-        "asset_ocean_ocean_caustics_png"
+        "asset_models_kenney_pirate_rocks_sand_a_glb"
       ],
-      "assetCountVerified": 3,
+      "assetCountVerified": 2,
       "showcaseSceneId": "sea_monsters",
       "bugs": [],
       "ownerAccepted": false,
@@ -2723,6 +2727,95 @@
       ],
       "assetCountVerified": 2,
       "showcaseSceneId": "friend_steal",
+      "bugs": [],
+      "ownerAccepted": false,
+      "acceptedAt": null
+    },
+    {
+      "id": "diving",
+      "name": "海水潜水系统",
+      "icon": "🤿",
+      "category": "航海与探索",
+      "priority": false,
+      "stage": "PLAYABLE",
+      "blocked": false,
+      "blockerReason": "",
+      "acceptanceEvidence": [],
+      "manualAcceptance": "PENDING",
+      "statusTag": "已实现",
+      "designSource": "showcase/systemSpecs.json#diving",
+      "designSummary": "拓展自由探索维度，让玩家在游泳时自由下潜观赏水底 Snell 折射窗、珊瑚海草生态、统一水下鱼群与海底贝壳拾取。",
+      "initialResources": "一键直达阳光岛南岸珊瑚浅滩并自动潜入水下 2.6m，满格 40 秒气泡氧气。",
+      "controls": "Shift / C 下潜 · Space 上浮 · WASD 游动 · 手机端游泳时显示下潜/上浮键",
+      "sourceFiles": [],
+      "rules": [
+        "[触发条件] 任何水域进入游泳状态后按住 Shift/C 下潜、Space 上浮；手机端游泳时自动显示下潜/上浮按钮。",
+        "[正常结算] 镜头入水平滑切换青绿雾效与灯光、隐藏游泳圈、显示氧气条与水深、呼出上升气泡并可拾取海底贝壳。",
+        "[异常/失败分支] 氧气归零时触发温柔自动上浮回水面换气，不扣金币也不死亡。",
+        "[消耗] 免费自由探索，不消耗任何资源",
+        "[产出] 海底贝壳视觉收集纪念（不影响水面权威捕鱼与经济结算）"
+      ],
+      "interactionFlow": [
+        {
+          "id": "dive_1_submerge",
+          "title": "1. 下潜观察水下光影与折射窗",
+          "detail": "按住 Shift/C（手机端按住下潜）下潜至珊瑚礁浅滩，抬头可看水底 Snell's Window 太阳折射亮圈。",
+          "triggerHint": "Shift / C 下潜"
+        },
+        {
+          "id": "dive_2_explore",
+          "title": "2. 游览珊瑚海草鱼群并拾取贝壳",
+          "detail": "WASD 自由潜泳，观察摇曳海草、统一鱼群与白天丁达尔光束，靠近发光贝壳自动拾取。",
+          "triggerHint": "WASD 潜泳探索"
+        },
+        {
+          "id": "dive_3_surface",
+          "title": "3. 换气上浮与温柔氧气保护",
+          "detail": "按住 Space（手机端按住上浮）回到水面 2 秒自动回满氧气；氧气耗尽自动温柔上浮，无死亡惩罚。",
+          "triggerHint": "Space 上浮"
+        }
+      ],
+      "qaChecklist": [
+        "水下抬头可见 Snell's Window 折射亮窗且水面无 Z-fighting",
+        "下潜 >0.3m 自动隐藏游泳圈，氧气条与水深实时刷新",
+        "氧气耗尽后温柔自动浮回水面且无报错"
+      ],
+      "relatedSystems": [
+        "海洋渲染",
+        "游泳与冲浪",
+        "统一鱼类模型"
+      ],
+      "tasks": [
+        {
+          "id": "TASK-DIVING-CORE",
+          "systemId": "diving",
+          "systemName": "海水潜水系统",
+          "title": "海水潜水系统核心引擎与交互闭环",
+          "stage": "PLAYABLE",
+          "ownerRole": "Gemini",
+          "assignee": "Gemini",
+          "status": "READY_FOR_REVIEW",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": ""
+        },
+        {
+          "id": "TASK-DIVING-QA",
+          "systemId": "diving",
+          "systemName": "海水潜水系统",
+          "title": "海水潜水系统实机验收确认 (3 项清单)",
+          "stage": "REVIEW",
+          "ownerRole": "Ant",
+          "assignee": "项目负责人 / Ant",
+          "status": "PENDING_OWNER_ACCEPTANCE",
+          "blocked": false,
+          "blockerReason": "",
+          "blocker": "需项目负责人在实机试玩后确认"
+        }
+      ],
+      "assetIds": [],
+      "assetCountVerified": 0,
+      "showcaseSceneId": "diving",
       "bugs": [],
       "ownerAccepted": false,
       "acceptedAt": null
@@ -3686,34 +3779,6 @@
       ]
     },
     {
-      "id": "asset_ocean_ocean_cartoon_wave_png",
-      "name": "ocean_cartoon_wave.png",
-      "path": "assets/ocean/ocean_cartoon_wave.png",
-      "kind": "IMAGE",
-      "ext": ".png",
-      "sizeBytes": 34411,
-      "existsOnDisk": true,
-      "status": "VERIFIED",
-      "systemIds": [
-        "surfing"
-      ]
-    },
-    {
-      "id": "asset_ocean_ocean_caustics_png",
-      "name": "ocean_caustics.png",
-      "path": "assets/ocean/ocean_caustics.png",
-      "kind": "IMAGE",
-      "ext": ".png",
-      "sizeBytes": 36865,
-      "existsOnDisk": true,
-      "status": "VERIFIED",
-      "systemIds": [
-        "fishing",
-        "illumination",
-        "sea_monsters"
-      ]
-    },
-    {
       "id": "asset_ocean_ocean_foam_png",
       "name": "ocean_foam.png",
       "path": "assets/ocean/ocean_foam.png",
@@ -3724,21 +3789,6 @@
       "status": "VERIFIED",
       "systemIds": [
         "surfing"
-      ]
-    },
-    {
-      "id": "asset_ocean_ocean_normal_png",
-      "name": "ocean_normal.png",
-      "path": "assets/ocean/ocean_normal.png",
-      "kind": "IMAGE",
-      "ext": ".png",
-      "sizeBytes": 143541,
-      "existsOnDisk": true,
-      "status": "VERIFIED",
-      "systemIds": [
-        "fishing",
-        "surfing",
-        "torus_world"
       ]
     },
     {
@@ -4216,6 +4266,32 @@
       "blocker": "需项目负责人在实机试玩后确认"
     },
     {
+      "id": "TASK-DIVING-CORE",
+      "systemId": "diving",
+      "systemName": "海水潜水系统",
+      "title": "海水潜水系统核心引擎与交互闭环",
+      "stage": "PLAYABLE",
+      "ownerRole": "Gemini",
+      "assignee": "Gemini",
+      "status": "READY_FOR_REVIEW",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": ""
+    },
+    {
+      "id": "TASK-DIVING-QA",
+      "systemId": "diving",
+      "systemName": "海水潜水系统",
+      "title": "海水潜水系统实机验收确认 (3 项清单)",
+      "stage": "REVIEW",
+      "ownerRole": "Ant",
+      "assignee": "项目负责人 / Ant",
+      "status": "PENDING_OWNER_ACCEPTANCE",
+      "blocked": false,
+      "blockerReason": "",
+      "blocker": "需项目负责人在实机试玩后确认"
+    },
+    {
       "id": "TASK-FULL_GAME-CORE",
       "systemId": "full_game",
       "systemName": "完整正式游戏",
@@ -4466,24 +4542,24 @@
     }
   ],
   "version": {
-    "gitBranch": "main",
-    "gitSha": "090ed2a",
-    "gitFullSha": "090ed2a6da63776c0e190f965407928a1b7145cc",
-    "wechatStaticKb": 3807.7,
+    "gitBranch": "gemini/feat-ocean-diving",
+    "gitSha": "4f9a534",
+    "gitFullSha": "4f9a534fb7b9de7481d2b76facd3784096687e6d",
+    "wechatStaticKb": 3951.5,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
-      "assets": 987.1,
+      "assets": 777.3,
       "vendor": 737.3,
-      "src": 1938.9,
-      "root": 144.4
+      "src": 2280.5,
+      "root": 156.4
     },
-    "wechatFileCount": 160,
+    "wechatFileCount": 170,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-02T14:19:04.518Z"
+    "generatedAt": "2026-12-12T08:12:26.357Z"
   }
 }

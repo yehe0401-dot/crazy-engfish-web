@@ -28,6 +28,7 @@ import { PerformanceMonitor } from "./systems/perfMonitor.js";
 import { SpeedLinesOverlay, updateSurfSpeedFeedback, updateBoatSpeedFeedback } from "./systems/speedFeedback.js";
 import { WorldRuntime, claimProceduralIslandLighthouse, syncProceduralLighthousesToSave } from "./systems/worldRuntime.js";
 import { ProceduralTerrainRenderer } from "./world/proceduralTerrainRenderer.js";
+import { UnderwaterWorld } from "./world/underwaterWorld.js";
 import { sampleWorldTerrainHeight } from "./world/worldTerrainField.js";
 import {
   WORLD_SIZE,
@@ -207,6 +208,11 @@ const gclock = new GameClock(S.world.hour);
 const rig = new CameraRig(camera);
 const water = new WaterSurface(scene, S.settings.quality);
 const shorelineMask = new ShorelineMaskManager(128, 440);
+const underwater = new UnderwaterWorld(scene, shorelineMask, { quality: "high" });
+const diveO2HudEl = document.getElementById("dive-oxygen-hud");
+const diveO2FillEl = document.getElementById("dive-o2-fill");
+const diveO2LabelEl = document.getElementById("dive-o2-label");
+const diveDepthLabelEl = document.getElementById("dive-depth-label");
 if (typeof window !== 'undefined') window.__OCEAN_DEBUG_MODE__ = (m) => water.setDebugMode(m);
 const sky = new SkySystem(scene, renderer, core.sunLight, core.hemiLight, core.ambient, water);
 const vessel = new VesselManager(scene);
@@ -631,6 +637,8 @@ const mobileControls = new MobileControls({
   onJump: () => jumpPlayer({ isNewPress: true, repeat: false }),
   onCancelFishing: () => cancelFishing(),
   onMine: () => mineSeaRockStone(),
+  onDiveHold: (down) => { mobDiveDown = Boolean(down); },
+  onAscendHold: (down) => { mobDiveUp = Boolean(down); },
 });
 const shopUI = new ShopUI(() => machine.set(Phase.IDLE), () => nearPort("shop"));
 const journalUI = new JournalUI(() => machine.set(Phase.IDLE));
@@ -987,11 +995,43 @@ function applySettings() {
   audio.setMuted(S.settings.muted);
   core.setQuality(S.settings.quality);
   water.setQuality(S.settings.quality);
+  underwater.setQuality(S.settings.quality);
 }
 
 let isSailing = false;
 let onIsland = false;
 let swimming = false;
+const DIVE_MAX_OXYGEN = 40;
+let diveDepth = 0;
+let diveOxygen = DIVE_MAX_OXYGEN;
+let diveAutoSurface = false;
+let diveKeyDown = false;
+let diveKeyUp = false;
+let mobDiveDown = false;
+let mobDiveUp = false;
+let diveExhaleT = 0;
+
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", (e) => {
+    if (isEditableInput(e.target)) return;
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || (e.code === "KeyC" && swimming)) {
+      diveKeyDown = true;
+    }
+    if (e.code === "Space" && swimming) {
+      diveKeyUp = true;
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyC") diveKeyDown = false;
+    if (e.code === "Space") diveKeyUp = false;
+  });
+  window.addEventListener("blur", () => {
+    diveKeyDown = false;
+    diveKeyUp = false;
+    mobDiveDown = false;
+    mobDiveUp = false;
+  });
+}
 const surfState = createSurfState();
 const sharedWaveField = createWaveFieldSampler((x, z) => openWaterScaleAt(x, z));
 let surfAirborne = null;
@@ -1939,19 +1979,21 @@ function enterSwimming(position, announce = true) {
   resetSurfCombo(false);
   scene.add(player.root);
   swimming = true;
+  diveDepth = 0;
+  diveAutoSurface = false;
   crossing = null;
   onIsland = false;
   S.world.onIsland = false;
   activeIslandZone = null;
   isSailing = false;
   waterAvatar.copy(position);
-  player.updateWaterPose(0, waterAvatar, charLookYaw, false, true);
+  player.updateWaterPose(0, waterAvatar, charLookYaw, false, true, false);
   rig.setAnchor(waterAvatar, true);
   swimClimbDelay = 0.72;
   rememberAvatar();
   if (announce) {
     effects.splash(position, 1.35);
-    hud.showMoorTip("已入水。用方向键或摇杆游泳，靠近船边或岸边即可爬上去。", 3800);
+    hud.showMoorTip("已入水。WASD 游泳，按住 Shift/C 可下潜探索海底，Space 上浮，靠近船/岸边自动爬上去。", 4200);
     saveGame();
   }
 }
@@ -1961,6 +2003,8 @@ function startCrossing(from, target, kind, island = null) {
   scene.add(player.root);
   onIsland = false;
   swimming = false;
+  diveDepth = 0;
+  diveAutoSurface = false;
   activeIslandZone = null;
   S.world.onIsland = false;
   isSailing = false;
@@ -2023,7 +2067,7 @@ function advanceWaterAvatar(dt) {
         applyWorldWrapShift(dxW, dzW);
       }
     }
-    if (swimClimbDelay === 0) {
+    if (swimClimbDelay === 0 && diveDepth < 0.45) {
       const hull = vessel.getHullBounds();
       const dx = waterAvatar.x - S.vessel.x;
       const dz = waterAvatar.z - S.vessel.z;
@@ -2065,10 +2109,43 @@ function advanceWaterAvatar(dt) {
       }
     }
   }
-  waterAvatar.y = waterHeightAt(waterAvatar.x, waterAvatar.z) - 0.55 + Math.sin(water.time * 5) * 0.08;
+  // OCEAN_DIVING_V1: vertical dive depth, 40s kid-friendly oxygen & gentle auto-surface
+  const seabedDepth = underwater.sampleSeabedDepth(waterAvatar.x, waterAvatar.z);
+  const maxDive = Math.max(0, Math.min(seabedDepth - 0.8, 12));
+  const wantDown = (diveKeyDown || mobDiveDown) && !diveAutoSurface;
+  const wantUp = diveKeyUp || mobDiveUp || diveAutoSurface;
+  if (wantDown && maxDive > 0.35) {
+    diveDepth = Math.min(maxDive, diveDepth + 2.8 * dt);
+  } else if (wantUp) {
+    diveDepth = Math.max(0, diveDepth - (diveAutoSurface ? 2.4 : 3.4) * dt);
+  } else if (diveDepth > maxDive) {
+    diveDepth = Math.max(0, maxDive);
+  }
+  const isDiving = diveDepth > 0.3;
+  if (isDiving) {
+    diveOxygen = Math.max(0, diveOxygen - dt);
+    if (diveOxygen <= 0 && !diveAutoSurface) {
+      diveAutoSurface = true;
+      hud.showMoorTip("🫧 氧气用完啦，正在温柔浮回水面换气...", 2800);
+    }
+    diveExhaleT += dt;
+    if (diveExhaleT >= 0.48) {
+      diveExhaleT = 0;
+      underwater.emitExhale(waterAvatar.x, waterAvatar.y + 0.55, waterAvatar.z, 3);
+    }
+    if (underwater.collectShellNear(waterAvatar.x, waterAvatar.y + 0.45, waterAvatar.z, 1.5)) {
+      audio.play("plip");
+      hud.toast(`🐚 拾取海底贝壳！（本次已收集 ${underwater.shellsCollected} 枚）`, "gold");
+    }
+  } else {
+    diveOxygen = Math.min(DIVE_MAX_OXYGEN, diveOxygen + (DIVE_MAX_OXYGEN / 2) * dt);
+    if (diveAutoSurface && diveOxygen >= 8) diveAutoSurface = false;
+  }
+
+  waterAvatar.y = waterHeightAt(waterAvatar.x, waterAvatar.z) - 0.55 - diveDepth + Math.sin(water.time * (isDiving ? 2.8 : 5)) * 0.08;
   const yaw = moving ? Math.atan2(move.x, -move.y) : charLookYaw;
-  player.updateWaterPose(dt, waterAvatar, yaw, moving, true);
-  if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized) {
+  player.updateWaterPose(dt, waterAvatar, yaw, moving, true, isDiving);
+  if (S.vessel.stage === 0 && !runawayBoard && !vessel.capsized && !isDiving) {
     // Tow surfboard gently on surf leash ~2.3m behind freestyle swimmer
     const targetBx = waterAvatar.x - Math.sin(yaw) * 2.3;
     const targetBz = waterAvatar.z + Math.cos(yaw) * 2.3;
@@ -5821,8 +5898,36 @@ function tick() {
   const reefViewOffset = showingTutorialReef ? (camera.aspect < 1 ? -0.4 : -0.24) : 0;
   rig.setSailOrbit(camOrbitYaw + reefViewOffset, camOrbitPitch);
   rig.setAimYaw(openingCampaign.ridingBoat ? openingCampaign.escortBoat.rotation.y + Math.PI + charLookYaw : surfAirborne ? surfAirborne.travelHeading : swimmerView ? charLookYaw : isSailing ? S.vessel.heading : casting.aimYaw);
+  rig.setDiving(Boolean(swimming && diveDepth > 0.3));
   rig.setOccluders(onIsland && activeIslandZone?.id === "harbor_0" ? (oceanLife.sunlightOccluders || []) : []);
   rig.update(dt);
+  // OCEAN_DIVING_V1: camera underwater detection, seabed/reef/fish & teal atmosphere blend
+  const camSurfaceY = waterHeightAt(camera.position.x, camera.position.z);
+  const cameraUnder = !inDragonArena && camera.position.y < camSurfaceY - 0.04;
+  const uwBlend = underwater.update(dt, {
+    camera,
+    cameraUnder,
+    surfaceY: camSurfaceY,
+    focusX: viewX,
+    focusZ: viewZ,
+    sunDir: sky.sunDir,
+    dayFactor: sky.dayFactor,
+    diver: { active: Boolean(swimming && diveDepth > 0.2), x: waterAvatar.x, y: waterAvatar.y, z: waterAvatar.z, depth: diveDepth },
+    enabled: !inDragonArena,
+  });
+  sky.applyUnderwater(uwBlend);
+  mobileControls.setSwimming(Boolean(gameplay && swimming && !crossing));
+  if (diveO2HudEl) {
+    const showO2 = Boolean(gameplay && swimming && (diveDepth > 0.2 || diveOxygen < DIVE_MAX_OXYGEN - 0.5));
+    diveO2HudEl.classList.toggle("hidden", !showO2);
+    if (showO2) {
+      const pct = Math.round(clamp((diveOxygen / DIVE_MAX_OXYGEN) * 100, 0, 100));
+      diveO2HudEl.classList.toggle("low", pct <= 25);
+      if (diveO2FillEl) diveO2FillEl.style.width = `${pct}%`;
+      if (diveO2LabelEl) diveO2LabelEl.textContent = diveAutoSurface ? "🫧 正在自动上浮..." : `🫧 氧气 ${Math.ceil(diveOxygen)}s`;
+      if (diveDepthLabelEl) diveDepthLabelEl.textContent = `水深 ${diveDepth.toFixed(1)}m`;
+    }
+  }
   duelStage.update(stagedDuel, activeIslandZone, duel, water.time, viewWave, camera,
     duelEnabled ? dt : 0, oceanLife.npcAnglers);
   camera.getWorldDirection(courseFacing);
@@ -6014,7 +6119,7 @@ function tick() {
       boardMarkerEl.style.top = Math.round(clampedY) + 'px';
       boardMarkerEl.classList.remove('hidden');
     }
-    if (S.vessel.stage === 0 && !runawayBoard) {
+    if (S.vessel.stage === 0 && !runawayBoard && diveDepth <= 0.3) {
       const leashPos = surfLeashLine.geometry.attributes.position;
       leashPos.setXYZ(0, waterAvatar.x, waterAvatar.y + 0.45, waterAvatar.z);
       leashPos.setXYZ(1, S.vessel.x, bwY + 0.25, S.vessel.z);
@@ -6150,7 +6255,19 @@ if (showcaseParams) {
     const info = vessel.buildStage(S.vessel.stage);
     vessel.setWorldTransform(S.vessel.x, S.vessel.z, S.vessel.heading || 0);
     vessel.syncCrewVisuals(S.crew || []);
-    if (scRes.startMode === "surf" || scRes.startMode === "sail") {
+    if (scRes.startMode === "dive") {
+      S.vessel.moored = false;
+      enterSwimming(new THREE.Vector3(S.vessel.x, 0, S.vessel.z), false);
+      shorelineMask.updateIfNeeded(S.vessel.x, S.vessel.z, getAllSafeZones(), true);
+      water.setShorelineMask(shorelineMask.texture, shorelineMask.originX, shorelineMask.originZ, shorelineMask.size);
+      diveDepth = 2.6;
+      diveOxygen = DIVE_MAX_OXYGEN;
+      waterAvatar.y = waterHeightAt(S.vessel.x, S.vessel.z) - 0.55 - diveDepth;
+      player.updateWaterPose(0, waterAvatar, charLookYaw, false, true, true);
+      rig.setDiving(true);
+      rig.setAnchor(waterAvatar, true);
+      hud.updateVoyage(S.vessel.distance, S.vessel.stage, false, getSafeZoneAt(S.vessel.x, S.vessel.z), false);
+    } else if (scRes.startMode === "surf" || scRes.startMode === "sail") {
       S.vessel.moored = false;
       boardVessel(true);
       player.setSpawn(info.playerSpot, info.walkBounds, info.extraZones);
