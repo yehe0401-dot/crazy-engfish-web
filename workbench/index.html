@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-108",
+          "title": "中央大陆 V3 概念图 1:1 紧凑饱满重塑：修复黑天空/锯齿岸线/挡海黑岩/白天灯塔灰锥 + 560m×420m 剧场尺度 + Blender 5.3 古堡/石拱桥/海蚀拱/彩旗拱廊 + 万簇 GPU 草海金麦浪与 400+ 绿林",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-v3-concept-overhaul",
+          "updatedAt": "2026-12-12T15:58:00Z",
+          "summary": "基于实机截图自检并严格 1:1 对照《疯狂钓鱼世界 · 中央大陆·整体俯瞰图》完成全岛视觉与空间尺度彻底重塑：1) 根治实机抓出的全部硬伤：scene.js 恢复 camera.far=6500 并优化 sky.js 天空球（彻底修复纯黑太空天）；地形切为 64m 高密分块（40×40 = 1.6m 精度，彻底消灭狗牙锯齿岸线）+ shorelineMask 加密至 900m 覆盖；彻底移除港口前挡路暗黑大岩块并将礁石暖石灰岩调色；灯塔光柱与路灯光球改为严格仅黄昏/夜晚亮起（白天 0 塑料灰锥与刺眼白球）；oceanFish.js 屏蔽旧 46m 阳光岛定居船浮水小人；styles.css 修复右上角 E 钓鱼文字溢出。2) 紧凑饱满剧场尺度重塑（560m×420m）：将原 2km 空旷荒漠收紧 12 倍，出生沙滩转身 56m 即达鹅卵石集市与三层红瓦阶梯城镇，右侧 46–118m 紧邻四阶段造船厂与深水港帆船群、218m 为红白悬崖灯塔，左侧 135m 为金黄麦田与山脊风车，右后 120m 为悬崖瀑布与石拱桥森林溪谷，正北主峰耸立多塔红顶童话古堡，全面保留山地滑板（B/V）、溪流漂流、屋顶跑酷、立体英语词典与牛羊动画。3) Blender 5.3 免费精雕并 Meshopt 压缩 4 大概念图灵魂地标 GLB（mountaintop_fairytale_castle 57.9KB、stone_arch_bridge 27.8KB、coastal_sea_arch 24.0KB、market_bunting_arch 14.6KB）。4) 新建 continentFoliage.js（13,500 簇 GPU 风吹翠绿草海 + 10,000 株金黄摇曳麦田海 + 360+ 棵 GPU InstancedMesh 阔叶林/柏树/棕榈与 290 簇花灌木野花，全岛植被仅占 ~10 Draw Call）+ 远海风景小岛与白帆船，升级 zeldaTerrainShader.js 为暖金沙纹 + 湿沙带 + 地中海鹅卵石地砖 + 水彩翠绿草坡 + 暖石崖壁。"
+        },
+        {
           "id": "ISSUE-107",
           "title": "中央大陆 V2 专项 60 FPS 性能优化：GLB 并发去重与共享 GPU 材质/几何 + 剔除百万面镜头射线 + 四级视距与动态阴影裁剪 + 半频阴影图与 1/4 分辨率 Bloom",
           "status": "merged",
@@ -1402,10 +1411,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "90ec17a",
+          "date": "2026-12-12 23:15",
+          "source": "codex_main",
+          "branch": "gemini/continent-v3-concept-overhaul",
+          "title": "Merge pull request #163 from yehe0401-dot/gemini/perf-continent-60fps",
+          "files": []
+        },
+        {
+          "sha": "6c31f0a",
+          "date": "2026-12-13 00:15",
+          "source": "gemini",
+          "branch": "gemini/perf-continent-60fps",
+          "title": "perf(continent): 60fps overhaul — GLB dedup, occluder fix, 4-tier distance/shadow culling & half-rate 1024 shadows (ISSUE-107)",
+          "files": [
+            "index.html",
+            "src/continent/continentHub.js",
+            "src/core/cameraRig.js",
+            "src/core/scene.js",
+            "src/main.js",
+            "src/world/assetLoader.js"
+          ]
+        },
+        {
           "sha": "ba527f4",
           "date": "2026-12-12 23:00",
-          "source": "codex_main",
-          "branch": "gemini/perf-continent-60fps",
+          "source": "gemini",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "Merge pull request #162 from yehe0401-dot/gemini/continent-b2-harbor-shipyard",
           "files": []
         },
@@ -1413,7 +1445,7 @@
           "sha": "035af30",
           "date": "2026-12-12 23:54",
           "source": "gemini",
-          "branch": "gemini/perf-continent-60fps",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1436,7 +1468,7 @@
           "sha": "cae6a3b",
           "date": "2026-12-12 23:56",
           "source": "gemini",
-          "branch": "gemini/perf-continent-60fps",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "feat(continent): Wave 2C Batch 4 — highlands districts, English 3D farm dictionary, windmill jump, lighthouse dive & skate/rafting (ISSUE-106)",
           "files": [
             "index.html",
@@ -1474,7 +1506,7 @@
           "sha": "7f78ea1",
           "date": "2026-12-12 23:51",
           "source": "gemini",
-          "branch": "gemini/perf-continent-60fps",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
           "files": [
             "index.html",
@@ -1520,7 +1552,7 @@
           "sha": "3ba24ce",
           "date": "2026-12-12 23:12",
           "source": "gemini",
-          "branch": "gemini/perf-continent-60fps",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
           "files": [
             "assets/hq/central_continent/characters/animal_cow.glb",
@@ -1543,7 +1575,7 @@
           "sha": "a01163b",
           "date": "2026-12-12 22:53",
           "source": "gemini",
-          "branch": "gemini/perf-continent-60fps",
+          "branch": "gemini/continent-v3-concept-overhaul",
           "title": "feat(continent): Wave 1A Batch 1 — 2km×1.5km central continent LOD terrain, layout contract, Zelda sunlit ocean & Poly Haven HDRI (ISSUE-102)",
           "files": [
             "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
@@ -1552,29 +1584,6 @@
             "docs/engineering/gameplay_02_acceptance.json",
             "docs/engineering/gameplay_03_acceptance.json",
             "docs/engineering/gameplay_04_acceptance.json"
-          ]
-        },
-        {
-          "sha": "66a7803",
-          "date": "2026-12-12 21:17",
-          "source": "gemini",
-          "branch": "tag: mobile-66a7803",
-          "title": "Merge pull request #156 from yehe0401-dot/gemini/focus-clear-ocean-clutter",
-          "files": []
-        },
-        {
-          "sha": "20e51fe",
-          "date": "2026-12-12 22:16",
-          "source": "gemini",
-          "branch": "gemini/focus-clear-ocean-clutter",
-          "title": "feat(world): enable CENTRAL_CONTINENT_DEV_FOCUS clearing outer islands, reefs, predators & surface clutter (ISSUE-101)",
-          "files": [
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_04_acceptance.json",
-            "docs/engineering/gameplay_05_acceptance.json"
           ]
         }
       ];

@@ -197,6 +197,10 @@
   background: rgba(255, 250, 232, 0.12);
   border-color: rgba(244, 214, 134, 0.34);
   color: #fff6dc;
+  white-space: normal;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  overflow: hidden;
 }
 .prompt {
   background: rgba(15, 34, 48, 0.62);

@@ -8,12 +8,12 @@ import { sampleSunlightCoastSignedDist, CENTRAL_CONTINENT_DEV_FOCUS } from "./su
 import { CENTRAL_CONTINENT_V2_ENABLED, CONTINENT_BOUNDS } from "../data/centralContinentLayout.js";
 import { sampleContinentCoastSignedDist, evaluateContinentTerrain } from "../continent/continentTerrain.js";
 
-const DEFAULT_RES = 256; // Covers the entire 2km x 1.5km continent smoothly with zero box edge at any altitude!
-const DEFAULT_SIZE = 2400; // Full continent + offshore coastal shelf coverage (baked once on continent, zero per-frame cost)
-const MAX_SHORE_DIST = 28.0;
-const MAX_DEPTH_M = 24.0;
-const RECENTER_THRESHOLD = 320.0;
-const CELL_SNAP = 64.0;
+const DEFAULT_RES = 256; // High-detail shoreline & bathymetry mask (~3.5m/texel across compact 560x420 continent!)
+const DEFAULT_SIZE = 900; // Covers entire Central Continent V3 + offshore coastal shelf smoothly
+const MAX_SHORE_DIST = 26.0;
+const MAX_DEPTH_M = 20.0;
+const RECENTER_THRESHOLD = 180.0;
+const CELL_SNAP = 32.0;
 
 export class ShorelineMaskManager {
   constructor(resolution = DEFAULT_RES, coverageMeters = DEFAULT_SIZE) {

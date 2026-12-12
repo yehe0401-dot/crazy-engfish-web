@@ -91,7 +91,7 @@ export function getToonGradient() {
 export function createCore(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.90;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -99,23 +99,22 @@ export function createCore(container) {
 
   const scene = new THREE.Scene();
   // Soft painterly atmospheric haze (Hyrule / Mediterranean horizon)
-  scene.fog = new THREE.FogExp2(0xaedff8, 0.00058);
+  scene.fog = new THREE.FogExp2(0x9ed9f6, 0.00052);
 
-  // VISUAL_P1-1 + Central Continent V2: unified stylized lighting + frame-0 procedural sky IBL
-  // upgraded asynchronously to real free Poly Haven (CC0) Clear Sea HDRI PMREM on Web browsers.
+  // VISUAL_P1-1 + Central Continent V3: balanced sunlit Mediterranean lighting (rich chroma, zero white-out!)
   installStylizedLightingDefaults();
-  bakeProceduralSkyEnvironment(renderer, scene, { size: 64, intensity: 0.55 });
-  upgradeSceneWithPolyHavenHDRI(renderer, scene, { intensity: 0.78 });
+  bakeProceduralSkyEnvironment(renderer, scene, { size: 64, intensity: 0.42 });
+  upgradeSceneWithPolyHavenHDRI(renderer, scene, { intensity: 0.50 });
 
   const camera = new THREE.PerspectiveCamera(
     CONFIG.camera.fov,
     window.innerWidth / window.innerHeight,
     0.1,
-    2800
+    6500
   );
   camera.position.set(0, 3, 8);
 
-  const sunLight = new THREE.DirectionalLight(0xfff1d4, 2.15);
+  const sunLight = new THREE.DirectionalLight(0xfff0ce, 1.72);
   sunLight.position.set(-35, 55, 30);
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 1;
@@ -129,10 +128,10 @@ export function createCore(container) {
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0xbbe8ff, 0x7b8f56, 0.85);
+  const hemiLight = new THREE.HemisphereLight(0x9edbff, 0x5c7c42, 0.58);
   scene.add(hemiLight);
 
-  const ambient = new THREE.AmbientLight(0xfff8ea, 0.28);
+  const ambient = new THREE.AmbientLight(0xfff5e0, 0.14);
   scene.add(ambient);
 
   // HQ_STORYBOOK_CINEMA_V1: HalfFloat HDR golden bloom + Blender 5.3 storybook split-toning (Web high only)

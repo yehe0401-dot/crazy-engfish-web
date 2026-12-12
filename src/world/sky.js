@@ -222,7 +222,8 @@ export class SkySystem {
         uUnderwater: { value: 0 },
       },
     });
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), this.skyMat);
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(3200, 32, 20), this.skyMat);
+    this.sky.frustumCulled = false;
     this.sky.renderOrder = -3;
     scene.add(this.sky);
 

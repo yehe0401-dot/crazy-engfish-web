@@ -1,12 +1,15 @@
-// 《疯狂捉英鱼 / Crazy EngFish》Central Continent V2 — Chunked Multi-LOD Continuous Terrain & Mountain Stream
-// Wave 1A · Batch 1:
-// - Single authoritative continuous 2km x 1.5km analytical landmass (0.000m render-to-physics height parity)
-// - Rich Mediterranean / Breath-of-the-Wild coastal-to-alpine topography:
-//     Sunny Grand Beach -> Deep-Water Harbor & Shipyard -> Medieval Market & Terraced Town ->
-//     Pastoral Farmlands & Windmill Ridge -> Emerald Forest Valley (carved stream!) ->
-//     Mountaintop Ancient Citadel (116m) & Sea-Cliff Lighthouse Promontory (42m)
-// - Spatial 160m x 160m chunked 3-tier LOD renderer with 4.5m crack-free border skirts & analytical cross-chunk normals
-// - Flowing animated translucent turquoise Mountain Stream ribbon from alpine spring (86m) into the ocean (0m)
+// 《疯狂捉英鱼 / Crazy EngFish》Central Continent V3 — High-Resolution Smooth Compact Terrain,
+// Animated Cliff Waterfall & Mountain Stream (1:1 Concept-Art Proportions: ~560m x 420m)
+//
+// Upgrades over V2:
+// - 64m chunks at 40x40 LOD0 = 1.6m vertex grid -> 100% ELIMINATES sawtooth shoreline triangles!
+// - Compact theater-stage topography matching 《中央大陆·整体俯瞰图》:
+//     Golden South Beach -> Shipyard & Crescent Deep Harbor -> Cliff Lighthouse Cape (22m)
+//     -> Tight 3-Tier Mediterranean Town & Cobblestone Market -> Rolling Golden Wheat Hills & Windmill (28m)
+//     -> Emerald Forest Gorge with Animated Cliff Waterfall (46m -> 22.5m) & Flowing Stream
+//     -> Towering North Fairytale Castle Peak (62m ground -> 100m red spires!)
+// - Vivid warm sunlit Mediterranean palette (rich golden sand, vibrant emerald hills, warm cobble plazas,
+//   golden farmland soil, stratified warm-ochre limestone cliffs — ZERO blinding white or pale toothpaste hills!)
 
 import * as THREE from "three";
 import { clamp, lerp } from "../utils/utils.js";
@@ -57,40 +60,36 @@ function sdEllipse(x, z, cx, cz, rx, rz, rot = 0) {
   return (r - 1.0) * Math.min(rx, rz);
 }
 
-/** Deterministic smooth value-trig FBM for broad natural Mediterranean hills & coastal strata. */
+/** Deterministic smooth value-trig FBM tuned for compact 560m rolling Tuscan/Hyrule hillsides. */
 function hillFbm(x, z) {
-  const o1 = Math.sin(x * 0.0085 + 0.7) * Math.cos(z * 0.0078 - 0.45);
-  const o2 = Math.sin((x * 0.015 - z * 0.0125) + 1.35) * Math.cos((x * 0.011 + z * 0.016) - 0.8);
-  const o3 = Math.sin(x * 0.032 + z * 0.027 + 2.1) * 0.5 + Math.cos(x * 0.028 - z * 0.035) * 0.5;
-  const o4 = Math.sin(x * 0.072 - z * 0.061 + 0.9);
-  return o1 * 0.52 + o2 * 0.28 + o3 * 0.14 + o4 * 0.06;
+  const o1 = Math.sin(x * 0.022 + 0.7) * Math.cos(z * 0.020 - 0.45);
+  const o2 = Math.sin((x * 0.041 - z * 0.036) + 1.35) * Math.cos((x * 0.031 + z * 0.043) - 0.8);
+  const o3 = Math.sin(x * 0.082 + z * 0.071 + 2.1) * 0.5 + Math.cos(x * 0.074 - z * 0.088) * 0.5;
+  return o1 * 0.54 + o2 * 0.30 + o3 * 0.16;
 }
 
 function ridgeFbm(x, z) {
-  const a = 1.0 - Math.abs(Math.sin(x * 0.012 + z * 0.009 + 0.6));
-  const b = 1.0 - Math.abs(Math.sin(x * 0.024 - z * 0.021 - 1.1));
+  const a = 1.0 - Math.abs(Math.sin(x * 0.028 + z * 0.022 + 0.6));
+  const b = 1.0 - Math.abs(Math.sin(x * 0.056 - z * 0.048 - 1.1));
   return a * a * 0.68 + b * b * 0.32;
 }
 
-/** Pre-samples a road polyline via CatmullRomCurve3 and partitions into fast AABB-culled sub-segments. */
-function compileSplineSegments(spec, sampleCount = 72, extraMargin = 22) {
+function compileSplineSegments(spec, sampleCount = 64, extraMargin = 14) {
   const ctrl = spec.points.map((p) => new THREE.Vector3(p.x, p.y ?? p.waterY ?? 0, p.z));
   const curve = new THREE.CatmullRomCurve3(ctrl, false, "centripetal", 0.5);
   const samples = [];
   for (let i = 0; i <= sampleCount; i++) {
     const t = i / sampleCount;
     const pt = curve.getPoint(t);
-    // Interpolate optional width / depth metadata along original control indices
     const fIdx = t * (spec.points.length - 1);
     const i0 = Math.min(spec.points.length - 1, Math.floor(fIdx));
     const i1 = Math.min(spec.points.length - 1, i0 + 1);
     const frac = fIdx - i0;
-    const w = lerp(spec.points[i0].width ?? spec.width ?? 10, spec.points[i1].width ?? spec.width ?? 10, frac);
+    const w = lerp(spec.points[i0].width ?? spec.width ?? 7, spec.points[i1].width ?? spec.width ?? 7, frac);
     const depth = lerp(spec.points[i0].depth ?? 0, spec.points[i1].depth ?? 0, frac);
     samples.push({ x: pt.x, y: pt.y, z: pt.z, width: w, depth, t });
   }
 
-  // Group into blocks of 8 segments with tight world AABBs for O(1) culling
   const blocks = [];
   const blockSize = 8;
   for (let start = 0; start < samples.length - 1; start += blockSize) {
@@ -123,7 +122,7 @@ function compileSplineSegments(spec, sampleCount = 72, extraMargin = 22) {
 
   return {
     id: spec.id,
-    shoulderWidth: spec.shoulderWidth ?? 8.0,
+    shoulderWidth: spec.shoulderWidth ?? 5.0,
     minX: gMinX,
     maxX: gMaxX,
     minZ: gMinZ,
@@ -134,80 +133,82 @@ function compileSplineSegments(spec, sampleCount = 72, extraMargin = 22) {
 }
 
 const COMPILED_ROADS = [
-  compileSplineSegments(MOUNTAIN_SKATE_ROAD, 88, 22),
-  ...CONTINENT_SECONDARY_ROADS.map((r) => compileSplineSegments(r, 42, 18)),
+  compileSplineSegments(MOUNTAIN_SKATE_ROAD, 72, 12),
+  ...CONTINENT_SECONDARY_ROADS.map((r) => compileSplineSegments(r, 36, 10)),
 ];
 
-const COMPILED_STREAM = compileSplineSegments(MOUNTAIN_STREAM_PATH, 96, 36);
+const COMPILED_STREAM = compileSplineSegments(MOUNTAIN_STREAM_PATH, 72, 12);
 
-function sampleSplineClosest(compiled, x, z) {
-  if (x < compiled.minX || x > compiled.maxX || z < compiled.minZ || z > compiled.maxZ) {
+function sampleSplineClosest(compiled, wx, wz) {
+  if (wx < compiled.minX || wx > compiled.maxX || wz < compiled.minZ || wz > compiled.maxZ) {
     return null;
   }
   let bestD2 = Infinity;
   let bestY = 0;
-  let bestWidth = 10;
+  let bestW = 0;
   let bestDepth = 0;
-  let bestCx = x;
-  let bestCz = z;
-  let bestTx = 0;
-  let bestTz = 1;
+  let bestCx = wx;
+  let bestCz = wz;
+  let bestDx = 0;
+  let bestDz = 1;
 
   const blocks = compiled.blocks;
-  for (let bi = 0; bi < blocks.length; bi++) {
-    const bl = blocks[bi];
-    if (x < bl.minX || x > bl.maxX || z < bl.minZ || z > bl.maxZ) continue;
+  for (let b = 0; b < blocks.length; b++) {
+    const bl = blocks[b];
+    if (wx < bl.minX || wx > bl.maxX || wz < bl.minZ || wz > bl.maxZ) continue;
     const segs = bl.segs;
-    for (let si = 0; si < segs.length; si++) {
-      const s = segs[si];
-      const u = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.len2, 0, 1);
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const u = clamp(((wx - s.ax) * s.dx + (wz - s.az) * s.dz) / s.len2, 0, 1);
       const px = s.ax + s.dx * u;
       const pz = s.az + s.dz * u;
-      const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      const rx = wx - px;
+      const rz = wz - pz;
+      const d2 = rx * rx + rz * rz;
       if (d2 < bestD2) {
         bestD2 = d2;
         bestY = s.ay + s.dy * u;
-        bestWidth = s.aw + s.dw * u;
+        bestW = s.aw + s.dw * u;
         bestDepth = s.ad + s.dd * u;
         bestCx = px;
         bestCz = pz;
-        const len = Math.sqrt(s.len2) || 1;
-        bestTx = s.dx / len;
-        bestTz = s.dz / len;
+        bestDx = s.dx;
+        bestDz = s.dz;
       }
     }
   }
   if (!Number.isFinite(bestD2)) return null;
+  const tLen = Math.hypot(bestDx, bestDz) || 1;
   return {
     dist: Math.sqrt(bestD2),
     y: bestY,
-    width: bestWidth,
+    width: bestW,
     depth: bestDepth,
     cx: bestCx,
     cz: bestCz,
-    tx: bestTx,
-    tz: bestTz,
+    tx: bestDx / tLen,
+    tz: bestDz / tLen,
   };
 }
 
 /**
- * Authoritative mountain stream query in WORLD coordinates.
- * Used by walking wade protection, stream swimming/current flow, G-key stream entry & freshwater fishing!
+ * Authoritative mountain stream channel query at world `(worldX, worldZ)`.
+ * Drives seamless stream swimming, downstream rafting flow, gentle bank climb-out & freshwater fishing.
  */
 export function sampleContinentStreamAt(worldX, worldZ, extraMargin = 0) {
   const hit = sampleSplineClosest(COMPILED_STREAM, worldX, worldZ);
   if (!hit) return null;
-  const halfWidth = hit.width * 0.5;
-  if (hit.dist > halfWidth + extraMargin) return null;
-  const effDepth = Math.min(hit.depth, 1.35);
+  const hw = hit.width * 0.5;
+  if (hit.dist > hw + 3.5 + extraMargin) return null;
+  const depth = Math.min(hit.depth, 1.35);
   return {
-    inChannel: hit.dist <= halfWidth + 0.6,
-    inCore: hit.dist <= halfWidth * 0.62,
+    inChannel: hit.dist <= hw + extraMargin,
+    inCore: hit.dist <= hw * 0.72,
     dist: hit.dist,
-    halfWidth,
+    halfWidth: hw,
     waterY: hit.y,
-    bedY: hit.y - effDepth,
-    depth: effDepth,
+    bedY: hit.y - depth,
+    depth,
     centerX: hit.cx,
     centerZ: hit.cz,
     flowDirX: hit.tx,
@@ -216,89 +217,58 @@ export function sampleContinentStreamAt(worldX, worldZ, extraMargin = 0) {
 }
 
 // =========================================================================
-// 2. CONTINUOUS 2km x 1.5km MEDITERRANEAN COASTLINE SIGNED DISTANCE FIELD
+// 2. ORGANIC COASTLINE SIGNED DISTANCE FIELD (COMPACT ~560m x 420m ISLAND)
+//    coastSD < 0 => INLAND (dry land)
+//    coastSD = 0 => WATERLINE (exact smooth curve!)
+//    coastSD > 0 => OPEN SEA / HARBOR BASIN
 // =========================================================================
 
-/**
- * Exact signed distance to the 2km x 1.5km Central Continent V2 coastline in WORLD coordinates.
- * Negative = dry landmass, 0 = sea-level shoreline, Positive = open ocean / harbor water.
- * Shared across Chunked Terrain, ShorelineMaskManager, Vessel SDF Collision, ShoreTravel & G-Key Diving.
- */
 export function sampleContinentCoastSignedDist(wx, wz) {
-  // Fast far-ocean shortcut (keeps distant ocean math ultra-cheap)
-  const dxC = wx - CONTINENT_BOUNDS.centerX;
-  const dzC = wz - CONTINENT_BOUNDS.centerZ;
-  const approxR = Math.hypot(dxC * 0.72, dzC);
-  if (approxR > 1350) {
-    return approxR - 920;
-  }
-
-  // Smooth multi-octave organic coastline warp (attenuated around Spawn Promenade & Deep Harbor so berths stay exact!)
-  const harborCalm = 1.0 - smoothstep(40, 210, Math.hypot(wx - 90, wz + 45));
-  const warpScale = 1.0 - harborCalm * 0.72;
-  const warpX =
-    (26.0 * Math.sin(wz * 0.0052 + 0.5) +
-      11.5 * Math.cos(wz * 0.0135 - 0.9) +
-      4.2 * Math.sin(wz * 0.031 + wx * 0.019)) *
-    warpScale;
-  const warpZ =
-    (24.0 * Math.cos(wx * 0.0049 - 0.35) +
-      10.5 * Math.sin(wx * 0.0128 + 1.1) +
-      3.8 * Math.cos(wx * 0.029 - wz * 0.018)) *
-    warpScale;
-
+  // Subtle organic coastline curvature (gentle enough for crisp, natural Mediterranean coves!)
+  const warpX = Math.sin(wz * 0.022 + 0.5) * 9.0 + Math.cos(wz * 0.048 - 1.0) * 3.5;
+  const warpZ = Math.cos(wx * 0.020 - 0.6) * 8.5 + Math.sin(wx * 0.045 + 0.8) * 3.2;
   const px = wx + warpX;
   const pz = wz + warpZ;
 
-  // Union of 9 sculpted Mediterranean macro-peninsulas & headlands (zero oval/cookie silhouette!):
-  // 1. Core central landmass (Town, Market, Highlands)
-  let d = sdEllipse(px, pz, -30, -640, 660, 520, -0.06);
-  // 2. Southwest sweeping Sunny Grand Beach sandy peninsula
-  d = smin(d, sdEllipse(px, pz, -415, -245, 420, 255, 0.24), 125);
-  // 3. South-Central Beach Promenade lobe (crosses waterline cleanly around world z = -17 at x = 0!)
-  d = smin(d, sdEllipse(wx, wz, -60, -145, 225, 130, 0.08), 72);
-  // 4. Western Windmill Promontory jutting into the golden sunset ocean (reaches X ~ -1000m)
-  d = smin(d, sdEllipse(px, pz, -705, -485, 335, 220, -0.22), 110);
-  // 5. Northwest Alpine Coastal Ridge
-  d = smin(d, sdEllipse(px, pz, -460, -960, 390, 265, 0.28), 120);
-  // 6. Central-North Mountaintop Castle Massif & Dramatic Sea-Cliff Crown
-  d = smin(d, sdEllipse(px, pz, -25, -1085, 425, 315, -0.05), 115);
-  // 7. Eastern Emerald Forest Valley & Highland Flank (reaches X ~ +990m)
-  d = smin(d, sdEllipse(px, pz, 485, -670, 495, 425, 0.14), 125);
-  // 8. Shipyard Sheltered Coastal Shoulder
-  d = smin(d, sdEllipse(wx, wz, 385, -225, 175, 150, -0.18), 65);
-  // 9. Dramatic Southeast Cliffside Lighthouse Peninsula framing the harbor mouth!
-  d = smin(d, sdEllipse(wx + warpX * 0.45, wz + warpZ * 0.45, 605, -125, 165, 195, -0.26), 62);
+  // 1. Core compact central landmass body (amphitheater bowl behind the bay)
+  let d = sdEllipse(px, pz, -4, -198, 212, 150, -0.04);
+  // 2. Southwest Sunny Grand Beach golden crescent shore
+  d = smin(d, sdEllipse(px, pz, -108, -96, 118, 62, 0.14), 38);
+  // 3. South-Central Beach Promenade lobe (crosses waterline smoothly at world z ≈ -35 when x = 0!)
+  d = smin(d, sdEllipse(wx, wz, -8, -74, 72, 38, 0.04), 24);
+  // 4. Western Windmill & Farmland Rolling Shoulder
+  d = smin(d, sdEllipse(px, pz, -172, -192, 86, 74, -0.18), 36);
+  // 5. North-Central Fairytale Castle Mountain Massif
+  d = smin(d, sdEllipse(px, pz, -6, -304, 112, 74, -0.04), 38);
+  // 6. Eastern Emerald Forest Valley & Waterfall Flank
+  d = smin(d, sdEllipse(px, pz, 134, -196, 102, 102, 0.12), 40);
+  // 7. Shipyard Coastal Shoulder
+  d = smin(d, sdEllipse(wx, wz, 56, -86, 48, 36, -0.10), 20);
+  // 8. Iconic Southeast Cliffside Lighthouse Cape framing the harbor mouth!
+  d = smin(d, sdEllipse(wx + warpX * 0.35, wz + warpZ * 0.35, 222, -62, 52, 46, -0.22), 22);
 
-  // Carve 5 iconic crescent bays, coves & stream estuary cleanly inward:
-  // A. Sheltered Deep-Water Harbor Crescent Bay (gives open deep water to all 3 harbor berths & starter berth!)
-  const harborBay = -(sdEllipse(wx, wz, 165, 22, 168, 128, -0.06));
-  d = smax(d, harborBay, 32);
+  // Carve 4 picturesque Mediterranean crescent bays:
+  // A. Sheltered Crescent Deep-Water Harbor Bay (clear open water for all 3 harbor berths & shipyard launch!)
+  const harborBay = -sdEllipse(wx, wz, 112, -24, 68, 44, -0.06);
+  d = smax(d, harborBay, 14);
 
-  // B. South-Central Sunny Beach Swimmer's Cove (guarantees world (0, -17) is crisp waterline & (3.2, -6.2) is open water!)
-  const spawnCove = -(sdEllipse(wx, wz, 18, 62, 118, 78, 0.04));
-  d = smax(d, spawnCove, 26);
+  // B. South-Central Swimmer's Beach Cove (clean smooth sand curve around world (0, -35), starter berth (3.2, -22) in open sea!)
+  const spawnCove = -sdEllipse(wx, wz, 6, -12, 52, 26, 0.04);
+  d = smax(d, spawnCove, 12);
 
-  // C. Sweeping Sunny Grand Beach Crescent Curve on the southwest
-  const swBeachArc = -(sdEllipse(wx, wz, -285, 118, 255, 145, -0.08));
-  d = smax(d, swBeachArc, 44);
+  // C. Southwest Sunny Beach Crescent Bay
+  const swBeachArc = -sdEllipse(wx, wz, -118, -14, 92, 34, -0.08);
+  d = smax(d, swBeachArc, 16);
 
-  // D. Eastern Mountain Stream Estuary Notch (opens stream mouth cleanly at (+445, -28) into the sea!)
-  const estuaryNotch = -(sdEllipse(wx, wz, 452, 24, 52, 76, -0.12));
-  d = smax(d, estuaryNotch, 24);
-
-  // E. Dramatic Northern Alpine Sea-Coves (Northeast & Northwest fjords)
-  const northEastFjord = -(sdEllipse(px, pz, 430, -1330, 210, 150, 0.25));
-  const northWestCove = -(sdEllipse(px, pz, -580, -1310, 220, 155, -0.30));
-  d = smax(d, northEastFjord, 48);
-  d = smax(d, northWestCove, 48);
+  // D. Eastern Mountain Stream Estuary Notch (opens stream cleanly at (+172, -42) into the sea!)
+  const estuaryNotch = -sdEllipse(wx, wz, 174, -28, 22, 32, -0.10);
+  d = smax(d, estuaryNotch, 10);
 
   return d;
 }
 
-/** Outward unit normal pointing from inland -> open sea (for vessel SDF collision, landing & G-key water entry). */
 export function sampleContinentCoastGradient(wx, wz) {
-  const eps = 1.5;
+  const eps = 1.0;
   const gx = sampleContinentCoastSignedDist(wx + eps, wz) - sampleContinentCoastSignedDist(wx - eps, wz);
   const gz = sampleContinentCoastSignedDist(wx, wz + eps) - sampleContinentCoastSignedDist(wx, wz - eps);
   const len = Math.hypot(gx, gz);
@@ -318,30 +288,25 @@ const D_VALLEY = CONTINENT_DISTRICT_BY_ID.forest_valley;
 const D_CASTLE = CONTINENT_DISTRICT_BY_ID.mountaintop_castle;
 const D_LIGHTHOUSE = CONTINENT_DISTRICT_BY_ID.cliff_lighthouse;
 const D_SHIPYARD = CONTINENT_DISTRICT_BY_ID.shipyard;
+const D_HARBOR = CONTINENT_DISTRICT_BY_ID.deep_harbor;
 
-/**
- * Pure analytical terrain evaluator at world `(wx, wz)`.
- * Returns exact `{ y, coastSD, roadMask, streamMask, beachMask, cliffBias, districtId }`.
- * Shared 1-to-1 by ALL chunk LOD vertices AND physics `sampleContinentHeight`!
- */
 export function evaluateContinentTerrain(wx, wz) {
   const coastSD = sampleContinentCoastSignedDist(wx, wz);
 
-  // --- A. UNDERWATER BATHYMETRY & CONTINENTAL SHELF (coastSD >= 0) ---
+  // --- A. UNDERWATER BATHYMETRY & SHELF (coastSD >= 0) ---
   if (coastSD >= 0) {
-    // Deep-water harbor basin drops cleanly to -10m for tall ships; sandy beaches stay luminous shallow!
-    const inHarborBasin = 1.0 - smoothstep(55, 165, Math.hypot(wx - 165, wz - 5));
-    const nearCliffCape = 1.0 - smoothstep(60, 210, Math.hypot(wx - 620, wz + 80));
-    const northCliffSea = smoothstep(-900, -1250, wz);
+    const inHarborBasin = 1.0 - smoothstep(26, 76, Math.hypot(wx - 114, wz + 24));
+    const nearCliffCape = 1.0 - smoothstep(24, 72, Math.hypot(wx - D_LIGHTHOUSE.center.x, wz - D_LIGHTHOUSE.center.z));
+    const northCliffSea = smoothstep(-260, -365, wz);
     const steepShelf = clamp(inHarborBasin * 0.78 + nearCliffCape * 0.92 + northCliffSea * 0.85, 0, 1);
 
     let seaY;
-    if (coastSD < 12.0) {
-      seaY = lerp(0.04, lerp(-1.5, -4.6, steepShelf), smoothstep(0.0, 12.0, coastSD));
-    } else if (coastSD < 48.0) {
-      seaY = lerp(lerp(-1.5, -4.6, steepShelf), lerp(-5.4, -12.5, steepShelf), smoothstep(12.0, 48.0, coastSD));
+    if (coastSD < 8.0) {
+      seaY = lerp(0.03, lerp(-1.2, -3.6, steepShelf), smoothstep(0.0, 8.0, coastSD));
+    } else if (coastSD < 28.0) {
+      seaY = lerp(lerp(-1.2, -3.6, steepShelf), lerp(-4.5, -10.0, steepShelf), smoothstep(8.0, 28.0, coastSD));
     } else {
-      seaY = lerp(lerp(-5.4, -12.5, steepShelf), -20.0, smoothstep(48.0, 150.0, coastSD));
+      seaY = lerp(lerp(-4.5, -10.0, steepShelf), -16.0, smoothstep(28.0, 90.0, coastSD));
     }
     return {
       y: seaY,
@@ -349,185 +314,187 @@ export function evaluateContinentTerrain(wx, wz) {
       roadMask: 0,
       streamMask: 0,
       beachMask: 1.0 - steepShelf * 0.8,
+      farmMask: 0,
+      plazaMask: 0,
       cliffBias: steepShelf,
       districtId: null,
     };
   }
 
-  const inland = -coastSD; // > 0 meters inside coastline
-
-  // --- B. MACRO COASTAL BEACH -> AMPHITHEATER -> HIGHLAND RISE ---
+  const inland = -coastSD;
   const macroNoise = hillFbm(wx, wz);
   const ridgeNoise = ridgeFbm(wx, wz);
 
-  // Classify south sandy beaches vs dramatic rocky headlands (Lighthouse cape & Northern sea cliffs)
   const sunnyBeachZone =
-    (1.0 - smoothstep(120, 390, Math.hypot((wx + 220) * 0.72, (wz + 45) * 1.45))) *
-    smoothstep(-230, -35, wz);
-  const harborRimZone = 1.0 - smoothstep(70, 210, Math.hypot(wx - 155, wz + 75));
-  const shipyardZone = 1.0 - smoothstep(55, 155, Math.hypot(wx - D_SHIPYARD.center.x, wz - D_SHIPYARD.center.z));
-  const lighthouseCape = 1.0 - smoothstep(75, 225, Math.hypot(wx - D_LIGHTHOUSE.center.x, wz - D_LIGHTHOUSE.center.z));
-  const northSeaCliff = smoothstep(-950, -1260, wz);
-  const gentleCoast = clamp(sunnyBeachZone * 1.0 + harborRimZone * 0.85 + shipyardZone * 0.75, 0, 1);
+    (1.0 - smoothstep(45, 130, Math.hypot((wx + 65) * 0.72, (wz + 54) * 1.65))) *
+    smoothstep(-96, -42, wz);
+  const harborRimZone = 1.0 - smoothstep(28, 80, Math.hypot(wx - D_HARBOR.center.x, wz - D_HARBOR.center.z));
+  const shipyardZone = 1.0 - smoothstep(22, 58, Math.hypot(wx - D_SHIPYARD.center.x, wz - D_SHIPYARD.center.z));
+  const lighthouseCape = 1.0 - smoothstep(26, 74, Math.hypot(wx - D_LIGHTHOUSE.center.x, wz - D_LIGHTHOUSE.center.z));
+  const northSeaCliff = smoothstep(-275, -365, wz);
+  const gentleCoast = clamp(sunnyBeachZone * 1.0 + harborRimZone * 0.88 + shipyardZone * 0.85, 0, 1);
 
-  // Base shoreline ramp: wide sunlit golden sand on south bays, crisp steep limestone rise on cliff capes!
-  const beachSpan = lerp(24.0, 78.0, gentleCoast);
-  let y = lerp(0.05, 1.88, smoothstep(0.0, lerp(14.0, 34.0, gentleCoast), inland));
+  // Smooth shoreline ramp (golden beach rises gently over 12–24m, cliff capes rise dramatically!)
+  let y = lerp(0.04, 1.88, smoothstep(0.0, lerp(8.0, 18.0, gentleCoast), inland));
 
-  // South-to-North natural Mediterranean amphitheater uplift (gentle near sea, rising toward highlands!)
-  const southToNorth = smoothstep(-95, -1080, wz);
-  const baseInlandRise = lerp(0.0, 16.0, smoothstep(beachSpan * 0.6, beachSpan + 115.0, inland));
+  // South-to-North Mediterranean amphitheater rise (compact, scenic vertical layering!)
+  const southToNorth = smoothstep(-58, -305, wz);
+  const baseInlandRise = lerp(0.0, 11.5, smoothstep(14.0, 56.0, inland));
   y += baseInlandRise * (0.45 + 0.55 * southToNorth);
-  y += southToNorth * southToNorth * 34.0 * smoothstep(22.0, 130.0, inland);
+  y += southToNorth * southToNorth * 26.0 * smoothstep(12.0, 52.0, inland);
 
-  // Rolling Hyrule / Tuscan hillside undulation (rich three-dimensional relief, calm right on beach berm)
-  const hillMask = smoothstep(26.0, 125.0, inland) * (1.0 - harborRimZone * 0.78);
-  y += (macroNoise * 13.5 + (ridgeNoise - 0.42) * 14.5 * (0.28 + 0.72 * southToNorth)) * hillMask;
+  // Organic rolling Tuscan hillside undulation
+  const hillMask = smoothstep(14.0, 52.0, inland) * (1.0 - harborRimZone * 0.80) * (1.0 - shipyardZone * 0.85);
+  y += (macroNoise * 4.8 + (ridgeNoise - 0.42) * 5.2 * (0.30 + 0.70 * southToNorth)) * hillMask;
 
   // --- C. SCULPTED 10-DISTRICT MACRO LANDFORMS ---
 
-  // 1) Mountaintop Ancient Citadel Massif (dramatic central-north peak rising to 116m + rugged alpine crag shoulders!)
-  const dCastle = Math.hypot((wx - D_CASTLE.center.x) / 360, (wz - D_CASTLE.center.z) / 280);
-  y += (82.0 + ridgeNoise * 14.0) * Math.exp(-dCastle * dCastle * 1.38) * smoothstep(18, 95, inland);
-  // Dramatic twin alpine crag shoulders behind the castle to frame its silhouette against the northern sky
-  const dCragW = Math.hypot((wx + 195) / 138, (wz + 1255) / 104);
-  const dCragE = Math.hypot((wx - 145) / 145, (wz + 1235) / 108);
-  y += 44.0 * Math.exp(-dCragW * dCragW * 1.75) * smoothstep(12, 65, inland);
-  y += 38.0 * Math.exp(-dCragE * dCragE * 1.75) * smoothstep(12, 65, inland);
+  // 1) Mountaintop Fairytale Castle Massif (dramatic central-north limestone peak at y=62m!)
+  const dCastle = Math.hypot((wx - D_CASTLE.center.x) / 118, (wz - D_CASTLE.center.z) / 88);
+  if (dCastle < 1.35) {
+    const peakShape = Math.pow(1.0 - smoothstep(0.18, 1.35, dCastle), 1.38);
+    y = Math.max(y, lerp(y, 64.0 + ridgeNoise * 4.5, peakShape));
+  }
+  // Dramatic cliff shelf behind waterfall (+108, -248) rising sharply to 47m so waterfall plunges off real rock!
+  const wf = MOUNTAIN_STREAM_PATH.waterfall;
+  const dWfBack = Math.hypot((wx - (wf.x - 4)) / 44, (wz - (wf.z - 26)) / 34);
+  if (dWfBack < 1.25) {
+    const cliffBoost = 1.0 - smoothstep(0.22, 1.25, dWfBack);
+    y = Math.max(y, lerp(y, 49.5 + ridgeNoise * 3.0, cliffBoost));
+  }
 
-  // 2) Breezy Western Windmill Ridge overlooking Sunny Grand Beach & sunset sea (y ~ 50–56m)
-  const dWindmill = Math.hypot((wx - D_WINDMILL.center.x) / 215, (wz - D_WINDMILL.center.z) / 180);
-  y += 33.5 * Math.exp(-dWindmill * dWindmill * 1.32) * smoothstep(16, 85, inland);
+  // 2) Western Windmill Ridge Promontory (elevated 28m breezy crest right above the golden wheat sea!)
+  const dWind = Math.hypot((wx - D_WINDMILL.center.x) / 68, (wz - D_WINDMILL.center.z) / 56);
+  if (dWind < 1.25) {
+    const wLift = 1.0 - smoothstep(0.20, 1.25, dWind);
+    y = lerp(y, Math.max(y, 28.5 + macroNoise * 1.4), wLift * 0.90);
+  }
 
-  // 3) Rolling Pastoral Farmlands & Sunlit Tuscan Meadows (gentle broad waves, y ~ 26–42m)
-  const dFarm = Math.hypot((wx - D_FARM.center.x) / 260, (wz - D_FARM.center.z) / 220);
-  const farmMask = Math.exp(-dFarm * dFarm * 1.25);
-  const farmTarget = 31.5 + 5.5 * Math.sin(wx * 0.015 + 0.4) * Math.cos(wz * 0.014 - 0.3);
-  y = lerp(y, farmTarget, farmMask * 0.62 * smoothstep(35, 110, inland));
+  // 3) Southeast Cliffside Lighthouse Cape (dramatic 22m limestone headland overlooking harbor!)
+  const dLight = Math.hypot((wx - D_LIGHTHOUSE.center.x) / 54, (wz - D_LIGHTHOUSE.center.z) / 48);
+  if (dLight < 1.22) {
+    const lLift = 1.0 - smoothstep(0.20, 1.22, dLight);
+    const cliffRim = smoothstep(5.0, 18.0, inland);
+    y = lerp(y, Math.max(y, 22.8 * cliffRim), lLift * 0.94);
+  }
 
-  // 4) Emerald Forest Valley flanking ridges + carved green gorge basin on the East!
-  const dForestWestRidge = Math.hypot((wx - 165) / 155, (wz + 720) / 265);
-  const dForestEastRidge = Math.hypot((wx - 665) / 195, (wz + 650) / 315);
-  y += 28.0 * Math.exp(-dForestWestRidge * dForestWestRidge * 1.45) * smoothstep(20, 90, inland);
-  y += 38.0 * Math.exp(-dForestEastRidge * dForestEastRidge * 1.35) * smoothstep(18, 85, inland);
+  // 4) Rolling Golden Wheat Farmland Meadow Bowl (gently undulating 13–17m terrace)
+  const dFarm = Math.hypot((wx - D_FARM.center.x) / 74, (wz - D_FARM.center.z) / 58);
+  const farmMask = 1.0 - smoothstep(0.45, 0.96, dFarm);
+  if (dFarm < 1.15) {
+    const fBlend = 1.0 - smoothstep(0.28, 1.15, dFarm);
+    const farmTarget = 14.5 + Math.sin(wx * 0.045) * 1.6 + Math.cos(wz * 0.042) * 1.4;
+    y = lerp(y, farmTarget, fBlend * 0.72);
+  }
 
-  // Softly cradle the central Forest Valley floor so the stream runs down a picturesque green canyon
-  const dValleyCenter = Math.hypot((wx - D_VALLEY.center.x) / 175, (wz - D_VALLEY.center.z) / 270);
-  const valleyDrop = Math.exp(-dValleyCenter * dValleyCenter * 1.55) * smoothstep(20, 95, inland);
-  y -= 4.5 * valleyDrop;
+  // 5) Eastern Emerald Forest Valley (natural sheltered gorge guiding the waterfall stream down to sea)
+  const dVal = Math.hypot((wx - D_VALLEY.center.x) / 76, (wz - D_VALLEY.center.z) / 96);
+  if (dVal < 1.1) {
+    const vBlend = 1.0 - smoothstep(0.22, 1.1, dVal);
+    const valleyFloor = lerp(3.5, 25.0, smoothstep(-85, -245, wz));
+    y = lerp(y, valleyFloor + macroNoise * 2.2, vBlend * 0.62);
+  }
 
-  // 5) Dramatic Southeastern Sea-Cliff Lighthouse Promontory (sharp Mediterranean limestone headland rising to 42m!)
-  const dLightCape = Math.hypot((wx - D_LIGHTHOUSE.center.x) / 138, (wz - D_LIGHTHOUSE.center.z) / 142);
-  y += 39.5 * Math.exp(-dLightCape * dLightCape * 1.28) * smoothstep(6.0, 32.0, inland);
-
-  // 6) Smooth stepped amphitheater pads for Town, Market, Castle, Windmill, Lighthouse, Harbor & Shipyard!
-  const blendPad = (cx, cz, rx, rz, feather, targetY) => {
-    const ed = sdEllipse(wx, wz, cx, cz, rx, rz, 0);
-    if (ed < feather) {
-      const w = 1.0 - smoothstep(0.0, feather, Math.max(0, ed));
+  // --- D. DISTRICT BUILDABLE TERRACES & FLAT PADS ---
+  const blendPad = (cx, cz, rx, rz, feather, targetY, strength = 1.0) => {
+    const e = sdEllipse(wx, wz, cx, cz, rx, rz, 0);
+    if (e < feather) {
+      const w = (1.0 - smoothstep(0, feather, e)) * strength;
       y = lerp(y, targetY, w);
     }
   };
 
-  // Harbor Quay & Shipyard calm coastal shelves FIRST
-  blendPad(145, -132, 118, 38, 48, 1.92);
-  blendPad(D_SHIPYARD.center.x, D_SHIPYARD.center.z, 72, 54, 46, D_SHIPYARD.baseY);
-
-  // Sunny Grand Beach & Spawn Promenade (guarantees world (0, -54) is dead-smooth y = 1.85m!)
-  blendPad(CONTINENT_PLAYER_SPAWN.x, CONTINENT_PLAYER_SPAWN.z, 26, 18, 28, CONTINENT_PLAYER_SPAWN.y);
-  // Keep gentle golden beach apron south of spawn sloping naturally into turquoise surf!
-  const spawnBeachApron = 1.0 - smoothstep(25, 115, Math.hypot((wx + 35) * 0.7, wz + 45));
-  if (spawnBeachApron > 0.01 && inland < 46) {
-    const gentleBeachY = lerp(0.05, 1.85, smoothstep(0.0, 34.0, inland));
-    y = lerp(y, gentleBeachY, spawnBeachApron * (1.0 - smoothstep(22, 46, inland)));
-  }
-
-  // Medieval Market Terrace (y = 11.5m)
-  blendPad(D_MARKET.center.x, D_MARKET.center.z, 72, 48, 52, D_MARKET.baseY);
-
-  // Mediterranean Residential Town — 3 staggered sea-view amphitheater terraces!
+  // Spawn beach promenade pad (exact 1.85m!)
+  blendPad(CONTINENT_PLAYER_SPAWN.x, CONTINENT_PLAYER_SPAWN.z, 18, 12, 16, CONTINENT_PLAYER_SPAWN.y);
+  // Sunny Grand Beach flat golden coastal sand strip
+  blendPad(-78, -56, 62, 15, 16, 1.85, 0.92);
+  // Shipyard & Deep-Water Harbor flat coastal quay
+  blendPad(D_SHIPYARD.center.x, D_SHIPYARD.center.z, 26, 16, 14, D_SHIPYARD.baseY, 0.96);
+  blendPad(D_HARBOR.center.x, D_HARBOR.center.z, 44, 18, 16, D_HARBOR.baseY, 0.95);
+  // Medieval Market Square (cobblestone heart right behind beach!)
+  blendPad(D_MARKET.center.x, D_MARKET.center.z, 34, 20, 18, D_MARKET.baseY, 0.94);
+  // 3-Tier Mediterranean Town Terraces (tight amphitheater steps!)
   for (let i = 0; i < D_TOWN.terraces.length; i++) {
     const tr = D_TOWN.terraces[i];
-    blendPad(tr.center.x, tr.center.z, tr.rx * 0.62, tr.rz * 0.58, 52, tr.y);
+    blendPad(tr.center.x, tr.center.z, tr.rx * 0.72, tr.rz * 0.72, 16, tr.y, 0.90);
   }
+  // Windmill Crest Pad, Castle Summit Courtyard Pad, Cliff Lighthouse Pad
+  blendPad(D_WINDMILL.center.x, D_WINDMILL.center.z, 16, 14, 15, D_WINDMILL.baseY, 0.94);
+  blendPad(D_CASTLE.center.x, D_CASTLE.center.z, 24, 22, 18, D_CASTLE.baseY, 0.96);
+  blendPad(D_LIGHTHOUSE.center.x, D_LIGHTHOUSE.center.z, 14, 13, 14, D_LIGHTHOUSE.baseY, 0.95);
 
-  // Windmill Summit Terrace (y = 50m)
-  blendPad(D_WINDMILL.center.x, D_WINDMILL.center.z, 54, 46, 58, D_WINDMILL.baseY);
-
-  // Cliffside Lighthouse Lookout Terrace (y = 42m)
-  blendPad(D_LIGHTHOUSE.center.x, D_LIGHTHOUSE.center.z, 44, 42, 44, D_LIGHTHOUSE.baseY);
-
-  // Mountaintop Ancient Citadel Crown Plateau (y = 116m)
-  blendPad(D_CASTLE.center.x, D_CASTLE.center.z, 78, 66, 68, D_CASTLE.baseY);
-
-  // Shipyard Launch Slipways graded cleanly from drydock down to harbor water
+  // Shipyard Launch Slipways gentle ramp into water
   for (let i = 0; i < SHIPYARD_SLIPWAYS.length; i++) {
     const sl = SHIPYARD_SLIPWAYS[i];
-    const sdx = sl.waterEntry.x - sl.keelStart.x;
-    const sdz = sl.waterEntry.z - sl.keelStart.z;
-    const slen2 = sdx * sdx + sdz * sdz || 1;
-    const u = clamp(((wx - sl.keelStart.x) * sdx + (wz - sl.keelStart.z) * sdz) / slen2, 0, 1);
-    const sx = sl.keelStart.x + sdx * u;
-    const sz = sl.keelStart.z + sdz * u;
-    const dist = Math.hypot(wx - sx, wz - sz);
-    const hw = sl.width * 0.5;
-    if (dist < hw + 14) {
-      const w = 1.0 - smoothstep(hw * 0.7, hw + 14, dist);
-      const slipY = lerp(sl.keelStart.y, sl.waterEntry.y, u);
-      y = lerp(y, slipY, w * 0.9);
+    const sx = sl.waterEntry.x - sl.keelStart.x;
+    const sz = sl.waterEntry.z - sl.keelStart.z;
+    const slen2 = sx * sx + sz * sz || 1;
+    const u = clamp(((wx - sl.keelStart.x) * sx + (wz - sl.keelStart.z) * sz) / slen2, 0, 1);
+    const px = sl.keelStart.x + sx * u;
+    const pz = sl.keelStart.z + sz * u;
+    const dist = Math.hypot(wx - px, wz - pz);
+    if (dist < sl.width + 6) {
+      const sw = 1.0 - smoothstep(sl.width * 0.5, sl.width + 6, dist);
+      y = lerp(y, lerp(sl.keelStart.y, 0.15, u), sw * 0.9);
     }
   }
 
-  // --- D. GRADE MOUNTAIN SKATEBOARD SWITCHBACK ROAD & SECONDARY ROADS INTO TERRAIN ---
+  // --- E. GRADED COBBLESTONE ROADS & SWITCHBACK SKATE ROAD ---
   let roadMask = 0;
   for (let r = 0; r < COMPILED_ROADS.length; r++) {
-    const road = COMPILED_ROADS[r];
-    const hit = sampleSplineClosest(road, wx, wz);
+    const cr = COMPILED_ROADS[r];
+    const hit = sampleSplineClosest(cr, wx, wz);
     if (!hit) continue;
-    const hw = hit.width * 0.5;
-    const blendOuter = hw + road.shoulderWidth + 16.0;
-    if (hit.dist < blendOuter) {
-      const gradeW = 1.0 - smoothstep(hw * 0.70, blendOuter, hit.dist);
-      y = lerp(y, hit.y, gradeW * 0.94);
-      const surfaceW = 1.0 - smoothstep(hw * 0.72, hw + 5.2, hit.dist);
+    const halfW = hit.width * 0.5;
+    const totalW = halfW + cr.shoulderWidth;
+    if (hit.dist < totalW) {
+      const rw = 1.0 - smoothstep(halfW * 0.72, totalW, hit.dist);
+      y = lerp(y, hit.y, rw * 0.92);
+      const surfaceW = 1.0 - smoothstep(halfW * 0.65, halfW + 1.6, hit.dist);
       if (surfaceW > roadMask) roadMask = surfaceW;
     }
   }
 
-  // --- E. CARVE MOUNTAIN STREAM GORGE & U-SHAPED CHANNEL INTO FOREST VALLEY ---
-  let streamMask = 0;
-  const stHit = sampleSplineClosest(COMPILED_STREAM, wx, wz);
-  if (stHit) {
-    const hw = stHit.width * 0.5;
-    const bankOuter = hw + 28.0;
-    if (stHit.dist < bankOuter) {
-      // Gently shape valley banks around stream elevation first so there are no jagged canyon walls
-      const valleyW = 1.0 - smoothstep(hw + 4.0, bankOuter, stHit.dist);
-      const bankTargetY = stHit.y + 2.4 + (stHit.dist - hw) * 0.14;
-      y = lerp(y, Math.min(y, bankTargetY), valleyW * 0.85);
+  // Plaza paving mask (Market + Town Tiers + Harbor Quay)
+  const dMarket = Math.hypot((wx - D_MARKET.center.x) / 42, (wz - D_MARKET.center.z) / 28);
+  const dTownPlaza = Math.hypot((wx - D_TOWN.center.x) / 62, (wz - D_TOWN.center.z) / 48);
+  const dHarborQuay = Math.hypot((wx - D_HARBOR.center.x) / 48, (wz - D_HARBOR.center.z) / 22);
+  const plazaMask = clamp(
+    (1.0 - smoothstep(0.65, 1.12, dMarket)) * 0.95 +
+      (1.0 - smoothstep(0.55, 1.05, dTownPlaza)) * 0.62 +
+      (1.0 - smoothstep(0.60, 1.05, dHarborQuay)) * 0.72,
+    0,
+    1
+  );
 
-      // Smooth gentle U-shaped riverbed below water surface (keeps bank slope soft & never forms blocking cliffs!)
-      if (stHit.dist < hw + 8.0) {
-        const effDepth = Math.min(stHit.depth, 1.35);
-        const bedShape = 1.0 - smoothstep(hw * 0.25, hw + 7.5, stHit.dist);
-        const bedY = stHit.y - effDepth * (0.35 + 0.65 * (1.0 - smoothstep(0.0, hw * 0.9, stHit.dist)));
-        y = lerp(y, bedY, bedShape);
-        streamMask = 1.0 - smoothstep(hw * 0.65, hw + 5.5, stHit.dist);
-        roadMask *= 1.0 - streamMask * 0.9;
+  // --- F. GENTLE CARVED MOUNTAIN STREAM CHANNEL (ZERO STEEP BLOCKING BANKS!) ---
+  let streamMask = 0;
+  {
+    const stHit = sampleSplineClosest(COMPILED_STREAM, wx, wz);
+    if (stHit) {
+      const hw = stHit.width * 0.5;
+      const bankW = hw + 6.5;
+      if (stHit.dist < bankW) {
+        const bedDepth = Math.min(stHit.depth, 1.3);
+        const bedY = stHit.y - bedDepth;
+        const channelW = 1.0 - smoothstep(hw * 0.25, bankW, stHit.dist);
+        const bankRimY = Math.max(stHit.y + 0.55, y);
+        const targetStreamY = lerp(bankRimY, bedY, channelW);
+        y = lerp(y, targetStreamY, channelW * 0.92);
+        streamMask = 1.0 - smoothstep(hw * 0.65, hw + 3.8, stHit.dist);
+        roadMask *= 1.0 - streamMask * 0.85;
       }
     }
   }
 
-  // Guarantee dry land stays slightly above sea level everywhere inland (except inside carved stream estuary mouth)
   if (streamMask < 0.35) {
     y = Math.max(0.05, y);
   }
 
-  // Soft beach classification (wide sunlit sand on south bays, narrow pebble shore on cliffs)
   const beachMask =
-    (1.0 - smoothstep(2.1, 4.6, y)) *
-    (1.0 - smoothstep(14.0, lerp(28.0, 82.0, gentleCoast), inland)) *
-    (1.0 - lighthouseCape * 0.85) *
+    (1.0 - smoothstep(2.1, 3.8, y)) *
+    (1.0 - smoothstep(10.0, lerp(16.0, 42.0, gentleCoast), inland)) *
+    (1.0 - lighthouseCape * 0.9) *
     (1.0 - northSeaCliff * 0.9);
 
   return {
@@ -536,7 +503,9 @@ export function evaluateContinentTerrain(wx, wz) {
     roadMask,
     streamMask,
     beachMask: clamp(beachMask, 0, 1),
-    cliffBias: clamp(lighthouseCape * 0.85 + northSeaCliff * 0.9, 0, 1),
+    farmMask: clamp(farmMask * (1.0 - roadMask) * (1.0 - plazaMask), 0, 1),
+    plazaMask,
+    cliffBias: clamp(lighthouseCape * 0.88 + northSeaCliff * 0.9, 0, 1),
     districtId: getContinentDistrictAt(wx, wz)?.id || null,
   };
 }
@@ -545,12 +514,9 @@ export function evaluateContinentTerrain(wx, wz) {
 // 4. AUTHORITATIVE PHYSICS HEIGHT & SURFACE SAMPLER (WORLD COORDINATES)
 // =========================================================================
 
-/**
- * Evaluates full surface info at world `(wx, wz)` including analytical slope & normal.
- */
 export function sampleContinentSurfaceInfo(worldX, worldZ) {
   const ev = evaluateContinentTerrain(worldX, worldZ);
-  const eps = 1.25;
+  const eps = 0.9;
   const hxp = evaluateContinentTerrain(worldX + eps, worldZ).y;
   const hxm = evaluateContinentTerrain(worldX - eps, worldZ).y;
   const hzp = evaluateContinentTerrain(worldX, worldZ + eps).y;
@@ -560,13 +526,12 @@ export function sampleContinentSurfaceInfo(worldX, worldZ) {
   const slope = Math.hypot(dydx, dydz);
   const invLen = 1.0 / Math.hypot(dydx, 1.0, dydz);
 
-  const onRoad = ev.roadMask > 0.25;
-  const st = sampleContinentStreamAt(worldX, worldZ, 2.5);
+  const onRoad = ev.roadMask > 0.25 || ev.plazaMask > 0.4;
+  const st = sampleContinentStreamAt(worldX, worldZ, 2.2);
   const inStream = Boolean(st?.inChannel || ev.streamMask > 0.30);
-  // Keep stream banks & wadeable channel solid on land (NEVER drop into void or lock on bank slope!)
-  const dry = ev.coastSD <= 0.15 && (ev.y >= 0.06 || inStream);
-  const walkable = dry && (onRoad || inStream || slope <= 1.28);
-  const safeY = inStream && st ? Math.max(ev.y, st.waterY - 0.60, 0.14) : ev.y;
+  const dry = ev.coastSD <= 0.15 && (ev.y >= 0.05 || inStream);
+  const walkable = dry && (onRoad || inStream || slope <= 1.38);
+  const safeY = inStream && st ? Math.max(ev.y, st.waterY - 0.58, 0.14) : ev.y;
 
   let surfaceType = "meadow";
   if (!dry) surfaceType = "ocean";
@@ -575,8 +540,8 @@ export function sampleContinentSurfaceInfo(worldX, worldZ) {
   else if (onRoad) surfaceType = "road";
   else if (safeY < 0.62) surfaceType = "intertidal";
   else if (ev.beachMask > 0.35 || safeY < 2.2) surfaceType = "beach";
-  else if (safeY >= 88.0) surfaceType = "alpine_summit";
-  else if (safeY >= 34.0) surfaceType = "highland";
+  else if (safeY >= 52.0) surfaceType = "alpine_summit";
+  else if (safeY >= 24.0) surfaceType = "highland";
 
   return {
     valid: walkable,
@@ -590,17 +555,15 @@ export function sampleContinentSurfaceInfo(worldX, worldZ) {
     roadMask: ev.roadMask,
     streamMask: ev.streamMask,
     beachMask: ev.beachMask,
+    farmMask: ev.farmMask,
+    plazaMask: ev.plazaMask,
     districtId: ev.districtId,
     surfaceType,
     surfaceId: `continent_${surfaceType}`,
   };
 }
 
-/**
- * Unified player/NPC/prop height sampler in WORLD coordinates.
- * Compatible with `resolveTerrainProvider` (`sampleSunlightTerrainHeight` delegates directly here).
- */
-export function sampleContinentHeight(worldX, worldZ, currentY = null, { maxStepUp = 1.45, maxStepDown = 6.5 } = {}) {
+export function sampleContinentHeight(worldX, worldZ, currentY = null, { maxStepUp = 1.55, maxStepDown = 6.5 } = {}) {
   const info = sampleContinentSurfaceInfo(worldX, worldZ);
   if (!info.walkable) {
     return {
@@ -616,17 +579,16 @@ export function sampleContinentHeight(worldX, worldZ, currentY = null, { maxStep
     };
   }
 
-  const tier = info.y >= 75 ? 3 : info.y >= 26 ? 2 : info.y >= 6 ? 1 : 0;
-
+  const tier = info.y >= 48 ? 3 : info.y >= 18 ? 2 : info.y >= 5 ? 1 : 0;
   if (typeof currentY === "number") {
     if (info.y > currentY + maxStepUp || info.y < currentY - maxStepDown) {
       return {
         valid: false,
         walkable: false,
         y: currentY,
-        tier: -1,
+        tier,
         onRamp: false,
-        surfaceId: "continent_steep_cliff",
+        surfaceId: "continent_step_blocked",
         surfaceType: "steep_cliff",
         districtId: info.districtId,
         slope: info.slope,
@@ -639,7 +601,7 @@ export function sampleContinentHeight(worldX, worldZ, currentY = null, { maxStep
     walkable: true,
     y: info.y,
     tier,
-    onRamp: info.roadMask > 0.25,
+    onRamp: info.roadMask > 0.25 && info.slope > 0.08,
     surfaceId: info.surfaceId,
     surfaceType: info.surfaceType,
     districtId: info.districtId,
@@ -648,130 +610,110 @@ export function sampleContinentHeight(worldX, worldZ, currentY = null, { maxStep
 }
 
 // =========================================================================
-// 5. CHUNKED MULTI-LOD TERRAIN GEOMETRY (CRACK-FREE SKIRTS + EXACT NORMALS)
+// 5. HIGH-RESOLUTION 64m CHUNKED 3-TIER LOD TERRAIN (1.6m COASTLINE GRID!)
 // =========================================================================
 
-const CHUNK_SIZE = 160;
-const CHUNK_MIN_X = -1120;
-const CHUNK_MAX_X = 1120;
-const CHUNK_MIN_Z = -1560;
-const CHUNK_MAX_Z = 200;
-const CHUNK_COLS = Math.round((CHUNK_MAX_X - CHUNK_MIN_X) / CHUNK_SIZE); // 14
-const CHUNK_ROWS = Math.round((CHUNK_MAX_Z - CHUNK_MIN_Z) / CHUNK_SIZE); // 11
+const CHUNK_SIZE = 64; // 64m chunks -> 64/40 = 1.6m vertex grid -> ZERO sawtooth shoreline!
+const CHUNK_MIN_X = -320;
+const CHUNK_MAX_X = 320;
+const CHUNK_MIN_Z = -448;
+const CHUNK_MAX_Z = 64;
+const CHUNK_COLS = Math.ceil((CHUNK_MAX_X - CHUNK_MIN_X) / CHUNK_SIZE);
+const CHUNK_ROWS = Math.ceil((CHUNK_MAX_Z - CHUNK_MIN_Z) / CHUNK_SIZE);
 
-const LOD_SEGMENTS_HIGH = [42, 24, 14];
+const LOD_SEGMENTS_HIGH = [40, 24, 12];
 const LOD_SEGMENTS_LOW = [24, 14, 8];
-const LOD0_RADIUS = 270;
-const LOD1_RADIUS = 680;
-const LOD_HYSTERESIS = 36;
-const SKIRT_DROP = 8.0;
+const LOD0_RADIUS = 240;
+const LOD1_RADIUS = 420;
+const LOD_HYSTERESIS = 24;
+const SKIRT_DROP = 3.8;
 
-// Physically Calibrated PBR Mediterranean / Zelda Breath of the Wild Storybook Albedo Palette
-// (Tuned specifically for Poly Haven HDRI + ACES Filmic: rich golden honey sand, deep lush olive-emerald hills,
-//  warm sunlit travertine limestone cliffs — ZERO washed-out neon white glare!)
-const C_SEABED_DEEP = new THREE.Color(0x0c3854);
-const C_SEABED_SHALLOW = new THREE.Color(0x1f7d94);
-const C_SAND_WET = new THREE.Color(0xb2925e);
-const C_SAND_GOLD = new THREE.Color(0xd9be8a);
-const C_ROAD_STONE = new THREE.Color(0xc5ad82);
-const C_PLAZA_WARM = new THREE.Color(0xcbb78f);
-const C_GRASS_VALLEY = new THREE.Color(0x366d32);
-const C_GRASS_MEADOW = new THREE.Color(0x4e8c3a);
-const C_GRASS_SUNLIT = new THREE.Color(0x6fa342);
-const C_GRASS_WHEAT = new THREE.Color(0x969e3f);
-const C_FOREST_DEEP = new THREE.Color(0x285c31);
-const C_STREAM_BED = new THREE.Color(0x497d76);
-const C_CLIFF_DARK = new THREE.Color(0x7c6449);
-const C_CLIFF_WARM = new THREE.Color(0xb4966e);
-const C_CLIFF_PALE = new THREE.Color(0xcab592);
-const C_ALPINE_GRASS = new THREE.Color(0x648d44);
+// Rich Sunlit Mediterranean × Zelda Concept-Art Palette (saturated emerald, honey gold sand, warm ochre cliffs!)
+const C_SEABED_DEEP = new THREE.Color(0x1b6178);
+const C_SEABED_SHALLOW = new THREE.Color(0x52b69a);
+const C_SAND_WET = new THREE.Color(0xb28d50);
+const C_SAND_GOLD = new THREE.Color(0xdcb86a);     // Warm honey-gold beach sand (zero bleached white!)
+const C_GRASS_COAST = new THREE.Color(0x4ca634);   // Rich sunlit Zelda meadow green!
+const C_GRASS_MEADOW = new THREE.Color(0x3a8f2c);  // Lush midland emerald!
+const C_GRASS_FOREST = new THREE.Color(0x236b28);  // Deep shaded forest valley green!
+const C_GRASS_ALPINE = new THREE.Color(0x529e38);  // Rich castle-ridge olive-emerald!
+const C_FARM_GOLD = new THREE.Color(0xc49a34);     // Warm golden harvest farmland earth!
+const C_ROAD_STONE = new THREE.Color(0xbfa67e);    // Warm Mediterranean cobblestone street!
+const C_PLAZA_WARM = new THREE.Color(0xcab289);    // Warm sunlit limestone plaza!
+const C_CLIFF_WARM = new THREE.Color(0x9a805d);    // Stratified warm ochre-limestone cliff!
+const C_CLIFF_DARK = new THREE.Color(0x6e593f);
+const C_CLIFF_PALE = new THREE.Color(0xbda682);
+const C_STREAM_BED = new THREE.Color(0x2d8488);
 
 const _colA = new THREE.Color();
 const _colB = new THREE.Color();
 
 function computeTerrainVertexColor(wx, wz, ev, slope, outColor) {
   const y = ev.y;
-
-  if (y < -4.2) {
-    outColor.copy(C_SEABED_DEEP).lerp(C_SEABED_SHALLOW, smoothstep(-16.0, -4.2, y));
+  if (ev.coastSD >= 0) {
+    outColor.copy(C_SEABED_SHALLOW).lerp(C_SEABED_DEEP, smoothstep(0.0, 28.0, ev.coastSD));
+    if (y > -0.75) {
+      outColor.lerp(C_SAND_WET, smoothstep(-0.75, 0.05, y));
+    }
     return;
   }
-  if (y < 0.05) {
-    outColor.copy(C_SEABED_SHALLOW).lerp(C_SAND_WET, smoothstep(-4.2, 0.05, y));
-    return;
+
+  // Lush vibrant sunlit meadow base
+  outColor.copy(C_GRASS_COAST);
+  outColor.lerp(C_GRASS_MEADOW, smoothstep(4.0, 18.0, y));
+  outColor.lerp(C_GRASS_ALPINE, smoothstep(32.0, 62.0, y));
+
+  // Deep emerald tint in Forest Stream Valley
+  const dVal = Math.hypot((wx - D_VALLEY.center.x) / 96, (wz - D_VALLEY.center.z) / 108);
+  if (dVal < 1.0) {
+    outColor.lerp(C_GRASS_FOREST, (1.0 - smoothstep(0.25, 1.0, dVal)) * 0.72);
   }
 
-  // Broad painterly regional meadow variation across 2km continent
-  const patch = Math.sin(wx * 0.011 + 0.5) * Math.cos(wz * 0.010 - 0.6) * 0.5 + 0.5;
-  const elevT = smoothstep(4.0, 95.0, y);
-
-  // Base lush Mediterranean grass
-  outColor.copy(C_GRASS_VALLEY).lerp(C_GRASS_MEADOW, smoothstep(0.15, 0.72, patch * 0.65 + elevT * 0.35));
-  outColor.lerp(C_GRASS_SUNLIT, smoothstep(0.45, 0.95, patch * 0.5 + elevT * 0.5) * 0.55);
-
-  // Pastoral Farmlands & Windmill Ridge get warm sunlit wheat-gold meadow hues
-  const farmHue = 1.0 - smoothstep(140, 340, Math.hypot(wx + 480, wz + 560));
-  if (farmHue > 0.01) {
-    outColor.lerp(C_GRASS_WHEAT, farmHue * (0.28 + 0.35 * patch));
+  // Golden harvest soil in Pastoral Farmland (seamless beneath GPU golden wheat sea!)
+  if (ev.farmMask > 0.02) {
+    outColor.lerp(C_FARM_GOLD, ev.farmMask * 0.85);
   }
 
-  // Emerald Forest Valley gets rich cool pine-emerald hues
-  const forestHue = 1.0 - smoothstep(160, 360, Math.hypot(wx - 380, wz + 640));
-  if (forestHue > 0.01) {
-    outColor.lerp(C_FOREST_DEEP, forestHue * 0.58);
-  }
-
-  // Alpine highlands near Mountaintop Castle
-  if (y > 62) {
-    outColor.lerp(C_ALPINE_GRASS, smoothstep(62, 114, y) * 0.52);
-  }
-
-  // Golden Mediterranean sand along beaches & sunny bay shores
-  const sandW = clamp(ev.beachMask * 1.15 + (1.0 - smoothstep(0.35, 2.35, y)) * (1.0 - ev.cliffBias * 0.75), 0, 1);
+  // Warm golden beach sand transition along shoreline
+  const sandW = clamp(ev.beachMask * 1.12 + (1.0 - smoothstep(0.35, 2.35, y)) * (1.0 - ev.cliffBias * 0.78), 0, 1);
   if (sandW > 0.01) {
-    _colB.copy(C_SAND_WET).lerp(C_SAND_GOLD, smoothstep(0.25, 1.15, y));
+    _colB.copy(C_SAND_WET).lerp(C_SAND_GOLD, smoothstep(0.22, 1.12, y));
     outColor.lerp(_colB, sandW);
   }
 
-  // Medieval Market & Town terrace warm plaza earth accent
-  const marketPlaza = 1.0 - smoothstep(48, 86, Math.hypot(wx - D_MARKET.center.x, wz - D_MARKET.center.z));
-  if (marketPlaza > 0.01) {
-    outColor.lerp(C_PLAZA_WARM, marketPlaza * 0.68);
+  // Warm Mediterranean cobblestone plazas (Market + Town + Harbor Quay)
+  if (ev.plazaMask > 0.02 && y > 1.35) {
+    outColor.lerp(C_PLAZA_WARM, clamp(ev.plazaMask * 0.88, 0, 0.88));
   }
 
-  // Graded Mountain Skateboard Switchback Road & Connector Roads (clearly visible warm limestone roadbed!)
-  if (ev.roadMask > 0.02 && y > 0.45) {
-    outColor.lerp(C_ROAD_STONE, clamp(ev.roadMask * 0.92, 0, 0.92));
+  // Cobblestone Switchback Skate Road & Connector Streets
+  if (ev.roadMask > 0.02 && y > 0.5) {
+    outColor.lerp(C_ROAD_STONE, clamp(ev.roadMask * 0.94, 0, 0.94));
   }
 
-  // Carved turquoise pebble stream bed & wet mossy banks
+  // Turquoise pebble stream bed
   if (ev.streamMask > 0.02) {
-    outColor.lerp(C_STREAM_BED, clamp(ev.streamMask * 0.88, 0, 0.88));
+    outColor.lerp(C_STREAM_BED, clamp(ev.streamMask * 0.90, 0, 0.90));
   }
 
-  // Warm stratified Mediterranean limestone cliffs wherever slope steepens (or high crags > 106m)
+  // Warm stratified Mediterranean limestone cliffs wherever slope steepens
   const cliffFactor = clamp(
-    smoothstep(0.32, 0.72, slope) * smoothstep(2.0, 5.5, y) * (1.0 - ev.roadMask * 0.85) +
-      smoothstep(106.0, 126.0, y) * 0.72 +
-      ev.cliffBias * smoothstep(0.24, 0.56, slope) * 0.65,
+    smoothstep(0.34, 0.72, slope) * smoothstep(2.0, 5.5, y) * (1.0 - ev.roadMask * 0.85) +
+      smoothstep(54.0, 68.0, y) * smoothstep(0.24, 0.52, slope) * 0.75 +
+      ev.cliffBias * smoothstep(0.22, 0.54, slope) * 0.72,
     0,
     1
   );
   if (cliffFactor > 0.01) {
-    _colB.copy(C_CLIFF_DARK).lerp(C_CLIFF_WARM, smoothstep(0.45, 1.05, slope));
-    _colB.lerp(C_CLIFF_PALE, smoothstep(35.0, 120.0, y) * 0.48);
+    _colB.copy(C_CLIFF_DARK).lerp(C_CLIFF_WARM, smoothstep(0.42, 0.98, slope));
+    _colB.lerp(C_CLIFF_PALE, smoothstep(20.0, 62.0, y) * 0.45);
     outColor.lerp(_colB, cliffFactor);
   }
 }
 
-/**
- * Builds one 160m x 160m terrain chunk BufferGeometry at `segs x segs` resolution,
- * with single-pass padded heightfield sampling (5x faster, bit-identical cross-chunk normals!)
- * AND 4.8m crack-preventing perimeter skirts!
- */
 function buildTerrainChunkGeometry(minX, minZ, size, segs) {
   const stride = segs + 1;
-  const padStride = segs + 3; // includes 1-cell border ring on all 4 sides for exact cross-chunk normals
+  const padStride = segs + 3;
   const gridVerts = stride * stride;
   const skirtVerts = stride * 4;
   const totalVerts = gridVerts + skirtVerts;
@@ -782,8 +724,6 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
 
   const step = size / segs;
   const invTwoStep = 1.0 / (step * 2);
-
-  // Single-pass padded height sampling: 1 evaluateContinentTerrain() call per grid sample instead of 5!
   const padY = new Float32Array(padStride * padStride);
   const innerEv = new Array(gridVerts);
 
@@ -805,7 +745,6 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
   let minY = Infinity;
   let maxY = -Infinity;
 
-  // 1. Main surface grid vertices with exact cross-chunk finite-difference normals
   for (let iz = 0; iz <= segs; iz++) {
     const wz = minZ + iz * step;
     const pz = iz + 1;
@@ -843,7 +782,6 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
     }
   }
 
-  // 2. Main grid triangles (strictly +Y upward CCW winding)
   const indices = [];
   for (let iz = 0; iz < segs; iz++) {
     for (let ix = 0; ix < segs; ix++) {
@@ -855,7 +793,6 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
     }
   }
 
-  // 3. Perimeter crack-sealing skirts (4.8m drop along N, S, W, E edges)
   let sv = gridVerts;
   const copySkirtVertex = (srcIdx) => {
     const dst = sv++;
@@ -888,17 +825,13 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
     }
   };
 
-  const northEdge = [];
-  const southEdge = [];
-  const westEdge = [];
-  const eastEdge = [];
+  const northEdge = [], southEdge = [], westEdge = [], eastEdge = [];
   for (let i = 0; i <= segs; i++) {
-    northEdge.push(i); // iz = 0
-    southEdge.push(segs * stride + i); // iz = segs
-    westEdge.push(i * stride); // ix = 0
-    eastEdge.push(i * stride + segs); // ix = segs
+    northEdge.push(i);
+    southEdge.push(segs * stride + i);
+    westEdge.push(i * stride);
+    eastEdge.push(i * stride + segs);
   }
-  // Outward CCW winding: N (-Z), S (+Z), W (-X), E (+X) -> zero T-junction pinholes across LOD borders!
   addSkirtEdge(northEdge, true);
   addSkirtEdge(southEdge, false);
   addSkirtEdge(westEdge, false);
@@ -919,22 +852,18 @@ function buildTerrainChunkGeometry(minX, minZ, size, segs) {
 }
 
 // =========================================================================
-// 6. ANIMATED TURQUOISE MOUNTAIN STREAM WATER RIBBON (FOR RAFTING VALLEY)
+// 6. ANIMATED TURQUOISE MOUNTAIN STREAM + DRAMATIC CASCADING CLIFF WATERFALL
 // =========================================================================
 
 const STREAM_VERT = /* glsl */ `
   varying vec2 vUv;
   varying float vSlope;
-  varying vec3 vWorldPos;
   varying float vFogDepth;
   attribute float aSlope;
-
   void main() {
     vUv = uv;
     vSlope = aSlope;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    vec4 mvPos = viewMatrix * wp;
+    vec4 mvPos = viewMatrix * modelMatrix * vec4(position, 1.0);
     vFogDepth = -mvPos.z;
     gl_Position = projectionMatrix * mvPos;
   }
@@ -947,38 +876,57 @@ const STREAM_FRAG = /* glsl */ `
   uniform vec3 uFoamColor;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
-
   varying vec2 vUv;
   varying float vSlope;
-  varying vec3 vWorldPos;
   varying float vFogDepth;
-
   void main() {
-    // Edge feathering so mountain stream blends organically into carved valley banks
     float bankDist = min(vUv.x, 1.0 - vUv.x);
-    float alphaEdge = smoothstep(0.0, 0.18, bankDist);
-    float endFade = smoothstep(0.0, 0.03, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
-
-    // Flowing downstream turquoise ripples & rapids froth
-    float flow = vUv.y * 56.0 - uTime * (2.6 + vSlope * 4.5);
+    float alphaEdge = smoothstep(0.0, 0.20, bankDist);
+    float endFade = smoothstep(0.0, 0.02, vUv.y) * (1.0 - smoothstep(0.76, 1.0, vUv.y));
+    float flow = vUv.y * 44.0 - uTime * (3.2 + vSlope * 5.0);
     float waveA = sin(flow + sin(vUv.x * 11.0 + uTime * 1.4) * 0.9) * 0.5 + 0.5;
     float waveB = cos(flow * 1.65 - vUv.x * 16.0 + uTime * 1.1) * 0.5 + 0.5;
-    float shimmer = pow(waveA * waveB, 2.4);
-
-    vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.08, 0.45, bankDist));
-    // White-water rapids streaks on steeper drops & rocky edges
+    float shimmer = pow(waveA * waveB, 2.2);
+    vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.08, 0.44, bankDist));
     float bankFoam = (1.0 - smoothstep(0.05, 0.24, bankDist)) * (0.45 + 0.55 * waveA);
-    float rapidFoam = smoothstep(0.05, 0.16, vSlope) * smoothstep(0.55, 0.92, waveA * 0.65 + waveB * 0.35) * 0.72;
-    float foam = clamp(bankFoam * 0.55 + rapidFoam, 0.0, 0.92);
-
-    vec3 col = mix(baseCol, uFoamColor, foam);
-    col += vec3(0.95, 0.98, 0.88) * shimmer * 0.28;
-
+    float rapidFoam = smoothstep(0.04, 0.15, vSlope) * smoothstep(0.50, 0.90, waveA * 0.65 + waveB * 0.35) * 0.78;
+    float foam = clamp(bankFoam * 0.55 + rapidFoam, 0.0, 0.94);
+    vec3 col = mix(baseCol, uFoamColor, foam) + vec3(0.96, 0.99, 0.92) * shimmer * 0.30;
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
     col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
-
-    float alpha = clamp(mix(0.68, 0.92, foam) * alphaEdge * endFade, 0.0, 0.94);
+    float alpha = clamp(mix(0.74, 0.95, foam) * alphaEdge * endFade, 0.0, 0.96);
     gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const WATERFALL_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+  varying vec2 vUv;
+  varying float vFogDepth;
+  void main() {
+    float edge = smoothstep(0.0, 0.16, min(vUv.x, 1.0 - vUv.x));
+    float streak1 = sin(vUv.x * 28.0 + sin(vUv.y * 10.0 + uTime * 4.5)) * 0.5 + 0.5;
+    float cascade = sin(vUv.y * 22.0 + uTime * 8.5 + streak1 * 2.2) * 0.5 + 0.5;
+    float foamTop = smoothstep(0.82, 1.0, vUv.y);
+    float foamBot = 1.0 - smoothstep(0.0, 0.24, vUv.y);
+    float whiteMask = clamp(cascade * 0.55 + streak1 * 0.35 + foamTop * 0.6 + foamBot * 0.85, 0.0, 1.0);
+    vec3 col = mix(vec3(0.32, 0.86, 0.94), vec3(0.96, 0.99, 1.0), whiteMask);
+    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+    col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+    gl_FragColor = vec4(col, edge * mix(0.78, 0.96, whiteMask));
+  }
+`;
+
+const WATERFALL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying float vFogDepth;
+  void main() {
+    vUv = uv;
+    vec4 mvPos = viewMatrix * modelMatrix * vec4(position, 1.0);
+    vFogDepth = -mvPos.z;
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
@@ -1006,10 +954,9 @@ function buildMountainStreamMesh() {
     const tLen = Math.hypot(tx, tz) || 1;
     tx /= tLen;
     tz /= tLen;
-    // Right perpendicular vector
     const rx = -tz;
     const rz = tx;
-    const hw = cur.width * 0.52;
+    const hw = cur.width * 0.54;
     const drop = Math.max(0, prev.y - next.y) / Math.max(1, tLen);
 
     const v0 = i * 2;
@@ -1017,7 +964,6 @@ function buildMountainStreamMesh() {
     positions[v0 * 3] = cur.x - rx * hw;
     positions[v0 * 3 + 1] = cur.y;
     positions[v0 * 3 + 2] = cur.z - rz * hw;
-
     positions[v1 * 3] = cur.x + rx * hw;
     positions[v1 * 3 + 1] = cur.y;
     positions[v1 * 3 + 2] = cur.z + rz * hw;
@@ -1032,10 +978,7 @@ function buildMountainStreamMesh() {
     slopes[v1] = drop;
 
     if (i < n - 1) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
       indices.push(a, c, b, b, c, d);
     }
   }
@@ -1055,11 +998,11 @@ function buildMountainStreamMesh() {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: STYLIZED_TIME,
-      uShallowColor: { value: new THREE.Color(0x56ebd8) },
-      uDeepColor: { value: new THREE.Color(0x189ec2) },
-      uFoamColor: { value: new THREE.Color(0xf4ffff) },
+      uShallowColor: { value: new THREE.Color(0x52ebd8) },
+      uDeepColor: { value: new THREE.Color(0x169cc4) },
+      uFoamColor: { value: new THREE.Color(0xf6ffff) },
       uFogColor: { value: new THREE.Color(0xbceef7) },
-      uFogDensity: { value: 0.00062 },
+      uFogDensity: { value: 0.00058 },
     },
   });
 
@@ -1069,47 +1012,98 @@ function buildMountainStreamMesh() {
   return mesh;
 }
 
+/** Dramatic Concept-Art Cliff Waterfall + Foaming Plunge Pool feeding the Forest Valley stream! */
+function buildCliffWaterfallGroup() {
+  const wf = MOUNTAIN_STREAM_PATH.waterfall;
+  const grp = new THREE.Group();
+  grp.name = "continent_cliff_waterfall";
+  if (!wf) return grp;
+
+  const h = wf.topY - wf.poolY;
+  // Curved waterfall curtain ribbon tumbling slightly forward (+Z) from top cliff into plunge pool
+  const segsY = 12;
+  const segsX = 6;
+  const geo = new THREE.PlaneGeometry(wf.width, h, segsX, segsY);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const yNorm = (pos.getY(i) + h * 0.5) / h; // 0 = bottom pool, 1 = cliff lip
+    // Natural parabolic free-fall arc forward (+Z) + slight wave
+    const zArc = Math.pow(1.0 - yNorm, 0.72) * 7.2;
+    pos.setZ(i, zArc);
+  }
+  geo.computeVertexNormals();
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: WATERFALL_VERT,
+    fragmentShader: WATERFALL_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: STYLIZED_TIME,
+      uFogColor: { value: new THREE.Color(0xbceef7) },
+      uFogDensity: { value: 0.00058 },
+    },
+  });
+
+  const curtain = new THREE.Mesh(geo, mat);
+  curtain.position.set(wf.x, wf.poolY + h * 0.5, wf.z - 2.0);
+  curtain.rotation.y = 0.22;
+  curtain.renderOrder = 2;
+  grp.add(curtain);
+
+  // Foaming turquoise plunge pool & mist puffs at waterfall base
+  const poolGeo = new THREE.CircleGeometry(wf.width * 0.95, 22);
+  poolGeo.rotateX(-Math.PI / 2);
+  const poolMat = new THREE.MeshBasicMaterial({
+    color: 0xe8ffff,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+  });
+  const pool = new THREE.Mesh(poolGeo, poolMat);
+  pool.position.set(wf.x + 1.5, wf.poolY + 0.16, wf.z + 5.2);
+  pool.renderOrder = 2;
+  grp.add(pool);
+
+  grp.userData.waterfallMat = mat;
+  grp.userData.poolMesh = pool;
+  return grp;
+}
+
 // =========================================================================
-// 7. PUBLIC BUILDER: CHUNKED MULTI-LOD CENTRAL CONTINENT TERRAIN
+// 7. PUBLIC BUILDER: HIGH-RES 64m CHUNKED COMPACT CENTRAL CONTINENT TERRAIN
 // =========================================================================
 
 let _sharedContinentMaterial = null;
 function getContinentTerrainMaterial() {
   if (_sharedContinentMaterial) return _sharedContinentMaterial;
-  // Calibrated matte PBR material picks up subtle Poly Haven HDRI sky-bounce without blowing out sunlit sand/grass!
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.96,
+    roughness: 0.94,
     metalness: 0.0,
-    envMapIntensity: 0.36,
+    envMapIntensity: 0.34,
   });
   _sharedContinentMaterial = enhanceZeldaTerrainMaterial(mat);
   return _sharedContinentMaterial;
 }
 
-/**
- * Builds the 2km x 1.5km chunked/LOD Central Continent V2 terrain & animated Mountain Stream.
- * Startup synchronously builds LOD2 for all land/coastal chunks + LOD0 around spawn (< 45 ms),
- * then streams higher LODs lazily as the camera/player explores (max 2 chunk rebuilds/frame).
- */
 export function buildCentralContinentTerrain(parent, options = {}) {
   const quality = options.quality || "high";
   const lodSegs = quality === "low" ? LOD_SEGMENTS_LOW : LOD_SEGMENTS_HIGH;
   const focus = options.initialFocus || CONTINENT_PLAYER_SPAWN;
 
   const group = new THREE.Group();
-  group.name = "central_continent_v2_terrain";
+  group.name = "central_continent_v3_terrain";
 
   const terrainMat = getContinentTerrainMaterial();
   const chunks = [];
 
-  // 1. Discover non-ocean chunks & synchronously generate lightweight LOD2 base silhouettes
   for (let row = 0; row < CHUNK_ROWS; row++) {
     const minZ = CHUNK_MIN_Z + row * CHUNK_SIZE;
     for (let col = 0; col < CHUNK_COLS; col++) {
       const minX = CHUNK_MIN_X + col * CHUNK_SIZE;
 
-      // Probe 5x5 points inside chunk; skip pure deep ocean (> 95m offshore)
       let minCoastSD = Infinity;
       for (let pz = 0; pz <= 4; pz++) {
         const z = minZ + (pz / 4) * CHUNK_SIZE;
@@ -1119,7 +1113,7 @@ export function buildCentralContinentTerrain(parent, options = {}) {
           if (sd < minCoastSD) minCoastSD = sd;
         }
       }
-      if (minCoastSD > 95.0) continue;
+      if (minCoastSD > 65.0) continue;
 
       const centerX = minX + CHUNK_SIZE * 0.5;
       const centerZ = minZ + CHUNK_SIZE * 0.5;
@@ -1135,44 +1129,46 @@ export function buildCentralContinentTerrain(parent, options = {}) {
 
       const geos = [null, null, null];
       geos[initialLod] = geo;
-      chunks.push({
-        col,
-        row,
-        minX,
-        minZ,
-        centerX,
-        centerZ,
-        mesh,
-        currentLod: initialLod,
-        geometries: geos,
-      });
+      chunks.push({ col, row, minX, minZ, centerX, centerZ, mesh, currentLod: initialLod, geometries: geos });
     }
   }
 
-  // 2. Animated translucent turquoise Mountain Stream cascading through Forest Valley to the sea
   const streamMesh = buildMountainStreamMesh();
   group.add(streamMesh);
 
+  const waterfallGroup = buildCliffWaterfallGroup();
+  group.add(waterfallGroup);
+
   if (parent) parent.add(group);
 
-  // Near chunks kept for fast camera anti-clipping (updated lazily only when camera moves)
   let nearOccluders = chunks.filter((c) => c.currentLod === 0).map((c) => c.mesh);
   let lastFocusX = focus.x;
   let lastFocusZ = focus.z;
 
   function update(_dt, cameraPos) {
-    // Sync mountain stream fog with active scene fog if mounted in a scene
     let sc = group.parent;
     while (sc && !sc.isScene) sc = sc.parent;
-    if (sc?.fog && streamMesh.material?.uniforms) {
-      streamMesh.material.uniforms.uFogColor.value.copy(sc.fog.color);
-      streamMesh.material.uniforms.uFogDensity.value = sc.fog.density;
+    if (sc?.fog) {
+      if (streamMesh.material?.uniforms) {
+        streamMesh.material.uniforms.uFogColor.value.copy(sc.fog.color);
+        streamMesh.material.uniforms.uFogDensity.value = sc.fog.density;
+      }
+      const wfMat = waterfallGroup.userData.waterfallMat;
+      if (wfMat?.uniforms) {
+        wfMat.uniforms.uFogColor.value.copy(sc.fog.color);
+        wfMat.uniforms.uFogDensity.value = sc.fog.density;
+      }
+    }
+    const pool = waterfallGroup.userData.poolMesh;
+    if (pool) {
+      const pulse = 1.0 + Math.sin(STYLIZED_TIME.value * 3.8) * 0.06;
+      pool.scale.set(pulse, 1, pulse);
     }
 
     if (!cameraPos) return;
     const fx = Number(cameraPos.x) || 0;
     const fz = Number(cameraPos.z) || 0;
-    if (Math.hypot(fx - lastFocusX, fz - lastFocusZ) < 12.0) return;
+    if (Math.hypot(fx - lastFocusX, fz - lastFocusZ) < 10.0) return;
     lastFocusX = fx;
     lastFocusZ = fz;
 
@@ -1182,8 +1178,6 @@ export function buildCentralContinentTerrain(parent, options = {}) {
     for (let i = 0; i < chunks.length; i++) {
       const ch = chunks[i];
       const dist = Math.hypot(ch.centerX - fx, ch.centerZ - fz);
-
-      // Hysteresis thresholds prevent LOD thrashing
       let targetLod = ch.currentLod;
       if (ch.currentLod === 0) {
         if (dist > LOD0_RADIUS + LOD_HYSTERESIS) targetLod = dist > LOD1_RADIUS + LOD_HYSTERESIS ? 2 : 1;
@@ -1198,7 +1192,6 @@ export function buildCentralContinentTerrain(parent, options = {}) {
       if (targetLod !== ch.currentLod) {
         if (!ch.geometries[targetLod]) {
           if (buildsThisFrame >= 2) {
-            // Defer geometry build to next tick to stay strictly under 2ms/frame
             if (ch.currentLod === 0) nextNear.push(ch.mesh);
             continue;
           }
@@ -1210,11 +1203,10 @@ export function buildCentralContinentTerrain(parent, options = {}) {
         ch.currentLod = targetLod;
       }
 
-      if (ch.currentLod === 0 && dist < 240) {
+      if (ch.currentLod === 0 && dist < 160) {
         nextNear.push(ch.mesh);
       }
     }
-
     nearOccluders = nextNear;
   }
 
@@ -1248,6 +1240,7 @@ export function buildCentralContinentTerrain(parent, options = {}) {
   return {
     group,
     streamMesh,
+    waterfallGroup,
     chunks,
     colliders: [],
     update,

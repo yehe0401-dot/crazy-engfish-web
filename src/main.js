@@ -5417,7 +5417,8 @@ function tick() {
   if (!inDragonArena) oceanLife.updateSchoolVisuals(activeSchools, viewX, viewZ, water.time, waveScale);
   npcTraffic.updateHarborRaidBoat(harborRaid, water.time, waveScale);
   npcTraffic.updateConstructionSites(viewX, viewZ, water.time, waveScale, !inSeparateEncounter);
-  if (!inDragonArena) npcTraffic.update(
+  if (CENTRAL_CONTINENT_V2_ENABLED && npcTraffic?.group) npcTraffic.group.visible = false;
+  if (!inDragonArena && !CENTRAL_CONTINENT_V2_ENABLED) npcTraffic.update(
     dt,
     S.vessel.x,
     S.vessel.z,
@@ -6526,6 +6527,14 @@ function tick() {
       });
   speedLines.render(dt, speedFeedbackState);
 
+  // Optional inspection-only camera override (never active unless explicitly set by visual verifier)
+  if (typeof window !== "undefined" && window.__V3_PREVIEW_CAM__) {
+    const ov = window.__V3_PREVIEW_CAM__;
+    if (Array.isArray(ov.pos)) camera.position.set(ov.pos[0], ov.pos[1], ov.pos[2]);
+    if (Array.isArray(ov.target)) camera.lookAt(ov.target[0], ov.target[1], ov.target[2]);
+    camera.updateMatrixWorld(true);
+  }
+
   // Throttle sun shadow-map redraw to every 2nd frame on Central Continent V2 (halves shadow GPU cost at 60 FPS)
   if (CENTRAL_CONTINENT_V2_ENABLED && renderer.shadowMap.enabled) {
     renderer.shadowMap.autoUpdate = false;
@@ -6738,7 +6747,24 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 events.on("save:recovery_required", ({ slot }) => {
   hud.toast(`⚠️ 槽位 ${slot + 1} 存档异常，已自动暂停写入以防覆盖原数据（已保留备份）`, "warn");
 });
-window.TIDELINE = { S, machine, version: 1, evaluateEpicAchievements, recordAuthenticVoyageDistance, getActiveAuthority: () => activeAuthority, coopLobby, illuminationModal, friendStealModal, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge };
+events.on("toast", ({ msg, tone } = {}) => {
+  if (msg) hud.toast(msg, tone || "gold");
+});
+events.on("continent:teleportPlayer", ({ x, y, z, yaw } = {}) => {
+  if (!onIsland || !activeIslandZone || activeIslandZone.id !== "harbor_0") return;
+  const anchorZ = activeIslandZone.z + (activeIslandZone.islandOffsetZ ?? -25);
+  const lx = (Number(x) || 0) - activeIslandZone.x;
+  const lz = (Number(z) || 0) - anchorZ;
+  const ly = Number.isFinite(y) ? y : player.position.y;
+  player.position.set(lx, ly, lz);
+  player.root.position.set(lx, ly + player.jumpY, lz);
+  if (Number.isFinite(yaw)) {
+    charLookYaw = yaw;
+    player.facingYaw = yaw;
+    player.targetFacingYaw = yaw;
+  }
+});
+window.TIDELINE = { S, machine, version: 1, evaluateEpicAchievements, recordAuthenticVoyageDistance, getActiveAuthority: () => activeAuthority, coopLobby, illuminationModal, friendStealModal, giftCreationToResident, tickResidentCreationAutonomy, perfMonitor, getSaveRuntime, worldRuntime, creationUI, creationRenderer, submitSpellInput, activateCreationBehavior, characterCustomUI, ensureResidentAppearance, assignIslandGuide, saveTourRoute, startOrJoinIslandTour, leaveIslandTour, stepIslandTour, inspectCreationForVisitor, canEnterFinalDragonChallenge, continentPresets: CONTINENT_CAMERA_PRESETS };
 installReadOnlyQaBridge({
   getState: () => S,
   getMachine: () => machine,

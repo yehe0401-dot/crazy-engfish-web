@@ -25,9 +25,8 @@ import {
   sampleContinentStreamAt,
 } from "./continentTerrain.js";
 import { loadGLB } from "../world/assetLoader.js";
-import "./harborShipyard.js";
-import "./mediterraneanTown.js";
-import "./highlandsAndFun.js";
+import "./continentConceptWorld.js";
+import "./continentFoliage.js";
 
 const _tmpCullPos = new THREE.Vector3();
 
@@ -39,8 +38,9 @@ function cleanContinentAssetId(assetId) {
 
 function getContinentAssetCullSpec(cleanId, quality = "high") {
   const qScale = quality === "low" ? 0.65 : 1.0;
-  // XL Hero Landmarks — always visible across the bay for dramatic Zelda horizon silhouettes
+  // XL Hero Landmarks — always visible across the entire compact island for dramatic Zelda vistas!
   if (
+    cleanId.startsWith("landmarks/") ||
     cleanId.includes("cliff_lighthouse") ||
     cleanId.includes("windmill_tower") ||
     cleanId.includes("medieval_sailing_ship") ||
@@ -48,12 +48,12 @@ function getContinentAssetCullSpec(cleanId, quality = "high") {
   ) {
     return {
       visDist: 1650 * qScale,
-      shadowDist: 90,
+      shadowDist: 95,
       allowShadow: quality !== "low",
-      isDynamic: !cleanId.includes("cliff_lighthouse"),
+      isDynamic: cleanId.includes("windmill") || cleanId.includes("sailing_ship") || cleanId.includes("shipyard_slipway"),
     };
   }
-  // L Buildings, Piers & Jetties — visible mid-to-far, cast shadows only inside sun frustum
+  // L Buildings, Piers & Jetties — visible across the compact island (560m), shadow only inside sun frustum
   if (
     cleanId.includes("mediterranean_house_") ||
     cleanId.includes("pastoral_farmhouse") ||
@@ -62,7 +62,7 @@ function getContinentAssetCullSpec(cleanId, quality = "high") {
     cleanId.includes("stone_archway_stairs")
   ) {
     return {
-      visDist: 460 * qScale,
+      visDist: 560 * qScale,
       shadowDist: 82,
       allowShadow: quality !== "low",
       isDynamic: false,
@@ -81,7 +81,7 @@ function getContinentAssetCullSpec(cleanId, quality = "high") {
   ) {
     const isChar = cleanId.startsWith("characters/");
     return {
-      visDist: (isChar ? 240 : 320) * qScale,
+      visDist: (isChar ? 240 : 380) * qScale,
       shadowDist: isChar ? 52 : 66,
       allowShadow: quality !== "low" && !cleanId.includes("coastal_cliff_rock"),
       isDynamic: isChar || cleanId.includes("harbor_fishing_boat"),
@@ -89,7 +89,7 @@ function getContinentAssetCullSpec(cleanId, quality = "high") {
   }
   // S Small Clutter Props & Flora (flowers, bushes, lamps, fences, benches, wheat, crates, parasols, boulders)
   return {
-    visDist: 155 * qScale,
+    visDist: 195 * qScale,
     shadowDist: 0,
     allowShadow: false,
     isDynamic: false,
@@ -108,8 +108,10 @@ export function loadContinentAsset(assetId, opts = {}) {
   });
 }
 
-/** Ordered slot registry so Wave 2A/2B/2C & Wave 3 mount deterministically regardless of import order. */
+/** Ordered slot registry so Wave 2/3 modules mount deterministically regardless of import order. */
 export const CONTINENT_MODULE_ORDER = Object.freeze([
+  "continentConceptWorld",
+  "continentFoliage",
   "harborShipyard",
   "mediterraneanTown",
   "highlandsAndFun",

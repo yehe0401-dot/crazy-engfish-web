@@ -87,9 +87,9 @@ void main() {
   col += shadowLift * pow(1.0 - luma, 2.2) * landMask;
   col *= mix(vec3(1.0), hiWarm, smoothstep(0.45, 0.95, luma) * landMask);
 
-  // Fresh Nintendo Switch vibrance boost (lush greens & vivid sky blues without clipping)
+  // Fresh Nintendo Switch / Ghibli Mediterranean vibrance boost (lush emerald greens, warm gold sand & vivid azure sky)
   float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l2), col, 1.0 + 0.14 * landMask);
+  col = mix(vec3(l2), col, 1.0 + 0.24 * landMask);
 
   // Ultra-light open-air corner framing (practically invisible so sky & ocean feel boundless!)
   vec2 c = vUv - 0.5;
@@ -140,8 +140,8 @@ export class CinemaPostPipeline {
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
-        uBloomStrength: { value: 0.14 },
-        uExposure: { value: 1.04 },
+        uBloomStrength: { value: 0.07 },
+        uExposure: { value: 0.90 },
         uDayFactor: { value: 1.0 },
         uUnderwater: { value: 0.0 },
       },
@@ -238,7 +238,7 @@ export class CinemaPostPipeline {
     this._quadMesh.material = this._compMat;
     this._compMat.uniforms.tScene.value = this._rtScene.texture;
     this._compMat.uniforms.tBloom.value = this._rtBloomA.texture;
-    this._compMat.uniforms.uExposure.value = exposure;
+    this._compMat.uniforms.uExposure.value = exposure * 0.86;
     this._compMat.uniforms.uDayFactor.value = dayFactor;
     this._compMat.uniforms.uUnderwater.value = underwater;
     r.setRenderTarget(prevTarget);

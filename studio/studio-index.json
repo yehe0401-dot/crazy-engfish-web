@@ -52,25 +52,25 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T15:15:11.425Z",
-      "gitBranch": "gemini/perf-continent-60fps",
-      "gitSha": "ba527f4",
-      "gitFullSha": "ba527f499b9fd958f6c1af6c657f5cf646f645ee",
+      "generatedAt": "2026-12-12T16:06:34.189Z",
+      "gitBranch": "gemini/continent-v3-concept-overhaul",
+      "gitSha": "90ec17a",
+      "gitFullSha": "90ec17a0b3951a9b71f6e9fa071053fbb972b6f0",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 42127.9,
-      "taptapH5TotalMb": 41.14,
+      "taptapH5TotalKb": 42325.2,
+      "taptapH5TotalMb": 41.33,
       "taptapH5BudgetKb": 307200,
-      "taptapH5HqKb": 37622.8,
-      "taptapH5FileCount": 262,
-      "wechatStaticKb": 4505.1,
+      "taptapH5HqKb": 37744.2,
+      "taptapH5FileCount": 268,
+      "wechatStaticKb": 4580.9,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2783.8,
-        "root": 170.7
+        "src": 2858.3,
+        "root": 172
       },
-      "wechatFileCount": 183,
+      "wechatFileCount": 185,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-108",
+          "title": "中央大陆 V3 概念图 1:1 紧凑饱满重塑：修复黑天空/锯齿岸线/挡海黑岩/白天灯塔灰锥 + 560m×420m 剧场尺度 + Blender 5.3 古堡/石拱桥/海蚀拱/彩旗拱廊 + 万簇 GPU 草海金麦浪与 400+ 绿林",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-v3-concept-overhaul"
+        },
+        {
           "id": "ISSUE-107",
           "title": "中央大陆 V2 专项 60 FPS 性能优化：GLB 并发去重与共享 GPU 材质/几何 + 剔除百万面镜头射线 + 四级视距与动态阴影裁剪 + 半频阴影图与 1/4 分辨率 Bloom",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/fix-stream-swim-and-meshopt"
-        },
-        {
-          "id": "ISSUE-102",
-          "title": "中央大陆 V2（Wave 1A · Batch 1）：2km×1.5km 十大区域坐标契约、分块 3 级 LOD 连续自然地貌、塞尔达清透晴海与 Poly Haven 晴海 HDRI 环境光",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/continent-b1-terrain-ocean"
         }
       ]
     },
@@ -240,6 +240,10 @@
           "asset_hq_central_continent_harbor_mediterranean_stone_pier_glb",
           "asset_hq_central_continent_harbor_shipyard_slipway_keel_glb",
           "asset_hq_central_continent_harbor_wooden_jetty_glb",
+          "asset_hq_central_continent_landmarks_coastal_sea_arch_glb",
+          "asset_hq_central_continent_landmarks_market_bunting_arch_glb",
+          "asset_hq_central_continent_landmarks_mountaintop_fairytale_castle_glb",
+          "asset_hq_central_continent_landmarks_stone_arch_bridge_glb",
           "asset_hq_central_continent_nature_broadleaf_tree_glb",
           "asset_hq_central_continent_nature_coastal_cliff_rock_a_glb",
           "asset_hq_central_continent_nature_coastal_cliff_rock_b_glb",
@@ -300,9 +304,9 @@
           "asset_hq_zelda_game_zelda_workshop_roof_glb",
           "asset_models_lantern_glb"
         ],
-        "verifiedCount": 78,
+        "verifiedCount": 82,
         "missingCount": 1,
-        "totalBytes": 37138260
+        "totalBytes": 37262624
       },
       {
         "id": "pack_audio",
@@ -3895,6 +3899,50 @@
       "systemIds": []
     },
     {
+      "id": "asset_hq_central_continent_landmarks_coastal_sea_arch_glb",
+      "name": "coastal_sea_arch.glb",
+      "path": "assets/hq/central_continent/landmarks/coastal_sea_arch.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 23976,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_central_continent_landmarks_market_bunting_arch_glb",
+      "name": "market_bunting_arch.glb",
+      "path": "assets/hq/central_continent/landmarks/market_bunting_arch.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 14652,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_central_continent_landmarks_mountaintop_fairytale_castle_glb",
+      "name": "mountaintop_fairytale_castle.glb",
+      "path": "assets/hq/central_continent/landmarks/mountaintop_fairytale_castle.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 57904,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_central_continent_landmarks_stone_arch_bridge_glb",
+      "name": "stone_arch_bridge.glb",
+      "path": "assets/hq/central_continent/landmarks/stone_arch_bridge.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 27832,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_hq_central_continent_manifest_json",
       "name": "manifest.json",
       "path": "assets/hq/central_continent/manifest.json",
@@ -5506,30 +5554,30 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/perf-continent-60fps",
-    "gitSha": "ba527f4",
-    "gitFullSha": "ba527f499b9fd958f6c1af6c657f5cf646f645ee",
+    "gitBranch": "gemini/continent-v3-concept-overhaul",
+    "gitSha": "90ec17a",
+    "gitFullSha": "90ec17a0b3951a9b71f6e9fa071053fbb972b6f0",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 42127.9,
-    "taptapH5TotalMb": 41.14,
+    "taptapH5TotalKb": 42325.2,
+    "taptapH5TotalMb": 41.33,
     "taptapH5BudgetKb": 307200,
-    "taptapH5HqKb": 37622.8,
-    "taptapH5FileCount": 262,
-    "wechatStaticKb": 4505.1,
+    "taptapH5HqKb": 37744.2,
+    "taptapH5FileCount": 268,
+    "wechatStaticKb": 4580.9,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2783.8,
-      "root": 170.7
+      "src": 2858.3,
+      "root": 172
     },
-    "wechatFileCount": 183,
+    "wechatFileCount": 185,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T15:15:11.425Z"
+    "generatedAt": "2026-12-12T16:06:34.189Z"
   }
 }

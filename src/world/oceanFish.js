@@ -1097,6 +1097,8 @@ export class OceanLifeManager {
 
   /** Places visiting settlers on the shore when their ship reaches the dock. */
   addSettlerNpcToIsland(sz, recruit) {
+    // Central Continent V3 uses dedicated continent NPCs; skip legacy 46m Sunlight Island shore NPCs so none float on sea!
+    if (CENTRAL_CONTINENT_V2_ENABLED && sz?.id === "harbor_0") return;
     const marker = this.safeMarkers.find((m) => m.sz?.id === sz.id);
     if (!marker) return;
     const npc = buildNpcAngler(recruit.skinIdx ?? 0);
