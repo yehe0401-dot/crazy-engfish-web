@@ -82,10 +82,10 @@ void main() {
   float landMask = 1.0 - smoothstep(0.1, 0.7, uUnderwater);
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
   // Rich luminous lavender-plum shadow lift + golden sunlit highlight warmth
-  vec3 shadowLift = mix(vec3(0.02, 0.02, 0.05), vec3(0.055, 0.028, 0.075), uDayFactor);
-  vec3 hiWarm = mix(vec3(0.96, 0.99, 1.04), vec3(1.045, 1.005, 0.935), uDayFactor);
-  col += shadowLift * pow(1.0 - luma, 2.6) * landMask;
-  col *= mix(vec3(1.0), hiWarm, smoothstep(0.35, 0.92, luma) * landMask);
+  vec3 shadowLift = mix(vec3(0.02, 0.02, 0.05), vec3(0.068, 0.032, 0.095), uDayFactor);
+  vec3 hiWarm = mix(vec3(0.96, 0.99, 1.04), vec3(1.06, 1.00, 0.91), uDayFactor);
+  col += shadowLift * pow(1.0 - luma, 2.4) * landMask;
+  col *= mix(vec3(1.0), hiWarm, smoothstep(0.32, 0.90, luma) * landMask);
 
   // Subtle animated-film saturation & micro-contrast
   float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));

@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-94",
+          "title": "阳光岛基底重调：撤除显脏碎贴图与球体拼装角色 → 干净大色块材质 + 低角度强黄金斜射光 + 深紫暗部电影布光",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-clean-storybook-lighting",
+          "updatedAt": "2026-12-12T08:40:00Z",
+          "summary": "1) 彻底撤除显脏的平铺碎砖/碎毛贴图（删除 assets/hq/）及代码球体拼装的浣熊/刺猬占位模型（恢复 5 套原版可爱动物皮肤）；2) stylizedGeometry.js 回归干净通透的大色块材质，前景保留无碎贴图的手砌大块珊瑚粉石墙；3) sky.js / stylizedMaterials.js / cinemaPost.js 联合重调电影级明暗对比：白天太阳降至 23°/-46° 黄金斜射角（强暖金主光 2.75）、压低半球光/环境光并引入通透薰衣草紫暗部反弹（0.64 / 0.16），保留平滑大面与强烈暖金逆光边 + HDR 柔和泛光，彻底告别平光与脏噪点；4) 通过全套门禁与 Playwright 真实浏览器阳光岛实机验收。"
+        },
+        {
           "id": "ISSUE-93",
           "title": "Web 端不限包体「Blender 5.3 绘本电影级堆料版」（1K 手绘水粉贴图套件 + HDR 黄金泛光电影后处理 + 精雕浣熊与黄帽刺猬双主角 + 珊瑚粉手砌石墙）",
           "status": "merged",
@@ -1276,10 +1285,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "02c29fc",
+          "date": "2026-12-12 16:31",
+          "source": "codex_main",
+          "branch": "gemini/visual-clean-storybook-lighting",
+          "title": "Merge pull request #148 from yehe0401-dot/gemini/hq-storybook-cinema-v1",
+          "files": []
+        },
+        {
+          "sha": "e14d1c9",
+          "date": "2026-12-12 17:30",
+          "source": "gemini",
+          "branch": "gemini/hq-storybook-cinema-v1",
+          "title": "feat(hq-visual): Web HQ Blender 5.3 Storybook Cinema — 6 hand-painted gouache textures, HalfFloat HDR Bloom & split-tone grading, sculpted Raccoon+Hedgehog duo & coral stone wall",
+          "files": [
+            "assets/hq/models/hedgehog-buddy-hq.glb",
+            "assets/hq/models/raccoon-hero-hq.glb",
+            "assets/hq/textures/gouache_fur_pelt.png",
+            "assets/hq/textures/gouache_grass.png",
+            "assets/hq/textures/gouache_plaster_wall.png",
+            "assets/hq/textures/gouache_roof_tiles.png"
+          ]
+        },
+        {
           "sha": "ee3d4ae",
           "date": "2026-12-12 16:19",
-          "source": "codex_main",
-          "branch": "gemini/hq-storybook-cinema-v1",
+          "source": "gemini",
+          "branch": "gemini/visual-clean-storybook-lighting",
           "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
           "files": []
         },
@@ -1302,7 +1334,7 @@
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
           "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
+          "branch": "gemini/visual-clean-storybook-lighting",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1333,7 +1365,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
+          "branch": "gemini/visual-clean-storybook-lighting",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1348,7 +1380,7 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
+          "branch": "gemini/visual-clean-storybook-lighting",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1410,7 +1442,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
+          "branch": "gemini/visual-clean-storybook-lighting",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1419,31 +1451,6 @@
             "studio/build-studio-index.mjs",
             "studio/studio-index.json",
             "sw.js"
-          ]
-        },
-        {
-          "sha": "29a0d54",
-          "date": "2026-12-12 05:15",
-          "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
-          "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
-          "files": [
-            "studio/index.html"
-          ]
-        },
-        {
-          "sha": "54951d2",
-          "date": "2026-12-12 05:12",
-          "source": "gemini",
-          "branch": "gemini/hq-storybook-cinema-v1",
-          "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
-          "files": [
-            "assets/ocean/ocean_cartoon_wave.png",
-            "assets/ocean/ocean_caustics.png",
-            "assets/ocean/ocean_normal.png",
-            "index.html",
-            "src/core/scene.js",
-            "src/main.js"
           ]
         }
       ];

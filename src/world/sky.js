@@ -541,9 +541,9 @@ export class SkySystem {
     this.dayFactor = lerp(this.dayFactor, targetDay, 0.08);
     const df = this.dayFactor;
 
-    // Position the Sun high & radiant over the forward ocean in the bright daytime zones (Zones 1 & 2)
-    const sunElev = degToRad(forcedDayFactor !== null ? 36 : 20 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 28);
-    const sunAz = degToRad(forcedDayFactor !== null ? -14 : -38 + clamp((hours - 7) / 10.5, 0, 1) * 76);
+    // Dramatic golden-hour 3/4 raking sun angle (long sculptural soft shadows + warm backlit rim)
+    const sunElev = degToRad(forcedDayFactor !== null ? 23 : 16 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 20);
+    const sunAz = degToRad(forcedDayFactor !== null ? -46 : -54 + clamp((hours - 7) / 10.5, 0, 1) * 76);
     this.sunDir.set(
       Math.sin(sunAz) * Math.cos(sunElev),
       Math.sin(sunElev),
@@ -590,11 +590,11 @@ export class SkySystem {
     cu.uDayFactor.value = df;
     u.uCloudiness.value = clamp(cloud, 0, 1);
 
-    // Directional sun/moon light blended with sea-zone warm/cool tint
+    // Directional sun/moon light blended with sea-zone warm/cool tint (strong golden key for 3.5:1 cinema contrast)
     if (df > 0.5) {
-      this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.55).lerp(this._sunWarm, horizonWarmth);
+      this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.45).lerp(this._sunWarm, clamp(horizonWarmth + 0.28, 0, 0.85));
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = lerp(0.45, 2.35, df) * (1 - cloud * 0.25);
+      this.sunLight.intensity = lerp(0.55, 2.75, df) * (1 - cloud * 0.25);
       this._applyShadowFocus(this.sunDir);
     } else {
       this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);
@@ -624,14 +624,15 @@ export class SkySystem {
       this.scene.environmentIntensity = base * lerp(0.22, 1.0, df) * (1 - cloud * 0.2);
     }
 
-    // Hemisphere light synthesizes day/night + active sea-zone cool/warm contrast
-    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df);
-    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df);
-    this.hemiLight.intensity = lerp(0.52, 1.02, df) * (1 - cloud * 0.15);
+    // Hemisphere & ambient fill: restrained luminous lavender-plum shadow bounce so golden sunlight pops cleanly
+    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df).lerp(this._tmpColor.setHex(0x98ace6), 0.35 * df);
+    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df).lerp(this._tmpColor.setHex(0x4b3860), 0.55 * df);
+    this.hemiLight.intensity = lerp(0.42, 0.64, df) * (1 - cloud * 0.15);
     if (Math.abs(this._gradeTemp) > 0.002) {
       this.hemiLight.color.lerp(this._gradeTemp > 0 ? this._gradeHemiWarm : this._gradeHemiCool, Math.min(0.14, Math.abs(this._gradeTemp) * 0.14) * df);
     }
-    this.ambient.intensity = lerp(0.22, 0.3, df);
+    this.ambient.color.setHex(df > 0.5 ? 0x62507a : 0x263452);
+    this.ambient.intensity = lerp(0.14, 0.16, df);
 
     // Fog: smoothly blended per sea zone + day/night + weather
     this._fogDay.copy(this._zoneFogDay);

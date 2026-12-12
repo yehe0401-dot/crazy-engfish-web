@@ -29,19 +29,19 @@ const GLOBAL = {
 };
 
 export const STYLIZED_DEFAULTS = Object.freeze({
-  tint: 0.28, // warm-golden-sun / lavender-violet-shadow storybook offset
-  rim: 0.44, // warm golden backlit fur/foliage Fresnel rim strength
-  ao: 0.19, // ground-contact AO strength
+  tint: 0.36, // strong clean golden-sun / deep lavender-plum shadow split
+  rim: 0.56, // crisp golden-hour backlit rim light
+  ao: 0.22, // clean grounding contact AO
   aoHeight: 0.95, // metres above the object pivot over which the AO fades out
-  brush: 0.22, // painterly gouache/oil brushstroke breakup along light terminator
+  brush: 0.05, // ultra-subtle clean terminator softness (no dirty mottled noise on flat faces!)
 });
 
-// Blender Studio storybook palette: golden sunlit warmth + luminous lavender-plum cool shadows
-const _warmDay = new THREE.Color(1.06, 0.91, 0.72);
-const _coolDay = new THREE.Color(0.68, 0.65, 0.90);
+// Clean High-Contrast Storybook Film Palette: sunlit golden warmth + deep luminous plum-violet shadows
+const _warmDay = new THREE.Color(1.10, 0.92, 0.68);
+const _coolDay = new THREE.Color(0.56, 0.50, 0.82);
 const _warmNight = new THREE.Color(0.86, 0.90, 1.0);
-const _coolNight = new THREE.Color(0.56, 0.62, 0.88);
-const _rimDay = new THREE.Color(1.0, 0.89, 0.60);
+const _coolNight = new THREE.Color(0.50, 0.54, 0.84);
+const _rimDay = new THREE.Color(1.0, 0.86, 0.50);
 const _rimNight = new THREE.Color(0.62, 0.78, 1.0);
 
 /** Advance the shared shader clock (wrapped to keep float precision on mobile GPUs). */
@@ -104,22 +104,15 @@ const FRAG_BODY = /* glsl */ `
   vec3 styN = normalize( inverseTransformDirection( normal, viewMatrix ) );
   vec3 styV = normalize( vViewPosition );
   float styNdV = clamp( abs( dot( normal, styV ) ), 0.0, 1.0 );
-  // Procedural painterly gouache brushstroke breakup (zero texture bytes, WeChat-safe)
-  vec3 styBp = vStyWPos * 2.6 + styN * 1.4;
-  float styStrokeA = sin( styBp.x * 2.3 + styBp.y * 3.7 + cos( styBp.z * 2.1 ) );
-  float styStrokeB = cos( styBp.z * 2.9 - styBp.y * 3.1 + sin( styBp.x * 2.5 ) );
-  float styBrush = ( styStrokeA * 0.55 + styStrokeB * 0.45 ) * uStyBrush;
+  // Clean big-color-block storybook shading: crisp sunlit/shadow separation without noisy mottled surfaces
   float styRawNdl = dot( styN, normalize( uStySunDir ) );
-  // Softly stepped painterly terminator with brush edge breakup
-  float styLit = smoothstep( -0.18, 0.58, styRawNdl + styBrush * 0.72 );
-  // Warm golden sunlit tint vs luminous lavender-plum storybook shadow tint
+  float styLit = smoothstep( -0.08, 0.42, styRawNdl );
+  // Warm golden sunlit tint vs deep luminous lavender-plum storybook shadow tint
   vec3 styTint = mix( uStyCool, uStyWarm, styLit );
   outgoingLight *= mix( vec3( 1.0 ), styTint, uStyTint * uStyGlobal );
-  // Subtle gouache tonal variation across flat planes (breaks CG plastic uniformity)
-  outgoingLight *= 1.0 + styBrush * 0.16 * uStyGlobal;
-  // Golden-hour storybook Fresnel rim light with subtle brushstroke modulation
-  float styRim = pow( 1.0 - styNdV, 2.6 ) * uStyRim * uStyGlobal * ( 0.30 + 0.70 * styLit ) * ( 0.88 + 0.24 * styStrokeA );
-  outgoingLight += uStyRimColor * styRim * ( 0.35 + 0.65 * diffuseColor.rgb );
+  // Crisp golden-hour backlit Fresnel rim light (concentrated on sun-grazing silhouettes)
+  float styRim = pow( 1.0 - styNdV, 2.5 ) * uStyRim * uStyGlobal * ( 0.22 + 0.78 * styLit );
+  outgoingLight += uStyRimColor * styRim * ( 0.40 + 0.60 * diffuseColor.rgb );
   // Ground-contact AO: anchors bases of walls, trees & characters
   float styBase = 1.0 - smoothstep( 0.0, max( uStyAoHeight, 0.01 ), vStyHeight );
   float styAo = styBase * ( 1.0 - clamp( styN.y, 0.0, 1.0 ) ) + clamp( -styN.y, 0.0, 1.0 ) * 0.35;

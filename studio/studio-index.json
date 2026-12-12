@@ -51,19 +51,19 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T08:28:40.139Z",
-      "gitBranch": "gemini/hq-storybook-cinema-v1",
-      "gitSha": "ee3d4ae",
-      "gitFullSha": "ee3d4ae5393943d693dd2dc24fde01631e0cf22c",
-      "wechatStaticKb": 9529.3,
+      "generatedAt": "2026-12-12T08:38:30.703Z",
+      "gitBranch": "gemini/visual-clean-storybook-lighting",
+      "gitSha": "02c29fc",
+      "gitFullSha": "02c29fc969ab1871b8a2cb7b47bc759d293a0efc",
+      "wechatStaticKb": 3967.7,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
-        "assets": 6336.4,
+        "assets": 777.3,
         "vendor": 737.3,
-        "src": 2297.9,
-        "root": 157.7
+        "src": 2295,
+        "root": 158.1
       },
-      "wechatFileCount": 180,
+      "wechatFileCount": 171,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-94",
+          "title": "阳光岛基底重调：撤除显脏碎贴图与球体拼装角色 → 干净大色块材质 + 低角度强黄金斜射光 + 深紫暗部电影布光",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-clean-storybook-lighting"
+        },
+        {
           "id": "ISSUE-93",
           "title": "Web 端不限包体「Blender 5.3 绘本电影级堆料版」（1K 手绘水粉贴图套件 + HDR 黄金泛光电影后处理 + 精雕浣熊与黄帽刺猬双主角 + 珊瑚粉手砌石墙）",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-p2-vfx-islands"
-        },
-        {
-          "id": "ISSUE-88",
-          "title": "3D 视觉整改阶段二 P1（统一风格化材质 + 程序化 Sky IBL + 云层合批 + 鱼/船/海龙模型升级）",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-p1-materials-models"
         }
       ]
     },
@@ -213,7 +213,6 @@
         "kind": "3D_MODEL",
         "description": "Kenney 海盗道具、船只低模与声明资产清单",
         "assetIds": [
-          "asset_models_hero_raccoon_fisher_glb",
           "asset_models_kenney_pirate_barrel_glb",
           "asset_models_kenney_pirate_chest_glb",
           "asset_models_kenney_pirate_crate_glb",
@@ -223,9 +222,9 @@
           "asset_models_kenney_watercraft_boat_sail_a_glb",
           "asset_models_lantern_glb"
         ],
-        "verifiedCount": 8,
+        "verifiedCount": 7,
         "missingCount": 1,
-        "totalBytes": 312180
+        "totalBytes": 215852
       },
       {
         "id": "pack_audio",
@@ -3520,17 +3519,6 @@
   ],
   "assets": [
     {
-      "id": "asset_models_hero_raccoon_fisher_glb",
-      "name": "raccoon-fisher.glb",
-      "path": "assets/models/hero/raccoon-fisher.glb",
-      "kind": "3D_MODEL",
-      "ext": ".glb",
-      "sizeBytes": 96328,
-      "existsOnDisk": true,
-      "status": "VERIFIED",
-      "systemIds": []
-    },
-    {
       "id": "asset_models_kenney_pirate_barrel_glb",
       "name": "barrel.glb",
       "path": "assets/models/kenney/pirate/barrel.glb",
@@ -4554,24 +4542,24 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/hq-storybook-cinema-v1",
-    "gitSha": "ee3d4ae",
-    "gitFullSha": "ee3d4ae5393943d693dd2dc24fde01631e0cf22c",
-    "wechatStaticKb": 9529.3,
+    "gitBranch": "gemini/visual-clean-storybook-lighting",
+    "gitSha": "02c29fc",
+    "gitFullSha": "02c29fc969ab1871b8a2cb7b47bc759d293a0efc",
+    "wechatStaticKb": 3967.7,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
-      "assets": 6336.4,
+      "assets": 777.3,
       "vendor": 737.3,
-      "src": 2297.9,
-      "root": 157.7
+      "src": 2295,
+      "root": 158.1
     },
-    "wechatFileCount": 180,
+    "wechatFileCount": 171,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T08:28:40.139Z"
+    "generatedAt": "2026-12-12T08:38:30.703Z"
   }
 }
