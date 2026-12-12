@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-105",
+          "title": "中央大陆 V2（Wave 2B · Batch 3）：地中海阶梯居民城镇、真实生产关系中世纪集市（含外岛特产槽位）、海边茶馆、欢乐广场与屋顶飞檐寻宝",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b3-mediterranean-town",
+          "updatedAt": "2026-12-12T14:52:00Z",
+          "summary": "在独立 worktree（cfw-wt-b3-town）完成 Wave 2B · Batch 3 零冲突交付：1) 新建 src/continent/mediterraneanTown.js 并通过 registerContinentModule(\"mediterraneanTown\", ...) 挂载（仅在 continentHub.js 增加 1 行 import 触发注册并修复循环 import 时 _registeredFactories 懒初始化 TDZ 隐患，未触碰 continentTerrain.js / water.js 或 2A/2C 模块）；2) 全程通过 ctx.loadAsset(...) 加载 15 套 Wave 1B CC0 Meshopt+WebP 商业级 GLB，打造中世纪集市（渔民鲜鱼摊支持当场出售背包鲜鱼、农夫小麦面包坊、木匠家具木坊、铁匠工具铺 4 套真实生产关系货摊 + 猫岛/苹果岛/植物岛 3 处外岛特产反哺槽位与 Wave 3 实时写入 API updateOuterIslandSpecialtySlot / window.__CONTINENT_MARKET_API__）与三层海景阶梯居民城镇（23 栋错落地中海白墙红瓦民居、6 座石阶拱门、26 棵地中海柏树、52 簇花灌木野花、18 盏夜光路灯、12 张看海长椅、全年龄海边茶馆与中街欢乐广场跳格子/投球轻娱乐互动）；3) 为全部建筑与石阶拱门注册真实旋转 OBB 墙体碰撞 + 142 块可踩踏屋顶/露台/石阶/飞桥表面（校验全部高度差 ≤ 5.07m < 6.5m 且 0 道路冲突、0 建筑重叠），在高处屋顶与拱门桥顶布置 7 只隐藏探索宝箱（金币 + 失传词汇 HARBOR / LANTERN / COMPASS / BRIDGE / BELL / ANCHOR / STAR 真实解锁），支持按 B 与悬浮点击交互。"
+        },
+        {
           "id": "ISSUE-103",
           "title": "热修：山间溪流卡岸/掉空洞缺陷彻底修复（支持顺流游泳与自然上岸）+ assetLoader 接入 MeshoptDecoder 赋能 Wave 2 加载 38 套 CC0 GLB",
           "status": "merged",
@@ -1366,10 +1375,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "0042394",
+          "date": "2026-12-12 22:36",
+          "source": "codex_main",
+          "branch": "gemini/continent-b3-mediterranean-town",
+          "title": "Merge pull request #159 from yehe0401-dot/gemini/fix-stream-swim-and-meshopt",
+          "files": []
+        },
+        {
+          "sha": "48631c0",
+          "date": "2026-12-12 23:35",
+          "source": "gemini",
+          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "title": "fix(continent): fix mountain stream stuck/void & wire MeshoptDecoder for Wave 2 (ISSUE-103)",
+          "files": [
+            "index.html",
+            "src/continent/continentHub.js",
+            "src/continent/continentTerrain.js",
+            "src/main.js",
+            "src/world/assetLoader.js",
+            "src/world/oceanFish.js"
+          ]
+        },
+        {
           "sha": "c415e79",
           "date": "2026-12-12 22:16",
-          "source": "codex_main",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "source": "gemini",
+          "branch": "tag: mobile-c415e79",
           "title": "Merge pull request #158 from yehe0401-dot/gemini/continent-b1-free-assets",
           "files": []
         },
@@ -1377,7 +1409,7 @@
           "sha": "3ba24ce",
           "date": "2026-12-12 23:12",
           "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "branch": "gemini/continent-b3-mediterranean-town",
           "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
           "files": [
             "assets/hq/central_continent/characters/animal_cow.glb",
@@ -1400,7 +1432,7 @@
           "sha": "a01163b",
           "date": "2026-12-12 22:53",
           "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "branch": "gemini/continent-b3-mediterranean-town",
           "title": "feat(continent): Wave 1A Batch 1 — 2km×1.5km central continent LOD terrain, layout contract, Zelda sunlit ocean & Poly Haven HDRI (ISSUE-102)",
           "files": [
             "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
@@ -1469,7 +1501,7 @@
           "sha": "eae8fea",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "branch": "gemini/continent-b3-mediterranean-town",
           "title": "index on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1477,7 +1509,7 @@
           "sha": "0ec2585",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "branch": "gemini/continent-b3-mediterranean-town",
           "title": "untracked files on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
         },
@@ -1493,7 +1525,7 @@
           "sha": "15194d7",
           "date": "2026-12-12 21:35",
           "source": "gemini",
-          "branch": "gemini/fix-stream-swim-and-meshopt",
+          "branch": "gemini/continent-b3-mediterranean-town",
           "title": "feat(sunlight-island): Milestone 1 natural undulating terrain heightfield & staggered 4-tier village layout (ISSUE-99)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1502,29 +1534,6 @@
             "docs/engineering/gameplay_03_acceptance.json",
             "docs/engineering/gameplay_04_acceptance.json",
             "docs/engineering/gameplay_05_acceptance.json"
-          ]
-        },
-        {
-          "sha": "1c76ead",
-          "date": "2026-12-12 20:09",
-          "source": "gemini",
-          "branch": "tag: mobile-1c76ead",
-          "title": "Merge pull request #153 from yehe0401-dot/gemini/repo-taptap-h5-policy",
-          "files": []
-        },
-        {
-          "sha": "44a80f5",
-          "date": "2026-12-12 21:08",
-          "source": "gemini",
-          "branch": "gemini/repo-taptap-h5-policy",
-          "title": "chore(policy): switch primary target to TapTap H5 300MB and align AI dev handbook (ISSUE-98)",
-          "files": [
-            "AGENTS.md",
-            "GAME_DESIGN_MASTER.md",
-            "docs/engineering/design_decisions.md",
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json"
           ]
         }
       ];

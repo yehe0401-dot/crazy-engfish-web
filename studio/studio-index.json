@@ -52,25 +52,25 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T14:33:25.376Z",
-      "gitBranch": "gemini/fix-stream-swim-and-meshopt",
-      "gitSha": "c415e79",
-      "gitFullSha": "c415e7992d36a14b249706da9a39a2291553529d",
+      "generatedAt": "2026-12-12T14:50:42.348Z",
+      "gitBranch": "gemini/continent-b3-mediterranean-town",
+      "gitSha": "0042394",
+      "gitFullSha": "0042394bd8de6c730d909c8bcdd3de7d3c75f752",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 41804.9,
-      "taptapH5TotalMb": 40.83,
+      "taptapH5TotalKb": 41895.5,
+      "taptapH5TotalMb": 40.91,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 37622.8,
-      "taptapH5FileCount": 259,
-      "wechatStaticKb": 4182.1,
+      "taptapH5FileCount": 260,
+      "wechatStaticKb": 4272.7,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2465,
-        "root": 166.5
+        "src": 2554.8,
+        "root": 167.4
       },
-      "wechatFileCount": 180,
+      "wechatFileCount": 181,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-105",
+          "title": "中央大陆 V2（Wave 2B · Batch 3）：地中海阶梯居民城镇、真实生产关系中世纪集市（含外岛特产槽位）、海边茶馆、欢乐广场与屋顶飞檐寻宝",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b3-mediterranean-town"
+        },
+        {
           "id": "ISSUE-103",
           "title": "热修：山间溪流卡岸/掉空洞缺陷彻底修复（支持顺流游泳与自然上岸）+ assetLoader 接入 MeshoptDecoder 赋能 Wave 2 加载 38 套 CC0 GLB",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/m1-sunlight-natural-terrain-village"
-        },
-        {
-          "id": "ISSUE-98",
-          "title": "仓库级平台策略切换：正式确立 TapTap 创意工坊 H5（300 MB 上限）为主目标，解除微信 4 MB 主线门禁阻塞并全面对齐《AI 游戏开发总纲领》",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/repo-taptap-h5-policy"
         }
       ]
     },
@@ -5506,30 +5506,30 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/fix-stream-swim-and-meshopt",
-    "gitSha": "c415e79",
-    "gitFullSha": "c415e7992d36a14b249706da9a39a2291553529d",
+    "gitBranch": "gemini/continent-b3-mediterranean-town",
+    "gitSha": "0042394",
+    "gitFullSha": "0042394bd8de6c730d909c8bcdd3de7d3c75f752",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 41804.9,
-    "taptapH5TotalMb": 40.83,
+    "taptapH5TotalKb": 41895.5,
+    "taptapH5TotalMb": 40.91,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 37622.8,
-    "taptapH5FileCount": 259,
-    "wechatStaticKb": 4182.1,
+    "taptapH5FileCount": 260,
+    "wechatStaticKb": 4272.7,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2465,
-      "root": 166.5
+      "src": 2554.8,
+      "root": 167.4
     },
-    "wechatFileCount": 180,
+    "wechatFileCount": 181,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T14:33:25.376Z"
+    "generatedAt": "2026-12-12T14:50:42.348Z"
   }
 }

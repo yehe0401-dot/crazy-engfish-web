@@ -25,6 +25,7 @@ import {
   sampleContinentStreamAt,
 } from "./continentTerrain.js";
 import { loadGLB } from "../world/assetLoader.js";
+import "./mediterraneanTown.js";
 
 /** One-line loader for Wave 1B CC0 Meshopt+WebP GLBs under `assets/hq/central_continent/`. */
 export function loadContinentAsset(assetId, opts = {}) {
@@ -43,7 +44,11 @@ export const CONTINENT_MODULE_ORDER = Object.freeze([
   "continentLivingWorld",
 ]);
 
-const _registeredFactories = new Map();
+var _registeredFactories;
+function _getFactoryRegistry() {
+  if (!_registeredFactories) _registeredFactories = new Map();
+  return _registeredFactories;
+}
 
 /**
  * Registers an optional continent subsystem factory (`(context) => { group?, update?, colliders?, occluders?, dispose? }`).
@@ -51,7 +56,7 @@ const _registeredFactories = new Map();
  */
 export function registerContinentModule(slotName, factoryFn) {
   if (!slotName || typeof factoryFn !== "function") return false;
-  _registeredFactories.set(slotName, factoryFn);
+  _getFactoryRegistry().set(slotName, factoryFn);
   return true;
 }
 
@@ -126,14 +131,15 @@ export class CentralContinentHub {
     });
 
     // 2. Ordered Wave 2A -> 2B -> 2C -> Wave 3 slots (zero-conflict extension points)
+    const factoryRegistry = _getFactoryRegistry();
     for (const slotName of CONTINENT_MODULE_ORDER) {
-      const factory = _registeredFactories.get(slotName);
+      const factory = factoryRegistry.get(slotName);
       if (typeof factory === "function") {
         this._mountSlot(slotName, factory, ctx);
       }
     }
     // Also mount any custom slots registered outside the canonical 4
-    for (const [slotName, factory] of _registeredFactories.entries()) {
+    for (const [slotName, factory] of factoryRegistry.entries()) {
       if (!this.modules.has(slotName) && typeof factory === "function") {
         this._mountSlot(slotName, factory, ctx);
       }
