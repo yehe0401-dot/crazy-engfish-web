@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "./assetLoader.js";
+import { loadZeldaExactGLB, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 import { sampleWaveHeight } from "./water.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { disposeObject3D, lerp, clamp } from "../utils/utils.js";
@@ -271,6 +272,17 @@ export class VesselManager {
       // Strictly 0.75m AHEAD of the hull front tip — ZERO clipping on any ship stage!
       this.bowMarker.position.set(0, bowTipY, localBox.min.z - 0.75);
       if (this.vesselGroup === g) this._placeBowFoam(localBox.min.z);
+      // ZELDA_REBOOT_V2: Mount sculpted Wind-Waker King-of-Red-Lions prow figurehead on sailing vessels (stages 1-4)!
+      if (stage >= 1 && stage <= 4 && this.vesselGroup === g && !g.userData.__zeldaFigureheadMounted) {
+        g.userData.__zeldaFigureheadMounted = true;
+        const fhScale = [0.7, 0.78, 0.96, 1.25, 1.55][stage] ?? 0.9;
+        loadZeldaExactGLB(ZELDA_ASSETS.vesselFigurehead).then((fh) => {
+          if (!fh || this.vesselGroup !== g) return;
+          fh.position.set(0, bowTipY * 0.72, localBox.min.z + 0.12);
+          fh.scale.setScalar(fhScale);
+          g.add(fh);
+        });
+      }
     };
     const onSailHull = (bowTipY) => (box, model) => {
       snapBowToHull(box, bowTipY);

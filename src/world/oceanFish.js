@@ -721,13 +721,32 @@ export class OceanLifeManager {
       });
     }
     if (sz.id !== "harbor_0") {
-      // Unify outer natural islands with BotW spherical-normal cloud oaks & bushes!
+      // ZELDA_REBOOT_V2: Give each of the 5 outer safe islands an unforgettable signature Zelda silhouette!
       attachZeldaProp(islandGrp, ZELDA_ASSETS.oakTree, {
         x: -ir * 0.34, y: 1.76, z: -ir * 0.38, ry: seed, scale: 1.22,
       });
       attachZeldaProp(islandGrp, ZELDA_ASSETS.bush, {
         x: ir * 0.32, y: 1.78, z: ir * 0.14, ry: seed * 1.4, scale: 1.05,
       });
+      if (sz.id === "harbor_1") {
+        // 椰风渔村大岛: Lurelin thatched hut + beach parasol + seaside windmill silhouette
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.islandHut, { x: ir * 0.28, y: 1.82, z: -ir * 0.12, ry: -0.4, scale: 1.05 });
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.parasol, { x: -ir * 0.25, y: 1.82, z: ir * 0.32, ry: 0.6, scale: 1.1 });
+      } else if (sz.id === "harbor_2") {
+        // 翡翠珊瑚岛: Giant luminous twin-color Coral Archway!
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.coralArch, { x: ir * 0.18, y: 1.75, z: -ir * 0.28, ry: 0.35, scale: 1.35 });
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.parasol, { x: -ir * 0.30, y: 1.80, z: ir * 0.22, ry: -0.5, scale: 1.0 });
+      } else if (sz.id === "harbor_3") {
+        // 白沙珊瑚岛: Cozy seaside thatch pavilion + twin striped parasols
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.islandHut, { x: ir * 0.22, y: 1.80, z: -ir * 0.18, ry: 0.5, scale: 0.96 });
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.parasol, { x: -ir * 0.24, y: 1.80, z: ir * 0.25, ry: 0.2, scale: 1.08 });
+      } else if (sz.id === "harbor_4") {
+        // 风暴避浪岛: Dramatic rugged sea arch framing the stormy headland
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.seaArch, { x: ir * 0.12, y: 0.2, z: -ir * 0.55, ry: 0.2, scale: 0.42 });
+      } else if (sz.id === "harbor_5") {
+        // 月影孤渊岛: Glowing Sheikah-style Moonlit Rune Torii Shrine!
+        attachZeldaProp(islandGrp, ZELDA_ASSETS.moonShrine, { x: 0, y: 1.82, z: -ir * 0.22, ry: 0, scale: 1.15 });
+      }
     }
 
     const port = addPortBuildings(islandGrp, sz, ir);

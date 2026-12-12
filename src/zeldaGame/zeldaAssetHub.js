@@ -28,16 +28,21 @@ function stylizeZeldaMeshTree(root) {
     const fixMat = (m) => {
       if (!m) return m;
       const cloned = m.clone();
+      if (cloned.map) {
+        cloned.map.colorSpace = THREE.SRGBColorSpace;
+        cloned.map.anisotropy = 4;
+        cloned.map.needsUpdate = true;
+      }
       if (hasVCol) cloned.vertexColors = true;
       // Clean matte watercolor Zelda surface (zero plastic glare!)
-      if ("roughness" in cloned) cloned.roughness = Math.max(0.76, cloned.roughness ?? 0.86);
+      if ("roughness" in cloned) cloned.roughness = Math.max(0.78, cloned.roughness ?? 0.86);
       if ("metalness" in cloned) cloned.metalness = Math.min(0.35, cloned.metalness ?? 0.0);
-      if ("envMapIntensity" in cloned) cloned.envMapIntensity = 0.55;
+      if ("envMapIntensity" in cloned) cloned.envMapIntensity = 0.52;
       // Emissive warm windows & lanterns skip dark AO so they glow gently into HDR bloom
       const isGlowing = cloned.emissive && (cloned.emissive.r + cloned.emissive.g + cloned.emissive.b) > 0.15;
       return enhanceStylizedMaterial(cloned, isGlowing
         ? { tint: 0.08, rim: 0.15, ao: 0.0 }
-        : { tint: 0.34, rim: 0.38, ao: 0.18, aoHeight: 1.0 }
+        : { tint: 0.30, rim: 0.34, ao: 0.14, aoHeight: 0.9 }
       );
     };
     obj.material = Array.isArray(obj.material) ? obj.material.map(fixMat) : fixMat(obj.material);

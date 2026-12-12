@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-97",
+          "title": "塞尔达式全盘美术重启 V2 完整版（12 项全量交付）：实体体积积云 + 手绘水彩地形与层理青苔悬崖 + 万簇风浪草海 + 手绘鳞瓦半木构藤蔓建筑 + 多峰海拉鲁海山 + 1-4阶红狮子王船首像 + 5类雕花鱼模 + 东方神龙首 + 五大外海岛地标 + 全岛民水手帽与轻盈冒险手账 UI",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "updatedAt": "2026-12-12T11:51:00Z",
+          "summary": "彻底补齐全部 12 项塞尔达美术重启纲要并根治全景审片发现的细节差距：1) 新建 src/zeldaGame/zeldaTerrainShader.js 为草地/悬崖/沙滩注入世界空间手绘水彩笔触、移动云影、阶梯砂岩层理与崖顶青苔垂落，草海翻倍加密至 10,200 候选簇 + 480 野花；2) sky.js 重写为 depthWrite 实体蓬松积云（彻底消除半透明泡泡重影），locationData.js 同步提亮清澈天空蔚蓝海；3) 生成 5 张无噪点任天堂风格手绘无缝贴图（蓝/红陶鳞瓦、灰泥墙、海拉鲁大块切石、原木板）并在 Blender 5.3 精雕 33 套完整 GLB 资产：哈特诺半木架/檐椽/攀墙花藤/手绘鳞瓦茶馆与工坊、多峰阶梯青翠海山与自然海蚀石拱门、1-4 阶船只红狮子王/海神龙首雕像、5 大类雕刻鱼模（含刺豚与蓝鳐鱼）、王国之泪风格东方神龙首、五大外海岛专属地标（沃托里草屋/双色发光珊瑚拱门/希卡蓝符文石阵）、全岛民水手渔夫帽；4) styles.css 全面落地轻盈磨砂细金冒险手账 UI；5) 完成 4 组多视角 WebGL 实机浏览器验收（0 报错、0 404）与全 15 项自动化回归门禁。"
+        },
+        {
           "id": "ISSUE-96",
           "title": "塞尔达式风格化全盘美术重启 V1（ZELDA_ART_REBOOT_V1）：Blender 5.3 独立精雕 25 件套 + 旷野之息 GPU 风浪踩草海 + 球面法线云朵树冠 + 晴空清澈渐层海 + 黄金地平线冒险镜头 + 轻盈磨砂 UI",
           "status": "merged",
@@ -1303,10 +1312,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "3b6a596",
+          "date": "2026-12-12 17:56",
+          "source": "codex_main",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "title": "Merge pull request #151 from yehe0401-dot/gemini/zelda-art-reboot-v1",
+          "files": []
+        },
+        {
+          "sha": "99cc575",
+          "date": "2026-12-12 18:55",
+          "source": "gemini",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "title": "feat(zelda-art-reboot): full Zelda BotW x Wind Waker HD art reboot (25 Blender 5.3 GLBs, GPU wind grass sea, airy cel lighting, horizon landmarks, golden camera & breezy HUD)",
+          "files": [
+            "assets/hq/zelda_game/manifest.json",
+            "assets/hq/zelda_game/zelda_bush.glb",
+            "assets/hq/zelda_game/zelda_fish_long.glb",
+            "assets/hq/zelda_game/zelda_fish_standard.glb",
+            "assets/hq/zelda_game/zelda_fish_tropical.glb",
+            "assets/hq/zelda_game/zelda_fountain.glb"
+          ]
+        },
+        {
           "sha": "77eb95d",
           "date": "2026-12-12 16:50",
-          "source": "codex_main",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "source": "gemini",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #150 from yehe0401-dot/gemini/visual-sunlight-cinema-polish",
           "files": []
         },
@@ -1328,8 +1360,8 @@
         {
           "sha": "1ff18e6",
           "date": "2026-12-12 16:40",
-          "source": "codex_main",
-          "branch": "main",
+          "source": "gemini",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #149 from yehe0401-dot/gemini/visual-clean-storybook-lighting",
           "files": []
         },
@@ -1352,7 +1384,7 @@
           "sha": "02c29fc",
           "date": "2026-12-12 16:31",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #148 from yehe0401-dot/gemini/hq-storybook-cinema-v1",
           "files": []
         },
@@ -1375,7 +1407,7 @@
           "sha": "ee3d4ae",
           "date": "2026-12-12 16:19",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
           "files": []
         },
@@ -1398,7 +1430,7 @@
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1429,7 +1461,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1444,31 +1476,8 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v1",
+          "branch": "gemini/zelda-art-reboot-v2-complete",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
-          "files": []
-        },
-        {
-          "sha": "1f933e4",
-          "date": "2026-12-12 13:34",
-          "source": "gemini",
-          "branch": "gemini/visual-p2-vfx-islands",
-          "title": "feat(visual): P2 wave-hugging ripples + pooled 3D cartoon splash crowns, outer/custom islands on V3 shore + SUNLIGHT_PALETTE, Web-high sun glow + per-sea ACES grading",
-          "files": [
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_04_acceptance.json",
-            "docs/engineering/gameplay_05_acceptance.json"
-          ]
-        },
-        {
-          "sha": "c55b885",
-          "date": "2026-12-12 12:12",
-          "source": "gemini",
-          "branch": "tag: mobile-c55b885",
-          "title": "Merge pull request #143 from yehe0401-dot/gemini/visual-p1-materials-models",
           "files": []
         }
       ];

@@ -479,17 +479,17 @@ const FRAG = /* glsl */ `
       : clamp((dist - 8.0) / 110.0, 0.0, 1.0);
     vec3 baseCol = mix(uShallowColor, uDeepColor, smoothstep(0.0, 1.0, depthT));
 
-    vec3 waterCol = mix(baseCol * 0.42, baseCol * 1.28, smoothstep(0.12, 0.85, vCrest));
-    float sss = smoothstep(0.55, 0.92, vCrest) * clamp(uWaveScale * 0.35, 0.0, 0.85);
-    waterCol += vec3(0.08, 0.48, 0.58) * sss;
+    vec3 waterCol = mix(baseCol * 0.72, baseCol * 1.18, smoothstep(0.12, 0.86, vCrest));
+    float sss = smoothstep(0.48, 0.92, vCrest) * clamp(0.18 + uWaveScale * 0.35, 0.0, 0.85);
+    waterCol += vec3(0.10, 0.52, 0.62) * sss;
 
-    float ndotl = clamp(dot(N, L) * 0.6 + 0.48, 0.32, 1.18);
+    float ndotl = clamp(dot(N, L) * 0.45 + 0.62, 0.52, 1.14);
     waterCol *= ndotl;
 
-    // Stylized Wind Waker foam webbing (zero-loop, ~10x faster than dual Voronoi)
+    // Stylized Wind Waker foam webbing (crisp & dreamy white ocean lace!)
     vec2 uv1 = wp * (0.28 * uFoamScale) + vec2(0.0, uTime * 0.32);
     float edge1 = fastFoamWeb(uv1, uTime);
-    float web = (1.0 - smoothstep(0.04, 0.18, edge1)) * (1.0 - smoothstep(35.0, 165.0, dist)) * 0.34;
+    float web = (1.0 - smoothstep(0.04, 0.17, edge1)) * (1.0 - smoothstep(40.0, 185.0, dist)) * 0.36;
 
     vec2 uFrag = fract(wp / 60000.0);
     float foamNoise = sin(6.28318530718 * fract(4297.0 * uFrag.x) + uTime * 0.9) * cos(6.28318530718 * fract(4011.0 * uFrag.y) - uTime * 1.1) * 0.5 + 0.5;

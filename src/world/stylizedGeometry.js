@@ -5,50 +5,51 @@
 import * as THREE from "three";
 import { getToonGradient } from "../core/scene.js";
 import { clamp } from "../utils/utils.js";
+import { enhanceZeldaTerrainMaterial } from "../zeldaGame/zeldaTerrainShader.js";
 
 export const SUNLIGHT_PALETTE = Object.freeze({
-  roofBlue: 0x286ba8,
-  roofBlueDark: 0x204f83,
-  roofBlueLight: 0x438ac2,
+  roofBlue: 0x2b82c9,
+  roofBlueDark: 0x1d5c96,
+  roofBlueLight: 0x4ea6e8,
 
-  wallCream: 0xf6e8ce,
-  wallWarm: 0xe9d9ba,
+  wallCream: 0xfbf3e4,
+  wallWarm: 0xf0e2c8,
 
-  woodDark: 0x654126,
-  woodMain: 0xa16b3d,
-  woodLight: 0xc7945d,
+  woodDark: 0x644026,
+  woodMain: 0x9e6b3e,
+  woodLight: 0xcfa06b,
 
-  cliffDark: 0x927050,
-  cliffMain: 0xb48e66,
-  cliffLight: 0xcfad83,
+  cliffDark: 0xb69a74,
+  cliffMain: 0xd6ba92,
+  cliffLight: 0xebd3ad,
 
-  grassMain: 0x83bc51,
-  grassLight: 0xa0cf63,
-  grassDark: 0x61983f,
+  grassMain: 0x76c453,
+  grassLight: 0x98dc63,
+  grassDark: 0x56a346,
 
-  leafDark: 0x367743,
-  leafMain: 0x4e9a46,
-  leafLight: 0x79b951,
+  leafDark: 0x38884a,
+  leafMain: 0x58b84e,
+  leafLight: 0x8ed957,
 
-  sand: 0xf1d8a1,
-  sandWet: 0xd9bb82,
-  shallowTeal: 0x56c7be,
-  seabedDeep: 0x2c6e7a,
+  sand: 0xf8e9c8,
+  sandWet: 0xe3ca94,
+  shallowTeal: 0x4de0d2,
+  seabedDeep: 0x1d7ea6,
 
-  stone: 0xa7aaa3,
-  stoneDark: 0x7f8688,
-  stoneLight: 0xc4c5b7,
-  roadWarm: 0xebdcb9,
+  stone: 0xb9b09e,
+  stoneDark: 0x8c8578,
+  stoneLight: 0xddd5c4,
+  roadWarm: 0xf2e4c7,
 
-  coralRed: 0xdd6651,
-  flowerPink: 0xf38aa7,
-  flowerYellow: 0xffd45d,
-  flowerWhite: 0xfff4d9,
-  fishSilver: 0x9ab7d4,
-  fishFin: 0x678cb2,
-  rope: 0xd9c296,
-  gold: 0xe8bd52,
-  waterPool: 0x46cfe2,
+  coralRed: 0xeb6b56,
+  flowerPink: 0xff94ae,
+  flowerYellow: 0xffe066,
+  flowerWhite: 0xfffdf5,
+  fishSilver: 0x67bef0,
+  fishFin: 0x3582c4,
+  rope: 0xe2cc9e,
+  gold: 0xf2c14e,
+  waterPool: 0x3fd6dc,
 });
 
 const _geoCache = new Map();
@@ -66,8 +67,8 @@ export function getSunlightMaterials() {
   const lamb = (color, opts = {}) => new THREE.MeshLambertMaterial({ color, ...opts });
   const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, gradientMap: g, ...opts });
   _sharedMats = {
-    vertexTerrain: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    vertexSmooth: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    vertexTerrain: enhanceZeldaTerrainMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+    vertexSmooth: enhanceZeldaTerrainMaterial(new THREE.MeshLambertMaterial({ vertexColors: true })),
     roofBlue: toon(P.roofBlue),
     roofBlueDark: toon(P.roofBlueDark),
     roofBlueLight: toon(P.roofBlueLight),

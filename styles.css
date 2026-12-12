@@ -221,4 +221,37 @@
   backdrop-filter: blur(14px);
   border-color: rgba(244, 214, 134, 0.46);
 }
+/* Zelda Adventure Journal polish for buttons, reel bars, compendium cards & catch cards */
+.btn-primary {
+  background: linear-gradient(135deg, #2b9ce8, #1c6ec4);
+  border-color: rgba(248, 224, 146, 0.65);
+  box-shadow: 0 6px 18px rgba(18, 92, 168, 0.34);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #3fb0fa, #2480dc);
+}
+.reel-wrap {
+  background: rgba(15, 36, 54, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(244, 214, 134, 0.56);
+  box-shadow: 0 12px 32px rgba(8, 24, 42, 0.34);
+}
+.journal-card {
+  background: rgba(255, 250, 236, 0.06);
+  border-color: rgba(244, 214, 134, 0.28);
+}
+.catch-card {
+  background: linear-gradient(180deg, rgba(18, 42, 62, 0.92), rgba(12, 28, 44, 0.94));
+  backdrop-filter: blur(14px);
+}
+.world-marker {
+  background: rgba(16, 38, 56, 0.78);
+  backdrop-filter: blur(6px);
+  border-color: rgba(244, 214, 134, 0.65);
+  color: #fff8e2;
+  box-shadow: 0 4px 14px rgba(8, 24, 42, 0.25);
+}
+.world-marker::after {
+  border-top-color: rgba(244, 214, 134, 0.65);
+}
 

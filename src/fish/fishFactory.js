@@ -19,6 +19,17 @@ import { getToonGradient } from "../core/scene.js";
 import { clamp } from "../utils/utils.js";
 import { loadGLB } from "../world/assetLoader.js";
 import { STYLIZED_TIME, enhanceStylizedMaterial } from "../world/stylizedMaterials.js";
+import { loadZeldaExactGLB, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
+
+const ZELDA_FISH_SHAPE_GLB = Object.freeze({
+  standard: ZELDA_ASSETS.fishStandard,
+  slim: ZELDA_ASSETS.fishStandard,
+  flat: ZELDA_ASSETS.fishTropical,
+  long: ZELDA_ASSETS.fishLong,
+  billed: ZELDA_ASSETS.fishLong,
+  round: ZELDA_ASSETS.fishPuffer,
+  ray: ZELDA_ASSETS.fishRay,
+});
 
 /**
  * Per-species art override hook. Example:
@@ -322,7 +333,24 @@ export function createFishMesh(species, sizeCm) {
   };
 
   const override = species?.id ? FISH_MODEL_OVERRIDES[species.id] : null;
-  if (override) mountOverride(g, body, override);
+  if (override) {
+    mountOverride(g, body, override);
+  } else {
+    const zeldaFishUrl = ZELDA_FISH_SHAPE_GLB[look.shape] || ZELDA_FISH_SHAPE_GLB.standard;
+    loadZeldaExactGLB(zeldaFishUrl).then((zModel) => {
+      if (!zModel || !g.parent || g.userData.overrideModel) return;
+      // Rotate sculpted Blender fish (+Z nose -> +X nose matching fishFactory convention) & tint lightly to species color
+      zModel.rotation.y = Math.PI / 2;
+      const tintCol = new THREE.Color(look.colorA ?? 0xffffff);
+      zModel.traverse((o) => {
+        if (o.isMesh && o.material && o.material.color) {
+          o.material.color.lerp(tintCol, 0.42);
+        }
+      });
+      g.add(zModel);
+      body.visible = false;
+    });
+  }
 
   const meters = clamp(sizeCm / 100, 0.18, 3.6);
   const wrapper = new THREE.Group();

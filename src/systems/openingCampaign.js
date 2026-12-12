@@ -52,8 +52,8 @@ function makeGiantCrabBoss() {
   }
   crown.position.set(0, 1.48, 0); root.add(crown);
   const hpPips = [0, 1, 2].map((i) => {
-    const pip = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xff5252 }));
-    pip.position.set((i - 1) * 0.62, 2.35, 0); root.add(pip); return pip;
+    const pip = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xff5a5f }));
+    pip.position.set((i - 1) * 0.44, 2.02, 0); root.add(pip); return pip;
   });
   const aura = new THREE.Mesh(new THREE.RingGeometry(1.85, 2.25, 28), new THREE.MeshBasicMaterial({ color: 0xff6b57, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
   aura.rotation.x = -Math.PI / 2; aura.position.y = 0.05; root.add(aura);

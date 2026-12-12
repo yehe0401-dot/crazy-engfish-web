@@ -8,6 +8,7 @@ import { getToonGradient } from "../core/scene.js";
 import { sampleWaveHeight } from "./water.js";
 import { randRange, clamp } from "../utils/utils.js";
 import { STYLIZED_TIME, injectStylizedLighting } from "./stylizedMaterials.js";
+import { loadZeldaExactGLB, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 export const DRAGON_WORLD_POS = { x: 0, z: -20000 };
 export const DRAGON_VOYAGE_LABEL = `${Math.abs(DRAGON_WORLD_POS.z).toLocaleString("en-US")}m`;
@@ -414,6 +415,14 @@ function buildDragonMesh() {
     eye.position.set(sx * 2.1, 0.75, 2.4);
     headGrp.add(horn, eye);
   }
+  // ZELDA_REBOOT_V2: Upgrade to TotK Light-Dragon / Eastern Celestial Sea Dragon sculpted head on Web HQ!
+  loadZeldaExactGLB(ZELDA_ASSETS.dragonHead).then((celestialHead) => {
+    if (!celestialHead || !headGrp.parent) return;
+    for (const ch of headGrp.children) ch.visible = false;
+    celestialHead.scale.setScalar(2.65);
+    celestialHead.rotation.y = Math.PI; // align +Z forward matching dragon spine
+    headGrp.add(celestialHead);
+  });
   root.add(headGrp);
 
   // 8 Articulated Undulating Dragon Spine Segments + glowing vein dorsal fins

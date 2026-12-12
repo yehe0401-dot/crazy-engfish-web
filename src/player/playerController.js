@@ -197,6 +197,14 @@ export function buildCuteAnimalRig(skin, { contactShadow = true } = {}) {
   capGroup.add(capBrim, capCone);
   head.add(capGroup);
 
+  // ZELDA_REBOOT_V2: Replace crude NPC cone cap with sculpted coastal sailor hat on Web HQ!
+  loadZeldaExactGLB(ZELDA_ASSETS.npcHat).then((hat) => {
+    if (!hat || !torso.parent) return;
+    hat.position.set(0, -0.52, 0);
+    torso.add(hat);
+    capGroup.visible = false;
+  });
+
   // Chubby arms & boots
   for (const s of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 6, 8), furMat);

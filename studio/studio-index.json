@@ -51,19 +51,19 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T09:55:08.394Z",
-      "gitBranch": "gemini/zelda-art-reboot-v1",
-      "gitSha": "77eb95d",
-      "gitFullSha": "77eb95df89f0cdb2f6e51fed5771455f3e293db3",
-      "wechatStaticKb": 4001,
+      "generatedAt": "2026-12-12T11:51:11.010Z",
+      "gitBranch": "gemini/zelda-art-reboot-v2-complete",
+      "gitSha": "3b6a596",
+      "gitFullSha": "3b6a596eccf6125189abc3ad9ed4556cd1cb8342",
+      "wechatStaticKb": 4014.9,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2325.6,
-        "root": 160.9
+        "src": 2337.6,
+        "root": 162.6
       },
-      "wechatFileCount": 174,
+      "wechatFileCount": 175,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-97",
+          "title": "塞尔达式全盘美术重启 V2 完整版（12 项全量交付）：实体体积积云 + 手绘水彩地形与层理青苔悬崖 + 万簇风浪草海 + 手绘鳞瓦半木构藤蔓建筑 + 多峰海拉鲁海山 + 1-4阶红狮子王船首像 + 5类雕花鱼模 + 东方神龙首 + 五大外海岛地标 + 全岛民水手帽与轻盈冒险手账 UI",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/zelda-art-reboot-v2-complete"
+        },
+        {
           "id": "ISSUE-96",
           "title": "塞尔达式风格化全盘美术重启 V1（ZELDA_ART_REBOOT_V1）：Blender 5.3 独立精雕 25 件套 + 旷野之息 GPU 风浪踩草海 + 球面法线云朵树冠 + 晴空清澈渐层海 + 黄金地平线冒险镜头 + 轻盈磨砂 UI",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/hero-blender-raccoon-glb"
-        },
-        {
-          "id": "ISSUE-91",
-          "title": "Blender 5.3 绘本油画笔触 Shader + 黄金逆光/薰衣草紫影布光 + 阳光岛油画草丛/白花簇",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/visual-painterly-shader-grass"
         }
       ]
     },
@@ -221,15 +221,22 @@
           "asset_models_kenney_watercraft_boat_fishing_small_glb",
           "asset_models_kenney_watercraft_boat_sail_a_glb",
           "asset_hq_zelda_game_zelda_bush_glb",
+          "asset_hq_zelda_game_zelda_coral_arch_glb",
+          "asset_hq_zelda_game_zelda_dragon_head_glb",
           "asset_hq_zelda_game_zelda_fish_long_glb",
+          "asset_hq_zelda_game_zelda_fish_puffer_glb",
+          "asset_hq_zelda_game_zelda_fish_ray_glb",
           "asset_hq_zelda_game_zelda_fish_standard_glb",
           "asset_hq_zelda_game_zelda_fish_tropical_glb",
           "asset_hq_zelda_game_zelda_fountain_glb",
           "asset_hq_zelda_game_zelda_harbor_arch_glb",
           "asset_hq_zelda_game_zelda_hero_outfit_glb",
+          "asset_hq_zelda_game_zelda_island_hut_glb",
           "asset_hq_zelda_game_zelda_lamp_glb",
           "asset_hq_zelda_game_zelda_lighthouse_glb",
+          "asset_hq_zelda_game_zelda_moon_shrine_glb",
           "asset_hq_zelda_game_zelda_noticeboard_glb",
+          "asset_hq_zelda_game_zelda_npc_hat_glb",
           "asset_hq_zelda_game_zelda_oak_tree_glb",
           "asset_hq_zelda_game_zelda_palm_tree_glb",
           "asset_hq_zelda_game_zelda_parasol_glb",
@@ -241,15 +248,16 @@
           "asset_hq_zelda_game_zelda_skiff_glb",
           "asset_hq_zelda_game_zelda_teahouse_body_glb",
           "asset_hq_zelda_game_zelda_teahouse_roof_glb",
+          "asset_hq_zelda_game_zelda_vessel_figurehead_glb",
           "asset_hq_zelda_game_zelda_windmill_base_glb",
           "asset_hq_zelda_game_zelda_windmill_blades_glb",
           "asset_hq_zelda_game_zelda_workshop_body_glb",
           "asset_hq_zelda_game_zelda_workshop_roof_glb",
           "asset_models_lantern_glb"
         ],
-        "verifiedCount": 32,
+        "verifiedCount": 40,
         "missingCount": 1,
-        "totalBytes": 1142264
+        "totalBytes": 2538168
       },
       {
         "id": "pack_audio",
@@ -275,14 +283,19 @@
         "assetIds": [
           "asset_models_kenney_pirate_textures_colormap_png",
           "asset_models_kenney_watercraft_textures_colormap_png",
+          "asset_hq_zelda_game_tex_zelda_plaster_clean_png",
+          "asset_hq_zelda_game_tex_zelda_stone_blocks_png",
+          "asset_hq_zelda_game_tex_zelda_tiles_blue_png",
+          "asset_hq_zelda_game_tex_zelda_tiles_terra_png",
+          "asset_hq_zelda_game_tex_zelda_wood_grain_png",
           "asset_icons_apple_touch_icon_png",
           "asset_icons_icon_192_png",
           "asset_icons_icon_512_png",
           "asset_ocean_ocean_foam_png"
         ],
-        "verifiedCount": 6,
+        "verifiedCount": 11,
         "missingCount": 0,
-        "totalBytes": 155646
+        "totalBytes": 479692
       },
       {
         "id": "pack_data",
@@ -297,7 +310,7 @@
         ],
         "verifiedCount": 4,
         "missingCount": 0,
-        "totalBytes": 37484
+        "totalBytes": 37967
       }
     ],
     "worldConfig": {
@@ -3695,7 +3708,62 @@
       "path": "assets/hq/zelda_game/manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 907,
+      "sizeBytes": 1390,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_tex_zelda_plaster_clean_png",
+      "name": "zelda_plaster_clean.png",
+      "path": "assets/hq/zelda_game/tex/zelda_plaster_clean.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 45641,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_tex_zelda_stone_blocks_png",
+      "name": "zelda_stone_blocks.png",
+      "path": "assets/hq/zelda_game/tex/zelda_stone_blocks.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 18676,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_tex_zelda_tiles_blue_png",
+      "name": "zelda_tiles_blue.png",
+      "path": "assets/hq/zelda_game/tex/zelda_tiles_blue.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 99739,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_tex_zelda_tiles_terra_png",
+      "name": "zelda_tiles_terra.png",
+      "path": "assets/hq/zelda_game/tex/zelda_tiles_terra.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 97327,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_tex_zelda_wood_grain_png",
+      "name": "zelda_wood_grain.png",
+      "path": "assets/hq/zelda_game/tex/zelda_wood_grain.png",
+      "kind": "IMAGE",
+      "ext": ".png",
+      "sizeBytes": 62663,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3712,12 +3780,56 @@
       "systemIds": []
     },
     {
+      "id": "asset_hq_zelda_game_zelda_coral_arch_glb",
+      "name": "zelda_coral_arch.glb",
+      "path": "assets/hq/zelda_game/zelda_coral_arch.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 10840,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_zelda_dragon_head_glb",
+      "name": "zelda_dragon_head.glb",
+      "path": "assets/hq/zelda_game/zelda_dragon_head.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 26268,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_hq_zelda_game_zelda_fish_long_glb",
       "name": "zelda_fish_long.glb",
       "path": "assets/hq/zelda_game/zelda_fish_long.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
       "sizeBytes": 9884,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_zelda_fish_puffer_glb",
+      "name": "zelda_fish_puffer.glb",
+      "path": "assets/hq/zelda_game/zelda_fish_puffer.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 13900,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_zelda_fish_ray_glb",
+      "name": "zelda_fish_ray.glb",
+      "path": "assets/hq/zelda_game/zelda_fish_ray.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 2904,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3778,6 +3890,17 @@
       "systemIds": []
     },
     {
+      "id": "asset_hq_zelda_game_zelda_island_hut_glb",
+      "name": "zelda_island_hut.glb",
+      "path": "assets/hq/zelda_game/zelda_island_hut.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 81956,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_hq_zelda_game_zelda_lamp_glb",
       "name": "zelda_lamp.glb",
       "path": "assets/hq/zelda_game/zelda_lamp.glb",
@@ -3800,12 +3923,34 @@
       "systemIds": []
     },
     {
+      "id": "asset_hq_zelda_game_zelda_moon_shrine_glb",
+      "name": "zelda_moon_shrine.glb",
+      "path": "assets/hq/zelda_game/zelda_moon_shrine.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 12768,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
       "id": "asset_hq_zelda_game_zelda_noticeboard_glb",
       "name": "zelda_noticeboard.glb",
       "path": "assets/hq/zelda_game/zelda_noticeboard.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
       "sizeBytes": 17252,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_zelda_npc_hat_glb",
+      "name": "zelda_npc_hat.glb",
+      "path": "assets/hq/zelda_game/zelda_npc_hat.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 7764,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3882,7 +4027,7 @@
       "path": "assets/hq/zelda_game/zelda_sea_arch.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 21052,
+      "sizeBytes": 43096,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3893,7 +4038,7 @@
       "path": "assets/hq/zelda_game/zelda_sea_spire.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 21076,
+      "sizeBytes": 99640,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3915,7 +4060,7 @@
       "path": "assets/hq/zelda_game/zelda_teahouse_body.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 152172,
+      "sizeBytes": 389228,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3926,7 +4071,18 @@
       "path": "assets/hq/zelda_game/zelda_teahouse_roof.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 80032,
+      "sizeBytes": 371524,
+      "existsOnDisk": true,
+      "status": "VERIFIED",
+      "systemIds": []
+    },
+    {
+      "id": "asset_hq_zelda_game_zelda_vessel_figurehead_glb",
+      "name": "zelda_vessel_figurehead.glb",
+      "path": "assets/hq/zelda_game/zelda_vessel_figurehead.glb",
+      "kind": "3D_MODEL",
+      "ext": ".glb",
+      "sizeBytes": 17364,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3959,7 +4115,7 @@
       "path": "assets/hq/zelda_game/zelda_workshop_body.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 96008,
+      "sizeBytes": 407444,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -3970,7 +4126,7 @@
       "path": "assets/hq/zelda_game/zelda_workshop_roof.glb",
       "kind": "3D_MODEL",
       "ext": ".glb",
-      "sizeBytes": 56136,
+      "sizeBytes": 337684,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4854,24 +5010,24 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/zelda-art-reboot-v1",
-    "gitSha": "77eb95d",
-    "gitFullSha": "77eb95df89f0cdb2f6e51fed5771455f3e293db3",
-    "wechatStaticKb": 4001,
+    "gitBranch": "gemini/zelda-art-reboot-v2-complete",
+    "gitSha": "3b6a596",
+    "gitFullSha": "3b6a596eccf6125189abc3ad9ed4556cd1cb8342",
+    "wechatStaticKb": 4014.9,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2325.6,
-      "root": 160.9
+      "src": 2337.6,
+      "root": 162.6
     },
-    "wechatFileCount": 174,
+    "wechatFileCount": 175,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T09:55:08.394Z"
+    "generatedAt": "2026-12-12T11:51:11.010Z"
   }
 }

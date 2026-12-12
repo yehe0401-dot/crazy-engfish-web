@@ -35,7 +35,7 @@ function makeSunGlowTexture() {
   return tex;
 }
 
-// VISUAL_P1-2: Ghibli two-tone lit cloud puffs — all puffs in ONE InstancedMesh (1 draw call).
+// ZELDA_REBOOT_V2: Solid sculptural Ghibli / Wind-Waker cumulus clouds (depthWrite=true -> ZERO translucent bubble overlap!)
 const CLOUD_VERT = /* glsl */ `
   attribute float aPhase;
   uniform float uTime;
@@ -43,14 +43,20 @@ const CLOUD_VERT = /* glsl */ `
   varying vec3 vPosW;
   varying float vLocalY;
   void main() {
-    vec4 local = instanceMatrix * vec4(position, 1.0);
-    // Slow per-puff billow & drift (no CPU work per frame)
-    float t = uTime * 0.05 + aPhase * 6.2831;
-    local.xyz += vec3(sin(t) * 3.5, sin(t * 1.7) * 1.2, cos(t * 0.8) * 2.5);
+    // Organic fluffy cumulus billow displacement along vertex normal
+    vec3 p = position;
+    float billow = sin(p.x * 3.1 + aPhase * 12.0) * cos(p.z * 2.9 - aPhase * 8.0) * 0.14
+                 + sin(p.y * 4.2 + p.x * 2.5) * 0.08;
+    p += normal * billow;
+    // Gently flatten cloud belly like real Wind Waker / BotW cumulus!
+    if (p.y < 0.0) p.y *= 0.52;
+    vec4 local = instanceMatrix * vec4(p, 1.0);
+    float t = uTime * 0.045 + aPhase * 6.2831;
+    local.xyz += vec3(sin(t) * 3.2, sin(t * 1.4) * 0.8, cos(t * 0.8) * 2.2);
     vec4 world = modelMatrix * local;
     vPosW = world.xyz;
     vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-    vLocalY = position.y;
+    vLocalY = p.y;
     gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
@@ -60,6 +66,7 @@ const CLOUD_FRAG = /* glsl */ `
   uniform vec3 uShadeColor;
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
+  uniform vec3 uHorizonColor;
   uniform float uOpacity;
   uniform float uDayFactor;
   varying vec3 vNormalW;
@@ -69,21 +76,21 @@ const CLOUD_FRAG = /* glsl */ `
     vec3 n = normalize(vNormalW);
     vec3 toCam = normalize(cameraPosition - vPosW);
     vec3 s = normalize(uSunDir);
-    // Two-tone lighting: warm bright top / sun side, soft sky-blue or dusk-violet underside
-    float lit = clamp(0.55 * dot(n, s) + 0.45 * n.y + 0.25, 0.0, 1.0);
-    lit = smoothstep(0.12, 0.85, lit) * smoothstep(-0.95, 0.35, vLocalY + n.y * 0.25);
+    // Crisp creamy Ghibli two-tone cel cloud lighting (solid white crown, soft sky-blue belly)
+    float litRaw = clamp(0.45 * dot(n, s) + 0.55 * n.y + 0.30, 0.0, 1.0);
+    float lit = mix(smoothstep(0.18, 0.78, litRaw), smoothstep(0.32, 0.52, litRaw), 0.35);
+    lit *= smoothstep(-0.55, 0.25, vLocalY + n.y * 0.22);
     vec3 col = mix(uShadeColor, uLitColor, lit);
-    // Silver lining: rim glow when looking toward the sun through the cloud edge
+    // Crisp sunlit silver-cream rim glow
     float ndv = clamp(dot(n, toCam), 0.0, 1.0);
-    float rim = pow(1.0 - ndv, 3.0);
-    float towardSun = pow(max(dot(-toCam, s), 0.0), 6.0);
-    col += uSunColor * rim * (0.25 + 1.6 * towardSun) * uDayFactor;
-    // Soft puffy edges + horizon dissolve into the haze
-    float alpha = uOpacity * (1.0 - rim * 0.55);
+    float rim = pow(1.0 - ndv, 2.8);
+    float towardSun = pow(max(dot(-toCam, s), 0.0), 4.0);
+    col += uSunColor * rim * (0.18 + 1.15 * towardSun) * uDayFactor;
+    // Softly blend distant low clouds into the sky horizon (no hard silhouette pop)
     vec3 viewDir = normalize(vPosW - cameraPosition);
-    alpha *= smoothstep(0.015, 0.16, viewDir.y);
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(col, alpha);
+    float horFade = smoothstep(0.02, 0.17, viewDir.y);
+    col = mix(uHorizonColor, col, horFade * clamp(uOpacity * 1.08, 0.0, 1.0));
+    gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -421,42 +428,45 @@ export class SkySystem {
     this.cloudMat = new THREE.ShaderMaterial({
       vertexShader: CLOUD_VERT,
       fragmentShader: CLOUD_FRAG,
-      transparent: true,
-      depthWrite: false,
+      transparent: false,
+      depthWrite: true,
       fog: false,
       uniforms: {
         uTime: STYLIZED_TIME,
-        uLitColor: { value: new THREE.Color(0xfffcf5) },
-        uShadeColor: { value: new THREE.Color(0xb9d4ee) },
+        uLitColor: { value: new THREE.Color(0xffffff) },
+        uShadeColor: { value: new THREE.Color(0xaed7fa) },
         uSunDir: { value: new THREE.Vector3(0.25, 0.52, -0.82).normalize() },
         uSunColor: { value: new THREE.Color(0xfff4d2) },
-        uOpacity: { value: 0.88 },
+        uHorizonColor: { value: new THREE.Color(0xdff9ff) },
+        uOpacity: { value: 0.94 },
         uDayFactor: { value: 1 },
       },
     });
 
-    // Lay out the same cluster/puff composition as before, then bake each puff into an instance matrix.
+    // Sculpted layered Ghibli / Wind-Waker cumulus banks (broad flat base + tall puffy crown, ZERO soap-bubble rows!)
     const matrices = [];
     const phases = [];
     const cluster = new THREE.Object3D();
     const puff = new THREE.Object3D();
     cluster.add(puff);
-    for (let i = 0; i < 24; i++) {
-      const angle = (i / 24) * Math.PI * 2 + randRange(-0.12, 0.12);
-      const radius = randRange(420, 980);
-      const y = randRange(135, 290);
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2 + randRange(-0.14, 0.14);
+      const radius = randRange(540, 1120);
+      const y = randRange(165, 310);
       cluster.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
       cluster.rotation.set(0, 0, 0);
       cluster.lookAt(0, y, 0);
-      const puffs = 3 + Math.floor(Math.random() * 4);
+      const puffs = 5 + Math.floor(Math.random() * 3);
       const clusterPhase = Math.random();
       for (let p = 0; p < puffs; p++) {
-        const s = randRange(18, 42);
-        puff.position.set((p - (puffs - 1) / 2) * s * 0.85, randRange(-6, 12), randRange(-10, 10));
-        puff.scale.set(s * randRange(1.1, 1.6), s * randRange(0.55, 0.85), s * randRange(0.7, 1.0));
+        const u = (p / (puffs - 1)) * 2 - 1; // -1..1 across bank
+        const arch = 1 - u * u;
+        const s = randRange(22, 36) * (0.68 + arch * 0.52);
+        puff.position.set(u * 58 + randRange(-8, 8), arch * 18 + randRange(-3, 5), randRange(-14, 14));
+        puff.scale.set(s * randRange(1.15, 1.48), s * randRange(0.75, 1.05), s * randRange(0.85, 1.15));
         cluster.updateMatrixWorld(true);
         matrices.push(puff.matrixWorld.clone());
-        phases.push(clusterPhase + p * 0.013);
+        phases.push(clusterPhase + p * 0.037);
       }
     }
 
@@ -586,8 +596,9 @@ export class SkySystem {
     cu.uLitColor.value.copy(this._tmpColor);
     cu.uShadeColor.value.copy(this._cloudShadeNight).lerp(this._cloudShadeDay, df);
     cu.uShadeColor.value.lerp(this._cloudShadeDusk, horizonWarmth * 0.6);
-    cu.uOpacity.value = lerp(0.55, 0.92, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
+    cu.uOpacity.value = lerp(0.55, 0.96, clamp(0.45 + cloud * 0.55, 0, 1)) * lerp(0.45, 1.0, df);
     cu.uDayFactor.value = df;
+    if (cu.uHorizonColor) cu.uHorizonColor.value.copy(u.uHorizonColor.value);
     u.uCloudiness.value = clamp(cloud, 0, 1);
 
     // Directional sun/moon light: crisp creamy Zelda sunshine (never gloomy or over-orange!)

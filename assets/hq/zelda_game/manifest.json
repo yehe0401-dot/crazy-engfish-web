@@ -1,7 +1,14 @@
 {
-  "version": "zelda-reboot-v1",
-  "artDirection": "The Legend of Zelda: Breath of the Wild x The Wind Waker HD",
-  "generator": "Blender 5.3.0 (C:/Users/16227/Desktop/gemini产品/gemini-game/)",
+  "version": "zelda-reboot-v2-complete",
+  "artDirection": "The Legend of Zelda: Breath of the Wild x The Wind Waker HD (All 12 Modules Complete)",
+  "generator": "Blender 5.3.0 + Clean Watercolor Texture Suite (C:/Users/16227/Desktop/gemini产品/gemini-game/)",
+  "textures": [
+    "tex/zelda_tiles_blue.png",
+    "tex/zelda_tiles_terra.png",
+    "tex/zelda_plaster_clean.png",
+    "tex/zelda_stone_blocks.png",
+    "tex/zelda_wood_grain.png"
+  ],
   "assets": [
     "zelda_oak_tree.glb",
     "zelda_palm_tree.glb",
@@ -25,8 +32,16 @@
     "zelda_sea_spire.glb",
     "zelda_parasol.glb",
     "zelda_hero_outfit.glb",
+    "zelda_npc_hat.glb",
+    "zelda_vessel_figurehead.glb",
+    "zelda_dragon_head.glb",
+    "zelda_coral_arch.glb",
+    "zelda_moon_shrine.glb",
+    "zelda_island_hut.glb",
     "zelda_fish_standard.glb",
     "zelda_fish_tropical.glb",
-    "zelda_fish_long.glb"
+    "zelda_fish_long.glb",
+    "zelda_fish_puffer.glb",
+    "zelda_fish_ray.glb"
   ]
 }

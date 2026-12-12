@@ -23,9 +23,9 @@ const FISH_LOOKS = [
   { id: "uw_reef_b", look: { shape: "slim", colorA: 0x8ce2ff, colorB: 0xdff9ff, finColor: 0x3b9ec4 } },
   { id: "uw_reef_c", look: { shape: "round", colorA: 0xf5dc42, colorB: 0xfff8b8, finColor: 0xd69e18 } },
 ];
-const CORAL_COLORS = [0xff7aa8, 0xff9a5a, 0xb57bff, 0xffd25a, 0x5fe0c8, 0xff6f7d];
-const WEED_COLORS = [0x3fae6a, 0x6fcf5a, 0x2f9a78];
-const SHELL_COLORS = [0xffe2d2, 0xffc6d9, 0xfff1c4, 0xf7d7ff];
+const CORAL_COLORS = [0xff8ab8, 0xffa86a, 0xc892ff, 0xffe06e, 0x5ef5de, 0xff7b8a];
+const WEED_COLORS = [0x45c878, 0x7ce668, 0x38b896];
+const SHELL_COLORS = [0xfff0df, 0xffd6e6, 0xfff8d4, 0xf2e4ff];
 
 function hash2(x, z, s = 0) {
   const n = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453;

@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mxk8nznl";
+const CACHE_NAME = "crazy-fishing-world-mxkct7dw";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -149,6 +149,7 @@ const CORE_ASSETS = [
   "./src/zeldaGame/zeldaAssetHub.js",
   "./src/zeldaGame/zeldaGrassSea.js",
   "./src/zeldaGame/zeldaPalette.js",
+  "./src/zeldaGame/zeldaTerrainShader.js",
   "./assets/audio/abc_little_girl_song.mp3",
   "./assets/audio/bibobibo.mp3",
   "./assets/audio/deep_sea_bgm_loop.mp3",

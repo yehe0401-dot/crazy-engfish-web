@@ -231,37 +231,37 @@ export function buildZeldaGrassSea(parent, sampleTerrainFn, { l2Y = 2.80 } = {})
     return true;
   }
 
-  // Deterministic golden-angle phyllotaxis across the entire L2 plateau + L3 summits!
+  // Deterministic golden-angle phyllotaxis covering the ENTIRE L2 village meadow + L3 lighthouse/pavilion summits!
   const transforms = [];
   const tints = [];
   const flowerSpots = [];
-  const totalCandidates = 5200;
+  const totalCandidates = 10200;
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
-  const grassTints = [0xe8f5e0, 0xf6ffdb, 0xd8f0d8, 0xffffff, 0xf2ffcf];
+  const grassTints = [0xe8f5e0, 0xf6ffdb, 0xdcf2da, 0xffffff, 0xf0ffd2];
 
   for (let i = 0; i < totalCandidates; i++) {
     const a = i * 2.39996323;
-    const r = 4.2 + Math.sqrt((i + 0.5) / totalCandidates) * 26.8;
-    const x = Math.cos(a) * r + Math.sin(i * 1.7) * 0.25;
-    const z = Math.sin(a) * r + 2.5 + Math.cos(i * 2.1) * 0.25;
+    const r = 3.2 + Math.sqrt((i + 0.5) / totalCandidates) * 29.2;
+    const x = Math.cos(a) * r + Math.sin(i * 1.7) * 0.22;
+    const z = Math.sin(a) * r + 1.5 + Math.cos(i * 2.1) * 0.22;
     const h = sampleTerrainFn(x, z);
     if (!isClearForGrass(x, z, h)) continue;
 
-    // Gentle height variation (taller lush meadow in open fields, shorter neat trim near paths)
+    // Lush varied height (shorter neat trim near cobblestone paths, tall swaying BotW meadow in open fields)
     const distPlaza = Math.hypot(x, z - 13.5);
-    const scBase = distPlaza < 11.5 ? 0.78 : 0.92 + ((i * 19) % 10) * 0.055;
-    const sy = scBase * (0.85 + ((i * 7) % 11) * 0.04);
+    const scBase = distPlaza < 10.6 ? 0.76 : 0.90 + ((i * 19) % 10) * 0.055;
+    const sy = scBase * (0.82 + ((i * 7) % 11) * 0.044);
 
-    dummy.position.set(x, h.y - 0.04, z);
+    dummy.position.set(x, h.y - 0.05, z);
     dummy.rotation.set(0, (i * 1.618) % (Math.PI * 2), 0);
     dummy.scale.set(scBase, sy, scBase);
     dummy.updateMatrix();
     transforms.push(dummy.matrix.clone());
     tints.push(grassTints[i % grassTints.length]);
 
-    // Natural wildflower clusters scattered through the meadow
-    if (i % 19 === 0 && flowerSpots.length < 260) {
+    // Natural wildflower clusters scattered across all grassy terraces
+    if (i % 18 === 0 && flowerSpots.length < 480) {
       flowerSpots.push({ x, y: h.y + 0.36 * sy, z, kind: i % 4, rot: a });
     }
   }
