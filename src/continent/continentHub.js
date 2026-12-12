@@ -29,12 +29,82 @@ import "./harborShipyard.js";
 import "./mediterraneanTown.js";
 import "./highlandsAndFun.js";
 
+const _tmpCullPos = new THREE.Vector3();
+
+function cleanContinentAssetId(assetId) {
+  return String(assetId || "")
+    .replace(/^assets\/hq\/central_continent\//, "")
+    .replace(/\.glb$/i, "");
+}
+
+function getContinentAssetCullSpec(cleanId, quality = "high") {
+  const qScale = quality === "low" ? 0.65 : 1.0;
+  // XL Hero Landmarks — always visible across the bay for dramatic Zelda horizon silhouettes
+  if (
+    cleanId.includes("cliff_lighthouse") ||
+    cleanId.includes("windmill_tower") ||
+    cleanId.includes("medieval_sailing_ship") ||
+    cleanId.includes("shipyard_slipway_keel")
+  ) {
+    return {
+      visDist: 1650 * qScale,
+      shadowDist: 90,
+      allowShadow: quality !== "low",
+      isDynamic: !cleanId.includes("cliff_lighthouse"),
+    };
+  }
+  // L Buildings, Piers & Jetties — visible mid-to-far, cast shadows only inside sun frustum
+  if (
+    cleanId.includes("mediterranean_house_") ||
+    cleanId.includes("pastoral_farmhouse") ||
+    cleanId.includes("mediterranean_stone_pier") ||
+    cleanId.includes("wooden_jetty") ||
+    cleanId.includes("stone_archway_stairs")
+  ) {
+    return {
+      visDist: 460 * qScale,
+      shadowDist: 82,
+      allowShadow: quality !== "low",
+      isDynamic: false,
+    };
+  }
+  // M Trees, Rocks, Stalls, Boats, Carts & Animated Animals/Characters
+  if (
+    cleanId.includes("broadleaf_tree") ||
+    cleanId.includes("mediterranean_cypress") ||
+    cleanId.includes("island_palm_tree") ||
+    cleanId.includes("coastal_cliff_rock") ||
+    cleanId.includes("market_canvas_stall") ||
+    cleanId.includes("harbor_fishing_boat") ||
+    cleanId.includes("wooden_cart") ||
+    cleanId.startsWith("characters/")
+  ) {
+    const isChar = cleanId.startsWith("characters/");
+    return {
+      visDist: (isChar ? 240 : 320) * qScale,
+      shadowDist: isChar ? 52 : 66,
+      allowShadow: quality !== "low" && !cleanId.includes("coastal_cliff_rock"),
+      isDynamic: isChar || cleanId.includes("harbor_fishing_boat"),
+    };
+  }
+  // S Small Clutter Props & Flora (flowers, bushes, lamps, fences, benches, wheat, crates, parasols, boulders)
+  return {
+    visDist: 155 * qScale,
+    shadowDist: 0,
+    allowShadow: false,
+    isDynamic: false,
+  };
+}
+
 /** One-line loader for Wave 1B CC0 Meshopt+WebP GLBs under `assets/hq/central_continent/`. */
 export function loadContinentAsset(assetId, opts = {}) {
-  const cleanId = String(assetId || "").replace(/^assets\/hq\/central_continent\//, "").replace(/\.glb$/i, "");
+  const cleanId = cleanContinentAssetId(assetId);
   return loadGLB(`./assets/hq/central_continent/${cleanId}.glb`, {
     preservePivot: true,
     ...opts,
+  }).then((model) => {
+    if (model) model.userData._continentAssetId = cleanId;
+    return model;
   });
 }
 
@@ -109,9 +179,26 @@ export class CentralContinentHub {
     this.interactables = [];
     this._mounted = false;
 
+    // Performance manager: spatial distance + dynamic shadow culling across 2km x 1.5km continent
+    this._cullRecords = [];
+    this._cullScanPending = false;
+    this._cullScanCooldown = 0;
+    this._cullUpdateAccum = 0;
+    this._lastCullFocusX = Infinity;
+    this._lastCullFocusZ = Infinity;
+    this._elapsedSec = 0;
+    this._fallbackScanTimes = [0.35, 1.2, 2.8, 5.5];
+    this._lastVisibleCullCount = 0;
+    this._lastShadowCullCount = 0;
+
     if (this.parent) {
       this.parent.add(this.root);
     }
+  }
+
+  _scheduleCullScan() {
+    this._cullScanPending = true;
+    this._cullScanCooldown = Math.min(this._cullScanCooldown > 0 ? this._cullScanCooldown : 0.12, 0.12);
   }
 
   /** Shared read-only context passed to every mounted continent subsystem. */
@@ -129,7 +216,11 @@ export class CentralContinentHub {
       sampleCoastGradient: sampleContinentCoastGradient,
       sampleSurfaceInfo: sampleContinentSurfaceInfo,
       sampleStreamAt: sampleContinentStreamAt,
-      loadAsset: loadContinentAsset,
+      loadAsset: (assetId, opts = {}) =>
+        loadContinentAsset(assetId, opts).then((model) => {
+          if (model) this._scheduleCullScan();
+          return model;
+        }),
     };
   }
 
@@ -266,12 +357,132 @@ export class CentralContinentHub {
     return { item: best, dist: bestDist, prompt };
   }
 
-  /** Per-frame update: drives chunk LOD streaming, animated stream water, and mounted Wave 2/3 modules. */
+  /** Walks mounted module groups once per newly resolved GLB to register fast distance/shadow culling. */
+  _scanCullTargets() {
+    const quality = this.options.quality || "high";
+    this.root.updateMatrixWorld(true);
+    let added = 0;
+
+    const visit = (obj) => {
+      if (!obj || obj.userData?._continentCullRegistered) return;
+      const assetId = obj.userData?._continentAssetId;
+      if (assetId) {
+        obj.userData._continentCullRegistered = true;
+        const spec = getContinentAssetCullSpec(assetId, quality);
+        obj.getWorldPosition(_tmpCullPos);
+        const meshes = [];
+        obj.traverse((m) => {
+          if (m.isMesh) {
+            meshes.push(m);
+            if (!spec.allowShadow) m.castShadow = false;
+            if (!spec.isDynamic && m !== obj) {
+              m.updateMatrix();
+              m.matrixAutoUpdate = false;
+            }
+          }
+        });
+        this._cullRecords.push({
+          node: obj,
+          assetId,
+          x: _tmpCullPos.x,
+          z: _tmpCullPos.z,
+          visSq: spec.visDist * spec.visDist,
+          shadowSq: spec.shadowDist * spec.shadowDist,
+          allowShadow: spec.allowShadow,
+          isDynamic: spec.isDynamic,
+          meshes,
+          lastVis: obj.visible,
+          lastSh: null,
+        });
+        added++;
+        return;
+      }
+      const ch = obj.children;
+      for (let i = 0; i < ch.length; i++) {
+        visit(ch[i]);
+      }
+    };
+
+    for (const mod of this.modules.values()) {
+      if (mod?.group) visit(mod.group);
+    }
+    return added;
+  }
+
+  /** Distance-culls distant Wave 2/3 GLBs & disables shadow casting outside the active sun shadow frustum. */
+  _updateDistanceCulling(focusPos, force = false) {
+    if (!this._cullRecords.length || !focusPos) return;
+    const fx = focusPos.x ?? 0;
+    const fz = focusPos.z ?? 0;
+    const movedSq = (fx - this._lastCullFocusX) ** 2 + (fz - this._lastCullFocusZ) ** 2;
+    if (!force && movedSq < 36 && this._cullUpdateAccum < 0.16) return;
+
+    this._lastCullFocusX = fx;
+    this._lastCullFocusZ = fz;
+    this._cullUpdateAccum = 0;
+
+    let visCount = 0;
+    let shCount = 0;
+    const recs = this._cullRecords;
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i];
+      if (!r.node.parent) continue;
+      if (r.isDynamic) {
+        r.node.getWorldPosition(_tmpCullPos);
+        r.x = _tmpCullPos.x;
+        r.z = _tmpCullPos.z;
+      }
+      const dx = r.x - fx;
+      const dz = r.z - fz;
+      const d2 = dx * dx + dz * dz;
+      const vis = d2 <= r.visSq;
+      if (vis !== r.lastVis) {
+        r.node.visible = vis;
+        r.lastVis = vis;
+      }
+      if (vis) {
+        visCount++;
+        if (r.allowShadow) {
+          const sh = d2 <= r.shadowSq;
+          if (sh !== r.lastSh) {
+            r.lastSh = sh;
+            const ms = r.meshes;
+            for (let j = 0; j < ms.length; j++) ms[j].castShadow = sh;
+          }
+          if (sh) shCount++;
+        }
+      }
+    }
+    this._lastVisibleCullCount = visCount;
+    this._lastShadowCullCount = shCount;
+  }
+
+  /** Per-frame update: drives chunk LOD streaming, animated stream water, distance/shadow culling, and mounted Wave 2/3 modules. */
   update(dt, frameContext = {}) {
     if (!this._mounted) return;
+    const safeDt = Math.min(Math.max(dt || 0, 0), 0.1);
+    const focusPos = frameContext.playerPos || frameContext.focusPos || frameContext.cameraPos || CONTINENT_PLAYER_SPAWN;
+
     if (this.terrain?.update) {
-      this.terrain.update(dt, frameContext.cameraPos || frameContext.focusPos || CONTINENT_PLAYER_SPAWN);
+      this.terrain.update(dt, frameContext.cameraPos || focusPos);
     }
+
+    this._elapsedSec += safeDt;
+    this._cullUpdateAccum += safeDt;
+    if (this._fallbackScanTimes.length && this._elapsedSec >= this._fallbackScanTimes[0]) {
+      this._fallbackScanTimes.shift();
+      this._cullScanPending = true;
+    }
+    if (this._cullScanPending) {
+      this._cullScanCooldown -= safeDt;
+      if (this._cullScanCooldown <= 0) {
+        this._cullScanPending = false;
+        const added = this._scanCullTargets();
+        if (added > 0) this._updateDistanceCulling(focusPos, true);
+      }
+    }
+    this._updateDistanceCulling(focusPos, false);
+
     for (const mod of this.modules.values()) {
       if (typeof mod?.update === "function") {
         mod.update(dt, frameContext);
@@ -280,12 +491,13 @@ export class CentralContinentHub {
   }
 
   getOccluders() {
-    const out = [];
+    // Only raycast against the nearby low-poly terrain chunks!
+    // All Wave 2/3 buildings, arches & piers are already handled in <0.02ms by analytical `buildingColliders` OBBs;
+    // pushing millions of GLB triangles into `THREE.Raycaster.intersectObjects()` every frame causes massive CPU stalls!
     if (this.terrain?.getNearOccluders) {
-      out.push(...this.terrain.getNearOccluders());
+      return this.terrain.getNearOccluders();
     }
-    if (this.occluders.length) out.push(...this.occluders);
-    return out;
+    return [];
   }
 
   getDebugSummary() {
@@ -294,6 +506,11 @@ export class CentralContinentHub {
       mounted: this._mounted,
       districts: CONTINENT_DISTRICTS.length,
       mountedModules: Array.from(this.modules.keys()),
+      cullStats: {
+        totalTracked: this._cullRecords.length,
+        visible: this._lastVisibleCullCount,
+        shadowCasters: this._lastShadowCullCount,
+      },
       terrainStats: this.terrain?.getStats?.() || null,
     };
   }

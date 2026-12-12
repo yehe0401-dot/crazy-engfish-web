@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T14:59:33.561Z",
-      "gitBranch": "gemini/continent-b2-harbor-shipyard",
-      "gitSha": "891fb8c",
-      "gitFullSha": "891fb8ce9c7c44271f9226011d178d076cde6e98",
+      "generatedAt": "2026-12-12T15:15:11.425Z",
+      "gitBranch": "gemini/perf-continent-60fps",
+      "gitSha": "ba527f4",
+      "gitFullSha": "ba527f499b9fd958f6c1af6c657f5cf646f645ee",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 42116.1,
-      "taptapH5TotalMb": 41.13,
+      "taptapH5TotalKb": 42127.9,
+      "taptapH5TotalMb": 41.14,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 37622.8,
       "taptapH5FileCount": 262,
-      "wechatStaticKb": 4493.3,
+      "wechatStaticKb": 4505.1,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2772.9,
-        "root": 169.7
+        "src": 2783.8,
+        "root": 170.7
       },
       "wechatFileCount": 183,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-107",
+          "title": "中央大陆 V2 专项 60 FPS 性能优化：GLB 并发去重与共享 GPU 材质/几何 + 剔除百万面镜头射线 + 四级视距与动态阴影裁剪 + 半频阴影图与 1/4 分辨率 Bloom",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/perf-continent-60fps"
+        },
+        {
           "id": "ISSUE-104",
           "title": "中央大陆 V2（Wave 2A · Batch 2）：阳光大沙滩、深水港与四阶段运转造船厂（18 套 Wave 1B CC0 GLB 装配 + 码头可走碰撞 + Wave 3 NPC 买船出海接口）",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/continent-b1-terrain-ocean"
-        },
-        {
-          "id": "ISSUE-101",
-          "title": "聚焦中央大陆 V2 开发模式：清空全部外海岛屿、程序化大陆、海礁、漂浮恶鱼/水面鱼群影与打捞杂物",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/focus-clear-ocean-clutter"
         }
       ]
     },
@@ -5506,22 +5506,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/continent-b2-harbor-shipyard",
-    "gitSha": "891fb8c",
-    "gitFullSha": "891fb8ce9c7c44271f9226011d178d076cde6e98",
+    "gitBranch": "gemini/perf-continent-60fps",
+    "gitSha": "ba527f4",
+    "gitFullSha": "ba527f499b9fd958f6c1af6c657f5cf646f645ee",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 42116.1,
-    "taptapH5TotalMb": 41.13,
+    "taptapH5TotalKb": 42127.9,
+    "taptapH5TotalMb": 41.14,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 37622.8,
     "taptapH5FileCount": 262,
-    "wechatStaticKb": 4493.3,
+    "wechatStaticKb": 4505.1,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2772.9,
-      "root": 169.7
+      "src": 2783.8,
+      "root": 170.7
     },
     "wechatFileCount": 183,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5530,6 +5530,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T14:59:33.561Z"
+    "generatedAt": "2026-12-12T15:15:11.425Z"
   }
 }

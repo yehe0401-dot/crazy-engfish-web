@@ -10,7 +10,41 @@ import { enhanceStylizedMaterial } from "./stylizedMaterials.js";
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
-const cache = new Map();
+
+// Deduplicated caches:
+// 1) rawGltfPromises: every unique `.glb` URL is fetched & Meshopt/WebP decoded AT MOST ONCE!
+// 2) templatePromises: stylized base templates (independent of per-instance `scale`/`scaleX`)
+//    share GPU geometries, textures & compiled shaders across all instances!
+const rawGltfPromises = new Map();
+const templatePromises = new Map();
+
+// Limit concurrent network + Meshopt/WebP decode pressure so 30+ unique GLBs never stall frame 0
+const MAX_CONCURRENT_GLB_DECODES = 4;
+let _activeDecodes = 0;
+const _decodeQueue = [];
+
+function enqueueDecode(taskFn) {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      _activeDecodes++;
+      Promise.resolve()
+        .then(taskFn)
+        .then(resolve, reject)
+        .finally(() => {
+          _activeDecodes = Math.max(0, _activeDecodes - 1);
+          if (_decodeQueue.length > 0 && _activeDecodes < MAX_CONCURRENT_GLB_DECODES) {
+            const next = _decodeQueue.shift();
+            if (next) next();
+          }
+        });
+    };
+    if (_activeDecodes < MAX_CONCURRENT_GLB_DECODES) run();
+    else _decodeQueue.push(run);
+  });
+}
+
+// Small/clutter props never need expensive shadow-map draws (they still receive crisp shadows!)
+const NO_CAST_SHADOW_URL_RE = /(wildflower|lush_bush|wooden_fence|wheat_sheaf|wooden_bench|farm_supply|cargo_crates|beach_parasol|street_lamp|sea_reef_boulder)/i;
 
 function ensureSRGB(tex) {
   if (tex && tex.colorSpace !== THREE.SRGBColorSpace) {
@@ -19,84 +53,136 @@ function ensureSRGB(tex) {
   }
 }
 
-function stylizeModel(root, { toon = false } = {}) {
+function stylizeModel(root, { toon = false, castShadow = true, receiveShadow = true } = {}) {
   const gradientMap = getToonGradient();
+  const matCache = new Map();
+  let hasSkinned = false;
   root.traverse((obj) => {
+    if (obj.isSkinnedMesh) hasSkinned = true;
     if (!obj.isMesh) return;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
+    obj.castShadow = castShadow;
+    obj.receiveShadow = receiveShadow;
     const oldMat = obj.material;
     if (!oldMat) return;
     const enhance = (m) => {
+      if (matCache.has(m)) return matCache.get(m);
       // VISUAL_P1-1: Kenney "colormap" albedo atlases are sRGB — make it explicit (no washed-out GLBs).
       ensureSRGB(m.map);
       ensureSRGB(m.emissiveMap);
+      let out;
       if (toon) {
-        return enhanceStylizedMaterial(new THREE.MeshToonMaterial({
+        out = enhanceStylizedMaterial(new THREE.MeshToonMaterial({
           color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
           map: m.map || null,
           gradientMap,
           side: m.side ?? THREE.FrontSide,
         }));
+      } else {
+        // Keep crisp PBR/stylized material, tune roughness for clean Wind Waker HD look
+        const cloned = m.clone();
+        if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
+        if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
+        // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)
+        out = enhanceStylizedMaterial(cloned, { rim: 0.3, ao: 0.18, aoHeight: 0.6 });
       }
-      // Keep crisp PBR/stylized material, tune roughness for clean Wind Waker HD look
-      const cloned = m.clone();
-      if ("roughness" in cloned) cloned.roughness = Math.max(0.55, cloned.roughness ?? 0.75);
-      if ("metalness" in cloned) cloned.metalness = Math.min(0.18, cloned.metalness ?? 0.05);
-      // Unified warm-sun / cool-shadow + rim + contact AO (shares the Sky IBL fill with the world)
-      return enhanceStylizedMaterial(cloned, { rim: 0.3, ao: 0.18, aoHeight: 0.6 });
+      matCache.set(m, out);
+      return out;
     };
     obj.material = Array.isArray(oldMat) ? oldMat.map(enhance) : enhance(oldMat);
   });
+  return hasSkinned;
+}
+
+function fetchRawGltf(url) {
+  if (rawGltfPromises.has(url)) return rawGltfPromises.get(url);
+  const p = enqueueDecode(() => loader.loadAsync(url)).catch((err) => {
+    console.warn("GLB load skipped:", url, err?.message || err);
+    return null;
+  });
+  rawGltfPromises.set(url, p);
+  return p;
+}
+
+function cloneTemplate(entry, scale, scaleX) {
+  if (!entry || !entry.wrapper) return null;
+  const cloned = entry.hasSkinned ? cloneSkinned(entry.wrapper) : entry.wrapper.clone(true);
+  if (scale !== 1 || scaleX !== 1) {
+    cloned.scale.set(scale * scaleX, scale, scale);
+  }
+  cloned.userData.animations = entry.animations || [];
+  cloned.userData._hasSkinned = entry.hasSkinned;
+  return cloned;
 }
 
 /**
  * Loads a real sculpted .glb model from ./assets/models/kenney/<fileName> (or any path),
- * centers its XZ pivot, aligns bottom to y=0, and scales cleanly.
+ * deduplicates concurrent fetches/Meshopt decodes, shares GPU geometry/textures/shaders across
+ * all clones, aligns bottom to y=0 (unless `preservePivot: true`), and scales cleanly.
  */
-export async function loadGLB(url, { targetHeight = null, targetLength = null, scale = null, scaleX = 1, toon = false, rotY = 0, preservePivot = false } = {}) {
-  const cacheKey = `${url}|${targetHeight}|${targetLength}|${scale}|${scaleX}|${toon}|${rotY}|${preservePivot}`;
-  if (cache.has(cacheKey)) {
-    const cached = cache.get(cacheKey);
-    if (!cached) return null;
-    const cloned = cloneSkinned(cached);
-    cloned.userData.animations = cached.userData.animations || [];
-    return cloned;
+export async function loadGLB(
+  url,
+  {
+    targetHeight = null,
+    targetLength = null,
+    scale = null,
+    scaleX = 1,
+    toon = false,
+    rotY = 0,
+    preservePivot = false,
+    castShadow = null,
+    receiveShadow = true,
+  } = {}
+) {
+  const effectiveCastShadow = castShadow === null ? !NO_CAST_SHADOW_URL_RE.test(url) : Boolean(castShadow);
+  // Base cache key excludes per-instance `scale`/`scaleX` so different scales share 1 GPU geometry + material set!
+  const baseKey = `${url}|${targetHeight}|${targetLength}|${toon}|${rotY}|${preservePivot}|${effectiveCastShadow}|${receiveShadow}`;
+  const reqScale = scale ?? 1;
+
+  let entryPromise = templatePromises.get(baseKey);
+  if (!entryPromise) {
+    entryPromise = (async () => {
+      const gltf = await fetchRawGltf(url);
+      if (!gltf || !gltf.scene) return null;
+      // Clone from raw scene only when multiple base variants share one raw URL
+      let hasRawSkin = false;
+      gltf.scene.traverse((o) => { if (o.isSkinnedMesh) hasRawSkin = true; });
+      const model = hasRawSkin ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
+      const hasSkinned = stylizeModel(model, {
+        toon,
+        castShadow: effectiveCastShadow,
+        receiveShadow,
+      });
+      if (rotY) model.rotation.y = rotY;
+      model.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      let normScale = 1;
+      if (targetHeight && size.y > 0.001) normScale = targetHeight / size.y;
+      else if (targetLength && Math.max(size.x, size.z) > 0.001) normScale = targetLength / Math.max(size.x, size.z);
+
+      if (normScale !== 1) {
+        model.scale.multiplyScalar(normScale);
+      }
+      if (!preservePivot) {
+        model.position.set(-center.x * normScale, -box.min.y * normScale, -center.z * normScale);
+      }
+
+      const wrapper = new THREE.Group();
+      wrapper.add(model);
+      const animations = gltf.animations || [];
+      wrapper.userData.animations = animations;
+      return { wrapper, hasSkinned, animations };
+    })();
+    templatePromises.set(baseKey, entryPromise);
   }
-  try {
-    const gltf = await loader.loadAsync(url);
-    const model = gltf.scene;
-    stylizeModel(model, { toon });
-    if (rotY) model.rotation.y = rotY;
-    model.updateMatrixWorld(true);
 
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    let s = scale ?? 1;
-    if (targetHeight && size.y > 0.001) s = targetHeight / size.y;
-    else if (targetLength && Math.max(size.x, size.z) > 0.001) s = targetLength / Math.max(size.x, size.z);
-
-    model.scale.set(model.scale.x * s * scaleX, model.scale.y * s, model.scale.z * s);
-    if (!preservePivot) {
-      model.position.set(-center.x * s * scaleX, -box.min.y * s, -center.z * s);
-    }
-
-    const wrapper = new THREE.Group();
-    wrapper.add(model);
-    wrapper.userData.animations = gltf.animations || [];
-    cache.set(cacheKey, wrapper);
-    const cloned = cloneSkinned(wrapper);
-    cloned.userData.animations = wrapper.userData.animations;
-    return cloned;
-  } catch (err) {
-    console.warn("GLB load skipped:", url, err?.message || err);
-    cache.set(cacheKey, null);
-    return null;
-  }
+  const entry = await entryPromise;
+  return cloneTemplate(entry, reqScale, scaleX);
 }
 
 export function loadOptionalGLB(url, opts = {}) {

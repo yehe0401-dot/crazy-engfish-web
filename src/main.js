@@ -6526,6 +6526,12 @@ function tick() {
       });
   speedLines.render(dt, speedFeedbackState);
 
+  // Throttle sun shadow-map redraw to every 2nd frame on Central Continent V2 (halves shadow GPU cost at 60 FPS)
+  if (CENTRAL_CONTINENT_V2_ENABLED && renderer.shadowMap.enabled) {
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = ((renderer.info?.render?.frame || 0) & 1) === 0;
+  }
+
   if (core.cinemaPost && core.cinemaPost.enabled) {
     core.cinemaPost.render(scene, camera, {
       dayFactor: sky.dayFactor,

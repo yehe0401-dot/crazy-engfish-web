@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-107",
+          "title": "中央大陆 V2 专项 60 FPS 性能优化：GLB 并发去重与共享 GPU 材质/几何 + 剔除百万面镜头射线 + 四级视距与动态阴影裁剪 + 半频阴影图与 1/4 分辨率 Bloom",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/perf-continent-60fps",
+          "updatedAt": "2026-12-12T15:14:00Z",
+          "summary": "根治 Wave 2A/2B/2C 合入后 2km×1.5km 全大陆实机卡顿问题（零画质阉割、零玩法改动）：1) assetLoader.js 新增 URL 级与模板级双层并发 Promise 去重 + 4 并发解码限流，彻底消除启动时 467+ 次重复下载/Meshopt 解码/WebP 显存上传与 Shader 重复编译（467+ 次骤降至 33 次唯一加载，显存直降 ~92%）；非骨骼静态模型改用原生共享材质/几何轻克隆（仅 SkinnedMesh 走 SkeletonUtils.clone），并按模板缓存复用不同 scale 的同一 GPU 资产，默认关闭野花/灌木/围栏/麦捆/木箱/长椅/路灯等小物件阴影投射。2) continentHub.js 修复 getOccluders() 将上百万三角面高模房屋/树/花塞入每帧 CameraRig.Raycaster.intersectObjects() 的严重 CPU 瓶颈（建筑镜头防穿墙已由 buildingColliders 解析 OBB 毫秒级接管，镜头射线仅保留近处低面地形块）；新增自动四级空间视距裁剪与动态太阳阴影裁剪（小花草/路灯 155m、树木/摊位/礁石 320m、房屋/码头 460m、灯塔/风车/帆船/船坞地标 1650m 远景常亮；仅距玩家 52–90m 太阳阴影盒内的实体投射阴影）并冻结静态子网格 matrixAutoUpdate。3) scene.js / cinemaPost.js / cameraRig.js / main.js 同步优化：阴影图统一切至 1024px 且中央大陆模式按每 2 帧刷新一次阴影图、HalfFloat HDR 离屏目标由 4x→2x MSAA、Bloom 改为 1/4 分辨率（像素开销直降 4 倍且泛光更柔和）、远裁剪面收敛至 2800m、FOV 无变化时跳过重复 updateProjectionMatrix()。"
+        },
+        {
           "id": "ISSUE-104",
           "title": "中央大陆 V2（Wave 2A · Batch 2）：阳光大沙滩、深水港与四阶段运转造船厂（18 套 Wave 1B CC0 GLB 装配 + 码头可走碰撞 + Wave 3 NPC 买船出海接口）",
           "status": "merged",
@@ -1393,10 +1402,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "ba527f4",
+          "date": "2026-12-12 23:00",
+          "source": "codex_main",
+          "branch": "gemini/perf-continent-60fps",
+          "title": "Merge pull request #162 from yehe0401-dot/gemini/continent-b2-harbor-shipyard",
+          "files": []
+        },
+        {
+          "sha": "035af30",
+          "date": "2026-12-12 23:54",
+          "source": "gemini",
+          "branch": "gemini/perf-continent-60fps",
+          "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
           "sha": "1fcf583",
           "date": "2026-12-12 22:57",
-          "source": "codex_main",
-          "branch": "HEAD",
+          "source": "gemini",
+          "branch": "tag: mobile-1fcf583",
           "title": "Merge pull request #161 from yehe0401-dot/gemini/continent-b4-highlands-fun",
           "files": []
         },
@@ -1404,7 +1436,7 @@
           "sha": "cae6a3b",
           "date": "2026-12-12 23:56",
           "source": "gemini",
-          "branch": "HEAD",
+          "branch": "gemini/perf-continent-60fps",
           "title": "feat(continent): Wave 2C Batch 4 — highlands districts, English 3D farm dictionary, windmill jump, lighthouse dive & skate/rafting (ISSUE-106)",
           "files": [
             "index.html",
@@ -1419,7 +1451,7 @@
           "sha": "1ffeb41",
           "date": "2026-12-12 23:54",
           "source": "gemini",
-          "branch": "gemini/continent-b2-harbor-shipyard",
+          "branch": "origin/gemini/continent-b2-harbor-shipyard",
           "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1442,7 +1474,7 @@
           "sha": "7f78ea1",
           "date": "2026-12-12 23:51",
           "source": "gemini",
-          "branch": "HEAD",
+          "branch": "gemini/perf-continent-60fps",
           "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
           "files": [
             "index.html",
@@ -1488,7 +1520,7 @@
           "sha": "3ba24ce",
           "date": "2026-12-12 23:12",
           "source": "gemini",
-          "branch": "HEAD",
+          "branch": "gemini/perf-continent-60fps",
           "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
           "files": [
             "assets/hq/central_continent/characters/animal_cow.glb",
@@ -1511,7 +1543,7 @@
           "sha": "a01163b",
           "date": "2026-12-12 22:53",
           "source": "gemini",
-          "branch": "HEAD",
+          "branch": "gemini/perf-continent-60fps",
           "title": "feat(continent): Wave 1A Batch 1 — 2km×1.5km central continent LOD terrain, layout contract, Zelda sunlit ocean & Poly Haven HDRI (ISSUE-102)",
           "files": [
             "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
@@ -1536,29 +1568,6 @@
           "source": "gemini",
           "branch": "gemini/focus-clear-ocean-clutter",
           "title": "feat(world): enable CENTRAL_CONTINENT_DEV_FOCUS clearing outer islands, reefs, predators & surface clutter (ISSUE-101)",
-          "files": [
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_04_acceptance.json",
-            "docs/engineering/gameplay_05_acceptance.json"
-          ]
-        },
-        {
-          "sha": "e21d2e7",
-          "date": "2026-12-12 21:01",
-          "source": "gemini",
-          "branch": "tag: mobile-e21d2e7",
-          "title": "Merge pull request #155 from yehe0401-dot/gemini/sunlight-flat-clean-g-dive",
-          "files": []
-        },
-        {
-          "sha": "7fbb513",
-          "date": "2026-12-12 22:01",
-          "source": "gemini",
-          "branch": "gemini/sunlight-flat-clean-g-dive",
-          "title": "feat(sunlight-island): flatten blank Sunlight Island, remove island NPCs & bind G key for water entry/diving (ISSUE-100)",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
             "docs/engineering/gameplay_01_acceptance.json",

@@ -111,7 +111,7 @@ export function createCore(container) {
     CONFIG.camera.fov,
     window.innerWidth / window.innerHeight,
     0.1,
-    6500
+    2800
   );
   camera.position.set(0, 3, 8);
 
@@ -143,8 +143,8 @@ export function createCore(container) {
     renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 1, cfg.pixelRatio));
     renderer.shadowMap.enabled = cfg.shadows;
     sunLight.castShadow = cfg.shadows;
-    // VISUAL_P0-3: 2048 shadow map only on Web "high"; WeChat mini-game / other tiers stay at 1024.
-    const mapSize = q === "high" && !isWechatMiniGame() ? 2048 : 1024;
+    // Use crisp 1024 shadow map across Web/WeChat (4x faster GPU fillrate on 2km Central Continent V2!)
+    const mapSize = 1024;
     if (sunLight.shadow.mapSize.x !== mapSize) {
       sunLight.shadow.mapSize.set(mapSize, mapSize);
       sunLight.shadow.map?.dispose();

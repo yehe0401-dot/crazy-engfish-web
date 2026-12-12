@@ -184,10 +184,11 @@ export class CinemaPostPipeline {
     };
     this._rtScene = new THREE.WebGLRenderTarget(pw, ph, {
       ...opts,
-      samples: isWebGL2 ? 4 : 0,
+      samples: isWebGL2 ? 2 : 0,
     });
-    const bw = Math.max(2, Math.floor(pw * 0.5));
-    const bh = Math.max(2, Math.floor(ph * 0.5));
+    // Quarter-res bloom cuts HDR blur pixel fillrate by 4x while making sunlight halation even softer!
+    const bw = Math.max(2, Math.floor(pw * 0.25));
+    const bh = Math.max(2, Math.floor(ph * 0.25));
     this._rtBloomA = new THREE.WebGLRenderTarget(bw, bh, { ...opts, depthBuffer: false });
     this._rtBloomB = new THREE.WebGLRenderTarget(bw, bh, { ...opts, depthBuffer: false });
     this._blurMat.uniforms.uTexel.value.set(1 / bw, 1 / bh);

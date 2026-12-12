@@ -291,8 +291,11 @@ export class CameraRig {
 
     const activeSurfFov = this.mode === "firstperson_sail" ? this.surfFovOffset : 0;
     const targetFov = (this.mode === "firstperson" ? C.fov + 4 : C.fov) + activeSurfFov - this.fovPulse * C.chargeFovDrop;
-    cam.fov = lerp(cam.fov, targetFov, 1 - Math.exp(-8 * dt));
-    cam.updateProjectionMatrix();
+    const nextFov = lerp(cam.fov, targetFov, 1 - Math.exp(-8 * dt));
+    if (Math.abs(nextFov - cam.fov) > 0.005 || this.snapNext) {
+      cam.fov = nextFov;
+      cam.updateProjectionMatrix();
+    }
     this.snapNext = false;
   }
 }
