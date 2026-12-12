@@ -5,8 +5,9 @@
     "core": "通过捕鱼获得英语，通过英语创造世界。",
     "positioning": "全年龄海洋开放世界、英语学习、岛屿经营与玩家自由创造。",
     "platforms": [
+      "TapTap 创意工坊 H5 (主目标 · 300MB)",
       "Web",
-      "微信小游戏"
+      "微信小游戏 (可选独立版)"
     ],
     "studioEntry": "studio/index.html",
     "aiRoles": {
@@ -17,7 +18,7 @@
     "permanentDecisions": [
       "1. 产品定位与受众：3D 海洋开放世界·休闲捕鱼·英语语义创造·岛屿经营·生活模拟·轻度四人合作，全年龄友好（无酒精、无赌博、无强制社交、无语法惩罚）。",
       "2. 五大设计支柱：自由（FREEDOM）、发现（DISCOVERY）、创造（CREATION）、生活（LIVING_WORLD）、分享（SHARING），禁止强制线性任务、人物等级限制与工具人 NPC。",
-      "3. 双平台与微信 4MB 红线：Web 与微信小游戏独立发行；公共玩法算法保持可移植；微信主包严格 <= 4,000,000 B（4096 KB），studio/、showcase/、workbench/、docs/、tools/ 严禁进入 sw.js 与微信主包。",
+      "3. 主平台 TapTap 创意工坊 H5（300 MB 红线）：主线面向 TapTap 创意工坊 H5（上限 300 MB、纯单机零外部联网、全简中、唯一激励视频广告）与 Web 独立发行；微信小游戏 4 MB 降级为可选独立压缩版不阻塞主线；studio/、showcase/、workbench/、docs/、tools/ 严禁进入 sw.js 与运行时包。",
       "4. 仓库隐私与分支隔离：源码私仓 yehe0401-dot/crazy-fishing-world 保持 Private；Gemini 仅用 gemini/*，Codex 仅用 codex/*，严禁覆写 main、自动合并或部署未验证构建。",
       "5. 三条数据与存档铁律：一实体一权威态、资源变更事务化+事件去重、本地严格保留 3 个独立离线存档槽与损坏恢复（严禁自动毁灭性重置）。",
       "6. 四人共享世界与生态一致：单世界最多 4 名真实玩家（房主计入），共享同一鱼群、矿石、海怪与岛民生态；严禁为每名玩家独立复制生态。",
@@ -26,7 +27,7 @@
       "9. 轻量本地语义造物与深海赋灵：本地语义组合（禁止实时 LLM / AI 生成模型 / 任意代码执行），保留真实语义顺序；浅海造物、深海获取完整表达并复用通用行为模组。",
       "10. 守岛挑战与最终恶龙规则：守岛严格为三波恶鱼 + 三单词捕鱼（无第四波或终结撞击）；最终恶龙区域解锁前可见可探索、无空气墙，开战需有效线索。",
       "11. 两条永久开发测试指令：仅保留精确匹配 #boss（测试金币）与 #boss+evething（全图鉴与知识权限，绝不伪造捕获/皇冠/成就/所有权）；禁用旧无 # boss 入口；服务端严禁信任客户端开发标记。",
-      "12. 美术冻结与共享资产契约：阳光岛为美术标杆；23 种以上造物使用多部件共享预制体与统一空间物理碰撞；专项美术冻结已由负责人解除（freezeArtUpgrade: false），按已批准的 VISUAL_P0..P3 3D 视觉整改方案升级，同时守住 4MB 包体、微信兼容与 ART/PHY 门禁。",
+      "12. 高质感 3D 美术重建与画质底线：阳光岛为美术标杆；严禁简单球体/圆柱/圆锥代码拼凑角色、建筑与植被；已全面解除美术冻结与 4MB 阻塞（freezeArtUpgrade: false），走 Blender 5.3 / Poly Haven / Sketchfab / Tripo + HDRI + gltf-transform.cmd WebP/Meshopt 管线并守住 ART/PHY 门禁。",
       "13. 真实验收纪律与待批边界：严格区分 L0–L5 与四态（PASS / FAIL / BLOCKED / NOT_RUN）；未获负责人批准的正式经济/掉落/联机归属（如 PENDING-001..007）不得擅自定稿，人工实机验收仅由负责人确认。"
     ],
     "engineeringHistory": [
@@ -38,7 +39,7 @@
       "BATCH_06",
       "BATCH_07"
     ],
-    "developmentEfficiencyV2": "# DEVELOPMENT_EFFICIENCY_V2\r\n\r\n> 本节为《疯狂捉英鱼 / Crazy EngFish》永久开发提效与执行规范（V2）。所有后续会话与 AI Agent 必须直接从本节读取并执行，无需在工单中重复粘贴全仓背景。\r\n\r\n## AI 协作角色分工（GPT / Ant / Gemini）\r\n- **GPT**：策划与规则（游戏设计总纲、玩法规则、经济与决策边界维护）\r\n- **Ant**：代码设计与审查（技术方案设计、单任务拆分、代码审查与验收把关）\r\n- **Gemini**：代码执行与素材生产（按最小作用域高效编码、自动化验证与 3D/音画资产生产）\r\n\r\n## 配额分级与超时守卫（Quota & Timeout Rules）\r\n- **外部 CLI 与轻量模型优先**：优先使用外部 Gemini / Codex CLI 执行编码与批量任务；小任务、单文件查询、简单校验优先使用 `flash`（或轻量模型），仅复杂架构/多模块联调使用主力模型，严禁浪费高配额模型执行机械检索。\r\n- **严格超时上限**：单条 shell 命令严格 `<= 90s`；浏览器/Playwright 操作严格 `<= 120s`；严禁交互式阻塞等待。\r\n- **最小 DoD（Minimal Definition of Done）**：仅修改当前单任务允许范围内的文件、重建对应索引并跑通对应门禁；严禁顺手重构无关代码、严禁擅自生成未要求的 Excel 或 ZIP。\r\n\r\n## 13 条永久执行规则（13 Execution Rules）\r\n1. **单任务单上下文**：每次只执行一个明确系统与任务（优先通过 Studio 导出 00–12 标准交接），禁止全仓盲扫无关历史报告。\r\n2. **先读规范再动手**：动代码前依次确认 `AGENTS.md`（含本节与 `PERMANENT_DEVELOPMENT_RULES`）、`GAME_DESIGN_MASTER.md` 及目标系统源码与当前 Git SHA。\r\n3. **修改边界与隔离**：严禁未授权改动 `src/` 正式玩法或把 `studio/`、`showcase/`、`workbench/`、`docs/`、`tools/` 打入 `sw.js` 与微信 4MB 静态包。\r\n4. **外部 CLI 与 Flash 优先**：高并发/批处理优先外部 Gemini/Codex；小改动与快速查验优先 `flash` 降本提效。\r\n5. **90s / 120s 超时红线**：所有 shell 命令 `<= 90s`，浏览器/Playwright 检查 `<= 120s`，超时立即中止并如实上报。\r\n6. **最小 DoD 交付**：只交付当前任务要求的代码、索引与验证结果，不额外产生 Excel/ZIP 等未指定产物。\r\n7. **仓库与分支铁律**：私仓 `yehe0401-dot/crazy-fishing-world` 保持 Private；Gemini 仅推 `gemini/*`，Codex 仅推 `codex/*`，严禁碰 `main`、严禁自动合并或擅自发布。\r\n8. **微信生态兼容性前置**：改写运行时代码前必查微信官方 API 与 `<= 4,000,000 B`（4096 KB）主包红线，Web 与微信独立发行、公共算法保持可移植。\r\n9. **单一权威引擎与未批冻结**：捕鱼/冲浪/知识/结算保持单一权威引擎；未获负责人批准的数值（如 `PENDING-001..007`）继续保持 `PENDING`。\r\n10. **阶段与阻塞严格解耦**：8 态阶段（`DESIGN | TECH_DESIGN | ASSETS | DEVELOPMENT | PLAYABLE | REVIEW | ACCEPTED | RELEASED`）与独立阻塞布尔 `blocked` + `blockerReason` 分离，绝不用阻塞覆盖 `stage`，绝不将未实现系统标为 `PLAYABLE`。\r\n11. **诚实四态与禁假数据**：测试仅允许 `PASS / FAIL / BLOCKED / NOT_RUN`（及 `HUMAN_ART_REVIEW`），禁止虚假完成百分比、假截图或假 FPS。\r\n12. **实机测试主动提醒（`REAL_DEVICE_TEST`）**：每次开发交付末尾必须附带 `【以下内容需要您进行实机测试】`（测试项、步骤、预期结果）；`manualAcceptance`（`PENDING / ACCEPTED / REJECTED`）仅由项目负责人在实机验证后裁定。\r\n13. **标准 00–12 交接闭环**：跨会话/跨 AI 交接必须使用 Studio 导出的 00–12 标准 Markdown，确保版本快照、阻塞、素材与验收证据真实同步。",
+    "developmentEfficiencyV2": "# DEVELOPMENT_EFFICIENCY_V2\r\n\r\n> 本节为《疯狂捉英鱼 / Crazy EngFish》永久开发提效与执行规范（V2）。所有后续会话与 AI Agent 必须直接从本节读取并执行，无需在工单中重复粘贴全仓背景。\r\n\r\n## AI 协作角色分工（GPT / Ant / Gemini）\r\n- **GPT**：策划与规则（游戏设计总纲、玩法规则、经济与决策边界维护）\r\n- **Ant**：代码设计与审查（技术方案设计、单任务拆分、代码审查与验收把关）\r\n- **Gemini**：代码执行与素材生产（按最小作用域高效编码、自动化验证与 3D/音画资产生产）\r\n\r\n## 配额分级与超时守卫（Quota & Timeout Rules）\r\n- **外部 CLI 与轻量模型优先**：优先使用外部 Gemini / Codex CLI 执行编码与批量任务；小任务、单文件查询、简单校验优先使用 `flash`（或轻量模型），仅复杂架构/多模块联调使用主力模型，严禁浪费高配额模型执行机械检索。\r\n- **严格超时上限**：单条 shell 命令严格 `<= 90s`；浏览器/Playwright 操作严格 `<= 120s`；严禁交互式阻塞等待。\r\n- **最小 DoD（Minimal Definition of Done）**：仅修改当前单任务允许范围内的文件、重建对应索引并跑通对应门禁；严禁顺手重构无关代码、严禁擅自生成未要求的 Excel 或 ZIP。\r\n\r\n## 13 条永久执行规则（13 Execution Rules）\r\n1. **单任务单上下文**：每次只执行一个明确系统与任务（优先通过 Studio 导出 00–12 标准交接），禁止全仓盲扫无关历史报告。\r\n2. **先读规范再动手**：动代码前依次确认 `AGENTS.md`（含本节与 `PERMANENT_DEVELOPMENT_RULES`）、`GAME_DESIGN_MASTER.md` 及目标系统源码与当前 Git SHA。\r\n3. **修改边界与隔离**：严禁未授权改动 `src/` 正式玩法或把 `studio/`、`showcase/`、`workbench/`、`docs/`、`tools/` 打入 `sw.js` 与 TapTap H5 / Web 运行时包。\r\n4. **提效省 Token 与本机工具链**：Windows 命令行统一调用 `npm.cmd`、`npx.cmd`、`gltf-transform.cmd`、`ast-grep.cmd`，高噪声命令优先用 `rtk` 压缩日志；日常代码迭代跑完静态校验/回归门禁即可交付负责人实机验收，**不由 AI 反复跑耗时浏览器 E2E**（仅重大 3D 美术原型做关键视角画面核验）。\r\n5. **90s / 120s 超时红线**：所有 shell 命令 `<= 90s`，浏览器/Playwright 检查 `<= 120s`，超时立即中止并如实上报。\r\n6. **最小 DoD 交付**：只交付当前任务要求的代码、索引与验证结果，不额外产生 Excel/ZIP 等未指定产物。\r\n7. **仓库与分支铁律**：私仓 `yehe0401-dot/crazy-fishing-world` 保持 Private；Gemini 仅推 `gemini/*`，Codex 仅推 `codex/*`，严禁覆写 `main` 或擅自发布未验证构建（合并仅在负责人明确授权下通过 PR 完成）。\r\n8. **TapTap H5 300 MB 主平台与画质底线前置**：主线研发遵循 TapTap 创意工坊 H5（`≤ 300 MB`、纯单机零外联、全简中、`gltf-transform.cmd` WebP/Meshopt 压缩）及真实 3D 资产底线（严禁球体/圆柱/圆锥代码拼凑角色与建筑）；微信 4 MB 降级为可选独立发行包参考，不再阻塞主线。\r\n9. **单一权威引擎与未批冻结**：捕鱼/冲浪/知识/结算保持单一权威引擎；未获负责人批准的数值（如 `PENDING-001..007`）继续保持 `PENDING`。\r\n10. **阶段与阻塞严格解耦**：8 态阶段（`DESIGN | TECH_DESIGN | ASSETS | DEVELOPMENT | PLAYABLE | REVIEW | ACCEPTED | RELEASED`）与独立阻塞布尔 `blocked` + `blockerReason` 分离，绝不用阻塞覆盖 `stage`，绝不将未实现系统标为 `PLAYABLE`。\r\n11. **诚实四态与禁假数据**：测试仅允许 `PASS / FAIL / BLOCKED / NOT_RUN`（及 `HUMAN_ART_REVIEW`），禁止虚假完成百分比、假截图或假 FPS。\r\n12. **实机测试主动提醒（`REAL_DEVICE_TEST`）**：每次开发交付末尾必须附带 `【以下内容需要您进行实机测试】`（测试项、步骤、预期结果）；`manualAcceptance`（`PENDING / ACCEPTED / REJECTED`）仅由项目负责人在实机验证后裁定。\r\n13. **标准 00–12 交接闭环**：跨会话/跨 AI 交接必须使用 Studio 导出的 00–12 标准 Markdown，确保版本快照、阻塞、素材与验收证据真实同步。",
     "stages": [
       "DESIGN",
       "TECH_DESIGN",
@@ -51,17 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T11:51:11.010Z",
-      "gitBranch": "gemini/zelda-art-reboot-v2-complete",
-      "gitSha": "3b6a596",
-      "gitFullSha": "3b6a596eccf6125189abc3ad9ed4556cd1cb8342",
-      "wechatStaticKb": 4014.9,
+      "generatedAt": "2026-12-12T12:08:02.949Z",
+      "gitBranch": "gemini/repo-taptap-h5-policy",
+      "gitSha": "65cea39",
+      "gitFullSha": "65cea397c1ac0f11215c63d40a5652cbce677dab",
+      "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
+      "taptapH5TotalKb": 6601.3,
+      "taptapH5TotalMb": 6.45,
+      "taptapH5BudgetKb": 307200,
+      "taptapH5HqKb": 2585.7,
+      "taptapH5FileCount": 214,
+      "wechatStaticKb": 4015.6,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2337.6,
-        "root": 162.6
+        "src": 2337.8,
+        "root": 163.2
       },
       "wechatFileCount": 175,
       "stages": [
@@ -163,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-98",
+          "title": "仓库级平台策略切换：正式确立 TapTap 创意工坊 H5（300 MB 上限）为主目标，解除微信 4 MB 主线门禁阻塞并全面对齐《AI 游戏开发总纲领》",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/repo-taptap-h5-policy"
+        },
+        {
           "id": "ISSUE-97",
           "title": "塞尔达式全盘美术重启 V2 完整版（12 项全量交付）：实体体积积云 + 手绘水彩地形与层理青苔悬崖 + 万簇风浪草海 + 手绘鳞瓦半木构藤蔓建筑 + 多峰海拉鲁海山 + 1-4阶红狮子王船首像 + 5类雕花鱼模 + 东方神龙首 + 五大外海岛地标 + 全岛民水手帽与轻盈冒险手账 UI",
           "status": "merged",
@@ -196,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/hq-storybook-cinema-v1"
-        },
-        {
-          "id": "ISSUE-92",
-          "title": "Blender 5.3 雕塑标杆角色「绘本浣熊渔夫」GLB 资产制作与阳光岛实机接入",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/hero-blender-raccoon-glb"
         }
       ]
     },
@@ -310,7 +317,7 @@
         ],
         "verifiedCount": 4,
         "missingCount": 0,
-        "totalBytes": 37967
+        "totalBytes": 38014
       }
     ],
     "worldConfig": {
@@ -3357,7 +3364,7 @@
       "manualAcceptance": "PENDING",
       "statusTag": "总纲已登记（待专项拆解）",
       "designSource": "GAME_DESIGN_MASTER.md (4. 统一美术方向与资产契约)",
-      "designSummary": "总风格：风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。；标杆原则：阳光岛为美术标杆，玩家英语造物必须达到与官方建筑和谐一致的视觉品质，禁止用单球/单方块占位模型。；一体化资产契约：每个模型同时携带稳定语义 ID、稳定资产 ID、贴地/悬浮锚点、共享几何与材质、碰撞元数据、支撑面、导航元数据与行为兼容性；高低画质只调视觉细节，绝不改碰撞与玩法规则。；--",
+      "designSummary": "总风格：塞尔达风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。；标杆与画质硬底线：阳光岛为美术标杆，严禁用简单球体、圆柱、圆锥在代码中拼凑角色、动物、建筑与植被；高质感 3D 场景与角色必须走真实 PBR / 风格化资产管线（Blender 5.3 + Poly Haven / Sketchfab / Tripo 等商业级资产与贴图 + HDRI 环境光 + `gltf-transform.cmd` WebP/Meshopt 瘦身），玩家英语造物同步保持和谐视觉品质。；一体化资产契约：每个模型同时携带稳定语义 ID、稳定资产 ID、贴地/悬浮锚点、共享几何与材质、碰撞元数据、支撑面、导航元数据与行为兼容性；高低画质只调视觉细节，绝不改碰撞与玩法规则。；--",
       "initialResources": "",
       "controls": "",
       "sourceFiles": [
@@ -3366,8 +3373,8 @@
         "docs/engineering/art_direction_v1.md"
       ],
       "rules": [
-        "[总纲规范] 总风格：风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。",
-        "[总纲规范] 标杆原则：阳光岛为美术标杆，玩家英语造物必须达到与官方建筑和谐一致的视觉品质，禁止用单球/单方块占位模型。",
+        "[总纲规范] 总风格：塞尔达风格化 3D 卡通海洋童话（清澈、温暖、明亮、自然、有生活气息、深海具神秘感）。",
+        "[总纲规范] 标杆与画质硬底线：阳光岛为美术标杆，严禁用简单球体、圆柱、圆锥在代码中拼凑角色、动物、建筑与植被；高质感 3D 场景与角色必须走真实 PBR / 风格化资产管线（Blender 5.3 + Poly Haven / Sketchfab / Tripo 等商业级资产与贴图 + HDRI 环境光 + `gltf-transform.cmd` WebP/Meshopt 瘦身），玩家英语造物同步保持和谐视觉品质。",
         "[总纲规范] 一体化资产契约：每个模型同时携带稳定语义 ID、稳定资产 ID、贴地/悬浮锚点、共享几何与材质、碰撞元数据、支撑面、导航元数据与行为兼容性；高低画质只调视觉细节，绝不改碰撞与玩法规则。",
         "[总纲规范] --"
       ],
@@ -3409,7 +3416,7 @@
       "manualAcceptance": "PENDING",
       "statusTag": "总纲已登记（待专项拆解）",
       "designSource": "GAME_DESIGN_MASTER.md (5.1 包体预算与数据铁律)",
-      "designSummary": "包体与性能预算：微信小游戏主包保守红线 `≤ 4,000,000 B`（目标 `≤ 3,200,000 B`），总资源规划 `≤ 30,000,000 B`；移动端目标 `30 FPS`，高端 `60 FPS`。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。；三条数据铁律：一实体一权威态、资源变更事务化+事件去重、三存档隔离与损坏恢复（禁止自动毁灭性重置）。",
+      "designSummary": "包体与性能预算（主目标：TapTap 创意工坊 H5）：；TapTap 创意工坊 H5 官方包体上限：`≤ 300 MB`（`307,200 KB`，纯单机 ZIP 内单顶层目录含 `index.html`，所有资产打入包内由平台免费 CDN 托管）；建议所有高精 GLB 使用 `gltf-transform.cmd`（WebP 贴图 + Meshopt）压至单模型 `< 3 MB`，移动端目标 `30 FPS`、桌面端 `60 FPS`。；可选微信小游戏分支：主包 `≤ 4,000,000 B`（4096 KB）仅在未来制作独立微信小游戏包时另行执行，不再限制或阻塞主线 TapTap H5 / Web 研发。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。；三条数据铁律：一实体一权威态、资源变更事务化+事件去重、三存档隔离与损坏恢复（禁止自动毁灭性重置）。",
       "initialResources": "",
       "controls": "",
       "sourceFiles": [
@@ -3417,7 +3424,9 @@
         "src/state/saveLoad.js"
       ],
       "rules": [
-        "[总纲规范] 包体与性能预算：微信小游戏主包保守红线 `≤ 4,000,000 B`（目标 `≤ 3,200,000 B`），总资源规划 `≤ 30,000,000 B`；移动端目标 `30 FPS`，高端 `60 FPS`。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。",
+        "[总纲规范] 包体与性能预算（主目标：TapTap 创意工坊 H5）：",
+        "[总纲规范] TapTap 创意工坊 H5 官方包体上限：`≤ 300 MB`（`307,200 KB`，纯单机 ZIP 内单顶层目录含 `index.html`，所有资产打入包内由平台免费 CDN 托管）；建议所有高精 GLB 使用 `gltf-transform.cmd`（WebP 贴图 + Meshopt）压至单模型 `< 3 MB`，移动端目标 `30 FPS`、桌面端 `60 FPS`。",
+        "[总纲规范] 可选微信小游戏分支：主包 `≤ 4,000,000 B`（4096 KB）仅在未来制作独立微信小游戏包时另行执行，不再限制或阻塞主线 TapTap H5 / Web 研发。Web 资源包与 ZIP 不得冒充微信真包；严禁删掉长帧伪造流畅；严禁用桌面数据冒充手机真机。",
         "[总纲规范] 三条数据铁律：一实体一权威态、资源变更事务化+事件去重、三存档隔离与损坏恢复（禁止自动毁灭性重置）。"
       ],
       "interactionFlow": [],
@@ -3458,7 +3467,7 @@
       "manualAcceptance": "PENDING",
       "statusTag": "总纲已登记（待专项拆解）",
       "designSource": "GAME_DESIGN_MASTER.md (5.2 永久开发红线（PERMANENT_DEVELOPMENT_RULES — 所有开发 Agent 强制遵守）)",
-      "designSummary": "每次开发结束后，必须主动向项目负责人提示 `【以下内容需要您进行实机测试】`，清晰列出测试项目、具体操作步骤与预期结果；；严格区分自动化测试与真实设备测试，自动化测试不得代替真实设备测试；；无法执行的测试必须标记为 `NOT_RUN` 或 `BLOCKED`，严禁伪造测试结果。；每次编写代码前必须检查微信小游戏生态兼容性，不得将兼容性问题全部留到发布阶段；；遵守微信官方 API 与运行环境限制，主包严格遵守 `≤ 4,000,000 B` 预算，全面支持移动端触控、生命周期管理、平台音频、平台存储与合规分包；；不得引入微信运行环境不支持的浏览器 API 或不必要依赖；平台差异统一通过适配层处理；发布前必须验证真实微信构建。；微信版严格遵守微信生态与包体限制；；Web 版允许独立使用更高品质资源及 Web 专属能力（不限制独立 Web 版上限）；；公共玩法算法应尽量保持平台无关与可移植性。",
+      "designSummary": "每次开发结束后，必须主动向项目负责人提示 `【以下内容需要您进行实机测试】`，清晰列出测试项目、具体操作步骤与预期结果；；严格区分自动化测试与真实设备测试，自动化测试不得代替真实设备测试；；无法执行的测试必须标记为 `NOT_RUN` 或 `BLOCKED`，严禁伪造测试结果。；纯单机零外部联网：除 TapTap 官方激励视频广告（`tap.createRewardedVideoAd({ adUnitId })`，玩家主动触发且仅在 `isEnded === true` 发奖）外，正式发布包严禁任何自建后端 API、第三方联网 SDK 或外链 CDN；存档全走本地存储，零内购、全简体中文 UI；；画质底线：严禁简单几何体代码拼凑角色/建筑/植被，高质感 3D 走 Blender 5.3 + Poly Haven / Sketchfab / Tripo 真实资产 + HDRI + `gltf-transform.cmd` 压缩；；持续保障移动端触控、生命周期管理、平台音频与平台存储，平台差异统一通过适配层处理。；TapTap H5 / Web 主线：独立面向 300 MB 高质感 3D 体验开发与发布，不受微信 4 MB 上限捆绑；；微信小游戏版（可选）：如需发行再独立走分包瘦身构建与真包校验；；公共玩法算法应尽量保持平台无关与可移植性。",
       "initialResources": "",
       "controls": "",
       "sourceFiles": [
@@ -3470,11 +3479,11 @@
         "[总纲规范] 每次开发结束后，必须主动向项目负责人提示 `【以下内容需要您进行实机测试】`，清晰列出测试项目、具体操作步骤与预期结果；",
         "[总纲规范] 严格区分自动化测试与真实设备测试，自动化测试不得代替真实设备测试；",
         "[总纲规范] 无法执行的测试必须标记为 `NOT_RUN` 或 `BLOCKED`，严禁伪造测试结果。",
-        "[总纲规范] 每次编写代码前必须检查微信小游戏生态兼容性，不得将兼容性问题全部留到发布阶段；",
-        "[总纲规范] 遵守微信官方 API 与运行环境限制，主包严格遵守 `≤ 4,000,000 B` 预算，全面支持移动端触控、生命周期管理、平台音频、平台存储与合规分包；",
-        "[总纲规范] 不得引入微信运行环境不支持的浏览器 API 或不必要依赖；平台差异统一通过适配层处理；发布前必须验证真实微信构建。",
-        "[总纲规范] 微信版严格遵守微信生态与包体限制；",
-        "[总纲规范] Web 版允许独立使用更高品质资源及 Web 专属能力（不限制独立 Web 版上限）；",
+        "[总纲规范] 纯单机零外部联网：除 TapTap 官方激励视频广告（`tap.createRewardedVideoAd({ adUnitId })`，玩家主动触发且仅在 `isEnded === true` 发奖）外，正式发布包严禁任何自建后端 API、第三方联网 SDK 或外链 CDN；存档全走本地存储，零内购、全简体中文 UI；",
+        "[总纲规范] 画质底线：严禁简单几何体代码拼凑角色/建筑/植被，高质感 3D 走 Blender 5.3 + Poly Haven / Sketchfab / Tripo 真实资产 + HDRI + `gltf-transform.cmd` 压缩；",
+        "[总纲规范] 持续保障移动端触控、生命周期管理、平台音频与平台存储，平台差异统一通过适配层处理。",
+        "[总纲规范] TapTap H5 / Web 主线：独立面向 300 MB 高质感 3D 体验开发与发布，不受微信 4 MB 上限捆绑；",
+        "[总纲规范] 微信小游戏版（可选）：如需发行再独立走分包瘦身构建与真包校验；",
         "[总纲规范] 公共玩法算法应尽量保持平台无关与可移植性。"
       ],
       "interactionFlow": [],
@@ -3708,7 +3717,7 @@
       "path": "assets/hq/zelda_game/manifest.json",
       "kind": "DATA",
       "ext": ".json",
-      "sizeBytes": 1390,
+      "sizeBytes": 1437,
       "existsOnDisk": true,
       "status": "VERIFIED",
       "systemIds": []
@@ -4960,6 +4969,13 @@
       "sourceOrCandidates": "`P0_QUALITY_FOUNDATION_V1` / PR #53"
     },
     {
+      "id": "DEC-007",
+      "title": "主目标平台与包体策略",
+      "status": "APPROVED",
+      "summary": "主目标平台正式切换为 TapTap 创意工坊 H5（300 MB 上限、纯单机零外联、全简中、唯一激励视频广告）；解除主线微信 4 MB 硬上限阻塞（降级为可选独立发行包）；严禁球体/圆柱/圆锥代码拼凑角色建筑，全面采用 Blender 5.3 / Poly Haven / Sketchfab / Tripo + `gltf-transform.cmd` 真实资产管线（2026-12-12 负责人拍板 + 《AI 游戏开发总纲领》）",
+      "sourceOrCandidates": "2026-12-12 负责人拍板 + 《AI 游戏开发总纲领》"
+    },
+    {
       "id": "PENDING-001",
       "title": "英语造物正式成本策略（关联 `GAP-001`）",
       "status": "PENDING_OWNER_APPROVAL",
@@ -5010,16 +5026,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/zelda-art-reboot-v2-complete",
-    "gitSha": "3b6a596",
-    "gitFullSha": "3b6a596eccf6125189abc3ad9ed4556cd1cb8342",
-    "wechatStaticKb": 4014.9,
+    "gitBranch": "gemini/repo-taptap-h5-policy",
+    "gitSha": "65cea39",
+    "gitFullSha": "65cea397c1ac0f11215c63d40a5652cbce677dab",
+    "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
+    "taptapH5TotalKb": 6601.3,
+    "taptapH5TotalMb": 6.45,
+    "taptapH5BudgetKb": 307200,
+    "taptapH5HqKb": 2585.7,
+    "taptapH5FileCount": 214,
+    "wechatStaticKb": 4015.6,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2337.6,
-      "root": 162.6
+      "src": 2337.8,
+      "root": 163.2
     },
     "wechatFileCount": 175,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5028,6 +5050,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T11:51:11.010Z"
+    "generatedAt": "2026-12-12T12:08:02.949Z"
   }
 }

@@ -23,7 +23,7 @@
         <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-lg shrink-0">🎣</div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">《疯狂捉英鱼》开发审查与进度工作台</h1>
-          <p class="text-xs text-slate-400 truncate">Gemini × Codex 协作排查 · 4 MB 微信小游戏门禁 · 历代版本追踪</p>
+          <p class="text-xs text-slate-400 truncate">Gemini × Codex 协作排查 · TapTap H5 300 MB 主线门禁 · 历代版本追踪</p>
         </div>
       </div>
       <div class="flex items-center gap-2 text-xs">
@@ -57,15 +57,15 @@
       <!-- KPI Row -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">静态包体 / 4 MB 红线</div>
+          <div class="text-xs font-medium text-slate-500">主目标包体 / TapTap H5 300 MB 红线</div>
           <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-slate-900">3780.5 KB</span>
-            <span class="text-xs text-emerald-600 font-semibold">余 315.5 KB</span>
+            <span class="text-2xl font-bold text-slate-900">TapTap H5</span>
+            <span class="text-xs text-emerald-600 font-semibold">上限 300 MB</span>
           </div>
           <div class="mt-2.5 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-            <div class="bg-teal-600 h-2 rounded-full" style="width: 92.3%"></div>
+            <div class="bg-teal-600 h-2 rounded-full" style="width: 6%"></div>
           </div>
-          <div class="mt-1.5 text-xs text-slate-500">已占 92.3%（上限 4096 KB）</div>
+          <div class="mt-1.5 text-xs text-slate-500">纯单机零外联 · 微信 4 MB 已降级为可选独立包</div>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
@@ -102,10 +102,10 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="text-base font-bold text-slate-900">微信小游戏 4 MB 包体构成分析</h2>
-              <p class="text-xs text-slate-500">数据来自 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">node workbench/check-game.mjs</code> 实测（工作台文件不计入线上包体）</p>
+              <h2 class="text-base font-bold text-slate-900">TapTap H5 包体构成分析（上限 300 MB）</h2>
+              <p class="text-xs text-slate-500">数据来自 <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">node workbench/check-game.mjs</code> 实测（工作台与 Studio 文件不计入线上包体）</p>
             </div>
-            <span class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">4096 KB 预算</span>
+            <span class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-600">300 MB 预算</span>
           </div>
           <div class="relative h-64">
             <canvas id="chart-bundle"></canvas>
@@ -319,6 +319,15 @@
       const STORAGE_KEY = "crazy_engfish_workbench_issues_v1";
 
       const DEFAULT_ISSUES = [
+        {
+          "id": "ISSUE-98",
+          "title": "仓库级平台策略切换：正式确立 TapTap 创意工坊 H5（300 MB 上限）为主目标，解除微信 4 MB 主线门禁阻塞并全面对齐《AI 游戏开发总纲领》",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/repo-taptap-h5-policy",
+          "updatedAt": "2026-12-12T12:15:00Z",
+          "summary": "从 GitHub 仓库治理层、自动化门禁与发布脚本全面卸下微信 4 MB 捆绑，确立 TapTap 创意工坊 H5（300 MB 上限、100% 纯单机零外部联网、全简体中文、唯一激励视频广告）为主目标平台：1) 更新 AGENTS.md、GAME_DESIGN_MASTER.md、docs/engineering/system_status.json 与 design_decisions.md（DEC-007），写入严禁简单几何体代码拼凑角色/建筑/植被、走 Blender 5.3 / Poly Haven / Sketchfab / Tripo + HDRI + gltf-transform.cmd WebP/Meshopt 真实资产管线，以及日常迭代静态门禁后交负责人实机验收的省 Token 提效纪律；2) workbench/check-game.mjs 主硬门禁改为 TapTap H5 300 MB（含 assets/hq/ 全量运行时文件），微信 4 MB 仅作非阻塞信息参考；同步更新 scripts/test-world-v31r.mjs、test-world-v36.mjs、gen-sw.mjs；3) workbench/stage-public-web.py 扩展资产后缀白名单支持 .webp/.ktx2/.jpg/.hdr/.gltf/.bin/.ogg/.wav/.wasm；4) studio/build-studio-index.mjs、studio/app.js、workbench/build-dashboard.mjs 与 workbench/index.html 同步升级为 TapTap H5 300 MB 监控面板（向下兼容旧字段）。"
+        },
         {
           "id": "ISSUE-97",
           "title": "塞尔达式全盘美术重启 V2 完整版（12 项全量交付）：实体体积积云 + 手绘水彩地形与层理青苔悬崖 + 万簇风浪草海 + 手绘鳞瓦半木构藤蔓建筑 + 多峰海拉鲁海山 + 1-4阶红狮子王船首像 + 5类雕花鱼模 + 东方神龙首 + 五大外海岛地标 + 全岛民水手帽与轻盈冒险手账 UI",
@@ -1312,10 +1321,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "65cea39",
+          "date": "2026-12-12 19:52",
+          "source": "codex_main",
+          "branch": "gemini/repo-taptap-h5-policy",
+          "title": "Merge pull request #152 from yehe0401-dot/gemini/zelda-art-reboot-v2-complete",
+          "files": []
+        },
+        {
+          "sha": "cc65c35",
+          "date": "2026-12-12 20:52",
+          "source": "gemini",
+          "branch": "gemini/repo-taptap-h5-policy",
+          "title": "feat(zelda-art-reboot-v2): complete all 12 Zelda BotW x Wind Waker art modules (solid clouds, BotW painterly terrain shader, 10k wind grass sea, hand-painted shingle/timber/vine buildings, multi-peak sea islands, vessel figureheads, 5 fish molds, celestial dragon head, 5 outer island landmarks, NPC sailor hats & breezy UI)",
+          "files": [
+            "assets/hq/zelda_game/manifest.json",
+            "assets/hq/zelda_game/tex/zelda_plaster_clean.png",
+            "assets/hq/zelda_game/tex/zelda_stone_blocks.png",
+            "assets/hq/zelda_game/tex/zelda_tiles_blue.png",
+            "assets/hq/zelda_game/tex/zelda_tiles_terra.png",
+            "assets/hq/zelda_game/tex/zelda_wood_grain.png"
+          ]
+        },
+        {
           "sha": "3b6a596",
           "date": "2026-12-12 17:56",
-          "source": "codex_main",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "source": "gemini",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #151 from yehe0401-dot/gemini/zelda-art-reboot-v1",
           "files": []
         },
@@ -1323,7 +1355,7 @@
           "sha": "99cc575",
           "date": "2026-12-12 18:55",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "feat(zelda-art-reboot): full Zelda BotW x Wind Waker HD art reboot (25 Blender 5.3 GLBs, GPU wind grass sea, airy cel lighting, horizon landmarks, golden camera & breezy HUD)",
           "files": [
             "assets/hq/zelda_game/manifest.json",
@@ -1338,7 +1370,7 @@
           "sha": "77eb95d",
           "date": "2026-12-12 16:50",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #150 from yehe0401-dot/gemini/visual-sunlight-cinema-polish",
           "files": []
         },
@@ -1361,7 +1393,7 @@
           "sha": "1ff18e6",
           "date": "2026-12-12 16:40",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #149 from yehe0401-dot/gemini/visual-clean-storybook-lighting",
           "files": []
         },
@@ -1384,7 +1416,7 @@
           "sha": "02c29fc",
           "date": "2026-12-12 16:31",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #148 from yehe0401-dot/gemini/hq-storybook-cinema-v1",
           "files": []
         },
@@ -1407,7 +1439,7 @@
           "sha": "ee3d4ae",
           "date": "2026-12-12 16:19",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
           "files": []
         },
@@ -1430,7 +1462,7 @@
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
           "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
+          "branch": "gemini/repo-taptap-h5-policy",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1455,29 +1487,6 @@
           "source": "gemini",
           "branch": "gemini/feat-ocean-diving",
           "title": "Merge pull request #145 from yehe0401-dot/gemini/feat-ocean-diving",
-          "files": []
-        },
-        {
-          "sha": "fd1762d",
-          "date": "2026-12-12 17:13",
-          "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
-          "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
-          "files": [
-            "index.html",
-            "scripts/test-showcase.mjs",
-            "showcase/scenes.js",
-            "showcase/systemSpecs.json",
-            "src/core/cameraRig.js",
-            "src/fish/fishFactory.js"
-          ]
-        },
-        {
-          "sha": "4f9a534",
-          "date": "2026-12-12 12:36",
-          "source": "gemini",
-          "branch": "gemini/zelda-art-reboot-v2-complete",
-          "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         }
       ];

@@ -206,10 +206,13 @@ function initPrivateAccessGuard() {
 
 function renderTopbarMeta() {
   const m = state.index.meta;
-  const budgetOk = m.wechatStaticKb <= m.wechatBudgetKb;
+  const tapMb = m.taptapH5TotalMb ?? (m.wechatStaticKb ? +(m.wechatStaticKb / 1024).toFixed(2) : "?");
+  const tapBudgetKb = m.taptapH5BudgetKb || 307200;
+  const tapKb = m.taptapH5TotalKb ?? m.wechatStaticKb ?? 0;
+  const budgetOk = tapKb <= tapBudgetKb;
   topbarMetaEl.innerHTML = `
     <span class="pill">${esc(m.gitBranch)} @ ${esc(m.gitSha)}</span>
-    <span class="pill ${budgetOk ? "ok" : "danger"}">微信静态包 ${m.wechatStaticKb} / ${m.wechatBudgetKb} KB</span>
+    <span class="pill ${budgetOk ? "ok" : "danger"}">TapTap H5 ${tapMb} / 300 MB</span>
     <span class="pill warn">studio/ 独立隔离</span>
   `;
 }
@@ -1395,13 +1398,16 @@ function renderMonitor() {
   const m = state.index.meta;
   const v = state.index.version || {};
   const p = state.index.project || {};
-  const pctUsed = Math.min(100, +((m.wechatStaticKb / m.wechatBudgetKb) * 100).toFixed(1));
+  const tapKb = m.taptapH5TotalKb ?? m.wechatStaticKb ?? 0;
+  const tapMb = m.taptapH5TotalMb ?? +(tapKb / 1024).toFixed(2);
+  const tapBudgetKb = m.taptapH5BudgetKb || 307200;
+  const pctUsed = Math.min(100, +((tapKb / tapBudgetKb) * 100).toFixed(2));
   const systems = state.index.systems;
 
   rootEl.innerHTML = `
     <div class="grid-2">
       <div class="card">
-        <h2>📦 《疯狂捉英鱼 / Crazy EngFish》版本与微信 4MB 红线监控</h2>
+        <h2>📦 《疯狂捉英鱼 / Crazy EngFish》版本与 TapTap H5 300 MB 监控</h2>
         <div class="kpi-sub" style="margin-bottom:6px">
           分支：<code>${esc(v.gitBranch || m.gitBranch)}</code> · SHA：<code>${esc(v.gitSha || m.gitSha)}</code> (<code>${esc(v.gitFullSha || m.gitFullSha)}</code>)
         </div>
@@ -1409,15 +1415,15 @@ function renderMonitor() {
           私仓：<code>${esc(v.privateRepo || "yehe0401-dot/crazy-fishing-world")}</code> · 公开试玩仓：<code>${esc(v.publicPlayRepo || "UNKNOWN")}</code> · 最新已批版：<code>${esc(v.latestApprovedVersion || "UNKNOWN")}</code>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:0.86rem">
-          <b>微信静态包预算使用</b>
-          <b>${m.wechatStaticKb} KB / ${m.wechatBudgetKb} KB (${pctUsed}%)</b>
+          <b>TapTap 创意工坊 H5 运行时包体（主目标）</b>
+          <b>${tapMb} MB / 300 MB (${pctUsed}%)</b>
         </div>
         <div class="gauge-track">
-          <div class="gauge-fill ${pctUsed > 90 ? "warn" : ""}" style="width:${pctUsed}%"></div>
+          <div class="gauge-fill ${pctUsed > 85 ? "warn" : ""}" style="width:${Math.max(pctUsed, 2)}%"></div>
         </div>
         <div class="kpi-sub">
-          文件数：${m.wechatFileCount}（不含 <code>studio/</code> 与 <code>showcase/</code>）·
-          src: ${m.wechatBucketsKb.src} KB · assets: ${m.wechatBucketsKb.assets} KB · vendor: ${m.wechatBucketsKb.vendor} KB · root: ${m.wechatBucketsKb.root} KB
+          运行时文件数：${m.taptapH5FileCount || m.wechatFileCount}（不含 <code>studio/</code> 与 <code>showcase/</code>）·
+          hq: ${m.taptapH5HqKb ?? 0} KB · base-assets: ${m.wechatBucketsKb.assets} KB · src: ${m.wechatBucketsKb.src} KB · vendor: ${m.wechatBucketsKb.vendor} KB · root: ${m.wechatBucketsKb.root} KB（可选微信基础参考 ${m.wechatStaticKb} KB，不阻塞主线）
         </div>
       </div>
 
@@ -1548,7 +1554,7 @@ function generateHandoffMarkdown(systemId, taskId, customGoal) {
     `## 04｜当前版本快照`,
     `- **Git 分支**：\`${v.gitBranch || "UNKNOWN"}\``,
     `- **Git SHA**：\`${v.gitSha || "UNKNOWN"}\` (\`${v.gitFullSha || "UNKNOWN"}\`)`,
-    `- **微信静态包体**：${v.wechatStaticKb ?? "UNKNOWN"} KB / ${v.wechatBudgetKb ?? 4096} KB（\`studio/\` 占 0 KB）`,
+    `- **主平台包体（TapTap 创意工坊 H5）**：${v.taptapH5TotalMb ?? "UNKNOWN"} MB / 300 MB（\`studio/\` 占 0 KB；可选微信基础参考 ${v.wechatStaticKb ?? "UNKNOWN"} KB）`,
     `- **源码私仓**：\`${v.privateRepo || "yehe0401-dot/crazy-fishing-world"}\``,
     `- **公开试玩仓**：\`${v.publicPlayRepo || "UNKNOWN"}\` (${v.publicPlayUrl || "UNKNOWN"})`,
     `- **开发台地址**：\`${v.studioUrl || "studio/index.html"}\``,
@@ -1561,7 +1567,7 @@ function generateHandoffMarkdown(systemId, taskId, customGoal) {
     `- **关联任务 ID**：\`${selectedTask ? selectedTask.id : "CUSTOM_TASK"}\`（负责人：${selectedTask?.assignee || "Gemini / Ant"}）`,
     `- **唯一任务目标**：${goalText}`,
     `- **允许修改范围**：仅限本系统相关模块（${allowedFiles}）及对应测试/交接配置；关联素材包：${packList}`,
-    `- **严禁修改范围**：严禁触碰 \`main\` 分支、严禁自动合并或擅自发布、严禁改动无关系统、严禁将 \`studio/\` 写入 \`sw.js\` 或微信 4MB 包、严禁擅自批准 \`PENDING\` 经济数值`,
+    `- **严禁修改范围**：严禁触碰 \`main\` 分支、严禁改动无关系统、严禁将 \`studio/\` 写入 \`sw.js\` 或 TapTap H5 运行时包、严禁擅自批准 \`PENDING\` 经济数值`,
     ``,
     `## 06｜真实开发成果`,
     isDesignOnly
@@ -1602,13 +1608,13 @@ function generateHandoffMarkdown(systemId, taskId, customGoal) {
       : (isDesignOnly
           ? `1. 由 Ant/GPT 完成 \`${sys.id}\` 的 \`TECH_DESIGN\` 拆解与接口契约后，再移交 Gemini 实施开发。`
           : `1. 按 \`${sys.id}\` 唯一任务目标完成最小闭环修改与回归验证，并输出 \`【以下内容需要您进行实机测试】\` 清单。`),
-    `2. 严守 90s shell / 120s 浏览器超时与微信 4MB 红线，完成后重建索引并跑通门禁。`,
+    `2. 严守 90s shell / 120s 浏览器超时、TapTap H5 300 MB 与纯单机零外联红线，完成后重建索引并跑通门禁。`,
     ``,
     `## 12｜交接完成检查`,
     `- [ ] 已确认 00–12 十三节完整且版本快照真实（无伪造 SHA/FPS/包体）`,
     `- [ ] 已确认本次仅聚焦单个系统（\`${sys.id}\`）与单个明确任务`,
     `- [ ] 已确认 \`stage\` 与 \`blocked\` 分离，未将 \`DESIGN\` 系统误标为 \`PLAYABLE\``,
-    `- [ ] 已确认 \`studio/\` 在 \`sw.js\` 与微信 4MB 静态包中仍占 0 字节`,
+    `- [ ] 已确认 \`studio/\` 在 \`sw.js\` 与运行时静态包中仍占 0 字节`,
   ];
 
   return lines.filter((item) => item !== null).join("\n");
