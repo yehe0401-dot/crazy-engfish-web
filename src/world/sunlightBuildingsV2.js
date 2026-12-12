@@ -533,7 +533,8 @@ export function createFishingShop() {
   swapBuildingVisualSkin(root, ZELDA_ASSETS.workshopBody, { keepNames: ["zelda_roof_group"] });
   swapBuildingVisualSkin(roofGroup, ZELDA_ASSETS.workshopRoof);
 
-  return { group: root, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, label: "渔具商店", id: "workshop" };
+  const interiorBounds = { minX: -hw + 0.32, maxX: hw - 0.32, minY: 0.15, maxY: H + 0.15, minZ: -hd + 0.32, maxZ: hd - 0.32 };
+  return { group: root, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, interiorBounds, label: "渔具商店", id: "workshop" };
 }
 
 /** A03 阳光灯塔 (assetId: "A03_sunlight_lighthouse") */

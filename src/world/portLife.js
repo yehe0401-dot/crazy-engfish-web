@@ -1,6 +1,10 @@
 import * as THREE from "three";
-import { sampleShoreRadius } from "./stylizedGeometry.js";
-import { L1_Y } from "./sunlightTerrainV2.js";
+import {
+  L1_Y,
+  SUNLIGHT_LANDMARKS,
+  sampleSunlightCoastRadius,
+  sampleSunlightTerrainHeight,
+} from "./sunlightTerrainV2.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { createSunlightTeahouse, createFishingShop, createSunlightLighthouse, createSummitPavilion, createLeapingFishFountain, registerBuildingFromRoot } from "./sunlightBuildingsV2.js";
 import { buildingColliders, BuildingPartType } from "../systems/buildingColliderRegistry.js";
@@ -153,11 +157,15 @@ function buildHarborLandmarks(parent, radius) {
     block(boardingRamp, goldMat, px, 0.45, 2.5, 0.22, 0.9, 0.22);
   }
 
-  // 3. Sand Slope & Starter Quarry Reef (southeast shore: clearly visible from plaza & water)
-  const sandSlope = stand(parent, 25.5, 24.5);
-  const rampMesh = block(sandSlope, awningCream, 0, -0.95, 2.4, 7.2, 0.45, 8.5);
-  rampMesh.rotation.x = 0.24;
-  const quarryReef = stand(parent, 30.5, 19.0);
+  // 3. Natural Southeast Beach Slope Anchor & Starter Quarry Reef (grounded on Sunlight Island V4 continuous shore!)
+  const sandSlope = new THREE.Group();
+  sandSlope.position.set(24.4, sampleSunlightTerrainHeight(24.4, 20.4).y, 20.4);
+  parent.add(sandSlope);
+  const qr = SUNLIGHT_LANDMARKS.quarryReef;
+  const qrY = sampleSunlightTerrainHeight(qr.x, qr.z).y;
+  const quarryReef = new THREE.Group();
+  quarryReef.position.set(qr.x, qrY, qr.z);
+  parent.add(quarryReef);
   orb(quarryReef, stoneMat, 0, 0.55, 0, 3.2, 2.1, 2.6);
   orb(quarryReef, stoneMat, 1.9, 0.15, 1.3, 2.0, 1.4, 1.8);
   orb(quarryReef, iron, -1.0, 1.0, -0.6, 1.0, 0.85, 1.0);
@@ -220,8 +228,18 @@ function buildHarborLandmarks(parent, radius) {
   return { backPier, boardingRamp, sandSlope, quarryReef, buoys, pierStonePillar, pierWoodRail, fishVaultBox, driftLogs };
 }
 
-function buildYard(parent, radius) {
-  const yard = stand(parent, radius * 0.55, -radius * 0.15);
+function buildYard(parent, radius, islandId = null) {
+  let yard;
+  if (islandId === "harbor_0") {
+    const yl = SUNLIGHT_LANDMARKS.yard;
+    const yy = sampleSunlightTerrainHeight(yl.x, yl.z).y;
+    yard = new THREE.Group();
+    yard.position.set(yl.x, yy, yl.z);
+    yard.rotation.y = yl.rotY;
+    parent.add(yard);
+  } else {
+    yard = stand(parent, radius * 0.55, -radius * 0.15);
+  }
   const slip = block(yard, boards, 1.25, -0.83, 0.6, 8.2, 0.35, 3.2);
   slip.rotation.z = -0.23;
   block(yard, dark, -1.85, 2.15, -1.2, 0.48, 4.4, 0.48);
@@ -248,68 +266,85 @@ export function addPortBuildings(parent, island, radius) {
     return { shop, board };
   }
   shop.visible = false;
-  board.position.set(-6.6, 2.80, 22.8); board.visible = false;
+  const nb = SUNLIGHT_LANDMARKS.noticeBoard;
+  board.position.set(nb.x, sampleSunlightTerrainHeight(nb.x, nb.z).y, nb.z);
+  board.visible = false;
 
-  // A02 渔具商店 (East of Central Plaza, 100% hollow interior + colliders)
+  // A02 渔具商店 (Tier 1 Low Seaside East Terrace, 100% hollow interior + OBB colliders)
+  const wsL = SUNLIGHT_LANDMARKS.workshop;
+  const wsY = sampleSunlightTerrainHeight(wsL.x, wsL.z).y;
   const ws = createFishingShop();
-  ws.group.position.set(14.6, 2.80, 12.8); ws.group.rotation.y = -0.19;
+  ws.group.position.set(wsL.x, wsY, wsL.z);
+  ws.group.rotation.y = wsL.rotY;
   parent.add(ws.group);
   registerBuildingFromRoot(ws.group, { id: 'workshop', label: ws.label, interiorBounds: ws.interiorBounds });
-  const wsX = 14.6, wsZ = 12.8, wsHw = 5.1, wsHd = 4.1, wsRot = -0.19;
+  const wsX = wsL.x, wsZ = wsL.z, wsHw = 5.1, wsHd = 4.1, wsRot = wsL.rotY;
   ws.colliders = [
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: -wsHw + 0.38, minZ: -wsHd, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: wsHw - 0.38, maxX: wsHw, minZ: -wsHd, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: -wsHw, maxX: -1.62, minZ: wsHd - 0.38, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 7.5, minX: 1.62, maxX: wsHw, minZ: wsHd - 0.38, maxZ: wsHd },
-    { ox: wsX, oz: wsZ, rotY: wsRot, minY: 2.2, maxY: 5.5, minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: -1.1 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 4.7, minX: -wsHw, maxX: wsHw, minZ: -wsHd, maxZ: -wsHd + 0.38 },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 4.7, minX: -wsHw, maxX: -wsHw + 0.38, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 4.7, minX: wsHw - 0.38, maxX: wsHw, minZ: -wsHd, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 4.7, minX: -wsHw, maxX: -1.62, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 4.7, minX: 1.62, maxX: wsHw, minZ: wsHd - 0.38, maxZ: wsHd },
+    { ox: wsX, oz: wsZ, rotY: wsRot, minY: wsY - 0.6, maxY: wsY + 2.7, minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: -1.1 },
   ];
 
-  // A01 阳光茶馆 (West of Central Plaza, 100% hollow interior + rotated local-space OBB colliders!)
+  // A01 阳光茶馆 (Tier 2 Elevated Mid-Hillside West Terrace, +1.9m higher than Workshop, 100% hollow interior!)
+  const thL = SUNLIGHT_LANDMARKS.teahouse;
+  const thY = sampleSunlightTerrainHeight(thL.x, thL.z).y;
   const th = createSunlightTeahouse();
-  th.group.position.set(-14.6, 2.80, 12.8); th.group.rotation.y = 0.19;
+  th.group.position.set(thL.x, thY, thL.z);
+  th.group.rotation.y = thL.rotY;
   parent.add(th.group);
   registerBuildingFromRoot(th.group, { id: 'tavern', label: th.label, interiorBounds: th.interiorBounds });
-  const thX = -14.6, thZ = 12.8, thHw = 5.3, thHd = 4.2, thRot = 0.19;
+  const thX = thL.x, thZ = thL.z, thHw = 5.3, thHd = 4.2, thRot = thL.rotY;
   th.colliders = [
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: -thHw + 0.38, minZ: -thHd, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: thHw - 0.38, maxX: thHw, minZ: -thHd, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: -thHw, maxX: -1.62, minZ: thHd - 0.38, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 7.5, minX: 1.62, maxX: thHw, minZ: thHd - 0.38, maxZ: thHd },
-    { ox: thX, oz: thZ, rotY: thRot, minY: 2.2, maxY: 5.5, minX: -4.1, maxX: 0.5, minZ: -2.35, maxZ: -1.25 },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 4.7, minX: -thHw, maxX: thHw, minZ: -thHd, maxZ: -thHd + 0.38 },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 4.7, minX: -thHw, maxX: -thHw + 0.38, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 4.7, minX: thHw - 0.38, maxX: thHw, minZ: -thHd, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 4.7, minX: -thHw, maxX: -1.62, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 4.7, minX: 1.62, maxX: thHw, minZ: thHd - 0.38, maxZ: thHd },
+    { ox: thX, oz: thZ, rotY: thRot, minY: thY - 0.6, maxY: thY + 2.7, minX: -4.1, maxX: 0.5, minZ: -2.35, maxZ: -1.25 },
   ];
 
-  // A05 鱼跃喷泉 (Center of Mid-Layer Plaza, 1.12x scaled collider leaves wide ring walkway!)
+  // A05 鱼跃喷泉 (Off-Center Asymmetric Sunlit Coastal Plaza!)
+  const ftL = SUNLIGHT_LANDMARKS.fountain;
+  const ftY = sampleSunlightTerrainHeight(ftL.x, ftL.z).y;
   const fountain = createLeapingFishFountain();
-  fountain.position.set(0, 2.80, 13.5); fountain.scale.setScalar(1.12);
+  fountain.position.set(ftL.x, ftY, ftL.z);
+  fountain.scale.setScalar(1.12);
   parent.add(fountain);
   buildingColliders.registerSolidBox(fountain, parent, { id: 'sunlight_fountain', buildingId: 'sunlight_fountain', type: BuildingPartType.WALL });
-  const fountainCollider = { minY: 2.2, maxY: 6.5, minX: -3.15, maxX: 3.15, minZ: 13.5 - 3.15, maxZ: 13.5 + 3.15 };
+  const fountainCollider = { ox: ftL.x, oz: ftL.z, r: 3.15, minY: ftY - 0.6, maxY: ftY + 3.8 };
 
-  // A03 阳光灯塔 (High Layer Northwest Summit, y = 6.60m — Y-bounded so L2 below is never blocked!)
+  // A03 阳光灯塔 (Tier 3 Highest Northwest Sea-Cliff Crown, y = 9.20m!)
+  const lhL = SUNLIGHT_LANDMARKS.lighthouse;
+  const lhY = sampleSunlightTerrainHeight(lhL.x, lhL.z).y;
   const lighthouse = createSunlightLighthouse();
-  lighthouse.position.set(-11.8, 6.60, -14.8);
+  lighthouse.position.set(lhL.x, lhY, lhL.z);
+  lighthouse.rotation.y = lhL.rotY;
   parent.add(lighthouse);
   buildingColliders.registerSolidBox(lighthouse.children[0] || lighthouse, lighthouse, { id: 'sunlight_lighthouse', buildingId: 'sunlight_lighthouse', type: BuildingPartType.WALL });
-  const lighthouseCollider = { minY: 6.0, maxY: 24.0, minX: -11.8 - 2.85, maxX: -11.8 + 2.85, minZ: -14.8 - 2.85, maxZ: -14.8 + 2.85 };
+  const lighthouseCollider = { ox: lhL.x, oz: lhL.z, r: 2.95, minY: lhY - 0.6, maxY: lhY + 17.5 };
 
-  // A04 山顶观景亭 (High Layer Northeast Summit, y = 8.40m — open front entrance + back/side railing colliders!)
+  // A04 山顶观景亭 (Tier 3 Northeast Coastal Cliff Spur, y = 7.50m, rotated diagonally toward bay!)
+  const pvL = SUNLIGHT_LANDMARKS.pavilion;
+  const pvY = sampleSunlightTerrainHeight(pvL.x, pvL.z).y;
   const pavilion = createSummitPavilion();
-  pavilion.position.set(12.2, 8.40, -14.8);
+  pavilion.position.set(pvL.x, pvY, pvL.z);
+  pavilion.rotation.y = pvL.rotY;
   parent.add(pavilion);
   registerBuildingFromRoot(pavilion, { id: 'sunlight_pavilion', label: '山顶观景亭' });
   const pavColliders = [
-    { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.0, maxX: 12.2 + 3.0, minZ: -14.8 - 3.1, maxZ: -14.8 - 2.5 },
-    { minY: 7.8, maxY: 13.5, minX: 12.2 - 3.1, maxX: 12.2 - 2.5, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.2 },
-    { minY: 7.8, maxY: 13.5, minX: 12.2 + 2.5, maxX: 12.2 + 3.1, minZ: -14.8 - 2.8, maxZ: -14.8 + 2.2 },
+    { ox: pvL.x, oz: pvL.z, rotY: pvL.rotY, minY: pvY - 0.6, maxY: pvY + 5.2, minX: -3.0, maxX: 3.0, minZ: -3.1, maxZ: -2.5 },
+    { ox: pvL.x, oz: pvL.z, rotY: pvL.rotY, minY: pvY - 0.6, maxY: pvY + 5.2, minX: -3.1, maxX: -2.5, minZ: -2.8, maxZ: 2.2 },
+    { ox: pvL.x, oz: pvL.z, rotY: pvL.rotY, minY: pvY - 0.6, maxY: pvY + 5.2, minX: 2.5, maxX: 3.1, minZ: -2.8, maxZ: 2.2 },
   ];
 
   const landmarks = buildHarborLandmarks(parent, radius);
   return {
     shop: ws.group,
     board,
-    yard: buildYard(parent, radius),
+    yard: buildYard(parent, radius, island.id),
     tavern: th.group,
     interiors: [ws, th],
     colliders: [...ws.colliders, ...th.colliders, fountainCollider, lighthouseCollider, ...pavColliders],
@@ -521,18 +556,21 @@ export class PortFauna {
       let r;
       let groundY;
       if (isSunlight) {
-        // Keep crabs strictly on east/west/south sandy beach bands away from front pier
+        // Keep crabs strictly on curved golden southwest & southeast crescent beaches away from pier & cliffs!
         const baseAngles = crab
-          ? [-0.55, -0.15, 0.35, 2.55, 3.05, 3.55]
-          : [-0.85, 0.15, 2.35, 3.35, 4.15];
+          ? [0.42, 0.72, 1.02, 2.10, 2.38, 2.68]
+          : [0.32, 0.88, 2.20, 2.58, 2.85];
         const idx = crab ? i : (i - 6);
         const baseA = baseAngles[idx % baseAngles.length];
-        a = baseA + Math.sin(t * 0.38 + i * 1.3) * 0.24;
-        const shoreR = sampleShoreRadius(a, 42.0, 1.4);
+        a = baseA + Math.sin(t * 0.38 + i * 1.3) * 0.16;
+        const shoreR = sampleSunlightCoastRadius(a);
         r = crab
-          ? Math.min(shoreR * 0.88, Math.max(33.2, shoreR - 4.4 + Math.sin(t * 0.52 + i) * 0.9))
-          : shoreR * 0.95 + Math.sin(t * 0.72 + i) * 0.35;
-        groundY = crab ? L1_Y + 0.04 : L1_Y * 0.65;
+          ? Math.max(26.0, shoreR - 4.2 + Math.sin(t * 0.52 + i) * 0.9)
+          : Math.max(28.0, shoreR - 1.1 + Math.sin(t * 0.72 + i) * 0.35);
+        const cx = Math.cos(a) * r;
+        const cz = Math.sin(a) * r;
+        const h = sampleSunlightTerrainHeight(cx, cz);
+        groundY = h.valid ? h.y + 0.04 : (crab ? L1_Y + 0.04 : L1_Y * 0.55);
       } else {
         a = i * 2.399 + Math.sin(t * 0.42 + i) * 0.20;
         r = Math.max(2.5, radius - (crab ? 1.85 : 0.55) + Math.sin(t * 0.75 + i) * 0.25);
@@ -554,14 +592,15 @@ export class PortFauna {
       }
       nx += item.scurryOffX || 0;
       nz += item.scurryOffZ || 0;
-      // Keep fleeing crab safely inside beach ring on Sunlight Island
+      // Keep fleeing crab safely inside organic curved beach band on Sunlight Island
       if (isSunlight && crab) {
         const relX = nx - island.x;
         const relZ = nz - centerZ;
         const curR = Math.hypot(relX, relZ) || 1;
         const curA = Math.atan2(relZ, relX);
-        const maxSafeR = sampleShoreRadius(curA, 42.0, 1.4) * 0.92;
-        const minSafeR = 32.5;
+        const coastR = sampleSunlightCoastRadius(curA);
+        const maxSafeR = coastR - 1.4;
+        const minSafeR = Math.max(24.0, coastR - 7.5);
         if (curR > maxSafeR) {
           nx = island.x + (relX / curR) * maxSafeR;
           nz = centerZ + (relZ / curR) * maxSafeR;
@@ -569,6 +608,8 @@ export class PortFauna {
           nx = island.x + (relX / curR) * minSafeR;
           nz = centerZ + (relZ / curR) * minSafeR;
         }
+        const hFinal = sampleSunlightTerrainHeight(nx - island.x, nz - centerZ);
+        if (hFinal.valid) groundY = hFinal.y + 0.04;
       }
       const scurrying = Boolean(crab && item.scurryTimer > 0);
       const near = scurrying || Math.hypot(nx - x, nz - z) < 4.5;

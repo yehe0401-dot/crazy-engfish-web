@@ -13,7 +13,13 @@ import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
 import { sampleShoreRadius, createIslandShoreGeometry, getSunlightMaterials, SUNLIGHT_PALETTE } from "./stylizedGeometry.js";
-import { buildSunlightTerrainV2, sampleSunlightTerrainHeight, L1_Y } from "./sunlightTerrainV2.js";
+import {
+  buildSunlightTerrainV2,
+  sampleSunlightTerrainHeight,
+  sampleSunlightCoastRadius,
+  sampleSunlightCoastSignedDist,
+  L1_Y,
+} from "./sunlightTerrainV2.js";
 import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
@@ -1030,17 +1036,17 @@ export class OceanLifeManager {
     const x = Math.sin(angle);
     const z = Math.cos(angle);
     if (island.id === "harbor_0") {
-      // Place all Sunlight Island NPC anglers strictly on outer perimeter safe seaside reefs/shoreline
+      // Place all Sunlight Island NPC anglers strictly on outer perimeter crescent beaches/reefs
       // facing outward to open ocean (NEVER inland or at the inner farmed fish pond!)
       const shoreAngle = Math.atan2(z, x);
-      const shoreR = sampleShoreRadius(shoreAngle, 42.0, 1.4);
-      const standR = shoreR * 0.92;
+      const shoreR = sampleSunlightCoastRadius(shoreAngle);
+      const standR = Math.max(24.0, shoreR - 3.2);
       const lx = x * standR;
       const lz = z * standR;
       const h = sampleSunlightTerrainHeight(lx, lz);
       const standY = h.valid ? h.y : L1_Y;
       this.positionIslandAngler(npc, island, group, lx, (island.islandOffsetZ ?? -54) + lz, x, z, standY);
-      // Guarantee bobber lands cleanly on open ocean surface outside shoreline!
+      // Guarantee bobber lands cleanly on open ocean surface outside irregular coastline!
       const waterR = shoreR + 7.5;
       npc.waterX = island.x + x * waterR;
       npc.waterZ = island.z + (island.islandOffsetZ ?? -54) + z * waterR;
@@ -1371,6 +1377,10 @@ export class OceanLifeManager {
       if (!lm.isIsland) continue;
       const dx = x - lm.mesh.position.x;
       const dz = z - lm.mesh.position.z;
+      if (lm.islandId === "harbor_0") {
+        if (Math.hypot(dx, dz) < 64 && sampleSunlightCoastSignedDist(dx, dz) <= 0.4) return true;
+        continue;
+      }
       if (dx * dx + dz * dz <= lm.radius * lm.radius) return true;
     }
     for (const sz of getAllSafeZones()) {
@@ -1412,7 +1422,10 @@ export class OceanLifeManager {
       if (!lm.isIsland) continue;
       const dx = worldDelta(lm.mesh.position.x, x);
       const dz = worldDelta(lm.mesh.position.z, z);
-      const minDist = lm.radius + shipRadius;
+      const effR = lm.islandId === "harbor_0"
+        ? sampleSunlightCoastRadius(Math.atan2(dz, dx)) + 0.8
+        : lm.radius;
+      const minDist = effR + shipRadius;
       const d2 = dx * dx + dz * dz;
       if (d2 < minDist * minDist) {
         const d = Math.sqrt(d2) || 0.01;

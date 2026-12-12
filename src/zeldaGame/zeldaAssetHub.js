@@ -136,37 +136,41 @@ export function attachZeldaProp(parent, glbUrl, {
  * - Striped Lurelin Village beach parasols on the sunny sandy cove
  * - Distant Hyrule sea arches & emerald sea stacks framing the ocean horizon!
  */
-export function populateZeldaSunlightScenics(root, sampleTerrainFn, { l1Y = 0.95, l2Y = 2.80 } = {}) {
+export function populateZeldaSunlightScenics(root, sampleTerrainFn, { l1Y = 0.95, l2Y = 2.95, landmarks = null } = {}) {
   if (!root || !canLoadZeldaHQ()) return null;
   const animRefs = { windmillBlades: null };
 
-  // 1. Welcoming Coastal Harbor Archway straddling the top of the front pier stairs (z=30.4, clears 5.8m stairs!)
-  attachZeldaProp(root, ZELDA_ASSETS.harborArch, { x: 0, y: l2Y - 0.04, z: 30.2, scale: 1.04 });
+  // 1. Welcoming Coastal Harbor Archway straddling the top of the front pier stairs
+  const arch = landmarks?.harborArch || { x: 0, y: 2.75, z: 30.2 };
+  const archH = sampleTerrainFn ? sampleTerrainFn(arch.x, arch.z) : { y: arch.y };
+  attachZeldaProp(root, ZELDA_ASSETS.harborArch, { x: arch.x, y: (archH?.valid ? archH.y : arch.y) - 0.04, z: arch.z, scale: 1.04 });
 
-  // 2. Windfall / Outset Island Windmill Tower framed cleanly on the sunlit west-northwest coastal bluff
-  //    (sits clearly visible left of the Teahouse & Lighthouse with full spinning canvas sails against blue sky!)
-  const wmX = -24.8, wmZ = 1.5;
-  const wmH = sampleTerrainFn ? sampleTerrainFn(wmX, wmZ) : { y: l2Y };
-  const wmY = wmH?.valid ? wmH.y - 0.12 : l2Y - 0.12;
+  // 2. Windfall / Outset Island Windmill Tower crowning the West-Northwest Promontory Bluff!
+  const wm = landmarks?.windmill || { x: -31.2, y: 5.70, z: 1.5, rotY: 0.78 };
+  const wmH = sampleTerrainFn ? sampleTerrainFn(wm.x, wm.z) : { y: wm.y };
+  const wmY = wmH?.valid ? wmH.y - 0.12 : (wm.y ?? l2Y) - 0.12;
   const wmGrp = new THREE.Group();
   wmGrp.name = "zelda_windmill_group";
-  wmGrp.position.set(wmX, wmY, wmZ);
-  wmGrp.rotation.y = 0.68; // faces sun, pier & central plaza!
+  wmGrp.position.set(wm.x, wmY, wm.z);
+  wmGrp.rotation.y = wm.rotY ?? 0.78;
   root.add(wmGrp);
-  attachZeldaProp(wmGrp, ZELDA_ASSETS.windmillBase, { x: 0, y: 0, z: 0, scale: 1.24 });
+  attachZeldaProp(wmGrp, ZELDA_ASSETS.windmillBase, { x: 0, y: 0, z: 0, scale: 1.26 });
   attachZeldaProp(wmGrp, ZELDA_ASSETS.windmillBlades, {
-    x: 0, y: 7.25 * 1.24, z: 1.88 * 1.24, scale: 1.24,
+    x: 0, y: 7.25 * 1.26, z: 1.88 * 1.26, scale: 1.26,
     onLoaded: (m) => { animRefs.windmillBlades = m; },
   });
 
-  // 3. Sunny Lurelin Village striped beach parasols along the warm south-west & south-east beaches
+  // 3. Sunny Lurelin Village striped beach parasols scattered asymmetrically along the crescent coves!
   const parasols = [
-    [-16.8, l1Y, 34.5, 0.3],
-    [16.5, l1Y, 33.8, -0.4],
-    [22.0, l1Y, 29.8, 0.8],
+    [-21.5, 31.8, 0.42],
+    [-28.8, 25.4, 1.15],
+    [18.8, 31.2, -0.52],
+    [25.6, 26.8, 0.74],
   ];
-  for (const [px, py, pz, ry] of parasols) {
-    attachZeldaProp(root, ZELDA_ASSETS.parasol, { x: px, y: py - 0.06, z: pz, ry, scale: 1.1 });
+  for (const [px, pz, ry] of parasols) {
+    const ph = sampleTerrainFn ? sampleTerrainFn(px, pz) : { y: l1Y };
+    const py = ph?.valid ? ph.y : l1Y;
+    attachZeldaProp(root, ZELDA_ASSETS.parasol, { x: px, y: py - 0.08, z: pz, ry, scale: 1.12 });
   }
 
   // 4. Distant Hyrule Ocean Horizon Silhouettes (165m–310m away, strictly visual beyond island perimeter,

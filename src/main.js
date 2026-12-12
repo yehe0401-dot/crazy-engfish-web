@@ -98,7 +98,7 @@ import { ensureChartState, isChartRevealed, registerLighthouse, setLighthouseAct
 import { tickFishSchools, findNearestActiveSchool, consumeFishSchoolStock, reserveAvailableSchoolFish } from "./systems/fishSchools.js";
 import { SUNLIGHT_ISLAND_V2_CONFIG } from "./data/sunlightIslandConfig.js";
 import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight } from "./world/islandBuilder.js";
-import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
+import { sampleSunlightTerrainHeight, SUNLIGHT_LANDMARKS, SUNLIGHT_BENCHES } from "./world/sunlightTerrainV2.js";
 import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
 import { updateZeldaGrassSea } from "./zeldaGame/zeldaGrassSea.js";
@@ -441,16 +441,28 @@ if (typeof window !== "undefined") {
       return { playerY: +player.position.y.toFixed(3), groundY: +g.y.toFixed(3), errY: +(player.position.y - g.y).toFixed(3), surfaceId: g.surfaceId, surfaceType: g.surfaceType, valid: g.valid };
     },
     cams: {
-      CAM01: { label: "码头默认出生视角", pos: [0, 4.8, -2.5], target: [0, 3.6, -42] },
-      CAM02: { label: "海上远距离驶向阳光岛", pos: [18, 12, 34], target: [0, 4.5, -54] },
-      CAM03: { label: "全岛45度俯瞰透视", pos: [38, 36, 12], target: [0, 3.5, -52] },
-      CAM04: { label: "全岛垂直俯视布局", pos: [0, 88, -52], target: [0, 2.8, -54] },
-      CAM05: { label: "中央喷泉广场正视角", pos: [0, 5.2, -24], target: [0, 3.8, -46] },
-      CAM06: { label: "茶馆与渔具店近景", pos: [-6, 6.0, -25], target: [-14.6, 4.8, -41.2] },
-      CAM07: { label: "盘山路灯塔与观景亭", pos: [18, 13.5, -42], target: [-2, 8.2, -68] },
-      CAM08: { label: "港口木板吊灯小船细节", pos: [16, 4.8, -4], target: [6.5, 2.2, -13] },
+      CAM01: { label: "码头默认出生视角", pos: [0, 5.2, -1.5], target: [-2, 4.2, -46] },
+      CAM02: { label: "海上远距离驶向阳光岛", pos: [24, 15, 38], target: [-2, 5.2, -54] },
+      CAM03: { label: "全岛45度俯瞰透视", pos: [48, 42, 16], target: [-2, 4.2, -56] },
+      CAM04: { label: "全岛垂直俯视布局", pos: [0, 108, -54], target: [0, 3.0, -56] },
+      CAM05: { label: "喷泉广场与半山茶馆视角", pos: [6, 5.8, -26], target: [-6, 4.6, -48] },
+      CAM06: { label: "半山茶馆与风车海角近景", pos: [-4, 7.6, -34], target: [-18, 5.6, -49] },
+      CAM07: { label: "双峰灯塔与观景亭崖脊", pos: [24, 16.5, -42], target: [-4, 8.8, -74] },
+      CAM08: { label: "临海渔具工坊与东湾沙滩", pos: [26, 6.4, -18], target: [14, 3.6, -38] },
+    },
+    _overrideCam: null,
+    setCam(idOrNull) {
+      if (typeof location === "undefined" || !/^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname)) return false;
+      this._overrideCam = idOrNull ? (this.cams[idOrNull] || null) : null;
+      return Boolean(this._overrideCam);
     },
   };
+  if (typeof location !== "undefined" && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname)) {
+    const qaCamId = new URLSearchParams(window.location.search).get("qaCam");
+    if (qaCamId && window.__ISLAND_V2_ARCH__.cams[qaCamId]) {
+      window.__ISLAND_V2_ARCH__._overrideCam = window.__ISLAND_V2_ARCH__.cams[qaCamId];
+    }
+  }
 }
 const casting = new CastingSystem(scene);
 const bobber = new Bobber(scene, effects);
@@ -1924,7 +1936,13 @@ function disembarkToIsland(sz, landing, restoring = false) {
   if (sz.id === "harbor_0") {
     const icZ = sz.z + (sz.islandOffsetZ ?? -54);
     const ir = sz.islandR ?? 42.0;
-    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on enlarged Sunlight Island
+    // Sunlight Island V4 expanded natural headlands & coves: let sampleSunlightTerrainHeight be the exact coastline truth!
+    extraWalkZones[0] = {
+      minX: sz.x - 62, maxX: sz.x + 62,
+      minZ: icZ - 56, maxZ: icZ + 52,
+      y: 2.95, bowTaper: 1.0, sternTaper: 1.0,
+    };
+    // Walkable Back Pier Duel Stage & Fixed Boarding Ramp on Sunlight Island
     extraWalkZones.push(
       { minX: sz.x - 19.2, maxX: sz.x - 9.8, minZ: icZ - ir - 6.0, maxZ: icZ - ir + 2.8, y: 1.85 },
       { minX: sz.x + 5.5, maxX: sz.x + 11.0, minZ: icZ + ir - 1.5, maxZ: icZ + ir + 5.2, y: 1.72 }
@@ -2477,8 +2495,9 @@ function getSunlightSeats(islandZone) {
   const iz = (islandZone.z ?? 0) + (islandZone.islandOffsetZ ?? -54);
   const seats = [];
 
-  // Helper to transform Tavern local coordinates (origin -14.6, 2.80, 12.8; rotY = 0.19) to world space
-  const thX = -14.6, thY = 2.80, thZ = 12.8, thRot = 0.19;
+  // Helper to transform Tavern local coordinates dynamically from SUNLIGHT_LANDMARKS.teahouse to world space
+  const thL = SUNLIGHT_LANDMARKS.teahouse;
+  const thX = thL.x, thY = sampleSunlightTerrainHeight(thL.x, thL.z).y, thZ = thL.z, thRot = thL.rotY;
   const cosT = Math.cos(thRot), sinT = Math.sin(thRot);
   const addTavernSeat = (id, label, lx, ly, lz, localYaw) => {
     const rx = lx * cosT + lz * sinT;
@@ -2500,9 +2519,11 @@ function getSunlightSeats(islandZone) {
   addTavernSeat("tavern_out_1", "海边小馆露台木椅", 5.4, 0.52, 1.6, -Math.PI * 0.5);
   addTavernSeat("tavern_out_2", "海边小馆露台木椅", 7.4, 0.52, 1.6, Math.PI * 0.5);
 
-  // 3. Plaza outdoor benches (local x = ±6.6, z = 13.5, L2_Y = 2.80)
-  seats.push({ id: "plaza_bench_east", label: "广场东侧长椅", x: ix + 6.6, y: 2.80 + 0.50, z: iz + 13.5, yaw: Math.PI * 0.5 });
-  seats.push({ id: "plaza_bench_west", label: "广场西侧长椅", x: ix - 6.6, y: 2.80 + 0.50, z: iz + 13.5, yaw: -Math.PI * 0.5 });
+  // 3. Asymmetric scenic plaza & hillside wooden benches (synced dynamically to SUNLIGHT_BENCHES!)
+  for (const b of SUNLIGHT_BENCHES) {
+    const by = sampleSunlightTerrainHeight(b.x, b.z).y;
+    seats.push({ id: b.id, label: b.label, x: ix + b.x, y: by + 0.50, z: iz + b.z, yaw: b.sitYaw });
+  }
 
   // 4. Pier edge sitting spots (PIER_Y = 1.30, main south pier z = 46.5..49.0)
   seats.push({ id: "pier_west", label: "码头西侧看海坐位", x: ix - 2.35, y: 1.30 + 0.18, z: iz + 46.2, yaw: Math.PI * 0.5 });
@@ -5908,6 +5929,11 @@ function tick() {
   rig.setDiving(Boolean(swimming && diveDepth > 0.3));
   rig.setOccluders(onIsland && activeIslandZone?.id === "harbor_0" ? (oceanLife.sunlightOccluders || []) : []);
   rig.update(dt);
+  if (typeof window !== "undefined" && window.__ISLAND_V2_ARCH__?._overrideCam) {
+    const oc = window.__ISLAND_V2_ARCH__._overrideCam;
+    camera.position.set(oc.pos[0], oc.pos[1], oc.pos[2]);
+    camera.lookAt(oc.target[0], oc.target[1], oc.target[2]);
+  }
   // OCEAN_DIVING_V1: camera underwater detection, seabed/reef/fish & teal atmosphere blend
   const camSurfaceY = waterHeightAt(camera.position.x, camera.position.z);
   const cameraUnder = !inDragonArena && camera.position.y < camSurfaceY - 0.04;

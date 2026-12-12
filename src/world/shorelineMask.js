@@ -4,7 +4,7 @@
 // - Updates ONLY when the camera/vessel leaves the inner hysteresis zone or when a custom island is built (zero per-frame rebuild!).
 
 import * as THREE from "three";
-import { sampleSunlightTerrainHeight } from "./sunlightTerrainV2.js";
+import { sampleSunlightCoastSignedDist } from "./sunlightTerrainV2.js";
 
 const DEFAULT_RES = 128; // Fast CPU rasterization (<4ms per cell shift), smooth bilinear GPU filtering
 const DEFAULT_SIZE = 440; // 440m x 440m world coverage around snapped origin
@@ -41,28 +41,17 @@ export class ShorelineMaskManager {
   sampleWorldDepth(wx, wz, islands = []) {
     let minShoreDist = 999;
 
-    // 1. Sunlight Island (harbor_0) real terrain footprint centered around (0, -54)
+    // 1. Sunlight Island (harbor_0) exact signed coastal distance centered around (0, -54)
+    //    Wraps shallow turquoise water, caustics & swash foam tightly around every crescent bay & headland!
     const lx = wx;
     const lz = wz + 54;
     const distSun = Math.hypot(lx, lz);
-    if (distSun < 98) {
-      const res = sampleSunlightTerrainHeight(lx, lz);
-      if (res && res.valid && res.y > 0.05) {
+    if (distSun < 115) {
+      const coastSD = sampleSunlightCoastSignedDist(lx, lz);
+      if (coastSD <= 0) {
         minShoreDist = 0;
-      } else if (distSun > 1) {
-        // Probe inward along ray toward island center to measure distance to real coastline
-        const inv = 1 / distSun;
-        const ux = -lx * inv;
-        const uz = -lz * inv;
-        let found = 28;
-        for (let step = 2; step <= 26; step += 2) {
-          const pr = sampleSunlightTerrainHeight(lx + ux * step, lz + uz * step);
-          if (pr && pr.valid && pr.y > 0.05) {
-            found = step;
-            break;
-          }
-        }
-        if (found < minShoreDist) minShoreDist = found;
+      } else if (coastSD < minShoreDist) {
+        minShoreDist = coastSD;
       }
     }
 

@@ -186,7 +186,17 @@ const GRASS_FRAG = /* glsl */ `
  * Builds the Breath-of-the-Wild GPU Rolling Grass Sea + Floating Wind Petals for Sunlight Island.
  * Respects all walkways, plaza, buildings & stairs so grass never clips through floors or stone steps.
  */
-export function buildZeldaGrassSea(parent, sampleTerrainFn, { l2Y = 2.80 } = {}) {
+export function buildZeldaGrassSea(
+  parent,
+  sampleTerrainFn,
+  {
+    l2Y = 2.95,
+    maxRadius = 51.0,
+    totalCandidates = 13800,
+    isClearFn = null,
+    plazaCenter = { x: 1.6, z: 14.8 },
+  } = {}
+) {
   const group = new THREE.Group();
   group.name = "zelda_grass_sea";
 
@@ -208,61 +218,48 @@ export function buildZeldaGrassSea(parent, sampleTerrainFn, { l2Y = 2.80 } = {})
     },
   });
 
-  // Excluded footprints: buildings, plaza stone ring, stairs & ramps
-  function isClearForGrass(x, z, h) {
+  // Fallback exclusion if custom isClearFn isn't supplied
+  function defaultClearForGrass(x, z, h) {
     if (!h || !h.valid || h.y < l2Y - 0.12) return false;
     if (h.surfaceType === "stairs" || h.surfaceType === "pier" || h.surfaceType === "ramp" || h.surfaceType === "trail") return false;
-    // Central stone plaza around Fish Fountain (x=0, z=13.5)
-    if (Math.hypot(x, z - 13.5) < 8.4) return false;
-    // Main front avenue & rear staircase corridor
-    if (Math.abs(x) < 3.6 && z > 19.5 && z < 32.5) return false;
-    if (Math.abs(x) < 3.3 && z > -6.0 && z < 7.0) return false;
-    // Side paths to Teahouse & Workshop
-    if (Math.abs(z - 15.8) < 2.2 && Math.abs(x) < 15.5) return false;
-    // Teahouse interior & porch (x=-14.6, z=12.8)
-    if (Math.hypot(x + 14.6, z - 12.8) < 7.8) return false;
-    // Workshop interior (x=14.6, z=12.8)
-    if (Math.hypot(x - 14.6, z - 12.8) < 7.4) return false;
-    // Lighthouse tower base (-11.8, -14.8) & Summit Pavilion (12.2, -14.8)
-    if (Math.hypot(x + 11.8, z + 14.8) < 3.6) return false;
-    if (Math.hypot(x - 12.2, z + 14.8) < 3.8) return false;
-    // Windmill tower footprint (-24.8, 1.5)
-    if (Math.hypot(x + 24.8, z - 1.5) < 3.2) return false;
+    if (Math.hypot(x - plazaCenter.x, z - plazaCenter.z) < 8.0) return false;
     return true;
   }
+  const checkClear = typeof isClearFn === "function" ? isClearFn : defaultClearForGrass;
 
-  // Deterministic golden-angle phyllotaxis covering the ENTIRE L2 village meadow + L3 lighthouse/pavilion summits!
+  // Deterministic golden-angle phyllotaxis covering the ENTIRE rolling hills, bluffs & cliff summits!
   const transforms = [];
   const tints = [];
   const flowerSpots = [];
-  const totalCandidates = 10200;
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   const grassTints = [0xe8f5e0, 0xf6ffdb, 0xdcf2da, 0xffffff, 0xf0ffd2];
 
   for (let i = 0; i < totalCandidates; i++) {
     const a = i * 2.39996323;
-    const r = 3.2 + Math.sqrt((i + 0.5) / totalCandidates) * 29.2;
-    const x = Math.cos(a) * r + Math.sin(i * 1.7) * 0.22;
-    const z = Math.sin(a) * r + 1.5 + Math.cos(i * 2.1) * 0.22;
+    const r = 1.6 + Math.sqrt((i + 0.5) / totalCandidates) * maxRadius;
+    const x = Math.cos(a) * r + Math.sin(i * 1.7) * 0.24;
+    const z = Math.sin(a) * r + Math.cos(i * 2.1) * 0.24;
     const h = sampleTerrainFn(x, z);
-    if (!isClearForGrass(x, z, h)) continue;
+    if (!checkClear(x, z, h)) continue;
 
-    // Lush varied height (shorter neat trim near cobblestone paths, tall swaying BotW meadow in open fields)
-    const distPlaza = Math.hypot(x, z - 13.5);
-    const scBase = distPlaza < 10.6 ? 0.76 : 0.90 + ((i * 19) % 10) * 0.055;
+    // Lush varied height (shorter neat trim near plaza/trails, tall swaying BotW meadow on open hills & bluffs!)
+    const distPlaza = Math.hypot(x - plazaCenter.x, z - plazaCenter.z);
+    const hillBoost = h.y > 4.2 ? 1.12 : 1.0;
+    const scBase = (distPlaza < 10.6 ? 0.78 : 0.90 + ((i * 19) % 10) * 0.055) * hillBoost;
     const sy = scBase * (0.82 + ((i * 7) % 11) * 0.044);
 
-    dummy.position.set(x, h.y - 0.05, z);
+    // Seat roots slightly into sloped soil (-0.08m) so ZERO blades float on rolling hills!
+    dummy.position.set(x, h.y - 0.08, z);
     dummy.rotation.set(0, (i * 1.618) % (Math.PI * 2), 0);
     dummy.scale.set(scBase, sy, scBase);
     dummy.updateMatrix();
     transforms.push(dummy.matrix.clone());
     tints.push(grassTints[i % grassTints.length]);
 
-    // Natural wildflower clusters scattered across all grassy terraces
-    if (i % 18 === 0 && flowerSpots.length < 480) {
-      flowerSpots.push({ x, y: h.y + 0.36 * sy, z, kind: i % 4, rot: a });
+    // Natural wildflower clusters scattered across undulating meadows & hill crests
+    if (i % 19 === 0 && flowerSpots.length < 560) {
+      flowerSpots.push({ x, y: h.y + 0.34 * sy, z, kind: i % 4, rot: a });
     }
   }
 
@@ -304,16 +301,16 @@ export function buildZeldaGrassSea(parent, sampleTerrainFn, { l2Y = 2.80 } = {})
     group.add(flInst);
   }
 
-  // Wind-Waker / BotW drifting sunlit white breeze petals & dandelion seeds across the island!
-  const petalCount = 120;
+  // Wind-Waker / BotW drifting sunlit white breeze petals & dandelion seeds across the expanded rolling island!
+  const petalCount = 140;
   const pPos = new Float32Array(petalCount * 3);
   const pPhase = new Float32Array(petalCount);
   for (let i = 0; i < petalCount; i++) {
     const a = i * 2.39996;
-    const r = 3.0 + Math.sqrt((i + 0.5) / petalCount) * 32.0;
+    const r = 3.0 + Math.sqrt((i + 0.5) / petalCount) * Math.max(36.0, maxRadius * 0.88);
     pPos[i * 3] = Math.cos(a) * r;
-    pPos[i * 3 + 1] = l2Y + 1.0 + ((i * 29) % 100) / 100 * 9.5;
-    pPos[i * 3 + 2] = Math.sin(a) * r + 8.0;
+    pPos[i * 3 + 1] = l2Y + 1.2 + ((i * 29) % 100) / 100 * 10.5;
+    pPos[i * 3 + 2] = Math.sin(a) * r + 2.0;
     pPhase[i] = (i * 0.618034) % 1.0;
   }
   const pGeo = new THREE.BufferGeometry();

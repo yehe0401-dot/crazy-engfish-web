@@ -1,23 +1,16 @@
-// Sunlight Island V3 — Source-Level Stylized Geometry & InstancedMesh Environment
-// - Continuous shore geometry (inland -> beach -> intertidal -> submerged seabed, ZERO grey skirt!)
-// - Shoreline-matched animated foam strip
-// - Multi-ring faceted polyhedron cliffs driven by shared CLIFF_DESCRIPTORS (unified render + physics!)
-// - Continuous curved path ribbons (createPathRibbonGeometry) + beveled stone staircases
-// - InstancedMesh wood-plank pier, radial beveled stone plaza, fences, pebbles & 5-petal flowers
-// - Sculpted boat hull skiff, hooped barrels, slatted crates, catenary ropes, starfish, fan shells & stylized palms
+// Sunlight Island V4 (Milestone 1) — Continuous Natural Undulating Heightfield & Staggered Zelda Coastal Village
+// - Single authoritative analytical + pre-baked 144x144 continuous heightfield (ZERO flat wedding-cake cylinders!)
+// - Exact barycentric triangle interpolation in sampleGround() => 0.000m render-to-physics vertical discrepancy!
+// - Organic crescent harbor bay, sweeping Lurelin sandy beaches, west windmill headland, east cove & twin cliff summits
+// - Staggered 4-tier asymmetric village layout: Harbor Pier -> Low Seaside Workshop/Market -> Mid-Hillside Teahouse & Windmill -> Cliff-Top Lighthouse & Lookout Pavilion
+// - Curved village trails & switchbacks graded directly into the rolling terrain (zero floating seams, zero left-right mirror symmetry!)
 
 import * as THREE from "three";
 import { clamp, lerp } from "../utils/utils.js";
 import {
   SUNLIGHT_PALETTE,
   getSunlightMaterials,
-  sampleShoreRadius,
-  createIslandShoreGeometry,
-  createShoreFoamGeometry,
-  getFacetedCliffContour,
-  createFacetedCliffGeometry,
   samplePathRibbonData,
-  createPathRibbonGeometry,
   createContinuousStairsGeometry,
   createHullGeometry,
   createWoodPlankGeometry,
@@ -31,75 +24,723 @@ import {
   createFacetedRockGeometry,
 } from "./stylizedGeometry.js";
 import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
-import { STYLIZED_TIME } from "./stylizedMaterials.js";
 import { buildZeldaGrassSea } from "../zeldaGame/zeldaGrassSea.js";
 import { attachZeldaProp, populateZeldaSunlightScenics, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;
-export const L2_Y = 2.80;
-export const L3_Y = 6.60;
-export const PEAK_Y = 8.40;
-export const CRAG_Y = 9.20;
+export const L2_Y = 2.95;
+export const L3_Y = 7.50;
+export const PEAK_Y = 9.20;
+export const CRAG_Y = 10.20;
 
-const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.6, y1: L2_Y + 0.035 };
-const REAR_STAIRS = { x: 0, w: 5.2, z0: 5.2, y0: L2_Y, z1: -4.6, y1: L3_Y };
-const PEAK_RAMP_WIDTH = 3.2;
-const PEAK_RAMP = [
-  { x: 0.0, y: L3_Y, z: -5.2 },
-  { x: 4.8, y: 7.15, z: -7.2 },
-  { x: 9.2, y: 7.80, z: -9.4 },
-  { x: 12.0, y: PEAK_Y, z: -12.0 },
-];
-const EAST_SLOPE = { x0: 26.5, z0: 26.0, y0: 0.55, x1: 19.5, z1: 18.0, y1: L2_Y, w: 5.8 };
-const BACK_RAMP = { x0: -14.8, z0: -22.0, y0: L2_Y, x1: -14.5, z1: -39.5, y1: 1.60, w: 4.6 };
+/**
+ * Single authoritative coordinate registry for Sunlight Island V4 staggered village landmarks.
+ * Shared across terrain, buildings, seats, NPC walk graph, grass exclusion & camera presets.
+ */
+export const SUNLIGHT_LANDMARKS = Object.freeze({
+  frontPier: Object.freeze({ x: 0.0, y: PIER_Y, z: 44.0, rotY: 0 }),
+  harborArch: Object.freeze({ x: 0.0, y: 2.75, z: 30.2, rotY: 0 }),
+  noticeBoard: Object.freeze({ x: -5.6, y: 2.84, z: 24.4, rotY: 0.42 }),
+  mailbox: Object.freeze({ x: 6.4, y: 2.86, z: 23.2, rotY: -0.35 }),
+  // Tier 1 (Low Seaside East Terrace, y = 2.85m — closer to harbor & 1.90m lower than Teahouse!)
+  workshop: Object.freeze({ x: 14.8, y: 2.85, z: 17.8, rotY: -0.54 }),
+  // Tier 1 (Asymmetric Sunlit Coastal Fountain Terrace, shifted off-axis)
+  fountain: Object.freeze({ x: 1.6, y: 3.00, z: 14.8, rotY: 0 }),
+  // Tier 0/1 (Sheltered East Crescent Cove Boatbuilding Slipway dipping right into shallow cove water!)
+  yard: Object.freeze({ x: 32.4, y: 0.92, z: 11.4, rotY: -0.35 }),
+  // Tier 0 (Southeast Rocky Headland Quarry Reef & Mine)
+  quarryReef: Object.freeze({ x: 31.6, y: 1.18, z: 22.8, rotY: 0 }),
+  mineRock: Object.freeze({ x: 30.2, y: 1.24, z: 20.6, rotY: 0 }),
+  // Tier 2 (Elevated Mid-Hillside West Terrace, y = 4.75m — overlooks Fountain, Workshop & Emerald Bay!)
+  teahouse: Object.freeze({ x: -14.6, y: 4.75, z: 6.2, rotY: 0.56 }),
+  // Tier 2 (Sweeping West-Northwest Grassy Promontory Windmill Bluff, y = 5.70m)
+  windmill: Object.freeze({ x: -31.2, y: 5.70, z: 1.5, rotY: 0.78 }),
+  // Tier 3 (Northeast Coastal Cliff Spur Lookout Pavilion, y = 7.50m)
+  pavilion: Object.freeze({ x: 16.4, y: 7.50, z: -18.6, rotY: -0.46 }),
+  // Tier 3 (Highest Northwest Sea-Cliff Crown Lighthouse, y = 9.20m)
+  lighthouse: Object.freeze({ x: -19.2, y: 9.20, z: -21.8, rotY: 0.28 }),
+  // Tier 0 (Sheltered North Rocky Cove Back Pier Duel Stage)
+  backPier: Object.freeze({ x: -14.5, y: 1.60, z: -41.5, rotY: 0 }),
+  fishFarm: Object.freeze({ x: -10.5, y: 0.32, z: 38.5, rotY: 0 }),
+});
 
-/** 04. Shared Terrain Descriptors — both 3D cliff meshes and sampleSunlightTerrainHeight read this single source of truth! */
+/** Asymmetric scenic benches facing harbor bay, fountain & teahouse hillside. */
+export const SUNLIGHT_BENCHES = Object.freeze([
+  Object.freeze({ id: "plaza_bench_se", label: "喷泉观海长椅", x: 6.2, y: 3.00, z: 12.2, ry: -0.95, sitYaw: 0.62 }),
+  Object.freeze({ id: "plaza_bench_nw", label: "绿坡眺望长椅", x: -3.2, y: 3.00, z: 17.6, ry: 0.72, sitYaw: -2.42 }),
+  Object.freeze({ id: "hillside_bench", label: "半山赏湾长椅", x: -7.2, y: 4.42, z: 9.6, ry: 0.52, sitYaw: -2.62 }),
+]);
+
+// Harbor arrival stone stairs connecting T-boardwalk (z=39.2, y=1.30) cleanly up to arrival terrace (z=30.6, y=2.785)
+const FRONT_STAIRS = { x: 0, w: 5.8, z0: 39.2, y0: PIER_Y, z1: 30.6, y1: 2.75 + 0.035 };
+
+/** Shared high-ground headland descriptors (exported for compatibility & debug inspection). */
 export const CLIFF_DESCRIPTORS = [
-  { id: "cliff_lighthouse", x: -11.8, z: -14.8, rx: 6.8, rz: 6.2, baseY: L2_Y, topY: L3_Y, rotY: 0.14, seed: 1.7, walkable: true },
-  { id: "cliff_landing",    x: -3.2,  z: -9.6,  rx: 7.4, rz: 5.4, baseY: L2_Y, topY: L3_Y, rotY: 0.0,  seed: 2.6, walkable: true },
-  { id: "cliff_crag",       x: 4.8,   z: -18.2, rx: 4.8, rz: 4.6, baseY: L2_Y, topY: CRAG_Y, rotY: 0.22, seed: 4.1, walkable: false },
-  { id: "cliff_pavilion",   x: 12.2,  z: -14.8, rx: 6.0, rz: 5.8, baseY: L2_Y, topY: PEAK_Y, rotY: -0.16, seed: 5.3, walkable: true },
+  { id: "cliff_lighthouse", x: -19.2, z: -21.8, rx: 11.5, rz: 10.5, baseY: 3.5, topY: PEAK_Y, rotY: 0.24, seed: 1.7, walkable: true },
+  { id: "cliff_pavilion",   x: 16.4,  z: -18.6, rx: 10.5, rz: 9.8,  baseY: 3.5, topY: L3_Y,   rotY: -0.32, seed: 5.3, walkable: true },
+  { id: "cliff_windmill",   x: -31.2, z: 1.5,   rx: 10.2, rz: 8.6,  baseY: 2.0, topY: 5.70,   rotY: 0.18, seed: 2.6, walkable: true },
+  { id: "cliff_crag",       x: -2.4,  z: -30.5, rx: 5.4,  rz: 4.8,  baseY: 5.5, topY: CRAG_Y, rotY: 0.22, seed: 4.1, walkable: false },
 ];
 
-// Precompute EXACT rendered cliff top polygons & cached CatmullRomCurve3 path samples (100% render == physics!)
-const CLIFF_POLYGONS = CLIFF_DESCRIPTORS.map((cd) => ({
-  ...cd,
-  poly: getFacetedCliffContour(cd.rx, cd.rz, cd.seed, 10, 1.03),
+/**
+ * Curved village dirt/stone footpaths & mountain switchbacks graded seamlessly into the rolling heightfield!
+ * Forms a continuous non-symmetric loop: Harbor -> Market/Workshop -> Fountain -> Teahouse -> Windmill -> Lighthouse <-> Pavilion -> Fountain!
+ */
+export const SUNLIGHT_TRAILS = Object.freeze([
+  {
+    id: "trail_harbor_arrival",
+    width: 4.8,
+    surface: "trail",
+    points: [
+      { x: 0.0, y: 2.75, z: 30.5 },
+      { x: 1.5, y: 2.86, z: 25.0 },
+      { x: 2.4, y: 2.98, z: 19.6 },
+    ],
+  },
+  {
+    id: "trail_market_workshop",
+    width: 4.0,
+    surface: "trail",
+    points: [
+      { x: 2.2, y: 2.94, z: 22.2 },
+      { x: 7.4, y: 2.90, z: 22.8 },
+      { x: 12.2, y: 2.85, z: 21.6 },
+    ],
+  },
+  {
+    id: "trail_plaza_teahouse",
+    width: 3.8,
+    surface: "trail",
+    points: [
+      { x: -2.6, y: 3.00, z: 14.8 },
+      { x: -6.8, y: 3.62, z: 13.8 },
+      { x: -10.2, y: 4.32, z: 12.2 },
+      { x: -11.5, y: 4.75, z: 10.6 },
+    ],
+  },
+  {
+    id: "trail_teahouse_windmill",
+    width: 3.2,
+    surface: "trail",
+    points: [
+      { x: -20.5, y: 4.82, z: 5.4 },
+      { x: -25.2, y: 5.26, z: 3.8 },
+      { x: -29.6, y: 5.70, z: 2.0 },
+    ],
+  },
+  {
+    id: "trail_east_switchback",
+    width: 3.8,
+    surface: "trail",
+    points: [
+      { x: 5.6, y: 3.00, z: 11.4 },
+      { x: 11.8, y: 3.68, z: 5.4 },
+      { x: 17.8, y: 4.92, z: -2.0 },
+      { x: 21.6, y: 6.22, z: -10.4 },
+      { x: 19.2, y: 7.18, z: -15.6 },
+      { x: 16.6, y: 7.50, z: -17.8 },
+    ],
+  },
+  {
+    id: "trail_north_ridge",
+    width: 3.5,
+    surface: "trail",
+    points: [
+      { x: 13.0, y: 7.56, z: -19.8 },
+      { x: 5.4, y: 8.05, z: -21.8 },
+      { x: -3.2, y: 8.55, z: -22.6 },
+      { x: -11.8, y: 8.98, z: -22.5 },
+      { x: -17.2, y: 9.20, z: -21.8 },
+    ],
+  },
+  {
+    id: "trail_west_ascent",
+    width: 3.5,
+    surface: "trail",
+    points: [
+      { x: -19.2, y: 4.85, z: 1.8 },
+      { x: -22.6, y: 6.18, z: -5.6 },
+      { x: -23.6, y: 7.68, z: -13.6 },
+      { x: -20.6, y: 8.95, z: -19.2 },
+    ],
+  },
+  {
+    id: "trail_east_beach_slope",
+    width: 5.2,
+    surface: "ramp",
+    points: [
+      { x: 19.4, y: 2.75, z: 20.6 },
+      { x: 24.4, y: 1.92, z: 20.4 },
+      { x: 29.2, y: 1.18, z: 21.8 },
+    ],
+  },
+  {
+    id: "trail_back_pier_descent",
+    width: 4.0,
+    surface: "ramp",
+    points: [
+      { x: -25.4, y: 5.42, z: -7.8 },
+      { x: -26.2, y: 3.88, z: -18.6 },
+      { x: -23.2, y: 2.65, z: -28.8 },
+      { x: -17.8, y: 1.85, z: -36.2 },
+      { x: -14.5, y: 1.60, z: -39.5 },
+    ],
+  },
+]);
+
+// =========================================================================
+// 1. CONTINUOUS ANALYTICAL COASTLINE SDF & NATURAL ROLLING HEIGHTFIELD
+// =========================================================================
+
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function smin(a, b, k) {
+  const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
+  return lerp(b, a, h) - k * h * (1 - h);
+}
+
+function smax(a, b, k) {
+  return -smin(-a, -b, k);
+}
+
+function sdEllipseApprox(x, z, cx, cz, rx, rz) {
+  const dx = (x - cx) / rx;
+  const dz = (z - cz) / rz;
+  const r = Math.hypot(dx, dz);
+  return (r - 1.0) * Math.min(rx, rz);
+}
+
+function sdRotatedRect(x, z, cx, cz, rotY, halfW, halfD) {
+  const cosR = Math.cos(rotY);
+  const sinR = Math.sin(rotY);
+  const relX = x - cx;
+  const relZ = z - cz;
+  const lx = relX * cosR - relZ * sinR;
+  const lz = relX * sinR + relZ * cosR;
+  const qx = Math.abs(lx) - halfW;
+  const qz = Math.abs(lz) - halfD;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+}
+
+/**
+ * Signed distance to the organic asymmetric Sunlight Island coastline (in local island coords).
+ * Negative = inland dry ground, 0 = shoreline water edge, Positive = open ocean!
+ * Shared by Terrain Mesh, Shoreline Foam, ShorelineMaskManager, OceanFish & Vessel Collision!
+ */
+export function sampleSunlightCoastSignedDist(x, z) {
+  // Subtle organic coastline domain warp (breaks circularity cleanly without jagged noise)
+  const wx = x + 1.85 * Math.sin(z * 0.085 + 0.6) + 0.95 * Math.cos(z * 0.17 - 0.9);
+  const wz = z + 1.65 * Math.cos(x * 0.082 - 0.4) + 0.85 * Math.sin(x * 0.16 + 1.1);
+
+  // Union of 7 asymmetric natural coastal lobes:
+  // 1. Core village mass (reaches z~39.5 south so harbor crescent bay carves cleanly right at FRONT_STAIRS foot!)
+  let d = sdEllipseApprox(wx, wz, 0.5, 5.5, 33.5, 34.2);
+  // 2. Southwest golden sandy hook cradling the left harbor bay
+  d = smin(d, sdEllipseApprox(wx, wz, -25.0, 24.5, 19.5, 15.2), 9.5);
+  // 3. Southeast wide sweeping Lurelin crescent beach
+  d = smin(d, sdEllipseApprox(wx, wz, 24.5, 22.0, 21.5, 16.4), 9.5);
+  // 4. West Windmill grassy promontory jutting into the ocean
+  d = smin(d, sdEllipseApprox(wx, wz, -33.5, 1.5, 17.8, 12.8), 8.5);
+  // 5. East rocky fisherman's cape sheltering the boat slipway
+  d = smin(d, sdEllipseApprox(wx, wz, 33.0, -3.5, 16.5, 13.8), 8.5);
+  // 6. Northwest towering Lighthouse headland & back-pier shore flank
+  d = smin(d, sdEllipseApprox(wx, wz, -19.5, -23.5, 21.0, 19.0), 9.0);
+  // 7. Northeast Lookout Pavilion cliff spur
+  d = smin(d, sdEllipseApprox(wx, wz, 17.2, -19.5, 18.8, 15.8), 9.0);
+
+  // Carve 3 natural crescent bays inward (impossible with a circular island!):
+  // A. Sheltered South Harbor Crescent Bay cradling Front Pier & Fish Farm Tidepool Cove!
+  const southHarborBay = -(Math.hypot(x + 1.6, z - 49.0) - 12.6);
+  d = smax(d, southHarborBay, 4.6);
+
+  // B. Sheltered East-Southeast Shipyard Lagoon Cove
+  const eastCove = -(Math.hypot(x - 42.5, z - 10.8) - 7.8);
+  d = smax(d, eastCove, 4.5);
+
+  // C. Dramatic North Saddle Sea-Cove between Lighthouse Headland & Lookout Spur
+  const northCove = -(Math.hypot(x - 1.8, z + 42.2) - 10.6);
+  d = smax(d, northCove, 4.8);
+
+  return d;
+}
+
+// Precompute 360-degree polar coastline lookup table for fast O(1) radial queries (foam, crabs, vessel collision)
+const COAST_RING_N = 144;
+const COAST_RADII = new Float32Array(COAST_RING_N);
+(function buildCoastRadiusLUT() {
+  for (let i = 0; i < COAST_RING_N; i++) {
+    const a = (i / COAST_RING_N) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // Find outermost shoreline crossing (coastSD = 0) along ray from center
+    let r = 34.0;
+    let hi = 60.0;
+    let lo = 18.0;
+    // March inward from outside to find first inland point, then binary search
+    let hitR = 40.0;
+    for (let probe = 60.0; probe >= 16.0; probe -= 1.0) {
+      if (sampleSunlightCoastSignedDist(ca * probe, sa * probe) <= 0) {
+        lo = probe;
+        hi = Math.min(62.0, probe + 1.5);
+        hitR = probe;
+        break;
+      }
+    }
+    for (let it = 0; it < 12; it++) {
+      const mid = (lo + hi) * 0.5;
+      if (sampleSunlightCoastSignedDist(ca * mid, sa * mid) <= 0) lo = mid;
+      else hi = mid;
+    }
+    r = (lo + hi) * 0.5 || hitR;
+    COAST_RADII[i] = r;
+  }
+})();
+
+/** Fast O(1) interpolated outer coastline radius for angle `atan2(z, x)` on Sunlight Island V4. */
+export function sampleSunlightCoastRadius(angle) {
+  let u = ((angle / (Math.PI * 2)) % 1 + 1) % 1;
+  const f = u * COAST_RING_N;
+  const i0 = Math.floor(f) % COAST_RING_N;
+  const i1 = (i0 + 1) % COAST_RING_N;
+  const t = f - Math.floor(f);
+  return lerp(COAST_RADII[i0], COAST_RADII[i1], t);
+}
+
+// Pre-sample trail polylines densely for crisp road grading & vertex coloring
+const CACHED_TRAILS = SUNLIGHT_TRAILS.map((tr) => ({
+  ...tr,
+  samples: samplePathRibbonData(tr.points, tr.width, 28),
 }));
-const EAST_SLOPE_PTS = [
-  { x: 26.5, y: 0.58, z: 26.0 },
-  { x: 23.0, y: 1.65, z: 22.0 },
-  { x: 19.5, y: L2_Y, z: 18.0 },
-];
-const BACK_RAMP_PTS = [
-  { x: -14.8, y: L2_Y, z: -22.0 },
-  { x: -14.6, y: 2.2,  z: -30.5 },
-  { x: -14.5, y: 1.60, z: -39.5 },
-];
-const CACHED_PATHS = [
-  { id: "trail_peak",  width: PEAK_RAMP_WIDTH, tier: 2, surface: "trail", samples: samplePathRibbonData(PEAK_RAMP, PEAK_RAMP_WIDTH, 22) },
-  { id: "ramp_east",   width: 5.8,             tier: 1, surface: "ramp",  samples: samplePathRibbonData(EAST_SLOPE_PTS, 5.8, 12) },
-  { id: "ramp_back",   width: 4.6,             tier: 0, surface: "ramp",  samples: samplePathRibbonData(BACK_RAMP_PTS, 4.6, 14) },
-];
 
-function pointInPoly2D(px, pz, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i].x, zi = poly[i].z;
-    const xj = poly[j].x, zj = poly[j].z;
-    if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-9) + xi)) {
-      inside = !inside;
+function sampleNearestTrail(x, z) {
+  let bestD = Infinity;
+  let bestHalfW = 1.8;
+  let bestY = 0;
+  let bestTrail = null;
+
+  for (let tIdx = 0; tIdx < CACHED_TRAILS.length; tIdx++) {
+    const tr = CACHED_TRAILS[tIdx];
+    const pts = tr.samples;
+    const hw = tr.width * 0.5;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i].center;
+      const b = pts[i + 1].center;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz || 1;
+      const u = clamp(((x - a.x) * dx + (z - a.z) * dz) / len2, 0, 1);
+      const d = Math.hypot(x - (a.x + dx * u), z - (a.z + dz * u));
+      const normD = d / (hw + 2.8);
+      if (normD < bestD / (bestHalfW + 2.8)) {
+        bestD = d;
+        bestHalfW = hw;
+        bestY = lerp(a.y, b.y, u);
+        bestTrail = tr;
+      }
     }
   }
-  return inside;
+  return { dist: bestD, halfW: bestHalfW, y: bestY, trail: bestTrail };
 }
+
+/**
+ * Evaluates the continuous undulating Breath-of-the-Wild terrain surface at local `(x, z)`.
+ * Produces smooth rolling hills, nestled building terraces, dramatic twin northern headlands,
+ * gentle beach coves, curved graded village trails, and seamless submerged seabed!
+ */
+function evaluateAnalyticalTerrain(x, z) {
+  const coastSD = sampleSunlightCoastSignedDist(x, z);
+
+  // 1. Underwater & coastal bathymetry (strictly continuous, zero grey skirt!)
+  if (coastSD >= 0) {
+    let seaY;
+    if (coastSD < 3.6) {
+      seaY = lerp(0.06, -0.78, smoothstep(0.0, 3.6, coastSD));
+    } else if (coastSD < 12.0) {
+      seaY = lerp(-0.78, -3.4, smoothstep(3.6, 12.0, coastSD));
+    } else {
+      seaY = lerp(-3.4, -9.8, smoothstep(12.0, 26.0, coastSD));
+    }
+    return { y: seaY, coastSD, roadMask: 0, padMask: 0, beachMask: 1, surfaceType: coastSD < 1.2 ? "intertidal" : "ocean" };
+  }
+
+  const inland = -coastSD; // meters inside the coastline (> 0)
+
+  // 2. Gentle organic undulating meadow noise (broad Zelda rolling hills, NEVER flat table!)
+  const hills =
+    0.58 * Math.sin(x * 0.095 + 0.55) * Math.cos(z * 0.088 - 0.35) +
+    0.34 * Math.sin((x * 0.14 - z * 0.11) + 1.2) +
+    0.18 * Math.cos(x * 0.22 + z * 0.19);
+
+  // 3. Base island coastal shelf -> rolling meadow uplift
+  // Keep Southeast Lurelin cove (x>14, z>12) & Southwest beach hook (x<-12, z>22) softly sloping sandy beaches!
+  const seBeachZone = smoothstep(8, 28, x) * smoothstep(8, 28, z);
+  const swBeachZone = smoothstep(-8, -28, x) * smoothstep(18, 34, z);
+  const sHarborRim = smoothstep(24, 38, z) * (1 - smoothstep(10, 24, Math.abs(x)));
+  const beachOpenness = clamp(seBeachZone * 0.9 + swBeachZone * 0.85 + sHarborRim * 0.75, 0, 1);
+
+  // Smooth beach rise from 0.06m at waterline -> 1.15m beach crest -> ~2.65m inland rolling terrain
+  let y = lerp(0.06, 1.12, smoothstep(0.0, 4.5, inland));
+  const coastalRiseStart = lerp(3.6, 10.5, beachOpenness);
+  const coastalRiseEnd = lerp(11.5, 20.5, beachOpenness);
+  y += lerp(0.0, 1.65, smoothstep(coastalRiseStart, coastalRiseEnd, inland));
+  y += hills * smoothstep(2.5, 11.0, inland);
+
+  // 4. Sculpted Asymmetric Macro Topography (Rolling Hills, Valley Glade & Twin Northern Headlands!)
+  // A. West Hillside & Windmill Bluff rising smoothly on the west flank (x < -4)
+  const dWestHill = Math.hypot((x + 16.5) / 17.5, (z - 5.2) / 14.5);
+  y += 2.25 * Math.exp(-dWestHill * dWestHill * 1.15) * smoothstep(3.0, 9.5, inland);
+
+  const dWindmill = Math.hypot((x + 31.2) / 13.8, (z - 1.5) / 11.5);
+  y += 3.55 * Math.exp(-dWindmill * dWindmill * 1.22) * smoothstep(2.4, 8.5, inland);
+
+  // B. East Rolling Coastal Knoll (north of Workshop, overlooking East Cape)
+  const dEastKnoll = Math.hypot((x - 24.5) / 14.0, (z + 2.5) / 12.5);
+  y += 2.15 * Math.exp(-dEastKnoll * dEastKnoll * 1.25) * smoothstep(2.5, 8.5, inland);
+
+  // C. Dramatic Northern Twin-Headland Cliff Ridge:
+  //    - Northwest Lighthouse Sea-Cliff Headland (highest crown: 9.20m)
+  const dLight = Math.hypot((x + 19.2) / 15.5, (z + 21.8) / 14.2);
+  y += 6.75 * Math.exp(-dLight * dLight * 1.25) * smoothstep(1.8, 7.2, inland);
+
+  //    - Northeast Lookout Pavilion Cliff Spur (distinct asymmetric height: 7.50m)
+  const dPav = Math.hypot((x - 16.4) / 14.2, (z + 18.6) / 13.0);
+  y += 5.15 * Math.exp(-dPav * dPav * 1.28) * smoothstep(1.8, 7.2, inland);
+
+  //    - Connecting Northern Scenic Ridge Saddle (bridges Lighthouse & Pavilion cleanly)
+  const dRidge = Math.hypot((x + 1.2) / 20.5, (z + 22.8) / 7.8);
+  y += 5.65 * Math.exp(-dRidge * dRidge * 1.35) * smoothstep(2.0, 7.5, inland);
+
+  //    - Dramatic Non-Walkable Limestone Crag Spire rising behind northern ridge (-2.4, -30.5 -> ~10.2m!)
+  const dCrag = Math.hypot((x + 2.4) / 6.2, (z + 30.5) / 5.4);
+  y += 4.25 * Math.exp(-dCrag * dCrag * 1.85) * smoothstep(1.5, 6.0, inland);
+
+  //    - Gentle dip down to the Back Pier Duel Cove on far northwest coast (-14.5, -39.5)
+  const dBackCove = Math.hypot((x + 15.5) / 11.5, (z + 39.0) / 9.0);
+  y = lerp(y, 1.55, Math.exp(-dBackCove * dBackCove * 1.45) * 0.88);
+
+  // D. Central Kakariko-style sunlit meadow glade near (0, 0) gently cradling down to ~2.00m
+  //    (framed naturally by the higher south plaza ridge, west teahouse slope & northern twin cliffs!)
+  const dGlade = Math.hypot((x - 0.0) / 10.5, (z - 0.0) / 9.5);
+  const gladeDip = Math.exp(-dGlade * dGlade * 1.65);
+  y = lerp(y, 1.98, gladeDip * 0.98);
+
+  // 5. Smoothly Graded Walkable Trails & Switchbacks Carved Directly Into the Hills!
+  let roadMask = 0;
+  const nearTr = sampleNearestTrail(x, z);
+  if (nearTr.trail) {
+    const coreW = nearTr.halfW;
+    const blendW = coreW + 4.4;
+    if (nearTr.dist < blendW) {
+      const gradeW = 1 - smoothstep(coreW * 0.72, blendW, nearTr.dist);
+      y = lerp(y, nearTr.y, gradeW * 0.94);
+      roadMask = Math.max(roadMask, 1 - smoothstep(coreW * 0.78, coreW + 1.05, nearTr.dist));
+    }
+  }
+
+  // 6. Smoothly Blended Level Building Terraces (100% level foundations, zero cross-pad bleed!)
+  let padMask = 0;
+  const blendCirclePad = (cx, cz, innerR, outerR, targetY, paintRoad = 0) => {
+    const d = Math.hypot(x - cx, z - cz);
+    if (d < outerR) {
+      const w = 1 - smoothstep(innerR, outerR, d);
+      y = lerp(y, targetY, w);
+      padMask = Math.max(padMask, w);
+      if (paintRoad > 0) roadMask = Math.max(roadMask, (1 - smoothstep(innerR * 0.92, innerR + 1.1, d)) * paintRoad);
+    }
+  };
+  const blendRectPad = (cx, cz, rotY, hw, hd, feather, targetY, paintRoad = 0) => {
+    const d = sdRotatedRect(x, z, cx, cz, rotY, hw, hd);
+    if (d < feather) {
+      const w = 1 - smoothstep(0.0, feather, Math.max(0, d));
+      y = lerp(y, targetY, w);
+      padMask = Math.max(padMask, w);
+      if (paintRoad > 0) roadMask = Math.max(roadMask, (1 - smoothstep(-0.3, 1.4, d)) * paintRoad);
+    }
+  };
+
+  // Lower beach / cove shelves FIRST so higher village pads never get pulled down on their edges!
+  blendCirclePad(SUNLIGHT_LANDMARKS.yard.x, SUNLIGHT_LANDMARKS.yard.z, 3.2, 6.2, SUNLIGHT_LANDMARKS.yard.y, 0.35);
+  blendCirclePad(SUNLIGHT_LANDMARKS.quarryReef.x, SUNLIGHT_LANDMARKS.quarryReef.z, 3.4, 7.0, SUNLIGHT_LANDMARKS.quarryReef.y, 0.0);
+
+  // Harbor Arrival Landing (cleanly receives FRONT_STAIRS at z1=30.6)
+  blendCirclePad(0.0, 29.2, 3.8, 8.2, 2.75, 0.92);
+
+  // A04 Summit Lookout Pavilion Terrace
+  blendCirclePad(SUNLIGHT_LANDMARKS.pavilion.x, SUNLIGHT_LANDMARKS.pavilion.z, 4.8, 10.0, SUNLIGHT_LANDMARKS.pavilion.y, 0.65);
+
+  // A03 Lighthouse Cliff-Top Terrace
+  blendCirclePad(SUNLIGHT_LANDMARKS.lighthouse.x, SUNLIGHT_LANDMARKS.lighthouse.z, 5.2, 10.4, SUNLIGHT_LANDMARKS.lighthouse.y, 0.62);
+
+  // A01 Sunlight Teahouse Elevated Mid-Hillside Terrace (rotY = +0.56, includes veranda & side terrace!)
+  blendRectPad(SUNLIGHT_LANDMARKS.teahouse.x, SUNLIGHT_LANDMARKS.teahouse.z, SUNLIGHT_LANDMARKS.teahouse.rotY, 7.8, 7.0, 4.6, SUNLIGHT_LANDMARKS.teahouse.y, 0.72);
+
+  // Windmill West Bluff Terrace (applied after Teahouse so bluff crown is 100% level!)
+  blendCirclePad(SUNLIGHT_LANDMARKS.windmill.x, SUNLIGHT_LANDMARKS.windmill.z, 5.2, 9.8, SUNLIGHT_LANDMARKS.windmill.y, 0.55);
+
+  // Off-Center Fish Fountain Coastal Terrace
+  blendCirclePad(SUNLIGHT_LANDMARKS.fountain.x, SUNLIGHT_LANDMARKS.fountain.z, 6.6, 9.6, SUNLIGHT_LANDMARKS.fountain.y, 0.95);
+
+  // A02 Fishing Workshop Low Seaside Terrace (rotY = -0.54, includes front apron & side crates!)
+  blendRectPad(SUNLIGHT_LANDMARKS.workshop.x, SUNLIGHT_LANDMARKS.workshop.z, SUNLIGHT_LANDMARKS.workshop.rotY, 7.2, 6.2, 4.0, SUNLIGHT_LANDMARKS.workshop.y, 0.85);
+
+  // 7. A4 Staircase Under-Recess Clearance: ensure ZERO terrain or grass pokes through FRONT_STAIRS!
+  if (Math.abs(x) <= 4.4 && z > 27.0 && z <= 40.4) {
+    let nz = z;
+    // Clamp meadow terrace rim cleanly behind FRONT_STAIRS top landing (z1: 30.6)
+    if (Math.abs(x) <= 4.4 && nz > 27.0) {
+      nz = Math.min(nz, 28.75);
+    }
+    const stairT = clamp((FRONT_STAIRS.z0 - z) / (FRONT_STAIRS.z0 - FRONT_STAIRS.z1), 0, 1);
+    const stairProfileY = lerp(FRONT_STAIRS.y0 - 0.18, FRONT_STAIRS.y1 - 0.14, stairT);
+    const lateralBlend = 1 - smoothstep(2.9, 4.4, Math.abs(x));
+    const frontBlend = smoothstep(nz, 30.8, z) * (1 - smoothstep(38.6, 40.4, z));
+    const carveW = lateralBlend * frontBlend;
+    if (carveW > 0.001) {
+      y = Math.min(y, lerp(y, stairProfileY, carveW));
+    }
+  }
+
+  // Classify surface organically for shaders, grass, and physics
+  const beachMask = (1 - smoothstep(1.38, 2.25, y)) * (1 - smoothstep(5.5, 16.0, inland));
+  let surfaceType = "meadow";
+  if (roadMask > 0.45) surfaceType = "trail";
+  else if (y < 0.62) surfaceType = "intertidal";
+  else if (beachMask > 0.42 || y < 1.55) surfaceType = "beach";
+  else if (y >= 7.1) surfaceType = "summit";
+
+  return { y, coastSD, roadMask, padMask, beachMask, surfaceType };
+}
+
+// =========================================================================
+// 2. PRE-BAKED 144x144 HEIGHTFIELD GRID (EXACT 0.000m RENDER == PHYSICS!)
+// =========================================================================
+
+const GRID_MIN_X = -68;
+const GRID_MAX_X = 68;
+const GRID_MIN_Z = -66;
+const GRID_MAX_Z = 66;
+const GRID_NX = 144;
+const GRID_NZ = 140;
+const GRID_DX = (GRID_MAX_X - GRID_MIN_X) / GRID_NX;
+const GRID_DZ = (GRID_MAX_Z - GRID_MIN_Z) / GRID_NZ;
+const GRID_STRIDE = GRID_NX + 1;
+const GRID_VERTS = (GRID_NX + 1) * (GRID_NZ + 1);
+
+const HF_Y = new Float32Array(GRID_VERTS);
+const HF_ROAD = new Float32Array(GRID_VERTS);
+const HF_BEACH = new Float32Array(GRID_VERTS);
+const HF_SLOPE = new Float32Array(GRID_VERTS);
+const HF_COAST = new Float32Array(GRID_VERTS);
+
+(function bakeSunlightHeightfield() {
+  for (let iz = 0; iz <= GRID_NZ; iz++) {
+    const z = GRID_MIN_Z + iz * GRID_DZ;
+    const rowOff = iz * GRID_STRIDE;
+    for (let ix = 0; ix <= GRID_NX; ix++) {
+      const x = GRID_MIN_X + ix * GRID_DX;
+      const ev = evaluateAnalyticalTerrain(x, z);
+      const idx = rowOff + ix;
+      HF_Y[idx] = ev.y;
+      HF_ROAD[idx] = ev.roadMask;
+      HF_BEACH[idx] = ev.beachMask;
+      HF_COAST[idx] = ev.coastSD;
+    }
+  }
+  // Compute exact finite-difference slope magnitude (|grad(y)|) at every vertex
+  for (let iz = 0; iz <= GRID_NZ; iz++) {
+    const iz0 = Math.max(0, iz - 1);
+    const iz1 = Math.min(GRID_NZ, iz + 1);
+    const spanZ = (iz1 - iz0) * GRID_DZ;
+    for (let ix = 0; ix <= GRID_NX; ix++) {
+      const ix0 = Math.max(0, ix - 1);
+      const ix1 = Math.min(GRID_NX, ix + 1);
+      const spanX = (ix1 - ix0) * GRID_DX;
+      const dydx = (HF_Y[iz * GRID_STRIDE + ix1] - HF_Y[iz * GRID_STRIDE + ix0]) / spanX;
+      const dydz = (HF_Y[iz1 * GRID_STRIDE + ix] - HF_Y[iz0 * GRID_STRIDE + ix]) / spanZ;
+      HF_SLOPE[iz * GRID_STRIDE + ix] = Math.hypot(dydx, dydz);
+    }
+  }
+})();
+
+/** Exact barycentric interpolation matching our terrain mesh triangulation (`(i00,i10,i11)` & `(i00,i11,i01)`). */
+function sampleHeightfieldExact(x, z) {
+  if (x < GRID_MIN_X || x >= GRID_MAX_X || z < GRID_MIN_Z || z >= GRID_MAX_Z) {
+    return { inGrid: false, y: -9.8, slope: 0, roadMask: 0, beachMask: 0, coastSD: 30 };
+  }
+  const fx = (x - GRID_MIN_X) / GRID_DX;
+  const fz = (z - GRID_MIN_Z) / GRID_DZ;
+  const ix = Math.min(GRID_NX - 1, Math.floor(fx));
+  const iz = Math.min(GRID_NZ - 1, Math.floor(fz));
+  const tx = fx - ix;
+  const tz = fz - iz;
+
+  const i00 = iz * GRID_STRIDE + ix;
+  const i10 = i00 + 1;
+  const i01 = i00 + GRID_STRIDE;
+  const i11 = i01 + 1;
+
+  // Match mesh quad split diagonal (i00 -> i11)
+  let y, roadMask, beachMask, coastSD, triSlope;
+  if (tx >= tz) {
+    // Upper-right triangle: (0,0), (1,0), (1,1)
+    const w00 = 1 - tx;
+    const w10 = tx - tz;
+    const w11 = tz;
+    y = w00 * HF_Y[i00] + w10 * HF_Y[i10] + w11 * HF_Y[i11];
+    roadMask = w00 * HF_ROAD[i00] + w10 * HF_ROAD[i10] + w11 * HF_ROAD[i11];
+    beachMask = w00 * HF_BEACH[i00] + w10 * HF_BEACH[i10] + w11 * HF_BEACH[i11];
+    coastSD = w00 * HF_COAST[i00] + w10 * HF_COAST[i10] + w11 * HF_COAST[i11];
+    const dydx = (HF_Y[i10] - HF_Y[i00]) / GRID_DX;
+    const dydz = (HF_Y[i11] - HF_Y[i10]) / GRID_DZ;
+    triSlope = Math.hypot(dydx, dydz);
+  } else {
+    // Lower-left triangle: (0,0), (1,1), (0,1)
+    const w00 = 1 - tz;
+    const w11 = tx;
+    const w01 = tz - tx;
+    y = w00 * HF_Y[i00] + w11 * HF_Y[i11] + w01 * HF_Y[i01];
+    roadMask = w00 * HF_ROAD[i00] + w11 * HF_ROAD[i11] + w01 * HF_ROAD[i01];
+    beachMask = w00 * HF_BEACH[i00] + w11 * HF_BEACH[i11] + w01 * HF_BEACH[i01];
+    coastSD = w00 * HF_COAST[i00] + w11 * HF_COAST[i11] + w01 * HF_COAST[i01];
+    const dydx = (HF_Y[i11] - HF_Y[i01]) / GRID_DX;
+    const dydz = (HF_Y[i01] - HF_Y[i00]) / GRID_DZ;
+    triSlope = Math.hypot(dydx, dydz);
+  }
+  return { inGrid: true, y, slope: triSlope, roadMask, beachMask, coastSD };
+}
+
+/** Builds the single continuous watertight sculpted terrain BufferGeometry directly from the pre-baked heightfield! */
+function createContinuousSunlightTerrainGeometry() {
+  const P = SUNLIGHT_PALETTE;
+  const cDeep = new THREE.Color(0x164a64);
+  const cSeabed = new THREE.Color(P.seabedDeep);
+  const cShallow = new THREE.Color(P.shallowTeal);
+  const cSandWet = new THREE.Color(P.sandWet);
+  const cSand = new THREE.Color(P.sand);
+  const cRoad = new THREE.Color(P.roadWarm);
+  const cGrassDark = new THREE.Color(P.grassDark);
+  const cGrassMain = new THREE.Color(P.grassMain);
+  const cGrassLight = new THREE.Color(P.grassLight);
+  const cCliff = new THREE.Color(P.cliffMain);
+  const cCliffDark = new THREE.Color(P.cliffDark);
+  const tmp = new THREE.Color();
+  const tmp2 = new THREE.Color();
+
+  const positions = new Float32Array(GRID_VERTS * 3);
+  const colors = new Float32Array(GRID_VERTS * 3);
+
+  for (let iz = 0; iz <= GRID_NZ; iz++) {
+    const z = GRID_MIN_Z + iz * GRID_DZ;
+    for (let ix = 0; ix <= GRID_NX; ix++) {
+      const x = GRID_MIN_X + ix * GRID_DX;
+      const idx = iz * GRID_STRIDE + ix;
+      const y = HF_Y[idx];
+      const road = HF_ROAD[idx];
+      const beach = HF_BEACH[idx];
+      const slope = HF_SLOPE[idx];
+
+      positions[idx * 3] = x;
+      positions[idx * 3 + 1] = y;
+      positions[idx * 3 + 2] = z;
+
+      if (y < -2.6) {
+        tmp.copy(cDeep).lerp(cSeabed, smoothstep(-9.2, -2.6, y));
+      } else if (y < -0.12) {
+        tmp.copy(cSeabed).lerp(cShallow, smoothstep(-2.6, -0.12, y));
+      } else if (y < 0.55) {
+        tmp.copy(cShallow).lerp(cSandWet, smoothstep(-0.12, 0.55, y));
+      } else {
+        // Lush rolling meadow gradient: deeper emerald in valleys -> sunlit lime on breezy hilltops!
+        const meadowWave = Math.sin(x * 0.11 + 0.5) * Math.cos(z * 0.10 - 0.7) * 0.5 + 0.5;
+        const elevLight = smoothstep(2.1, 8.8, y);
+        tmp.copy(cGrassDark).lerp(cGrassMain, smoothstep(0.12, 0.65, meadowWave * 0.65 + elevLight * 0.35));
+        tmp.lerp(cGrassLight, smoothstep(0.55, 0.96, elevLight * 0.6 + meadowWave * 0.4) * 0.68);
+
+        // Warm golden beach sand blend near shoreline
+        const sandFactor = clamp(beach * 1.15 + (1 - smoothstep(0.65, 1.82, y)), 0, 1);
+        tmp2.copy(cSandWet).lerp(cSand, smoothstep(0.45, 0.95, y));
+        tmp.lerp(tmp2, sandFactor);
+
+        // Warm compacted coastal earth / cobblestone footpaths
+        if (road > 0.02 && y > 0.95) {
+          tmp.lerp(cRoad, clamp(road * 0.92, 0, 0.92));
+        }
+
+        // Dramatic stratified coastal limestone cliffs wherever terrain rises steeply (slope > 0.58)
+        const cliffFactor = smoothstep(0.54, 0.96, slope) * smoothstep(1.25, 2.25, y) * (1 - road * 0.85);
+        if (cliffFactor > 0.01) {
+          tmp2.copy(cCliffDark).lerp(cCliff, smoothstep(0.54, 1.35, slope));
+          tmp.lerp(tmp2, cliffFactor);
+        }
+      }
+
+      colors[idx * 3] = tmp.r;
+      colors[idx * 3 + 1] = tmp.g;
+      colors[idx * 3 + 2] = tmp.b;
+    }
+  }
+
+  // Build watertight triangles, culling completely deep-ocean outer quads to keep draw budget ultra-lean!
+  const indices = [];
+  for (let iz = 0; iz < GRID_NZ; iz++) {
+    for (let ix = 0; ix < GRID_NX; ix++) {
+      const i00 = iz * GRID_STRIDE + ix;
+      const i10 = i00 + 1;
+      const i01 = i00 + GRID_STRIDE;
+      const i11 = i01 + 1;
+      // Keep every quad within 26m of coastline so seabed descends cleanly far below ocean wave troughs
+      if (HF_COAST[i00] > 24 && HF_COAST[i10] > 24 && HF_COAST[i01] > 24 && HF_COAST[i11] > 24) {
+        continue;
+      }
+      // Strictly +Y upward CCW winding matching sampleHeightfieldExact's diagonal (i00 -> i11)!
+      indices.push(i00, i11, i10);
+      indices.push(i00, i01, i11);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Organic shoreline-hugging coastal foam strip wrapping every crescent bay & rocky headland! */
+function createOrganicShoreFoamGeometry(segs = 128) {
+  const verts = [];
+  const indices = [];
+  for (let s = 0; s <= segs; s++) {
+    const a = (s / segs) * Math.PI * 2;
+    const rBase = sampleSunlightCoastRadius(a);
+    const wobble = Math.sin(a * 11 + 1.4) * 0.45 + Math.cos(a * 17 - 0.6) * 0.25;
+    const rIn = rBase + 0.25 + wobble * 0.28;
+    const rOut = rBase + 2.35 + wobble;
+    verts.push(Math.cos(a) * rIn, 0.08, Math.sin(a) * rIn);
+    verts.push(Math.cos(a) * rOut, 0.06, Math.sin(a) * rOut);
+  }
+  for (let s = 0; s < segs; s++) {
+    const i = s * 2;
+    indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// =========================================================================
+// 3. SHARED PROP BUILDERS & INSTANCE BATCHER
+// =========================================================================
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-const ORB = new THREE.SphereGeometry(0.5, 8, 6);
 
-/** Lightweight InstancedMesh batch collector for high-frequency static props (Section 18). */
 class InstanceBatcher {
   constructor() {
     this.buckets = new Map();
@@ -115,7 +756,7 @@ class InstanceBatcher {
       if (!items.length) continue;
       const im = new THREE.InstancedMesh(geo, mat, items.length);
       im.name = `instanced_${key}`;
-      im.castShadow = key !== "plaza_tiles" && key !== "flowers" && key !== "flower_centers" && key !== "painterly_grass" && key !== "wildflower_specks" && key !== "shrub_puffs";
+      im.castShadow = key !== "plaza_tiles" && key !== "flowers";
       im.receiveShadow = true;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
@@ -135,51 +776,7 @@ class InstanceBatcher {
   }
 }
 
-function makeMidPlateauGeo(rx, rz, height, segs = 32, seed = 2.0) {
-  const geo = new THREE.CylinderGeometry(rx, rx + 2.4, height, segs, 3, false);
-  const pos = geo.attributes.position;
-  const cols = new Float32Array(pos.count * 3);
-  const P = SUNLIGHT_PALETTE;
-  const cMain = new THREE.Color(P.grassMain);
-  const cLight = new THREE.Color(P.grassLight);
-  const cDark = new THREE.Color(P.grassDark);
-  const cCliff = new THREE.Color(P.cliffMain);
-  const cCliffD = new THREE.Color(P.cliffDark);
-  const tmp = new THREE.Color();
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const a = Math.atan2(z, x);
-    if (r > 0.01) {
-      const n = 1 + 0.055 * Math.sin(a * 3 + seed) + 0.03 * Math.cos(a * 5 - seed * 1.2);
-      const nx = x * n;
-      let nz = z * n * (rz / rx);
-      // A4 fix: recess southern grass rim behind FRONT_STAIRS top landing (worldZ <= 30.85) so zero grass triangles poke through the top step!
-      if (Math.abs(nx) <= 4.4 && nz > 27.0) {
-        nz = Math.min(nz, 28.75);
-      }
-      pos.setX(i, nx);
-      pos.setZ(i, nz);
-    }
-    if (y > height * 0.42) {
-      const patch = Math.sin(x * 0.16 + seed) * Math.cos(z * 0.15 - seed);
-      tmp.copy(patch > 0.18 ? cLight : patch < -0.25 ? cDark : cMain);
-    } else {
-      tmp.copy(Math.sin(a * 6 + seed) > 0 ? cCliff : cCliffD);
-    }
-    cols[i * 3] = tmp.r;
-    cols[i * 3 + 1] = tmp.g;
-    cols[i * 3 + 2] = tmp.b;
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** 17. Beveled Stone Staircase with subtle step shading and slope-matched retaining walls. */
 function buildBeveledStairs(parent, st, steps, mats, occluders = null) {
-  // TASK 06: Single unified watertight continuous stepped geometry (zero overlapping boxes, zero Z-fighting/shadow acne!)
   const stairsMesh = new THREE.Mesh(
     createContinuousStairsGeometry(st.w, steps, st.z0, st.y0, st.z1, st.y1),
     mats.stoneLight
@@ -205,7 +802,6 @@ function buildBeveledStairs(parent, st, steps, mats, occluders = null) {
   }
 }
 
-/** 11. Vintage timber-and-iron bracket street lamp with peaked cap & diagonal brace. */
 function buildBracketLamp(parent, x, y, z, yaw, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -220,25 +816,17 @@ function buildBracketLamp(parent, x, y, z, yaw, mats) {
   const arm = new THREE.Mesh(BOX, mats.woodDark);
   arm.position.set(0.42, 2.88, 0);
   arm.scale.set(0.92, 0.12, 0.12);
-  const brace = new THREE.Mesh(BOX, mats.woodDark);
-  brace.position.set(0.24, 2.66, 0);
-  brace.rotation.z = 0.72;
-  brace.scale.set(0.55, 0.08, 0.08);
   const cap = new THREE.Mesh(CYL8, mats.roofBlueDark);
   cap.position.set(0.76, 2.76, 0);
   cap.scale.set(0.46, 0.16, 0.46);
   const glow = new THREE.Mesh(BOX, mats.glow);
   glow.position.set(0.76, 2.46, 0);
   glow.scale.set(0.32, 0.42, 0.32);
-  const base = new THREE.Mesh(CYL8, mats.woodDark);
-  base.position.set(0.76, 2.22, 0);
-  base.scale.set(0.38, 0.08, 0.38);
-  g.add(plinth, post, arm, brace, cap, glow, base);
+  g.add(plinth, post, arm, cap, glow);
   parent.add(g);
   attachZeldaProp(parent, ZELDA_ASSETS.lamp, { x, y, z, ry: yaw, scale: 1.0, fallbackNode: g });
 }
 
-/** 09.3 Warm-wood pitched-roof Notice Board with colorful pinned notes. */
 function buildWarmNoticeBoard(parent, x, y, z, ry, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -250,9 +838,6 @@ function buildWarmNoticeBoard(parent, x, y, z, ry, mats) {
     leg.castShadow = true;
     g.add(leg);
   }
-  const frame = new THREE.Mesh(BOX, mats.woodMain);
-  frame.position.set(0, 1.48, -0.02);
-  frame.scale.set(2.42, 1.48, 0.12);
   const board = new THREE.Mesh(BOX, mats.woodLight);
   board.position.set(0, 1.48, 0);
   board.scale.set(2.25, 1.32, 0.14);
@@ -261,20 +846,11 @@ function buildWarmNoticeBoard(parent, x, y, z, ry, mats) {
   roof.rotation.x = 0.18;
   roof.scale.set(2.75, 0.18, 0.82);
   roof.castShadow = true;
-  g.add(frame, board, roof);
-  const noteColors = [mats.trimWhite, mats.flowerYellow, mats.flowerPink, mats.trimWhite];
-  [[-0.65, 1.68], [0.05, 1.72], [0.68, 1.62], [-0.28, 1.18]].forEach(([nx, ny], i) => {
-    const n = new THREE.Mesh(BOX, noteColors[i]);
-    n.position.set(nx, ny, 0.085);
-    n.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.06;
-    n.scale.set(0.42, 0.46, 0.03);
-    g.add(n);
-  });
+  g.add(board, roof);
   parent.add(g);
   attachZeldaProp(parent, ZELDA_ASSETS.noticeboard, { x, y, z, ry, scale: 1.0, fallbackNode: g });
 }
 
-/** 08. Breath-of-the-Wild Spherical-Normal Cloud-Canopy Tree (with lightweight fallback). */
 function buildRoundTree(parent, x, y, z, s, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -292,22 +868,19 @@ function buildRoundTree(parent, x, y, z, s, mats) {
   const c2 = new THREE.Mesh(rockGeo, mats.leafMain);
   c2.position.set(0.68, 3.22, 0.42);
   c2.scale.set(1.05, 0.9, 1.05);
-  const c3 = new THREE.Mesh(rockGeo, mats.leafLight);
-  c3.position.set(-0.66, 3.08, -0.35);
-  c3.scale.set(0.95, 0.85, 0.95);
-  g.add(trunk, c1, c2, c3);
+  g.add(trunk, c1, c2);
   parent.add(g);
-  attachZeldaProp(parent, ZELDA_ASSETS.oakTree, { x, y: y - 0.06, z, ry: (x * 0.37 + z * 0.21), scale: s * 1.18, fallbackNode: g });
+  attachZeldaProp(parent, ZELDA_ASSETS.oakTree, { x, y: y - 0.10, z, ry: x * 0.37 + z * 0.21, scale: s * 1.18, fallbackNode: g });
 }
 
-/** 08. Wind-Waker / Lurelin Village Sweeping Palm Tree (with lightweight fallback). */
 function buildStylizedPalm(parent, x, y, z, h, rotY, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.rotation.y = rotY;
   const segs = 6;
   const segH = h / segs;
-  let cx = 0, cy = 0;
+  let cx = 0;
+  let cy = 0;
   for (let i = 0; i < segs; i++) {
     const t = i / segs;
     const lean = 0.14 + t * 0.24;
@@ -332,10 +905,9 @@ function buildStylizedPalm(parent, x, y, z, h, rotY, mats) {
     g.add(frond);
   }
   parent.add(g);
-  attachZeldaProp(parent, ZELDA_ASSETS.palmTree, { x, y: y - 0.08, z, ry: rotY, scale: h / 5.65, fallbackNode: g });
+  attachZeldaProp(parent, ZELDA_ASSETS.palmTree, { x, y: y - 0.12, z, ry: rotY, scale: h / 5.65, fallbackNode: g });
 }
 
-/** 07. Real Sculpted Blue-and-White Fishing Skiff (upgraded to Blender Wind-Waker Skiff on Web HQ!). */
 function buildDockedSkiff(parent, x, y, z, ry, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -345,195 +917,156 @@ function buildDockedSkiff(parent, x, y, z, ry, mats) {
   hull.receiveShadow = true;
   const gunwale = new THREE.Mesh(createHullGeometry(4.92, 2.34, 0.16), mats.trimWhite);
   gunwale.position.y = 0.86;
-  const stripe = new THREE.Mesh(createHullGeometry(4.86, 2.29, 0.14), mats.coralRed);
-  stripe.position.y = 0.16;
   const cabin = new THREE.Mesh(BOX, mats.trimWhite);
   cabin.position.set(0, 1.48, -0.45);
   cabin.scale.set(1.48, 1.1, 1.65);
   cabin.castShadow = true;
-  const win = new THREE.Mesh(BOX, mats.windowDark);
-  win.position.set(0, 1.62, 0.40);
-  win.scale.set(1.05, 0.45, 0.06);
-  const cRoof = new THREE.Mesh(BOX, mats.roofBlue);
-  cRoof.position.set(0, 2.08, -0.45);
-  cRoof.scale.set(1.68, 0.16, 1.88);
-  const mast = new THREE.Mesh(BOX, mats.woodDark);
-  mast.position.set(0, 2.48, -0.95);
-  mast.scale.set(0.08, 0.78, 0.08);
-  const flag = new THREE.Mesh(BOX, mats.coralRed);
-  flag.position.set(0.28, 2.66, -0.95);
-  flag.scale.set(0.55, 0.3, 0.05);
-  g.add(hull, stripe, gunwale, cabin, win, cRoof, mast, flag);
+  g.add(hull, gunwale, cabin);
   parent.add(g);
   attachZeldaProp(parent, ZELDA_ASSETS.skiff, { x, y, z, ry, scale: 1.02, fallbackNode: g });
 }
 
-export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
+// =========================================================================
+// 4. SHARED GRASS EXCLUSION HELPER (SYNCED 1-TO-1 WITH NEW TERRAIN & BUILDINGS)
+// =========================================================================
+
+export function isClearForSunlightGrass(x, z, h) {
+  if (!h || !h.valid) return false;
+  if (h.y < 1.82) return false;
+  if (h.surfaceType === "stairs" || h.surfaceType === "pier" || h.surfaceType === "ramp" || h.surfaceType === "trail" || h.surfaceType === "beach" || h.surfaceType === "intertidal") {
+    return false;
+  }
+  const hf = sampleHeightfieldExact(x, z);
+  // Keep steep rocky cliffs & compacted dirt trails crisp while letting lush grass sweep up rolling green slopes!
+  if (hf.slope > 0.66 || hf.roadMask > 0.34 || hf.beachMask > 0.36) return false;
+
+  // Front stairs & arrival landing clearance
+  if (Math.abs(x) < 4.5 && z > 26.8 && z < 41.0) return false;
+
+  // Off-center Fountain Cobblestone Plaza
+  const ft = SUNLIGHT_LANDMARKS.fountain;
+  if (Math.hypot(x - ft.x, z - ft.z) < 7.6) return false;
+
+  // A01 Teahouse rotated footprint + veranda + side terrace
+  const th = SUNLIGHT_LANDMARKS.teahouse;
+  if (sdRotatedRect(x, z, th.x, th.z, th.rotY, 7.6, 7.4) < 0.8) return false;
+
+  // A02 Fishing Workshop rotated footprint + front step + crates
+  const ws = SUNLIGHT_LANDMARKS.workshop;
+  if (sdRotatedRect(x, z, ws.x, ws.z, ws.rotY, 6.8, 5.8) < 0.8) return false;
+
+  // Windmill, Lighthouse & Pavilion foundations
+  const wm = SUNLIGHT_LANDMARKS.windmill;
+  if (Math.hypot(x - wm.x, z - wm.z) < 3.8) return false;
+  const lh = SUNLIGHT_LANDMARKS.lighthouse;
+  if (Math.hypot(x - lh.x, z - lh.z) < 4.1) return false;
+  const pv = SUNLIGHT_LANDMARKS.pavilion;
+  if (Math.hypot(x - pv.x, z - pv.z) < 4.1) return false;
+
+  return true;
+}
+
+// =========================================================================
+// 5. MAIN SUNLIGHT ISLAND V4 TERRAIN & STAGGERED VILLAGE ENVIRONMENT BUILDER
+// =========================================================================
+
+export function buildSunlightTerrainV2(islandGrp, _ir = 42.0) {
   const mats = getSunlightMaterials();
   const P = SUNLIGHT_PALETTE;
   const root = new THREE.Group();
-  root.name = "sunlight_terrain_v3";
+  root.name = "sunlight_terrain_v4_natural";
   const batch = new InstanceBatcher();
+  const occluders = [];
+  const terrainColliders = [];
 
-  // ==================== 02. CONTINUOUS SHORE & SHORELINE-MATCHED FOAM (ZERO GREY SKIRT!) ====================
-  const shoreMesh = new THREE.Mesh(createIslandShoreGeometry(ir, 1.4, 48), mats.vertexSmooth);
-  shoreMesh.name = "terrain_shore_continuous";
-  shoreMesh.receiveShadow = true;
-  root.add(shoreMesh);
+  // 1. SINGLE CONTINUOUS SCULPTED NATURAL TERRAIN MESH (rolling hills, bays, cliffs, beaches & seamless seabed!)
+  const terrainMesh = new THREE.Mesh(createContinuousSunlightTerrainGeometry(), mats.vertexSmooth);
+  terrainMesh.name = "terrain_sunlight_continuous_v4";
+  terrainMesh.receiveShadow = true;
+  terrainMesh.castShadow = true;
+  root.add(terrainMesh);
+  occluders.push(terrainMesh);
 
-  const shoreFoam = new THREE.Mesh(createShoreFoamGeometry(ir, 1.4, 56), mats.shoreFoam);
+  // 2. ORGANIC SHORELINE-MATCHED FOAM RIBBON hugging every crescent bay & promontory!
+  const shoreFoam = new THREE.Mesh(createOrganicShoreFoamGeometry(128), mats.shoreFoam);
   shoreFoam.name = "terrain_shore_foam";
   shoreFoam.renderOrder = 2;
   root.add(shoreFoam);
   root.userData.shoreFoam = shoreFoam;
 
-  // ==================== L2: MID-LAYER VILLAGE PLATEAU (y = 2.80m) ====================
-  const midCliff = new THREE.Mesh(makeMidPlateauGeo(29.5, 29.5, 1.95, 32, 2.0), mats.vertexTerrain);
-  midCliff.position.set(0, 1.825, 2.0);
-  midCliff.receiveShadow = true;
-  root.add(midCliff);
-
-  // ==================== 09.1 INSTANCED RADIAL BEVELED COBBLESTONE PLAZA ====================
+  // 3. HAND-LAID BEVELED COBBLESTONE PLAZA RING around Off-Center Fish Fountain + Organic Stepping Stones along Hillside Paths!
   const tileGeo = createStoneTileGeometry();
   const tileShades = [P.flowerWhite, P.roadWarm, P.stoneLight];
-  // Outer stone rings of radial beveled tiles around the Fish Fountain (x=0, z=13.5)
-  const rings = [
-    { r: 3.85, count: 16, w: 1.32, d: 1.15 },
-    { r: 5.15, count: 22, w: 1.32, d: 1.15 },
-    { r: 6.45, count: 28, w: 1.30, d: 1.15 },
-    { r: 7.70, count: 34, w: 1.25, d: 1.10 },
+  const ft = SUNLIGHT_LANDMARKS.fountain;
+  const plazaRings = [
+    { r: 3.75, count: 16, w: 1.28, d: 1.12 },
+    { r: 5.05, count: 22, w: 1.26, d: 1.10 },
+    { r: 6.32, count: 28, w: 1.22, d: 1.06 },
   ];
-  rings.forEach((rg, rIdx) => {
+  plazaRings.forEach((rg, rIdx) => {
     for (let i = 0; i < rg.count; i++) {
       const a = ((i + (rIdx % 2) * 0.5) / rg.count) * Math.PI * 2;
-      batch.add(
-        "plaza_tiles", tileGeo, mats.stoneInstanced,
-        Math.cos(a) * rg.r, L2_Y + 0.02, 13.5 + Math.sin(a) * rg.r,
-        rg.w, 1.0, rg.d, 0, -a, 0,
-        tileShades[(i + rIdx) % 3]
-      );
+      const tx = ft.x + Math.cos(a) * rg.r;
+      const tz = ft.z + Math.sin(a) * rg.r;
+      const ty = sampleHeightfieldExact(tx, tz).y;
+      batch.add("plaza_tiles", tileGeo, mats.stoneInstanced, tx, ty + 0.025, tz, rg.w, 1.0, rg.d, 0, -a, 0, tileShades[(i + rIdx) % 3]);
     }
   });
 
-  const occluders = [];
-  // ==================== 03. TRUE MULTI-RING FACETED POLYHEDRON CLIFFS ====================
-  for (const cd of CLIFF_DESCRIPTORS) {
-    const cliff = new THREE.Mesh(
-      createFacetedCliffGeometry(cd.rx, cd.topY - cd.baseY, cd.rz, cd.seed, 10),
-      mats.vertexTerrain
-    );
-    cliff.name = cd.id;
-    cliff.position.set(cd.x, cd.baseY, cd.z);
-    cliff.rotation.y = cd.rotY;
-    cliff.castShadow = true;
-    cliff.receiveShadow = true;
-    root.add(cliff);
-    occluders.push(cliff);
+  // Scatter subtle stepping stones following the curved village & hillside trails (hugs exact terrain slope!)
+  for (const tr of CACHED_TRAILS) {
+    if (tr.id === "trail_east_beach_slope") continue; // keep beach slope pure sunlit sand!
+    const stepStride = tr.id === "trail_harbor_arrival" || tr.id === "trail_plaza_teahouse" ? 2 : 3;
+    for (let i = 1; i < tr.samples.length - 1; i += stepStride) {
+      const s = tr.samples[i];
+      const lateral = ((i % 2 === 0 ? 1 : -1) * 0.42);
+      const px = s.center.x + s.right.x * lateral;
+      const pz = s.center.z + s.right.z * lateral;
+      if (Math.hypot(px - ft.x, pz - ft.z) < 7.2) continue;
+      const py = sampleHeightfieldExact(px, pz).y;
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+      const aheadY = sampleHeightfieldExact(px + s.tangent.x * 0.6, pz + s.tangent.z * 0.6).y;
+      const pitch = -Math.atan2(aheadY - py, 0.6);
+      batch.add(
+        "plaza_tiles", tileGeo, mats.stoneInstanced,
+        px, py + 0.02, pz,
+        1.15 + (i % 3) * 0.14, 0.9, 0.95 + ((i + 1) % 2) * 0.18,
+        pitch, yaw, 0,
+        tileShades[i % 3]
+      );
+    }
   }
 
-  // ==================== 02 & 17. SEPARATE THIN PAVING (0.20m) + CLOSED RETAINING EMBANKMENT ====================
-  const mountainPaving = new THREE.Mesh(
-    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH, { segments: 22, thickness: 0.20, colorA: P.roadWarm, colorB: P.stoneLight }),
-    mats.vertexSmooth
-  );
-  mountainPaving.name = "mountain_road_paving";
-  mountainPaving.receiveShadow = true;
-  const mountainSupport = new THREE.Mesh(
-    createPathRibbonGeometry(PEAK_RAMP, PEAK_RAMP_WIDTH - 0.14, { segments: 22, bottomY: L2_Y - 0.12, skirtExpand: 0.55, colorA: P.cliffMain, colorB: P.cliffDark }),
-    mats.vertexTerrain
-  );
-  mountainSupport.name = "mountain_road_embankment";
-  mountainSupport.position.y = -0.18;
-  mountainSupport.castShadow = true;
-  mountainSupport.receiveShadow = true;
-  root.add(mountainSupport, mountainPaving);
-  occluders.push(mountainSupport);
-
-  // Curved village approach paths (smooth continuous ribbons connecting stairs -> plaza -> buildings)
-  const mainRibbon = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: 0, y: L2_Y, z: 31.2 }, { x: 0, y: L2_Y, z: 24.5 }, { x: 0, y: L2_Y, z: 20.8 }],
-      5.2, { segments: 12, thickness: 0.14 }
-    ),
-    mats.vertexSmooth
-  );
-  const rearRibbon = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: 0, y: L2_Y, z: 6.2 }, { x: 0, y: L2_Y, z: 4.8 }],
-      4.8, { segments: 6, thickness: 0.14 }
-    ),
-    mats.vertexSmooth
-  );
-  const westPath = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: -6.8, y: L2_Y, z: 15.2 }, { x: -10.4, y: L2_Y, z: 16.4 }, { x: -13.8, y: L2_Y, z: 16.0 }],
-      3.4, { segments: 12, thickness: 0.14 }
-    ),
-    mats.vertexSmooth
-  );
-  const eastPath = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: 6.8, y: L2_Y, z: 15.2 }, { x: 10.4, y: L2_Y, z: 16.4 }, { x: 13.8, y: L2_Y, z: 16.0 }],
-      3.4, { segments: 12, thickness: 0.14 }
-    ),
-    mats.vertexSmooth
-  );
-  for (const r of [mainRibbon, rearRibbon, westPath, eastPath]) { r.receiveShadow = true; root.add(r); }
-
-  // 2 Blue Pennant Trail-Marker Flags along the mountain climb
-  for (const [fx, fy, fz] of [[2.8, 6.85, -6.2], [9.6, 7.95, -9.8]]) {
-    const pole = new THREE.Mesh(BOX, mats.woodDark);
-    pole.position.set(fx, fy + 0.95, fz);
-    pole.scale.set(0.14, 1.9, 0.14);
-    const banner = new THREE.Mesh(BOX, mats.roofBlue);
-    banner.position.set(fx + 0.38, fy + 1.55, fz);
-    banner.scale.set(0.72, 0.92, 0.08);
-    const emblem = new THREE.Mesh(BOX, mats.trimWhite);
-    emblem.position.set(fx + 0.38, fy + 1.58, fz + 0.05);
-    emblem.scale.set(0.26, 0.34, 0.04);
-    root.add(pole, banner, emblem);
-  }
-
+  // 4. HARBOR ARRIVAL STONE STAIRS (cleanly bridges T-boardwalk to Harbor Archway terrace!)
   buildBeveledStairs(root, FRONT_STAIRS, 9, mats, occluders);
-  buildBeveledStairs(root, REAR_STAIRS, 14, mats, occluders);
+  {
+    const st = FRONT_STAIRS;
+    const zMin = Math.min(st.z0, st.z1);
+    const zMax = Math.max(st.z0, st.z1);
+    const yMin = Math.min(st.y0, st.y1) - 0.4;
+    const yMax = Math.max(st.y0, st.y1) + 1.5;
+    const hw = st.w * 0.5;
+    terrainColliders.push({ minX: st.x - hw - 0.38, maxX: st.x - hw + 0.04, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
+    terrainColliders.push({ minX: st.x + hw - 0.04, maxX: st.x + hw + 0.38, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
+  }
 
-  // Southeast sand slope & North back-pier ramp
-  const sRamp = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: 26.5, y: 0.58, z: 26.0 }, { x: 23.0, y: 1.65, z: 22.0 }, { x: 19.5, y: L2_Y, z: 18.0 }],
-      5.8, { segments: 12, thickness: 0.45, colorA: P.sand, colorB: P.sandWet }
-    ),
-    mats.vertexSmooth
-  );
-  const bRamp = new THREE.Mesh(
-    createPathRibbonGeometry(
-      [{ x: -14.8, y: L2_Y, z: -22.0 }, { x: -14.6, y: 2.2, z: -30.5 }, { x: -14.5, y: 1.60, z: -39.5 }],
-      4.6, { segments: 14, thickness: 0.35, colorA: P.stoneLight, colorB: P.stone }
-    ),
-    mats.vertexSmooth
-  );
-  root.add(sRamp, bRamp);
-
-  // ==================== 07 & 11. INSTANCED WOOD-PLANK T-DOCK, PILINGS, STALL, CRATES, BARREL, SKIFF & ROPES ====================
+  // 5. TIMBER T-DOCK, PILINGS, STALL, CRATES, BARREL, LANTERN CRANE, SKIFF & DRIFTWOOD BEACH ROPE FENCE
   const plankGeo = createWoodPlankGeometry();
   const woodShades = [P.woodLight, P.woodMain, P.woodDark];
-  // Cross T-boardwalk planks (x=-6.8..+9.8, z=39.2..42.9) with real plank seams & subtle shade variation!
   for (let x = -6.6; x <= 9.6; x += 0.44) {
     const shade = woodShades[Math.abs(Math.round(x * 7)) % 3];
     const lenVar = 3.9 + ((Math.round(x * 5) % 3) - 1) * 0.12;
     batch.add("dock_planks", plankGeo, mats.woodInstanced, x, PIER_Y - 0.05, 41.0, lenVar, 1.0, 1.0, 0, Math.PI / 2, 0, shade);
   }
-  // Main south pier plank overlay (z=43.0..49.2)
   for (let z = 43.1; z <= 49.1; z += 0.44) {
     const shade = woodShades[Math.abs(Math.round(z * 5)) % 3];
     batch.add("dock_planks", plankGeo, mats.woodInstanced, 0, PIER_Y + 0.06, z, 5.5, 1.0, 1.0, 0, 0, 0, shade);
   }
-  // Octagonal pier pilings with beveled caps
   for (const [px, pz] of [[-6.4, 42.9], [-2.7, 42.9], [2.7, 42.9], [6.4, 42.9], [9.5, 42.9], [-2.7, 49.0], [2.7, 49.0]]) {
     batch.add("pilings", CYL8, mats.woodInstanced, px, 0.55, pz, 0.46, 2.35, 0.46, 0, 0, 0, P.woodDark);
   }
 
-  // Striped dock stall on right wing (zero overlap with Island Owner!)
+  // Striped dock fish-market stall on right wing (clear of Island Owner)
   const stall = new THREE.Group();
   stall.position.set(4.6, PIER_Y, 40.8);
   for (const [px, pz] of [[-1.05, -0.68], [1.05, -0.68], [-1.05, 0.68], [1.05, 0.68]]) {
@@ -557,7 +1090,6 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   }
   root.add(stall);
 
-  // Hooped rod barrel + 3 rods + real slatted cargo crates beside stall!
   buildHoopedBarrel(root, 6.7, PIER_Y, 40.6, 1.0);
   for (let i = 0; i < 3; i++) {
     const rod = new THREE.Mesh(CYL8, mats.woodLight);
@@ -569,7 +1101,6 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   buildSlattedCrate(root, 7.55, PIER_Y, 41.2, 0.78, 0.12);
   buildSlattedCrate(root, 7.50, PIER_Y + 0.78, 41.15, 0.56, 0.45);
 
-  // Timber lantern crane with diagonal brace + hanging framed lantern + Sculpted Docked Skiff underneath!
   const crane = new THREE.Group();
   crane.position.set(8.6, PIER_Y, 41.8);
   const cPost = new THREE.Mesh(BOX, mats.woodDark);
@@ -591,9 +1122,9 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   cLamp.scale.set(0.36, 0.48, 0.36);
   crane.add(cPost, cArm, cBrace, cCap, cLamp);
   root.add(crane);
-  buildDockedSkiff(root, 12.6, 0.18, 43.6, -0.42, mats);
+  buildDockedSkiff(root, 13.4, 0.18, 42.6, -0.48, mats);
 
-  // Segmented red-and-white life buoy hanging on main pier side
+  // Life buoy on south pier side
   const buoyGrp = new THREE.Group();
   buoyGrp.position.set(2.85, PIER_Y - 0.12, 45.2);
   buoyGrp.rotation.y = Math.PI / 2;
@@ -607,230 +1138,261 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   }
   root.add(buoyGrp);
 
-  // Natural Catenary Drooping Beach Rope Fence connecting left T-boardwalk to Front Stairs!
-  const ropePosts = [
-    new THREE.Vector3(-12.5, L1_Y + 0.78, 38.6),
-    new THREE.Vector3(-10.3, L1_Y + 0.78, 39.0),
-    new THREE.Vector3(-8.1, L1_Y + 0.78, 38.7),
-    new THREE.Vector3(-5.9, L1_Y + 0.78, 39.1),
-  ];
+  // Curved driftwood rope fence tracing the southwest tidepool curve (grounded to exact terrain height!)
+  const ropeAnchorXZ = [[-13.2, 34.4], [-10.8, 35.6], [-8.4, 36.2], [-6.1, 37.8]];
+  const ropePosts = ropeAnchorXZ.map(([rx, rz]) => {
+    const ry = Math.max(0.75, sampleHeightfieldExact(rx, rz).y);
+    return new THREE.Vector3(rx, ry + 0.78, rz);
+  });
   for (let i = 0; i < ropePosts.length; i++) {
     const pt = ropePosts[i];
-    batch.add("fence_posts", CYL8, mats.woodInstanced, pt.x, L1_Y + 0.5, pt.z, 0.24, 1.08, 0.24, 0, 0, 0, P.woodDark);
+    batch.add("fence_posts", CYL8, mats.woodInstanced, pt.x, pt.y - 0.28, pt.z, 0.24, 1.08, 0.24, 0, 0, 0, P.woodDark);
     if (i < ropePosts.length - 1) {
-      const rope = new THREE.Mesh(createRopeGeometry(pt, ropePosts[i + 1], 0.26, 0.045), mats.rope);
-      root.add(rope);
+      const a = pt;
+      const b = ropePosts[i + 1];
+      root.add(new THREE.Mesh(createRopeGeometry(a, b, 0.24, 0.045), mats.rope));
+      const rLen = Math.hypot(b.x - a.x, b.z - a.z);
+      const rYaw = Math.atan2(b.x - a.x, b.z - a.z);
+      terrainColliders.push({
+        ox: (a.x + b.x) * 0.5, oz: (a.z + b.z) * 0.5, rotY: Math.abs(rYaw) < 1e-4 ? 1e-4 : rYaw,
+        minX: -0.22, maxX: 0.22, minZ: -rLen * 0.5 - 0.14, maxZ: rLen * 0.5 + 0.14,
+        minY: Math.min(a.y, b.y) - 1.2, maxY: Math.max(a.y, b.y) + 1.0,
+      });
     }
   }
 
-  // Smooth Sculpted Coastal Limestone Boulders (Blender 5.3 GLBs on Web HQ, faceted fallback on WeChat)
+  // 6. SCULPTED COASTAL LIMESTONE BOULDERS & CLIFF ROCK OUTCROPS (grounded cleanly into headlands & coves!)
   const rockGeo0 = createFacetedRockGeometry(0);
   const rockClusters = [
-    [-22.5, 32.5, 1.85], [-31.5, 21.0, 2.0], [24.5, 31.5, 1.75],
-    [32.5, 19.5, 1.9], [-27.0, -23.0, 2.1], [25.0, -22.0, 2.0],
+    // Southwest sandy hook tidepool rocks
+    [-25.5, 34.2, 1.95], [-36.8, 24.5, 2.25], [-43.5, 9.8, 2.1],
+    // Southeast cape & rocky headland outcrops
+    [25.2, 33.4, 1.75], [38.2, 21.8, 2.3], [42.5, -1.5, 2.4],
+    // Northern twin-cliff rock outcrops & crag spire accents
+    [-32.5, -24.0, 2.5], [-2.4, -30.5, 2.8], [29.0, -21.5, 2.3],
+    // Mid-slope natural rock accents tucked beside hillside bends (breaks flat green!)
+    [-4.8, -11.5, 1.85], [10.8, -8.8, 1.65], [-23.5, 14.5, 1.75],
   ];
-  const terrainColliders = [];
   rockClusters.forEach(([rx, rz, sc], rIdx) => {
-    terrainColliders.push({ ox: rx, oz: rz, r: 1.55 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 3.5 });
-    terrainColliders.push({ ox: rx + 1.4 * sc, oz: rz + 0.7 * sc, r: 0.95 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 2.5 });
+    const ry = sampleHeightfieldExact(rx, rz).y;
+    terrainColliders.push({ ox: rx, oz: rz, r: 1.48 * sc, minY: ry - 1.0, maxY: ry + 3.6 });
+    terrainColliders.push({ ox: rx + 1.35 * sc, oz: rz + 0.72 * sc, r: 0.92 * sc, minY: ry - 1.0, maxY: ry + 2.6 });
     const fb = new THREE.Group();
     const r0 = new THREE.Mesh(rockGeo0, mats.stone);
-    r0.position.set(rx, L1_Y + 0.3 * sc, rz);
-    r0.scale.set(1.5 * sc, 1.0 * sc, 1.4 * sc);
+    r0.position.set(rx, ry + 0.25 * sc, rz);
+    r0.scale.set(1.45 * sc, 0.95 * sc, 1.38 * sc);
     fb.add(r0);
     root.add(fb);
     attachZeldaProp(root, rIdx % 2 === 0 ? ZELDA_ASSETS.rockA : ZELDA_ASSETS.rockB, {
-      x: rx, y: L1_Y - 0.15, z: rz, ry: rx * 0.4, scale: sc * 0.96, fallbackNode: fb,
+      x: rx, y: ry - 0.28, z: rz, ry: rx * 0.42 + rIdx, scale: sc * 0.96, fallbackNode: fb,
     });
     attachZeldaProp(root, rIdx % 2 === 0 ? ZELDA_ASSETS.rockB : ZELDA_ASSETS.rockA, {
-      x: rx + 1.45 * sc, y: L1_Y - 0.20, z: rz + 0.75 * sc, ry: rz * 0.6, scale: sc * 0.62,
+      x: rx + 1.4 * sc, y: sampleHeightfieldExact(rx + 1.4 * sc, rz + 0.72 * sc).y - 0.28, z: rz + 0.72 * sc,
+      ry: rz * 0.58, scale: sc * 0.60,
     });
   });
 
+  // Beach starfish & scallop shells hugging our curved crescent sands
   const starGeo = createStarfishGeometry(0.36);
   const shellGeo = createShellGeometry(0.28);
-  for (const [sx, sz, isStar] of [[-14.5, 36.2, true], [-16.2, 34.8, false], [17.5, 35.5, true], [19.0, 34.0, false], [-9.2, 39.8, false], [15.4, 37.2, true]]) {
+  const beachShells = [
+    [-19.5, 32.8, true], [-22.4, 30.6, false], [-30.2, 26.5, true],
+    [17.5, 32.2, true], [20.8, 30.4, false], [26.4, 27.6, true], [14.2, 34.4, false],
+  ];
+  for (const [sx, sz, isStar] of beachShells) {
+    const sy = sampleHeightfieldExact(sx, sz).y;
     const item = new THREE.Mesh(isStar ? starGeo : shellGeo, isStar ? mats.coralRed : mats.trimWhite);
-    item.position.set(sx, L1_Y + 0.04, sz);
+    item.position.set(sx, sy + 0.04, sz);
     item.rotation.y = sx * 0.7;
     root.add(item);
   }
 
-  // ==================== 09.3 & 11. NOTICE BOARD, BRACKET LAMPS, MAILBOX, INSTANCED FENCES & BENCHES ====================
-  buildWarmNoticeBoard(root, -6.6, L2_Y, 22.8, 0.26, mats);
+  // 7. ASYMMETRIC VILLAGE PROPS: NOTICE BOARD, MAILBOX, STAGGERED LAMPS, CLIFF RAILINGS & SCENIC BENCHES
+  const nb = SUNLIGHT_LANDMARKS.noticeBoard;
+  const nbY = sampleHeightfieldExact(nb.x, nb.z).y;
+  buildWarmNoticeBoard(root, nb.x, nbY, nb.z, nb.rotY, mats);
+  terrainColliders.push({ ox: nb.x, oz: nb.z, rotY: nb.rotY, minX: -1.15, maxX: 1.15, minZ: -0.35, maxZ: 0.35, minY: nbY - 0.4, maxY: nbY + 2.8 });
+
+  const mb = SUNLIGHT_LANDMARKS.mailbox;
+  const mbY = sampleHeightfieldExact(mb.x, mb.z).y;
   const mbPost = new THREE.Mesh(BOX, mats.woodDark);
-  mbPost.position.set(7.4, L2_Y + 0.55, 19.5);
+  mbPost.position.set(mb.x, mbY + 0.55, mb.z);
   mbPost.scale.set(0.16, 1.1, 0.16);
   const mbBox = new THREE.Mesh(BOX, mats.coralRed);
-  mbBox.position.set(7.4, L2_Y + 1.18, 19.5);
+  mbBox.position.set(mb.x, mbY + 1.18, mb.z);
+  mbBox.rotation.y = mb.rotY;
   mbBox.scale.set(0.45, 0.36, 0.62);
   root.add(mbPost, mbBox);
+  terrainColliders.push({ ox: mb.x, oz: mb.z, r: 0.38, minY: mbY - 0.4, maxY: mbY + 1.8 });
 
-  buildBracketLamp(root, -4.4, L2_Y, 25.5, 0, mats);
-  buildBracketLamp(root, 4.4, L2_Y, 25.5, Math.PI, mats);
-  buildBracketLamp(root, -6.5, L2_Y, 8.6, 0, mats);
-  buildBracketLamp(root, 6.5, L2_Y, 8.6, Math.PI, mats);
-
-  const fenceRuns = [
-    [-13.0, 29.0, -3.5, 29.0], [3.5, 29.0, 13.0, 29.0],
-    [-22.5, 23.0, -15.0, 28.0], [15.0, 28.0, 22.5, 23.0],
+  // Staggered coastal bracket lamps guiding the eye along the curved trails (ZERO mirror pairs!)
+  const lampSpots = [
+    [-3.4, 27.6, 0.35],
+    [4.8, 22.8, -2.55],
+    [8.2, 16.4, -1.95],
+    [-4.8, 12.2, 0.55],
+    [-11.8, 13.8, 0.78],
+    [13.4, 3.2, -2.45],
+    [18.8, -12.6, -2.85],
+    [-14.2, -20.6, 0.42],
   ];
-  // Warm low coastal timber-and-rope posts lining the cliff overlooks (cleaner & airier than dark rail bars)
+  for (const [lx, lz, yaw] of lampSpots) {
+    const ly = sampleHeightfieldExact(lx, lz).y;
+    buildBracketLamp(root, lx, ly, lz, yaw, mats);
+    terrainColliders.push({ ox: lx, oz: lz, r: 0.32, minY: ly - 0.4, maxY: ly + 3.6 });
+  }
+
+  // Blue pennant trail-marker flags guiding explorers along the scenic east switchback & northern ridge
+  for (const [fx, fz, fyaw] of [[15.8, -0.5, 0.4], [20.2, -13.2, -0.5], [-4.8, -21.2, 0.2]]) {
+    const fy = sampleHeightfieldExact(fx, fz).y;
+    const g = new THREE.Group();
+    g.position.set(fx, fy, fz);
+    g.rotation.y = fyaw;
+    const pole = new THREE.Mesh(BOX, mats.woodDark);
+    pole.position.set(0, 1.0, 0);
+    pole.scale.set(0.14, 2.0, 0.14);
+    const banner = new THREE.Mesh(BOX, mats.roofBlue);
+    banner.position.set(0.38, 1.62, 0);
+    banner.scale.set(0.72, 0.92, 0.08);
+    const emblem = new THREE.Mesh(BOX, mats.trimWhite);
+    emblem.position.set(0.38, 1.65, 0.05);
+    emblem.scale.set(0.26, 0.34, 0.04);
+    g.add(pole, banner, emblem);
+    root.add(g);
+  }
+
+  // Natural cliff-overlook timber-and-rope railings ONLY along real dramatic drop-offs (open sunlit flow on east beach!)
+  const fenceRuns = [
+    [-11.6, 28.4, -4.4, 29.6],
+    [-34.6, 6.2, -28.8, 8.4],
+    [12.2, -23.6, 19.6, -23.2],
+    [-24.2, -25.6, -15.4, -27.2],
+  ];
   for (const [x1, z1, x2, z2] of fenceRuns) {
+    const y1 = sampleHeightfieldExact(x1, z1).y;
+    const y2 = sampleHeightfieldExact(x2, z2).y;
     const len = Math.hypot(x2 - x1, z2 - z1);
     const yaw = Math.atan2(x2 - x1, z2 - z1);
-    batch.add("fence_rails", BOX, mats.woodInstanced, (x1 + x2) * 0.5, L2_Y + 0.50, (z1 + z2) * 0.5, 0.09, 0.09, len, 0, yaw, 0, P.rope);
+    const pitch = -Math.atan2(y2 - y1, len);
+    batch.add("fence_rails", BOX, mats.woodInstanced, (x1 + x2) * 0.5, (y1 + y2) * 0.5 + 0.52, (z1 + z2) * 0.5, 0.09, 0.09, len, pitch, yaw, 0, P.rope);
     for (let k = 0; k <= 3; k++) {
       const f = k / 3;
-      batch.add("fence_posts", CYL8, mats.woodInstanced, lerp(x1, x2, f), L2_Y + 0.36, lerp(z1, z2, f), 0.22, 0.76, 0.22, 0, 0, 0, P.woodMain);
+      const fx = lerp(x1, x2, f);
+      const fz = lerp(z1, z2, f);
+      const fy = sampleHeightfieldExact(fx, fz).y;
+      batch.add("fence_posts", CYL8, mats.woodInstanced, fx, fy + 0.36, fz, 0.22, 0.78, 0.22, 0, 0, 0, P.woodMain);
     }
+    terrainColliders.push({
+      ox: (x1 + x2) * 0.5, oz: (z1 + z2) * 0.5, rotY: Math.abs(yaw) < 1e-4 ? 1e-4 : yaw,
+      minX: -0.22, maxX: 0.22, minZ: -len * 0.5 - 0.16, maxZ: len * 0.5 + 0.16,
+      minY: Math.min(y1, y2) - 0.4, maxY: Math.max(y1, y2) + 1.6,
+    });
   }
-  for (const [bx, bz, ry] of [[6.6, 13.5, -Math.PI / 2], [-6.6, 13.5, Math.PI / 2]]) {
+
+  // Asymmetric scenic wooden benches (facing harbor vista, fountain & hillside!)
+  for (const b of SUNLIGHT_BENCHES) {
+    const by = sampleHeightfieldExact(b.x, b.z).y;
+    const bg = new THREE.Group();
+    bg.position.set(b.x, by, b.z);
+    bg.rotation.y = b.ry;
     const seat = new THREE.Mesh(BOX, mats.woodLight);
-    seat.position.set(bx, L2_Y + 0.48, bz);
-    seat.rotation.y = ry;
+    seat.position.set(0, 0.48, 0);
     seat.scale.set(2.2, 0.14, 0.62);
     seat.castShadow = true;
     const back = new THREE.Mesh(BOX, mats.woodMain);
-    back.position.set(bx + (bx > 0 ? 0.25 : -0.25), L2_Y + 0.86, bz);
-    back.rotation.y = ry;
+    back.position.set(0, 0.86, -0.25);
     back.scale.set(2.2, 0.55, 0.12);
-    root.add(seat, back);
+    bg.add(seat, back);
+    root.add(bg);
+    terrainColliders.push({
+      ox: b.x, oz: b.z, rotY: Math.abs(b.ry) < 1e-4 ? 1e-4 : b.ry,
+      minX: -1.15, maxX: 1.15, minZ: -0.42, maxZ: 0.42,
+      minY: by - 0.4, maxY: by + 1.5,
+    });
   }
 
-  // ==================== 08 & 16 & 18. 3-LAYER CLUSTERED VEGETATION (INSTANCED FLOWERS + ROUND TREES + STYLIZED PALMS) ====================
-  // Layer 1A: 6 Stylized Low-Poly Coastal & Village Palms (warm curved trunks + arched green fronds!)
+  // 8. ORGANIC CLUSTERED VEGETATION: SWEEPING COASTAL PALMS, GROVES OF HYRULE OAKS, CLOUD BUSHES & WILDFLOWERS
+  // Asymmetric coastal palms hugging curving sandy bays (every palm grounded via exact heightfield!)
   const palmSpots = [
-    [24.5, L2_Y, -6.0, 6.2, 0.5], [-25.5, L2_Y, -4.5, 6.0, 2.1],
-    [25.5, L2_Y, 17.5, 5.6, 3.8], [-25.5, L2_Y, 18.0, 5.8, 1.1],
-    [-33.5, L1_Y, 24.5, 5.4, 4.9], [33.5, L1_Y, 23.5, 5.5, 2.7],
+    [-24.2, 29.8, 6.2, 0.85], [-31.8, 22.4, 5.6, 1.95], [-17.8, 31.2, 5.2, 0.25],
+    [22.4, 28.6, 6.1, 3.65], [32.8, 17.8, 5.7, 2.75], [36.2, 8.6, 6.4, 4.10],
+    [17.5, 29.5, 5.3, 4.85], [-39.0, 12.2, 5.8, 1.45],
   ];
-  for (const [px, py, pz, ph, rot] of palmSpots) buildStylizedPalm(root, px, py, pz, ph, rot, mats);
+  for (const [px, pz, ph, rot] of palmSpots) {
+    const py = sampleHeightfieldExact(px, pz).y;
+    buildStylizedPalm(root, px, py, pz, ph, rot, mats);
+    terrainColliders.push({ ox: px, oz: pz, r: 0.48, minY: py - 0.6, maxY: py + 5.0 });
+  }
 
-  // Layer 1B: 7 Multi-Lobe Round-Canopy Trees
-  const roundTrees = [
-    [-22.5, L2_Y, 4.5, 1.35], [-18.5, L2_Y, -3.5, 1.15],
-    [22.5, L2_Y, 5.0, 1.3], [19.5, L2_Y, -3.0, 1.1],
-    [-6.2, L3_Y, -10.5, 1.05], [-16.5, L3_Y, -17.5, 1.2],
-    [16.8, PEAK_Y, -16.2, 1.0],
+  // Asymmetric multi-scale groves of Hyrule Cloud-Canopy Oaks framing hillsides, Teahouse, Windmill & Summits
+  const oakSpots = [
+    // Hillside grove hugging behind Sunlight Teahouse & Windmill ridge
+    [-23.8, 11.5, 1.38], [-27.2, 7.6, 1.12], [-8.8, -2.6, 1.24],
+    // Central valley & eastern meadow grove
+    [6.4, -3.5, 1.18], [26.2, 4.2, 1.32], [29.8, -5.8, 1.15],
+    // Northern twin-headland framing trees
+    [-11.8, -16.2, 1.08], [-27.2, -17.5, 1.26], [10.4, -14.8, 1.12], [22.4, -21.2, 1.16],
+    // Harbor-side shade tree behind Notice Board
+    [-11.8, 22.8, 1.28],
   ];
-  for (const [tx, ty, tz, ts] of roundTrees) buildRoundTree(root, tx, ty, tz, ts, mats);
+  for (const [tx, tz, ts] of oakSpots) {
+    const ty = sampleHeightfieldExact(tx, tz).y;
+    buildRoundTree(root, tx, ty, tz, ts, mats);
+    terrainColliders.push({ ox: tx, oz: tz, r: 0.48 * ts, minY: ty - 0.6, maxY: ty + 4.2 });
+  }
 
-  // Layer 2: Breath-of-the-Wild Spherical-Normal Cloud Bushes (Blender 5.3 GLBs) + Soft Wildflowers
+  // Organic cloud bushes & flower clusters framing road bends and building skirts (ZERO mirrored pairs!)
   const flGeo = createFlowerGeometry(0.24);
   const flColors = [P.coralRed, P.flowerYellow, P.flowerPink, P.flowerWhite];
   const clusters = [
-    [-4.8, 28.0, true], [-8.8, 27.6, true], [4.8, 28.0, true], [8.8, 27.6, true],
-    [-4.6, 22.4, false], [-8.6, 21.8, true], [6.4, 21.6, false], [9.2, 20.4, true],
-    [-8.6, 17.8, false], [8.6, 17.8, false], [-8.8, 8.8, true], [8.8, 8.8, true],
-    [-4.4, 4.2, true], [4.4, 4.2, true], [-6.2, -5.8, true], [7.8, -7.2, true],
-    [-19.5, 19.5, true], [19.5, 19.5, true],
+    [-7.8, 26.8, true], [6.4, 26.4, true], [-3.8, 21.8, false], [9.2, 24.4, true],
+    [-6.6, 16.5, true], [8.8, 12.6, false], [-20.8, 10.6, true], [-9.2, 2.6, true],
+    [15.4, 8.8, true], [22.8, 10.2, false], [-27.8, -2.5, true], [-16.2, -9.8, true],
+    [4.6, -16.8, true], [23.4, -15.4, true], [-24.5, -18.8, false], [-13.4, -25.4, true],
+    [0.8, 4.2, false], [-2.8, -2.8, true], [12.4, -4.6, true], [-18.2, 17.8, true],
   ];
   clusters.forEach(([cx, cz, shrub], i) => {
-    const h = sampleSunlightTerrainHeight(cx, cz);
+    const cy = sampleHeightfieldExact(cx, cz).y;
     if (shrub) {
       attachZeldaProp(root, ZELDA_ASSETS.bush, {
-        x: cx, y: h.y - 0.06, z: cz, ry: i * 1.15, scale: 0.92 + (i % 3) * 0.14,
+        x: cx, y: cy - 0.08, z: cz, ry: i * 1.37, scale: 0.88 + (i % 3) * 0.16,
       });
+      terrainColliders.push({ ox: cx, oz: cz, r: 0.66, minY: cy - 0.4, maxY: cy + 1.3 });
     } else {
-      for (let k = 0; k < 4; k++) {
-        const a = i + k * 1.5;
-        const r = 0.26 + (k % 2) * 0.34;
-        batch.add("flowers", flGeo, mats.flowerInstanced, cx + Math.cos(a) * r, h.y + 0.12, cz + Math.sin(a) * r, 1, 1, 1, 0, a, 0, flColors[(i + k) % 4]);
+      for (let k = 0; k < 5; k++) {
+        const a = i * 1.1 + k * 1.35;
+        const r = 0.28 + (k % 2) * 0.38;
+        const fx = cx + Math.cos(a) * r;
+        const fz = cz + Math.sin(a) * r;
+        const fy = sampleHeightfieldExact(fx, fz).y;
+        batch.add("flowers", flGeo, mats.flowerInstanced, fx, fy + 0.12, fz, 1, 1, 1, 0, a, 0, flColors[(i + k) % 4]);
       }
     }
   });
 
-  // Layer 3: Full-Island Breath-of-the-Wild GPU Rolling Wind Grass Sea (4,000+ tufts + player parting + wind petals!)
-  const zeldaGrassSea = buildZeldaGrassSea(root, sampleSunlightTerrainHeight, { l2Y: L2_Y });
+  // 9. FULL-ISLAND ROLLING GPU WIND GRASS SEA (covers all hills, bluffs & summits, synced to exact heightfield!)
+  const zeldaGrassSea = buildZeldaGrassSea(root, sampleSunlightTerrainHeight, {
+    l2Y: L2_Y,
+    maxRadius: 51.0,
+    totalCandidates: 24000,
+    isClearFn: isClearForSunlightGrass,
+    plazaCenter: { x: ft.x, z: ft.z },
+  });
   root.userData.zeldaGrassSea = zeldaGrassSea;
 
-  // Solid colliders for fences, rope fence, notice board, mailbox, lamps, benches, trees, shrubs & stair walls
-  for (let i = 0; i < ropePosts.length - 1; i++) {
-    const a = ropePosts[i], b = ropePosts[i + 1];
-    const rLen = Math.hypot(b.x - a.x, b.z - a.z);
-    const rYaw = Math.atan2(b.x - a.x, b.z - a.z);
-    terrainColliders.push({
-      ox: (a.x + b.x) * 0.5,
-      oz: (a.z + b.z) * 0.5,
-      rotY: Math.abs(rYaw) < 1e-4 ? 1e-4 : rYaw,
-      minX: -0.22,
-      maxX: 0.22,
-      minZ: -rLen * 0.5 - 0.14,
-      maxZ: rLen * 0.5 + 0.14,
-      minY: L1_Y - 0.5,
-      maxY: L1_Y + 1.8,
-    });
-  }
-  for (const [x1, z1, x2, z2] of fenceRuns) {
-    const fLen = Math.hypot(x2 - x1, z2 - z1);
-    const fYaw = Math.atan2(x2 - x1, z2 - z1);
-    if (Math.abs(z2 - z1) < 0.05) {
-      terrainColliders.push({
-        minX: Math.min(x1, x2) - 0.18,
-        maxX: Math.max(x1, x2) + 0.18,
-        minZ: z1 - 0.22,
-        maxZ: z1 + 0.22,
-        minY: L2_Y - 0.4,
-        maxY: L2_Y + 1.6,
-      });
-    } else {
-      terrainColliders.push({
-        ox: (x1 + x2) * 0.5,
-        oz: (z1 + z2) * 0.5,
-        rotY: Math.abs(fYaw) < 1e-4 ? 1e-4 : fYaw,
-        minX: -0.22,
-        maxX: 0.22,
-        minZ: -fLen * 0.5 - 0.16,
-        maxZ: fLen * 0.5 + 0.16,
-        minY: L2_Y - 0.4,
-        maxY: L2_Y + 1.6,
-      });
-    }
-  }
-  // Notice board & mailbox
-  terrainColliders.push({ ox: -6.6, oz: 22.8, rotY: 0.26, minX: -1.15, maxX: 1.15, minZ: -0.35, maxZ: 0.35, minY: L2_Y - 0.4, maxY: L2_Y + 2.8 });
-  terrainColliders.push({ ox: 7.4, oz: 19.5, r: 0.38, minY: L2_Y - 0.4, maxY: L2_Y + 1.8 });
-  // Bracket lamps
-  for (const [lx, lz] of [[-4.4, 25.5], [4.4, 25.5], [-6.5, 8.6], [6.5, 8.6]]) {
-    terrainColliders.push({ ox: lx, oz: lz, r: 0.32, minY: L2_Y - 0.4, maxY: L2_Y + 3.6 });
-  }
-  // Plaza benches
-  for (const [bx, bz] of [[6.6, 13.5], [-6.6, 13.5]]) {
-    terrainColliders.push({ minX: bx - 0.45, maxX: bx + 0.45, minZ: bz - 1.15, maxZ: bz + 1.15, minY: L2_Y - 0.4, maxY: L2_Y + 1.5 });
-  }
-  // Palm trunks & round tree trunks
-  for (const [px, py, pz] of palmSpots) {
-    terrainColliders.push({ ox: px, oz: pz, r: 0.48, minY: py - 0.6, maxY: py + 5.0 });
-  }
-  for (const [tx, ty, tz, ts] of roundTrees) {
-    terrainColliders.push({ ox: tx, oz: tz, r: 0.46 * ts, minY: ty - 0.6, maxY: ty + 4.0 });
-  }
-  // Shrubs
-  for (const [cx, cz, shrub] of clusters) {
-    if (!shrub) continue;
-    const sh = sampleSunlightTerrainHeight(cx, cz);
-    terrainColliders.push({ ox: cx, oz: cz, r: 0.68, minY: sh.y - 0.4, maxY: sh.y + 1.3 });
-  }
-  // Staircase side retaining walls (prevent sideways clipping into/under stairs)
-  for (const st of [FRONT_STAIRS, REAR_STAIRS]) {
-    const zMin = Math.min(st.z0, st.z1);
-    const zMax = Math.max(st.z0, st.z1);
-    const yMin = Math.min(st.y0, st.y1) - 0.4;
-    const yMax = Math.max(st.y0, st.y1) + 1.5;
-    const hw = st.w * 0.5;
-    terrainColliders.push({ minX: st.x - hw - 0.38, maxX: st.x - hw + 0.04, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
-    terrainColliders.push({ minX: st.x + hw - 0.04, maxX: st.x + hw + 0.38, minZ: zMin, maxZ: zMax, minY: yMin, maxY: yMax });
-  }
-
-  // Flush ALL InstancedMeshes into the scene in minimal draw calls!
   batch.flush(root);
 
-  // ZELDA_REBOOT: Scenic Wind-Waker / BotW landmarks (Harbor Archway, Rotating Seaside Windmill,
-  // Lurelin Beach Parasols & Distant Hyrule Horizon Sea Arches / Emerald Sea Stacks!)
-  const zeldaScenics = populateZeldaSunlightScenics(root, sampleSunlightTerrainHeight, { l1Y: L1_Y, l2Y: L2_Y });
-  // Windmill tower solid collider (matching relocated west-northwest coastal bluff)
-  terrainColliders.push({ ox: -24.8, oz: 1.5, r: 2.55, minY: L2_Y - 0.6, maxY: L2_Y + 13.0 });
+  // 10. SCENIC ZELDA LANDMARKS (Harbor Archway, West-Cape Windmill, Curved-Beach Parasols & Horizon Sea Arches!)
+  const zeldaScenics = populateZeldaSunlightScenics(root, sampleSunlightTerrainHeight, {
+    l1Y: L1_Y,
+    l2Y: L2_Y,
+    landmarks: SUNLIGHT_LANDMARKS,
+  });
+  // Solid collider for Windmill tower perched on West Bluff
+  const wm = SUNLIGHT_LANDMARKS.windmill;
+  const wmY = sampleHeightfieldExact(wm.x, wm.z).y;
+  terrainColliders.push({ ox: wm.x, oz: wm.z, r: 2.6, minY: wmY - 0.6, maxY: wmY + 13.5 });
+
   root.userData.zeldaScenics = zeldaScenics;
   root.userData.occluders = occluders;
   root.userData.colliders = terrainColliders;
@@ -839,115 +1401,81 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   return root;
 }
 
+// =========================================================================
+// 6. AUTHORITATIVE GROUND SAMPLER (100% EXACT RENDER == PHYSICS TRUTH!)
+// =========================================================================
+
 /**
- * 04. Unified Terrain Height Sampler sharing exact CLIFF_DESCRIPTORS, rotated footprints,
- * PEAK_RAMP_WIDTH (3.2m), and shoreline contour (sampleShoreRadius)!
+ * Exact continuous heightfield + piers + stairs ground sampler with slope & step-height safety.
+ * Guarantees 0.000m vertical discrepancy on every rolling hill, curved road, terrace & cliff rim!
  */
-/**
- * TASK 03 & 04: Real polygon & cached CatmullRomCurve3 ground sampler with step-height reachability.
- * Prevents snapping from L2 up to L3 cliffs and physically rejects non-walkable steep crags!
- */
-export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0, playerRadius = 0.42 } = {}) {
+export function sampleGround({ x, z, currentY = null, maxStepUp = 1.15, maxStepDown = 5.0 } = {}) {
   const candidates = [];
   const push = (y, tier, walkable, surfaceId, surfaceType) => candidates.push({ y, tier, walkable, surfaceId, surfaceType });
 
-  // 1. Front Pier + T-Boardwalk + Boarding Ramp + Back Pier (strictly matches visual planks: |x|<=2.75, z<=49.1!)
+  // 1. Timber Piers, T-Boardwalk, Boarding Ramp & Back Pier Duel Stage
   if (Math.abs(x) <= 2.75 && z >= 39.0 && z <= 49.1) push(PIER_Y + 0.15, 0, true, "front_pier", "pier");
   if (x >= -7.2 && x <= 10.2 && z >= 38.8 && z <= 43.4) push(PIER_Y + 0.04, 0, true, "t_boardwalk", "pier");
   if (x >= 5.0 && x <= 11.4 && z >= 38.2 && z <= 48.0) push(1.53, 0, true, "boarding_ramp", "pier");
   if (x >= -19.6 && x <= -9.4 && z <= -37.5 && z >= -49.5) push(1.60, 0, true, "back_pier", "pier");
 
-  // 2. Front & Rear Stone Staircases (exact visual half-width minus player radius margin)
-  if (Math.abs(x - FRONT_STAIRS.x) <= FRONT_STAIRS.w * 0.5 && z >= FRONT_STAIRS.z1 - 0.3 && z <= FRONT_STAIRS.z0 + 0.3) {
+  // 2. Harbor Approach Stone Stairs (exact match to visual continuous steps!)
+  if (Math.abs(x - FRONT_STAIRS.x) <= FRONT_STAIRS.w * 0.5 && z >= FRONT_STAIRS.z1 - 0.35 && z <= FRONT_STAIRS.z0 + 0.35) {
     const t = clamp((FRONT_STAIRS.z0 - z) / (FRONT_STAIRS.z0 - FRONT_STAIRS.z1), 0, 1);
     push(lerp(FRONT_STAIRS.y0, FRONT_STAIRS.y1, t), 1, true, "front_stairs", "stairs");
   }
-  if (Math.abs(x - REAR_STAIRS.x) <= REAR_STAIRS.w * 0.5 && z >= REAR_STAIRS.z1 - 0.4 && z <= REAR_STAIRS.z0 + 0.3) {
-    const t = clamp((REAR_STAIRS.z0 - z) / (REAR_STAIRS.z0 - REAR_STAIRS.z1), 0, 1);
-    push(lerp(REAR_STAIRS.y0, REAR_STAIRS.y1, t), 2, true, "rear_stairs", "stairs");
-  }
 
-  // 3. Cached CatmullRomCurve3 Paths (exact visual half-width minus player edge margin!)
-  for (const path of CACHED_PATHS) {
-    const pts = path.samples;
-    const effHalfW = Math.max(0.55, path.width * 0.5 - playerRadius * 0.45);
-    let bestD = Infinity, bestY = 0;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i].center, b = pts[i + 1].center;
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const len2 = dx * dx + dz * dz || 1;
-      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / len2, 0, 1);
-      const d = Math.hypot(x - (a.x + dx * t), z - (a.z + dz * t));
-      if (d <= effHalfW && d < bestD) {
-        bestD = d;
-        bestY = lerp(a.y, b.y, t);
-      }
-    }
-    if (bestD < Infinity) push(bestY, path.tier, true, path.id, path.surface);
-  }
-
-  // 4. Real Polygon Point-in-Polygon check against rendered CLIFF_POLYGONS (zero ellipse approximation!)
-  for (const cp of CLIFF_POLYGONS) {
-    const cosR = Math.cos(cp.rotY), sinR = Math.sin(cp.rotY);
-    const dx = x - cp.x, dz = z - cp.z;
-    const lx = dx * cosR - dz * sinR;
-    const lz = dx * sinR + dz * cosR;
-    if (pointInPoly2D(lx, lz, cp.poly)) {
-      push(cp.topY, 2, cp.walkable, cp.id, cp.walkable ? "summit" : "steep_crag");
-    }
-  }
-
-  // 5. L2 Village Plateau (matching perturbed contour) — SOLID outer cliff rim (prevents walking into hollow island!)
-  const midAngle = Math.atan2(z - 2.0, x);
-  const midR = 29.5 * (1 + 0.055 * Math.sin(midAngle * 3 + 2.0) + 0.03 * Math.cos(midAngle * 5 - 2.4));
-  const midDist = Math.hypot(x, z - 2.0);
-  const insideMidPlateau = midDist <= midR;
-  const insideAnyCliff = candidates.some((c) => c.tier === 2 && (c.surfaceType === "summit" || c.surfaceType === "steep_crag"));
-  // Only push L2 plateau if not hidden underneath a solid L3 cliff when player is below cliff top
-  if (insideMidPlateau && (!insideAnyCliff || typeof currentY !== "number" || currentY >= L3_Y - 0.8)) {
-    push(L2_Y, 1, true, "l2_plaza", "plaza");
-  }
-
-  // 6. L1 Beach vs Ocean (matching exact sampleShoreRadius!)
-  // Strictly exclude L1 beach underneath the solid L2 mid-plateau so players/NPCs NEVER walk into the hollow island!
-  const shoreAngle = Math.atan2(z, x);
-  const shoreR = sampleShoreRadius(shoreAngle, 42.0, 1.4);
-  const dist = Math.hypot(x, z);
-  const onStairOrRamp = candidates.some((c) => c.surfaceType === "stairs" || c.surfaceType === "ramp");
-  if (!insideMidPlateau || onStairOrRamp) {
-    if (dist <= shoreR * 0.96) push(L1_Y, 0, true, "l1_beach", "beach");
-    else if (dist <= shoreR * 1.03) push(lerp(L1_Y, 0.12, (dist - shoreR * 0.96) / (shoreR * 0.07)), 0, true, "l1_intertidal", "intertidal");
+  // 3. Exact Continuous Sculpted Heightfield Surface (zero hollow voids, zero floating plateaus!)
+  const hf = sampleHeightfieldExact(x, z);
+  if (hf.inGrid && hf.y >= 0.08) {
+    // Reject only genuinely sheer rocky sea-cliffs or the non-walkable crag spire (unless on a graded trail!)
+    const onTrail = hf.roadMask > 0.25;
+    const isCragPeak = Math.hypot(x + 2.4, z + 30.5) < 4.8 && hf.y > 9.45;
+    const walkable = !isCragPeak && (onTrail || hf.slope <= 0.86);
+    const tier = hf.y >= 6.8 ? 2 : (hf.y >= 1.75 ? 1 : 0);
+    let surfaceType = "meadow";
+    if (!walkable) surfaceType = isCragPeak ? "steep_crag" : "steep_cliff";
+    else if (onTrail) surfaceType = "trail";
+    else if (hf.y < 0.62) surfaceType = "intertidal";
+    else if (hf.beachMask > 0.38 || hf.y < 1.55) surfaceType = "beach";
+    else if (hf.y >= 7.1) surfaceType = "summit";
+    push(hf.y, tier, walkable, `sunlight_${surfaceType}`, surfaceType);
   }
 
   if (!candidates.length) {
     return { valid: false, y: 0.0, walkable: false, tier: -1, surfaceId: "ocean", surfaceType: "ocean" };
   }
 
-  // If no currentY provided (static prop placement), pick highest candidate
+  // Static placement query (props, trees, NPC spawn grounding)
   if (typeof currentY !== "number") {
     candidates.sort((a, b) => b.y - a.y);
     const top = candidates[0];
     return { valid: top.walkable, ...top };
   }
 
-  // Check if a non-walkable steep crag blocks this spot at player's height
-  const blockingCrag = candidates.find((c) => !c.walkable && currentY < c.y + 0.5 && currentY >= L2_Y - 0.5);
+  // Block walking onto sheer non-walkable crag spires
+  const blockingCrag = candidates.find((c) => !c.walkable && c.surfaceType === "steep_crag");
   if (blockingCrag) {
     return { valid: false, y: blockingCrag.y, walkable: false, tier: 2, surfaceId: blockingCrag.surfaceId, surfaceType: "steep_crag" };
   }
 
-  // Filter strictly to reachable surfaces within [currentY - maxStepDown, currentY + maxStepUp]
-  // Prevents snapping from L2 (2.80m) onto L3 cliffs (6.60m) when walking past a cliff wall!
+  // Filter strictly to reachable walkable surfaces within [currentY - maxStepDown, currentY + maxStepUp]
   const reachable = candidates.filter((c) => c.walkable && c.y <= currentY + maxStepUp && c.y >= currentY - maxStepDown);
   if (!reachable.length) {
     return { valid: false, y: currentY, walkable: false, tier: -1, surfaceId: "cliff_wall", surfaceType: "steep_cliff" };
   }
-  // Prefer highest reachable surface (smoothly steps up stairs/trails!)
   reachable.sort((a, b) => b.y - a.y);
   return { valid: true, ...reachable[0] };
 }
 
 export function sampleSunlightTerrainHeight(localX, localZ, currentY = null) {
   const res = sampleGround({ x: localX, z: localZ, currentY });
-  return { y: res.y, tier: res.tier, onRamp: res.surfaceType === "stairs" || res.surfaceType === "trail" || res.surfaceType === "ramp", valid: res.valid, surfaceId: res.surfaceId, surfaceType: res.surfaceType };
+  return {
+    y: res.y,
+    tier: res.tier,
+    onRamp: res.surfaceType === "stairs" || res.surfaceType === "trail" || res.surfaceType === "ramp",
+    valid: res.valid,
+    surfaceId: res.surfaceId,
+    surfaceType: res.surfaceType,
+  };
 }

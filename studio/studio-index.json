@@ -52,23 +52,23 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T12:08:02.949Z",
-      "gitBranch": "gemini/repo-taptap-h5-policy",
-      "gitSha": "65cea39",
-      "gitFullSha": "65cea397c1ac0f11215c63d40a5652cbce677dab",
+      "generatedAt": "2026-12-12T12:35:02.321Z",
+      "gitBranch": "gemini/m1-sunlight-natural-terrain-village",
+      "gitSha": "1c76ead",
+      "gitFullSha": "1c76eadad4af5ff4b1391395e433c7664b423b30",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 6601.3,
-      "taptapH5TotalMb": 6.45,
+      "taptapH5TotalKb": 6626,
+      "taptapH5TotalMb": 6.47,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 2585.7,
       "taptapH5FileCount": 214,
-      "wechatStaticKb": 4015.6,
+      "wechatStaticKb": 4040.3,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2337.8,
-        "root": 163.2
+        "src": 2361.7,
+        "root": 164
       },
       "wechatFileCount": 175,
       "stages": [
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-99",
+          "title": "Milestone 1：阳光岛自然起伏地形骨架与四级错落村落布局重做（告别圆蛋糕平盘与对称盒子布局）",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/m1-sunlight-natural-terrain-village"
+        },
+        {
           "id": "ISSUE-98",
           "title": "仓库级平台策略切换：正式确立 TapTap 创意工坊 H5（300 MB 上限）为主目标，解除微信 4 MB 主线门禁阻塞并全面对齐《AI 游戏开发总纲领》",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/visual-clean-storybook-lighting"
-        },
-        {
-          "id": "ISSUE-93",
-          "title": "Web 端不限包体「Blender 5.3 绘本电影级堆料版」（1K 手绘水粉贴图套件 + HDR 黄金泛光电影后处理 + 精雕浣熊与黄帽刺猬双主角 + 珊瑚粉手砌石墙）",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/hq-storybook-cinema-v1"
         }
       ]
     },
@@ -5026,22 +5026,22 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/repo-taptap-h5-policy",
-    "gitSha": "65cea39",
-    "gitFullSha": "65cea397c1ac0f11215c63d40a5652cbce677dab",
+    "gitBranch": "gemini/m1-sunlight-natural-terrain-village",
+    "gitSha": "1c76ead",
+    "gitFullSha": "1c76eadad4af5ff4b1391395e433c7664b423b30",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 6601.3,
-    "taptapH5TotalMb": 6.45,
+    "taptapH5TotalKb": 6626,
+    "taptapH5TotalMb": 6.47,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 2585.7,
     "taptapH5FileCount": 214,
-    "wechatStaticKb": 4015.6,
+    "wechatStaticKb": 4040.3,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2337.8,
-      "root": 163.2
+      "src": 2361.7,
+      "root": 164
     },
     "wechatFileCount": 175,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -5050,6 +5050,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T12:08:02.949Z"
+    "generatedAt": "2026-12-12T12:35:02.321Z"
   }
 }
