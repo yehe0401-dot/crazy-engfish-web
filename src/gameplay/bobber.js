@@ -113,6 +113,7 @@ export class Bobber {
     const speed = this.vel.length();
     const d = this.distanceFromPlayer;
     this.effects.splash(this.surfacePos, clamp(speed / 12, 0.6, 1.5));
+    this.effects.splashCrown?.(this.surfacePos, clamp(speed / 14, 0.55, 1.3));
     this.effects.ripple(this.surfacePos, 3.2, 1.4);
     events.emit("bobber:landed", { distance: d, zone: zoneForDistance(d), pos: this.surfacePos.clone() });
   }

@@ -94,6 +94,9 @@ export function createCore(container) {
       sunLight.shadow.map = null;
     }
     setContactShadowStrength(cfg.shadows);
+    // VISUAL_P2-3: Web-only "high" atmosphere polish (sun glow sprite + per-sea-zone ACES exposure /
+    // colour-temperature grading). Never enabled inside the WeChat mini-game runtime. No EffectComposer.
+    scene.userData.webHighAtmosphere = q === "high" && !isWechatMiniGame();
     scene.traverse((o) => {
       if (o.material) o.material.needsUpdate = true;
     });
@@ -104,6 +107,7 @@ export function createCore(container) {
     renderer.shadowMap.enabled = false;
     sunLight.castShadow = false;
     setContactShadowStrength(false);
+    scene.userData.webHighAtmosphere = false;
   }
 
   function onResize() {

@@ -118,6 +118,7 @@ export class ReelFight {
     }
     this.jump = { t: 0, dur: 0.85, from: this.fishPoint.clone() };
     this.effects.splash(this.fishPoint, 1.2);
+    this.effects.splashCrown?.(this.fishPoint, 1.15);
     this.audio.play("splash", { strength: 0.8 });
   }
 
@@ -127,6 +128,7 @@ export class ReelFight {
     const k = this.jump.t / this.jump.dur;
     if (k >= 1) {
       this.effects.splash(this.fishPoint, 1.1);
+      this.effects.splashCrown?.(this.fishPoint, 1.0);
       this.effects.ripple(this.fishPoint, 2.4, 1);
       this.fishMesh.visible = false;
       this.jump = null;
@@ -229,9 +231,15 @@ export class ReelFight {
     );
 
     this.splashTimer -= dt;
+    this._crownCd = (this._crownCd || 0) - dt;
     if (this.splashTimer <= 0 && !this.jump) {
       this.effects.ripple(this.fishPoint, surging ? 2.2 : 1.4, 0.8);
       if (surging || Math.random() < 0.4) this.effects.splash(this.fishPoint, surging ? 0.8 : 0.4);
+      // VISUAL_P2-1: hooked fish thrashing throws a cartoon splash crown (throttled, pooled)
+      if (surging && this._crownCd <= 0) {
+        this.effects.splashCrown?.(this.fishPoint, 0.75);
+        this._crownCd = 0.45;
+      }
       this.splashTimer = surging ? 0.13 : 0.26;
     }
 
@@ -249,6 +257,7 @@ export class ReelFight {
     this.phase = "landing";
     this.reeling = false;
     this.effects.splash(this.fishPoint, 1.8);
+    this.effects.splashCrown?.(this.fishPoint, 1.5);
     this.effects.ripple(this.fishPoint, 3.6, 1.5);
     this.audio.play("splash", { strength: 1.35 });
     const from = this.fishPoint.clone();

@@ -1,12 +1,44 @@
 // Pooled particle & ambience effects: splashes, expanding ripples, floating
 // motes (fireflies at night) and occasional bird flocks. Capped pool sizes
 // keep draw calls and allocation pressure low.
+// VISUAL_P2-1: ripples / splash droplets / 3D cartoon splash crowns hug the live wave field.
 
 import * as THREE from "three";
 import { CONFIG } from "../data/config.js";
 import { randRange, clamp, lerp } from "../utils/utils.js";
+import { sampleWaveField } from "./water.js";
 
 const WATER_Y = CONFIG.water.level;
+
+// VISUAL_P2-1: shared scratch objects (zero per-frame allocation for crown / ripple orientation)
+const _UP = new THREE.Vector3(0, 1, 0);
+const _tmpN = new THREE.Vector3();
+const _tmpP = new THREE.Vector3();
+const _tmpS = new THREE.Vector3();
+const _tmpM = new THREE.Matrix4();
+const _identQ = new THREE.Quaternion();
+const MAX_TILT_Y = 0.55; // clamp normal so ripples never stand up vertically on extreme crests
+
+/**
+ * Samples the live CPU wave field (same field as the GPU water shader / sampleWaveHeight) and
+ * writes the clamped surface normal into outNormal. Returns absolute surface height.
+ */
+function sampleSurface(water, x, z, outNormal) {
+  if (!water) {
+    if (outNormal) outNormal.copy(_UP);
+    return WATER_Y;
+  }
+  const f = sampleWaveField(x, z, Number(water.time) || 0, Number(water.waveScale) || 0);
+  if (outNormal) {
+    outNormal.set(-(f.gradientX || 0), 1, -(f.gradientZ || 0)).normalize();
+    if (outNormal.y < MAX_TILT_Y) {
+      const hLen = Math.hypot(outNormal.x, outNormal.z) || 1;
+      const k = Math.sqrt(1 - MAX_TILT_Y * MAX_TILT_Y) / hLen;
+      outNormal.set(outNormal.x * k, MAX_TILT_Y, outNormal.z * k);
+    }
+  }
+  return WATER_Y + (Number.isFinite(f.height) ? f.height : 0);
+}
 
 function makeDotTexture() {
   const c = document.createElement("canvas");
@@ -47,13 +79,13 @@ class SplashBurst {
     this.maxLife = 0.7;
   }
 
-  fire(pos, strength) {
+  fire(pos, strength, surfY = WATER_Y) {
     this.life = this.maxLife;
     for (let i = 0; i < SPLASH_PARTICLES; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * 0.35 * strength;
       this.positions[i * 3] = pos.x + Math.cos(a) * r * 0.4;
-      this.positions[i * 3 + 1] = WATER_Y + 0.05;
+      this.positions[i * 3 + 1] = surfY + 0.05;
       this.positions[i * 3 + 2] = pos.z + Math.sin(a) * r * 0.4;
       this.velocities[i * 3] = Math.cos(a) * randRange(0.4, 1.6) * strength;
       this.velocities[i * 3 + 1] = randRange(1.6, 3.6) * strength;
@@ -83,7 +115,8 @@ class SplashBurst {
 }
 
 class Ripple {
-  constructor(scene, geo) {
+  constructor(scene, geo, effects) {
+    this.effects = effects;
     this.mat = new THREE.MeshBasicMaterial({
       color: 0xcfeaf5,
       transparent: true,
@@ -91,21 +124,34 @@ class Ripple {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    // geo is pre-rotated into the XZ plane (+Y normal) so the mesh quaternion can follow the wave normal
     this.mesh = new THREE.Mesh(geo, this.mat);
-    this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.visible = false;
     this.mesh.renderOrder = 2;
     scene.add(this.mesh);
     this.t = 1;
     this.dur = 1.2;
     this.maxScale = 3;
+    this.x = 0;
+    this.z = 0;
+  }
+
+  /** VISUAL_P2-1: snap onto the live wave surface (height + tilt) so big swells never swallow the ring. */
+  _hugSurface(scale) {
+    const y = sampleSurface(this.effects?.water, this.x, this.z, _tmpN);
+    // Small lift grows with ring size: a flat ring on a curved swell needs a bit more clearance at its rim
+    this.mesh.position.set(this.x, y + 0.03 + scale * 0.018, this.z);
+    this.mesh.quaternion.setFromUnitVectors(_UP, _tmpN);
   }
 
   fire(pos, maxScale, dur) {
     this.t = 0;
     this.dur = dur;
     this.maxScale = maxScale;
-    this.mesh.position.set(pos.x, WATER_Y + 0.025, pos.z);
+    this.x = pos.x;
+    this.z = pos.z;
+    this.mesh.scale.setScalar(0.35);
+    this._hugSurface(0.35);
     this.mesh.visible = true;
   }
 
@@ -114,9 +160,66 @@ class Ripple {
     this.t = Math.min(1, this.t + dt / this.dur);
     const s = lerp(0.35, this.maxScale, 1 - Math.pow(1 - this.t, 2));
     this.mesh.scale.setScalar(s);
+    this._hugSurface(s);
     this.mat.opacity = Math.pow(1 - this.t, 1.7) * 0.55;
     if (this.t >= 1) this.mesh.visible = false;
   }
+}
+
+// VISUAL_P2-1: Wind Waker style 3D cartoon splash crown (expanding jagged water ring + low-poly foam balls).
+const CROWN_POOL = 6;
+const CROWN_BALLS = 6;
+
+function makeCrownGeometry() {
+  // Open-ended flared cylinder, base at y=0, jagged scalloped top rim (cartoon water crown)
+  const geo = new THREE.CylinderGeometry(1.0, 0.62, 1, 36, 2, true);
+  geo.translate(0, 0.5, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y > 0.99) {
+      const a = Math.atan2(pos.getZ(i), pos.getX(i));
+      const spike = 0.5 + 0.5 * Math.sin(a * 9);
+      pos.setY(i, y - 0.32 + spike * 0.42);
+      const flare = 1 + spike * 0.12;
+      pos.setX(i, pos.getX(i) * flare);
+      pos.setZ(i, pos.getZ(i) * flare);
+    }
+  }
+  geo.computeVertexNormals();
+  geo.userData.shared = true;
+  return geo;
+}
+
+class SplashCrown {
+  constructor(scene, geo) {
+    this.mat = new THREE.MeshBasicMaterial({
+      color: 0xf0fbff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.ring = new THREE.Mesh(geo, this.mat);
+    this.ring.visible = false;
+    this.ring.renderOrder = 3;
+    scene.add(this.ring);
+    this.t = 1;
+    this.dur = 0.8;
+    this.strength = 1;
+    this.ox = 0;
+    this.oy = 0;
+    this.oz = 0;
+    // Per-ball launch params (preallocated typed arrays — zero GC on fire/update)
+    this.ballCos = new Float32Array(CROWN_BALLS);
+    this.ballSin = new Float32Array(CROWN_BALLS);
+    this.ballVh = new Float32Array(CROWN_BALLS);
+    this.ballVy = new Float32Array(CROWN_BALLS);
+    this.ballSize = new Float32Array(CROWN_BALLS);
+    this.ballCount = CROWN_BALLS;
+  }
+
+  get active() { return this.t < 1; }
 }
 
 class BirdFlock {
@@ -173,13 +276,16 @@ class BirdFlock {
 }
 
 export class Effects {
-  constructor(scene) {
+  constructor(scene, water = null) {
     this.scene = scene;
+    this.water = water;
     this.dotTex = makeDotTexture();
     this.splashes = Array.from({ length: 8 }, () => new SplashBurst(scene, this.dotTex));
     this.rippleGeo = new THREE.RingGeometry(0.86, 1, 36);
+    this.rippleGeo.rotateX(-Math.PI / 2);
     this.rippleGeo.userData.shared = true;
-    this.ripples = Array.from({ length: 14 }, () => new Ripple(scene, this.rippleGeo));
+    this.ripples = Array.from({ length: 14 }, () => new Ripple(scene, this.rippleGeo, this));
+    this.buildSplashCrowns(scene);
     this.flocks = [];
     // Pooled world-space foam wake ring buffer sharing assets/ocean/ocean_foam.png (zero per-emit allocation!)
     const wakeGeo = new THREE.PlaneGeometry(0.95, 1.65);
@@ -249,9 +355,134 @@ export class Effects {
     this.birdColor = loc.ambience.gulls ? 0xe8ecf0 : 0x1c2228;
   }
 
+  /** VISUAL_P2-1: bind the live WaterSurface (reads water.time / water.waveScale every sample). */
+  setWaveSource(water) {
+    this.water = water || null;
+  }
+
+  /** Absolute live wave surface height at (x, z); falls back to the flat water level without a source. */
+  surfaceHeightAt(x, z) {
+    return sampleSurface(this.water, x, z, null);
+  }
+
+  buildSplashCrowns(scene) {
+    this.crownGeo = makeCrownGeometry();
+    this.crowns = Array.from({ length: CROWN_POOL }, () => new SplashCrown(scene, this.crownGeo));
+    this.crownIdx = 0;
+    // All foam balls of all crowns share ONE low-poly InstancedMesh (1 draw call, hidden when idle)
+    const ballGeo = new THREE.IcosahedronGeometry(1, 0);
+    ballGeo.userData.shared = true;
+    this.crownBallMat = new THREE.MeshLambertMaterial({ color: 0xf4fcff, emissive: 0x5f8a9c, flatShading: true });
+    this.crownBalls = new THREE.InstancedMesh(ballGeo, this.crownBallMat, CROWN_POOL * CROWN_BALLS);
+    this.crownBalls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.crownBalls.frustumCulled = false;
+    this.crownBalls.renderOrder = 3;
+    _tmpM.makeScale(0, 0, 0);
+    for (let i = 0; i < CROWN_POOL * CROWN_BALLS; i++) this.crownBalls.setMatrixAt(i, _tmpM);
+    this.crownBalls.instanceMatrix.needsUpdate = true;
+    this.crownBalls.visible = false;
+    scene.add(this.crownBalls);
+  }
+
+  /**
+   * VISUAL_P2-1: pooled 3D cartoon splash crown snapped onto the live wave surface (height + tilt).
+   * Used for cast entry, hooked-fish thrashing and fish breaching. Zero allocation per call.
+   */
+  splashCrown(pos, strength = 1) {
+    if (!pos || !this.crowns) return;
+    const s = clamp(Number(strength) || 1, 0.35, 2.2);
+    let c = null;
+    for (let i = 0; i < this.crowns.length; i++) {
+      if (!this.crowns[i].active) { c = this.crowns[i]; break; }
+    }
+    if (!c) c = this.crowns[this.crownIdx++ % this.crowns.length];
+    c.t = 0;
+    c.strength = s;
+    c.dur = 0.72 + s * 0.16;
+    c.ox = pos.x;
+    c.oz = pos.z;
+    c.oy = sampleSurface(this.water, pos.x, pos.z, _tmpN);
+    c.ring.position.set(c.ox, c.oy - 0.04, c.oz);
+    c.ring.quaternion.setFromUnitVectors(_UP, _tmpN);
+    c.ring.scale.set(0.3 * s, 0.02, 0.3 * s);
+    c.mat.opacity = 0.85;
+    c.ring.visible = true;
+    c.ballCount = 4 + Math.floor(Math.random() * 3); // 4..6 foam balls
+    const base = Math.random() * Math.PI * 2;
+    for (let i = 0; i < CROWN_BALLS; i++) {
+      const a = base + (i / c.ballCount) * Math.PI * 2 + randRange(-0.25, 0.25);
+      c.ballCos[i] = Math.cos(a);
+      c.ballSin[i] = Math.sin(a);
+      c.ballVh[i] = randRange(0.9, 1.7) * s;
+      c.ballVy[i] = randRange(2.4, 3.5) * Math.sqrt(s);
+      c.ballSize[i] = randRange(0.09, 0.15) * (0.7 + 0.45 * s);
+    }
+    this.crownBalls.visible = true;
+  }
+
+  updateSplashCrowns(dt) {
+    if (!this.crowns || !this.crownBalls.visible) return;
+    let anyActive = false;
+    const g = 9.0;
+    for (let ci = 0; ci < this.crowns.length; ci++) {
+      const c = this.crowns[ci];
+      const baseIdx = ci * CROWN_BALLS;
+      if (!c.active) {
+        if (c.ring.visible) {
+          c.ring.visible = false;
+          _tmpM.makeScale(0, 0, 0);
+          for (let i = 0; i < CROWN_BALLS; i++) this.crownBalls.setMatrixAt(baseIdx + i, _tmpM);
+        }
+        continue;
+      }
+      anyActive = true;
+      c.t = Math.min(1, c.t + dt / c.dur);
+      const k = c.t;
+      const s = c.strength;
+      // Expanding crown ring: shoots up fast, then collapses back into the swell while widening
+      const easeOut = 1 - Math.pow(1 - k, 2.2);
+      const r = lerp(0.3, 1.3, easeOut) * s;
+      const h = Math.max(0.02, Math.sin(Math.min(1, k * 1.35) * Math.PI) * 0.8 * s);
+      c.ring.scale.set(r, h, r);
+      c.mat.opacity = Math.pow(1 - k, 1.25) * 0.85;
+      // Foam balls: ballistic hop outward, grow in, then shrink away (no per-frame allocation)
+      const tau = k * c.dur;
+      const grow = Math.min(1, k * 5);
+      const shrink = 1 - clamp((k - 0.5) / 0.5, 0, 1);
+      for (let i = 0; i < CROWN_BALLS; i++) {
+        let sc = 0;
+        if (i < c.ballCount) {
+          const y = c.oy + c.ballVy[i] * tau - 0.5 * g * tau * tau;
+          const fallen = y < c.oy - 0.05 && tau > c.ballVy[i] / g;
+          if (!fallen) {
+            const rr = 0.25 * s + c.ballVh[i] * tau;
+            _tmpP.set(c.ox + c.ballCos[i] * rr, y, c.oz + c.ballSin[i] * rr);
+            sc = c.ballSize[i] * grow * (0.35 + 0.65 * shrink);
+          }
+        }
+        if (sc <= 0.001) {
+          _tmpM.makeScale(0, 0, 0);
+        } else {
+          _tmpS.set(sc, sc * 0.9, sc);
+          _tmpM.compose(_tmpP, _identQ, _tmpS);
+        }
+        this.crownBalls.setMatrixAt(baseIdx + i, _tmpM);
+      }
+      if (c.t >= 1) {
+        c.ring.visible = false;
+        _tmpM.makeScale(0, 0, 0);
+        for (let i = 0; i < CROWN_BALLS; i++) this.crownBalls.setMatrixAt(baseIdx + i, _tmpM);
+      }
+    }
+    this.crownBalls.instanceMatrix.needsUpdate = true;
+    if (!anyActive) this.crownBalls.visible = false;
+  }
+
   splash(pos, strength = 1) {
     const burst = this.splashes.find((s) => s.life <= 0) || this.splashes[0];
-    burst.fire(pos, strength);
+    // VISUAL_P2-1: spawn droplets from the live wave surface instead of the flat sea level
+    const surfY = this.water ? sampleSurface(this.water, pos.x, pos.z, null) : WATER_Y;
+    burst.fire(pos, strength, surfY);
   }
 
   wakeEmit(x, y, z, heading, speed, halfWidth = 0.55) {
@@ -283,6 +514,7 @@ export class Effects {
   update(dt, camera, segment) {
     for (const s of this.splashes) s.update(dt);
     for (const r of this.ripples) r.update(dt);
+    this.updateSplashCrowns(dt);
     for (const w of this.wakes) {
       if (w.life <= 0) continue;
       w.life -= dt;

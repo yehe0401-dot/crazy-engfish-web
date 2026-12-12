@@ -30,23 +30,24 @@ import {
   queryHorizonLandmarks,
 } from "./worldEcologyV3.js";
 import { hash01 } from "./periodicNoise.js";
-import { getSunlightMaterials } from "./stylizedGeometry.js";
+import { getSunlightMaterials, SUNLIGHT_PALETTE } from "./stylizedGeometry.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.42, 0.56, 1, 7);
 const CONE = new THREE.ConeGeometry(0.68, 1, 7);
 const ORB = new THREE.SphereGeometry(0.55, 7, 6);
 
-const C_DEEP_BED = new THREE.Color(0x0c344f);
-const C_SHOAL = new THREE.Color(0x2899a8);
-const C_LAGOON = new THREE.Color(0x3bd0c8);
-const C_WET_SAND = new THREE.Color(0xc7ad76);
-const C_DRY_SAND = new THREE.Color(0xf0d99c);
+// VISUAL_P2-2: V3 procedural islands share the Sunlight Island V3 palette (no grey cliff / beige drift).
+const C_DEEP_BED = new THREE.Color(0x1b4252);
+const C_SHOAL = new THREE.Color(SUNLIGHT_PALETTE.seabedDeep);
+const C_LAGOON = new THREE.Color(SUNLIGHT_PALETTE.shallowTeal);
+const C_WET_SAND = new THREE.Color(SUNLIGHT_PALETTE.sandWet);
+const C_DRY_SAND = new THREE.Color(SUNLIGHT_PALETTE.sand);
 const C_MANGROVE = new THREE.Color(0x5d6e47);
-const C_GRASS = new THREE.Color(0x4cb054);
-const C_HIGH_GRASS = new THREE.Color(0x3a8f4c);
-const C_CLIFF = new THREE.Color(0x7c848c);
-const C_PEAK = new THREE.Color(0x9ca4ac);
+const C_GRASS = new THREE.Color(SUNLIGHT_PALETTE.grassMain);
+const C_HIGH_GRASS = new THREE.Color(SUNLIGHT_PALETTE.grassDark);
+const C_CLIFF = new THREE.Color(SUNLIGHT_PALETTE.cliffMain);
+const C_PEAK = new THREE.Color(SUNLIGHT_PALETTE.cliffLight);
 const C_VOLCANIC = new THREE.Color(0x383a44);
 
 function computeVertexColor(h, slope, biome, noiseTint, outColor) {
@@ -184,7 +185,7 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
   // Lightweight deterministic ecology decoration on high-detail near chunks
   if (includeEcology) {
     const m = getSunlightMaterials();
-    const coralMat = m.coral || new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+    const coralMat = m.coralRed || m.coral;
     const propCount = 10;
     for (let k = 0; k < propCount; k++) {
       const rx = (hash01(seed, cx, cz, 4100 + k * 3) - 0.5) * (size - 10);
@@ -200,10 +201,10 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
       if (info.height >= 2.2 && info.height <= 36 && info.slope < 0.55) {
         const isPalm = info.height < 6.5 || info.biome === TERRAIN_BIOMES.MANGROVE_COAST;
         const sc = 0.75 + hash01(seed, cx, cz, 4200 + k) * 0.65;
-        const trunk = new THREE.Mesh(CYL, m.wood);
+        const trunk = new THREE.Mesh(CYL, m.woodMain || m.wood);
         trunk.position.set(rx, info.height + 1.15 * sc, rz);
         trunk.scale.set(0.32 * sc, 2.3 * sc, 0.32 * sc);
-        const crown = new THREE.Mesh(isPalm ? ORB : CONE, m.foliage || m.grass);
+        const crown = new THREE.Mesh(isPalm ? ORB : CONE, m.leafMain || m.grassCap);
         crown.position.set(rx, info.height + (isPalm ? 2.35 : 2.65) * sc, rz);
         crown.scale.set((isPalm ? 1.85 : 1.55) * sc, (isPalm ? 0.72 : 1.75) * sc, (isPalm ? 1.85 : 1.55) * sc);
         group.add(trunk, crown);
@@ -235,7 +236,7 @@ function buildChunkMesh(cx, cz, segs, seed, config, includeEcology, sharedMat, i
       const tower = new THREE.Mesh(CYL, m.trimWhite);
       tower.position.set(lx, ly + 3.4, lz);
       tower.scale.set(1.2, 6.8, 1.2);
-      const cap = new THREE.Mesh(CONE, m.roofRed || m.roofWarm);
+      const cap = new THREE.Mesh(CONE, m.roofBlue);
       cap.position.set(lx, ly + 7.4, lz);
       cap.scale.set(1.55, 1.45, 1.55);
       const lantern = new THREE.Mesh(BOX, m.glow);
@@ -256,7 +257,7 @@ export class ProceduralTerrainRenderer {
     this.group = new THREE.Group();
     this.group.name = "procedural_ocean_terrain";
     this.scene?.add?.(this.group);
-    this.sharedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.sharedMaterial = getSunlightMaterials().vertexSmooth;
     this.horizonMaterial = new THREE.MeshLambertMaterial({ color: 0x5c8a72, transparent: true, opacity: 0.78 });
     this.horizonGroup = new THREE.Group();
     this.horizonGroup.name = "procedural_horizon_silhouettes";

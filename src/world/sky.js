@@ -5,6 +5,36 @@ import * as THREE from "three";
 import { lerp, clamp, smoothstep01, degToRad, randRange } from "../utils/utils.js";
 import { STYLIZED_TIME, tickStylizedTime, updateStylizedLighting } from "./stylizedMaterials.js";
 
+// VISUAL_P2-3: Web "high" only — per-sea-zone ACES exposure multiplier + colour temperature
+// (+ warm / - cool). Applied on top of the zone atmosphere; neutral when disabled or in WeChat.
+const WEB_ZONE_GRADE = Object.freeze({
+  shallow_cove: { exposure: 1.04, temp: 0.35 },
+  coral_reef: { exposure: 1.02, temp: 0.15 },
+  storm_sea: { exposure: 0.97, temp: -0.3 },
+  ancient_abyss: { exposure: 0.95, temp: -0.5 },
+});
+const SUN_GLOW_DIST = 2000;
+
+function makeSunGlowTexture() {
+  if (typeof document === "undefined" || typeof document.createElement !== "function") return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.08, "rgba(255,250,230,0.85)");
+  g.addColorStop(0.25, "rgba(255,226,170,0.32)");
+  g.addColorStop(0.55, "rgba(255,200,140,0.09)");
+  g.addColorStop(1, "rgba(255,190,130,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.shared = true;
+  return tex;
+}
+
 // VISUAL_P1-2: Ghibli two-tone lit cloud puffs — all puffs in ONE InstancedMesh (1 draw call).
 const CLOUD_VERT = /* glsl */ `
   attribute float aPhase;
@@ -233,6 +263,81 @@ export class SkySystem {
     this._shadowUp = new THREE.Vector3();
     this._shadowRight = new THREE.Vector3();
     this._shadowSnapped = new THREE.Vector3();
+
+    // VISUAL_P2-3: Web high-quality atmosphere state (sun glow sprites are created lazily, never in WeChat)
+    this.sunGlow = null;
+    this._gradeExposure = 1;
+    this._gradeTemp = 0;
+    this._gradeWarm = new THREE.Color(0xffd29a);
+    this._gradeCool = new THREE.Color(0xc9ddff);
+    this._gradeHemiWarm = new THREE.Color(0xffe6c4);
+    this._gradeHemiCool = new THREE.Color(0xb8d2ff);
+  }
+
+  /** True when Web "high" quality atmosphere polish is active (set by core.setQuality, never in WeChat). */
+  isWebHighAtmosphere() {
+    return this.scene?.userData?.webHighAtmosphere === true;
+  }
+
+  _ensureSunGlow() {
+    if (this.sunGlow) return this.sunGlow;
+    const tex = makeSunGlowTexture();
+    if (!tex) return null;
+    const mk = (opacity) => new THREE.SpriteMaterial({
+      map: tex,
+      color: 0xfff1d0,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      depthTest: true, // islands / ships / terrain occlude the glow naturally
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    const halo = new THREE.Sprite(mk(0));
+    const core = new THREE.Sprite(mk(0));
+    halo.renderOrder = -2;
+    core.renderOrder = -2;
+    halo.frustumCulled = false;
+    core.frustumCulled = false;
+    halo.visible = false;
+    core.visible = false;
+    this.scene.add(halo, core);
+    this.sunGlow = { halo, core, tex };
+    return this.sunGlow;
+  }
+
+  /** Lightweight additive sun glow: 2 camera-facing sprites (2 tiny draw calls, no full-screen pass). */
+  _updateSunGlow(enabled, df, cloud) {
+    if (!enabled && !this.sunGlow) return;
+    const glow = enabled ? this._ensureSunGlow() : this.sunGlow;
+    if (!glow) return;
+    const elevK = smoothstep01(clamp((this.sunDir.y + 0.04) / 0.18, 0, 1));
+    const strength = enabled ? df * elevK * (1 - clamp(cloud, 0, 1) * 0.75) : 0;
+    const on = strength > 0.01;
+    glow.halo.visible = on;
+    glow.core.visible = on;
+    if (!on) return;
+    const lowSun = 1 - smoothstep01(clamp((this.sunDir.y - 0.08) / 0.6, 0, 1));
+    const sx = this.sky.position.x + this.sunDir.x * SUN_GLOW_DIST;
+    const sy = this.sky.position.y + this.sunDir.y * SUN_GLOW_DIST;
+    const sz = this.sky.position.z + this.sunDir.z * SUN_GLOW_DIST;
+    glow.halo.position.set(sx, sy, sz);
+    glow.core.position.set(sx, sy, sz);
+    const haloSize = lerp(560, 860, lowSun);
+    glow.halo.scale.set(haloSize, haloSize, 1);
+    glow.core.scale.set(170, 170, 1);
+    glow.halo.material.color.copy(this.sunColor).lerp(this._sunWarm, lowSun * 0.5);
+    glow.core.material.color.copy(this.sunColor);
+    glow.halo.material.opacity = 0.42 * strength;
+    glow.core.material.opacity = 0.55 * strength;
+  }
+
+  /** Smoothly blends per-sea-zone grading targets (neutral when disabled). Zero allocation. */
+  _updateWebGrade(enabled, zone, dt) {
+    const g = enabled ? WEB_ZONE_GRADE[zone?.id] : null;
+    const k = 1 - Math.exp(-1.6 * Math.max(0, dt || 0));
+    this._gradeExposure = lerp(this._gradeExposure, g ? g.exposure : 1, k);
+    this._gradeTemp = lerp(this._gradeTemp, g ? g.temp : 0, k);
   }
 
   buildStars() {
@@ -454,6 +559,14 @@ export class SkySystem {
       this.sunLight.intensity = 0.72 * (1 - cloud * 0.2);
       this._applyShadowFocus(this.moonDir);
     }
+    // VISUAL_P2-3: Web high — per-sea-zone colour temperature (warm shallows / cool storm & abyss)
+    const webHigh = this.isWebHighAtmosphere();
+    this._updateWebGrade(webHigh, zone, dt);
+    if (Math.abs(this._gradeTemp) > 0.002) {
+      const tempAmt = Math.min(0.3, Math.abs(this._gradeTemp) * 0.3);
+      this.sunColor.lerp(this._gradeTemp > 0 ? this._gradeWarm : this._gradeCool, tempAmt);
+      this.sunLight.color.copy(this.sunColor);
+    }
     u.uSunColor.value.copy(this.sunColor);
     const lightDir = df > 0.5 ? this.sunDir : this.moonDir;
     this.cloudMat.uniforms.uSunDir.value.copy(lightDir);
@@ -471,6 +584,9 @@ export class SkySystem {
     this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df);
     this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df);
     this.hemiLight.intensity = lerp(0.52, 1.02, df) * (1 - cloud * 0.15);
+    if (Math.abs(this._gradeTemp) > 0.002) {
+      this.hemiLight.color.lerp(this._gradeTemp > 0 ? this._gradeHemiWarm : this._gradeHemiCool, Math.min(0.14, Math.abs(this._gradeTemp) * 0.14) * df);
+    }
     this.ambient.intensity = lerp(0.22, 0.3, df);
 
     // Fog: smoothly blended per sea zone + day/night + weather
@@ -481,8 +597,9 @@ export class SkySystem {
     this.scene.fog.color.copy(this._fogMix);
     this.scene.fog.density = this._zoneFogDensity * lerp(2.0, 1.0, df) * (1 + cloud * 0.2);
 
-    this.renderer.toneMappingExposure = lerp(0.92, this._zoneExposure, df);
+    this.renderer.toneMappingExposure = lerp(0.92, this._zoneExposure, df) * this._gradeExposure;
     this.stars.material.opacity = (1 - df) * (1 - cloud * 0.7) * 0.98;
+    this._updateSunGlow(webHigh, df, cloud);
 
     // Sync water specular reflections to active Sun or Full Moon!
     this.water.setDayFactor?.(df);

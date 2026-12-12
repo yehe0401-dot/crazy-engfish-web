@@ -12,7 +12,7 @@ import { getNightThreatTier, getRegionalHostileFish, getVoyageZone, getVoyageZon
 import { FIXED_REEFS, STARTER_REEF, reefProfile } from "../data/reefFishing.js";
 import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js";
 import { addPortBuildings } from "./portLife.js";
-import { sampleShoreRadius } from "./stylizedGeometry.js";
+import { sampleShoreRadius, createIslandShoreGeometry, getSunlightMaterials, SUNLIGHT_PALETTE } from "./stylizedGeometry.js";
 import { buildSunlightTerrainV2, sampleSunlightTerrainHeight, L1_Y } from "./sunlightTerrainV2.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
@@ -39,6 +39,100 @@ function makeOrganicIslandGeo(topR, botR, height, radialSegs = 22, seed = 1.0, r
     }
   }
   geo.computeVertexNormals();
+  return geo;
+}
+
+// VISUAL_P2-2: outer safe islands & player-built word islands share the Sunlight Island V3 palette.
+// One lazily-created material set for ALL outer islands (no per-island material churn).
+let _outerIslandMats = null;
+function getOuterIslandMaterials() {
+  if (_outerIslandMats) return _outerIslandMats;
+  const m = getSunlightMaterials();
+  const P = SUNLIGHT_PALETTE;
+  _outerIslandMats = {
+    shore: m.vertexSmooth,       // createIslandShoreGeometry vertex-colored sand -> shallows -> seabed
+    hill: new THREE.MeshLambertMaterial({ color: P.grassDark }),
+    cliff: m.cliffMain,
+  };
+  return _outerIslandMats;
+}
+
+/** Shore base radius so the waterline (between shore rings 2 and 3, ~1.056 x baseR) sits near ir + 1.5. */
+export function outerIslandShoreBaseR(ir) {
+  return Math.round(((ir + 1.5) / 1.056) * 100) / 100;
+}
+
+const _outerTopGeoCache = new Map();
+// Same ring profile as createIslandShoreGeometry: [radius scale of sampleShoreRadius, y]
+const SHORE_PROFILE = [[0.72, 0.96], [0.92, 0.94], [1.0, 0.42], [1.08, -0.18], [1.22, -1.65], [1.42, -9.5]];
+function shoreProfileY(t) {
+  if (t <= SHORE_PROFILE[0][0]) return SHORE_PROFILE[0][1];
+  for (let i = 1; i < SHORE_PROFILE.length; i++) {
+    const [t1, y1] = SHORE_PROFILE[i];
+    if (t <= t1) {
+      const [t0, y0] = SHORE_PROFILE[i - 1];
+      return y0 + (y1 - y0) * ((t - t0) / (t1 - t0));
+    }
+  }
+  return SHORE_PROFILE[SHORE_PROFILE.length - 1][1];
+}
+
+/**
+ * VISUAL_P2-2: walkable island top that blends into the shared shore mesh:
+ * flat grass meadow (y = 1.85, unchanged walk height, edge ~ir-1.9) -> soft sand berm (shore anglers
+ * at ir-1.4 keep standing on ~1.5m sand like before) -> toe that lands exactly ON the shore surface
+ * (sampled along the SAME sampleShoreRadius contour, buried 8cm) so there is no lip, gap or grey skirt.
+ * Raised player-built islands (rise > 0) continue the berm as a warm sandstone wall down to the beach.
+ */
+export function createOuterIslandTopGeometry(ir, baseR, seed, rise = 0, segs = 48) {
+  const key = `${ir}_${baseR}_${seed}_${Math.round(rise * 100)}_${segs}`;
+  if (_outerTopGeoCache.has(key)) return _outerTopGeoCache.get(key);
+  const P = SUNLIGHT_PALETTE;
+  const raised = rise > 0.05;
+  // Each ring: (angle, shoreRadius) => [radius, y, colorHex]; local space of islandGrp (world y = local y + rise)
+  const toe = (S) => {
+    const T = Math.max(ir + 0.2, S * 0.92);
+    return [T, shoreProfileY(T / S) - rise - 0.08];
+  };
+  const rings = [
+    (a) => [(ir - 2.2) * (1 + 0.025 * Math.sin(a * 3 + seed)), 1.85, P.grassMain],
+    (a) => [(ir - 1.9) * (1 + 0.02 * Math.sin(a * 3 + seed)), 1.8, P.grassLight],
+    () => [ir - 1.2, 1.4, P.sand],
+    ...(raised ? [() => [ir - 1.0, 1.15, P.cliffMain]] : []),
+    (a, S) => { const [T, y] = toe(S); return [T, y, raised ? P.cliffDark : P.sandWet]; },
+  ];
+  const tmpC = new THREE.Color(P.grassLight);
+  const verts = [0, 1.85, 0];
+  const cols = [tmpC.r, tmpC.g, tmpC.b];
+  for (let r = 0; r < rings.length; r++) {
+    for (let s = 0; s <= segs; s++) {
+      const a = (s / segs) * Math.PI * 2;
+      const S = sampleShoreRadius(a, baseR, seed);
+      const [rad, y, hex] = rings[r](a, S);
+      tmpC.setHex(hex);
+      verts.push(Math.cos(a) * rad, y, Math.sin(a) * rad);
+      const v = r <= 1 ? Math.sin(a * 5 + seed) * 0.03 : 0;
+      cols.push(clamp(tmpC.r + v, 0, 1), clamp(tmpC.g + v, 0, 1), clamp(tmpC.b, 0, 1));
+    }
+  }
+  const stride = segs + 1;
+  const indices = [];
+  for (let s = 0; s < segs; s++) indices.push(0, 1 + s + 1, 1 + s); // +Y meadow fan
+  for (let r = 0; r < rings.length - 1; r++) {
+    const rowA = 1 + r * stride;
+    const rowB = 1 + (r + 1) * stride;
+    for (let s = 0; s < segs; s++) {
+      const i0 = rowA + s, i1 = i0 + 1, i2 = rowB + s, i3 = i2 + 1;
+      indices.push(i0, i1, i2, i1, i3, i2); // outward / upward facing (same winding as shore mesh)
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.userData.shared = true;
+  _outerTopGeoCache.set(key, geo);
   return geo;
 }
 
@@ -531,11 +625,8 @@ export class OceanLifeManager {
   _buildSafeIslandNode(sz, idx = 0) {
     if (this.safeMarkers.some((m) => m.sz?.id === sz.id)) return;
     const grad = getToonGradient();
-    const seabedMat = new THREE.MeshToonMaterial({ color: 0x525d63, gradientMap: grad });
-    const cliffMat = new THREE.MeshToonMaterial({ color: 0x6b685f, gradientMap: grad });
-    const sandMat = new THREE.MeshToonMaterial({ color: 0xe3cf96, gradientMap: grad });
-    const grassMat = new THREE.MeshToonMaterial({ color: sz.isCustom ? 0x5ab868 : 0x4ca858, gradientMap: grad });
-    const hillMat = new THREE.MeshToonMaterial({ color: 0x3c914b, gradientMap: grad });
+    // VISUAL_P2-2: island base / sand / grass / hill / boulder materials now come from the shared
+    // SUNLIGHT_PALETTE set (getOuterIslandMaterials) instead of per-island grey toon materials.
     const woodMat = new THREE.MeshToonMaterial({ color: 0x825532, gradientMap: grad });
     const postMat = new THREE.MeshToonMaterial({ color: 0x5c3a21, gradientMap: grad });
     const awningMat = new THREE.MeshToonMaterial({ color: sz.isCustom ? 0x2d8fd9 : 0xd95043, gradientMap: grad });
@@ -571,31 +662,36 @@ export class OceanLifeManager {
       islandGrp.userData.shoreFoam = v3Terrain.userData.shoreFoam;
       islandGrp.userData.terrainOccluders = v3Terrain.userData.occluders || [];
     } else {
-      // 1. Deep craggy seabed rock cliff base (-19.5m .. +0.9m)
-      const rootRock = new THREE.Mesh(makeOrganicIslandGeo(ir + 1.2, ir + 7.5, 20.4 + rise, 24, seed, 0.16), seabedMat);
-      rootRock.position.y = -9.3 - rise / 2;
-      islandGrp.add(rootRock);
+      // VISUAL_P2-2: Sunlight Island V3 unified base (replaces the grey seabed cylinder skirt +
+      // stacked sand / grass cylinders). Smooth shore: beach -> wet sand -> turquoise shallows ->
+      // submerged seabed, sharing SUNLIGHT_PALETTE materials with the Sunlight Island.
+      const om = getOuterIslandMaterials();
+      const shoreBaseR = outerIslandShoreBaseR(ir);
+      const shoreSeed = Math.round(seed * 100) / 100;
 
-      // 2. Natural sandy beach shelf
-      const sandBeach = new THREE.Mesh(makeOrganicIslandGeo(ir - 0.2, ir + 1.5, 1.15, 24, seed + 0.4, 0.14), sandMat);
-      sandBeach.position.y = 0.96;
-      islandGrp.add(sandBeach);
+      // 1. Continuous shore + submerged seabed, anchored to the real sea level (even on raised custom islands)
+      const shoreMesh = new THREE.Mesh(createIslandShoreGeometry(shoreBaseR, shoreSeed, 48), om.shore);
+      shoreMesh.position.y = -rise;
+      shoreMesh.receiveShadow = true;
+      shoreMesh.userData.visualRole = "outerIslandShoreV3";
+      islandGrp.add(shoreMesh);
 
-      // 3. Flat walkable grass meadow (top flush at y = 1.85m!)
-      const grassMeadow = new THREE.Mesh(makeOrganicIslandGeo(ir - 2.0, ir - 0.4, 0.72, 22, seed + 0.8, 0.11), grassMat);
-      grassMeadow.position.y = 1.49;
-      islandGrp.add(grassMeadow);
+      // 2+3. Contour-matched grass meadow (walk height y = 1.85 unchanged) + soft sand berm (+ sandstone wall if raised)
+      const topMesh = new THREE.Mesh(createOuterIslandTopGeometry(ir, shoreBaseR, shoreSeed, rise, 48), om.shore);
+      topMesh.receiveShadow = true;
+      topMesh.userData.visualRole = "outerIslandTopV3";
+      islandGrp.add(topMesh);
 
       // 4. Scenic rocky hill mound tucked cleanly on the far northern windbreak crest
-      const northHill = new THREE.Mesh(makeOrganicIslandGeo(ir * 0.24, ir * 0.36, 3.6, 16, seed + 1.5, 0.22), hillMat);
+      const northHill = new THREE.Mesh(makeOrganicIslandGeo(ir * 0.24, ir * 0.36, 3.6, 16, seed + 1.5, 0.22), om.hill);
       northHill.position.set(-ir * 0.14, 3.4, -ir * 0.56);
       islandGrp.add(northHill);
 
-      // 5. Natural coastal boulders ringing only the far northern cliff edge
+      // 5. Natural coastal boulders ringing only the far northern cliff edge (warm sandstone, V3 palette)
       for (let b = 0; b < 4; b++) {
         const ba = -Math.PI * 0.5 + (b - 1.5) * 0.42;
         const br = ir * 0.86;
-        const boulder = new THREE.Mesh(makeSeaRockGeo(randRange(1.6, 2.8), seed + b * 2.1), cliffMat);
+        const boulder = new THREE.Mesh(makeSeaRockGeo(randRange(1.6, 2.8), seed + b * 2.1), om.cliff);
         boulder.position.set(Math.cos(ba) * br, 1.35, Math.sin(ba) * br);
         islandGrp.add(boulder);
       }

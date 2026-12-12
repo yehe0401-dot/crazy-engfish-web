@@ -1,5 +1,5 @@
 // Auto-generated full-offline precache Service Worker
-const CACHE_NAME = "crazy-fishing-world-mxjgg6ku";
+const CACHE_NAME = "crazy-fishing-world-mxjx6cmh";
 const CORE_ASSETS = [
   "./",
   "./index.html",

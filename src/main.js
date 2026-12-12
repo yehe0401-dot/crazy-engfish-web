@@ -213,7 +213,7 @@ const vessel = new VesselManager(scene);
 const oceanMap = new THREE.Group();
 scene.add(oceanMap);
 const oceanLife = new OceanLifeManager(oceanMap);
-const effects = new Effects(scene);
+const effects = new Effects(scene, water);
 const npcTraffic = new NpcTrafficManager(oceanMap, oceanLife, effects);
 const dragonBoss = new DragonBossManager(scene, effects);
 const openingCampaign = new OpeningCampaign(scene);
@@ -2746,6 +2746,7 @@ events.on("bite:start", () => {
   hud.shake();
   rig.addShake(0.3);
   effects.splash(bobber.surfacePoint, 0.85);
+  effects.splashCrown?.(bobber.surfacePoint, 0.8);
   effects.ripple(bobber.surfacePoint, 2.5, 1.0);
   machine.set(Phase.BITE);
 });

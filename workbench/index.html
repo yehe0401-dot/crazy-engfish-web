@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-89",
+          "title": "3D 视觉整改阶段三 P2（风之杖式贴浪水花涟漪 + 外海岛屿 V3 视觉统一 + Web 高画质氛围）",
+          "status": "ready_for_review",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-p2-vfx-islands",
+          "updatedAt": "2026-12-12T04:26:42Z",
+          "summary": "P2-1 effects.js：Ripple 在 fire()/update() 实时采样与 GPU 海面同源的 sampleWaveField（sampleWaveHeight 同一波场）贴合浪高与倾角（法线限幅防竖立），水花粒子从真实浪面起跳；新增池化 3D 卡通水花冠（6 个锯齿扩张水花环 + 全部泡沫球合并为 1 个 InstancedMesh 的 4~6 个低面球抛物线弹起缩放消失，预分配 TypedArray / 共享 scratch，零每帧 GC），接入抛竿入水、咬钩、挣扎冲刺（0.45s 节流）、鱼跃出水/落水与收鱼出水，旧测试 mock 以可选调用兼容。P2-2 oceanFish.js：非阳光岛自然安全岛与自建词岛基座改用 stylizedGeometry.createIslandShoreGeometry（沙滩→湿沙→浅滩→水下海床）+ 同轮廓贴合的草甸/沙堤顶面（行走高度 1.85、岛民站位 ~1.5m 不变，坡脚按岸线剖面精确埋入 8cm），抬升自建岛以暖砂岩墙接海滩；全部复用 SUNLIGHT_PALETTE 共享材质，移除每岛灰色海床圆柱裙底与 5 个独立 Toon 材质。proceduralTerrainRenderer.js：V3 程序化外海岛地形顶点色统一为 SUNLIGHT_PALETTE（砂岩崖代替灰崖）并复用共享 vertexSmooth 材质，修复树干/树冠/珊瑚/灯塔帽引用不存在的材质键导致的白色默认材质。worldGeographyV3.js 为纯数学地理（零 Three 依赖、确定性测试锁定），本次未改动。P2-3 scene.js / sky.js：仅 quality=high 且非微信小游戏时启用（scene.userData.webHighAtmosphere，掉帧降级自动关闭）：2 个加性混合太阳光晕 Sprite（深度测试自然被岛屿遮挡、低太阳更大更暖、云量衰减，懒创建，微信永不创建 canvas）+ 分海域 ACES 曝光/色温微调（阳光浅滩暖亮 → 月影深渊冷暗，平滑过渡）；不引入 EffectComposer。"
+        },
+        {
           "id": "ISSUE-88",
           "title": "3D 视觉整改阶段二 P1（统一风格化材质 + 程序化 Sky IBL + 云层合批 + 鱼/船/海龙模型升级）",
           "status": "ready_for_review",
@@ -1231,10 +1240,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "c55b885",
+          "date": "2026-12-12 12:12",
+          "source": "codex_main",
+          "branch": "gemini/visual-p2-vfx-islands",
+          "title": "Merge pull request #143 from yehe0401-dot/gemini/visual-p1-materials-models",
+          "files": []
+        },
+        {
+          "sha": "a399210",
+          "date": "2026-12-12 13:11",
+          "source": "gemini",
+          "branch": "gemini/visual-p1-materials-models",
+          "title": "feat(visual): P1 unified stylized materials + procedural sky IBL, instanced lit clouds + cirrus, unified base fish model, vessel wind/lanterns/bow foam/superstructures, dragon faceted skull/vein wings/vortex arena",
+          "files": [
+            "index.html",
+            "src/core/scene.js",
+            "src/fish/fishFactory.js",
+            "src/main.js",
+            "src/world/assetLoader.js",
+            "src/world/dragonBoss.js"
+          ]
+        },
+        {
           "sha": "5fed81c",
           "date": "2026-12-12 04:17",
           "source": "codex_main",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "tag: mobile-5fed81c",
           "title": "Merge pull request #142 from yehe0401-dot/gemini/visual-p0-shoreline-shadows",
           "files": []
         },
@@ -1250,7 +1282,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1265,7 +1297,7 @@
           "sha": "29a0d54",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
           "files": [
             "studio/index.html"
@@ -1275,7 +1307,7 @@
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1290,7 +1322,7 @@
           "sha": "7d3a306",
           "date": "2026-12-12 04:09",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "tag: mobile-7d3a306",
           "title": "Merge pull request #140 from yehe0401-dot/gemini/remove-studio-passcode",
           "files": []
         },
@@ -1298,7 +1330,7 @@
           "sha": "de39e70",
           "date": "2026-12-12 05:08",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "chore(studio): remove public access passcode gate per owner request",
           "files": [
             "studio/app.js",
@@ -1317,7 +1349,7 @@
           "sha": "d1fc29e",
           "date": "2026-12-11 17:20",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1340,7 +1372,7 @@
           "sha": "5927e13",
           "date": "2026-12-11 15:43",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "revert: restore repository state to PR #126 (e6a2afa)",
           "files": [
             "assets/painterly/cypress_bark_oil.jpg",
@@ -1363,7 +1395,7 @@
           "sha": "6bb72bc",
           "date": "2026-12-05 12:17",
           "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
+          "branch": "gemini/visual-p2-vfx-islands",
           "title": "feat(art): VAN_GOGH_ART_REFINEMENT_V3 — fix harbor_0 invisible legacy colliders blocking boarding, 5-seg curved 3D grass clumps, silver-blue color blocks & controlled character glow",
           "files": [
             "index.html",
@@ -1372,29 +1404,6 @@
             "src/world/painterlyFoliage.js",
             "src/world/pilgrimCharacter.js",
             "src/world/sky.js"
-          ]
-        },
-        {
-          "sha": "8560304",
-          "date": "2026-12-05 02:57",
-          "source": "gemini",
-          "branch": "tag: mobile-8560304",
-          "title": "Merge pull request #136 from yehe0401-dot/gemini/p0-art-unification-pilgrim",
-          "files": []
-        },
-        {
-          "sha": "3a75862",
-          "date": "2026-12-04 18:57",
-          "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
-          "title": "feat(art): P0 art unification — 1:1 sculpted Red-Robed Pilgrim & staff light, cohesive grass color blocks & legacy prop cleanup",
-          "files": [
-            "index.html",
-            "src/main.js",
-            "src/player/playerController.js",
-            "src/world/oceanFish.js",
-            "src/world/painterlyFoliage.js",
-            "src/world/pilgrimCharacter.js"
           ]
         }
       ];
