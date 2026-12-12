@@ -178,27 +178,28 @@ export class CameraRig {
         this.anchor.z + vDirZ * lookAhead
       );
     } else {
-      // Elevated 3rd-person deck/island walking view — ALSO supports Right-Click 360° camera orbit without turning character!
+      // Breath-of-the-Wild / Wind-Waker golden-horizon 3rd-person adventure framing (low eye-level vista showing
+      // lush rolling grass, curved cottages, windmill, lighthouse, clouds & sunlit ocean instead of staring at dirt!)
       const viewYaw = this.aimYaw + this.sailOrbitYaw;
       const vDirX = Math.sin(viewYaw);
       const vDirZ = -Math.cos(viewYaw);
       const vRightX = Math.cos(viewYaw);
       const vRightZ = Math.sin(viewYaw);
 
-      const zoomScale = lerp(1.0, 0.56, this.interiorZoom);
+      const zoomScale = lerp(1.0, 0.58, this.interiorZoom);
       const back = this.diving
         ? 4.6
-        : (([4.8, 6.2, 7.6, 9.8, 12.6][this.vesselStage] ?? 6.2) * zoomScale);
+        : (([6.0, 7.0, 8.2, 10.2, 12.8][this.vesselStage] ?? 6.8) * zoomScale);
       const baseHeight = this.diving
         ? 1.05
-        : (([3.8, 4.8, 6.0, 7.6, 9.5][this.vesselStage] ?? 4.8) * lerp(1.0, 0.64, this.interiorZoom));
+        : (([2.38, 3.15, 4.10, 5.80, 7.80][this.vesselStage] ?? 3.15) * lerp(1.0, 0.72, this.interiorZoom));
       const height = this.diving
         ? clamp(baseHeight + this.sailOrbitPitch * back * 0.85, -2.4, 3.2)
-        : Math.max(1.8, baseHeight + this.sailOrbitPitch * back * 0.45);
+        : Math.max(1.35, baseHeight + this.sailOrbitPitch * back * 0.45);
       const orbitBlend = clamp(Math.abs(this.sailOrbitYaw) / 0.35, 0, 1);
       const sideOffset = this.diving
         ? 0.6 * (1 - orbitBlend)
-        : (([1.5, 1.9, 2.4, 3.1, 4.0][this.vesselStage] ?? 1.9) * (1 - orbitBlend));
+        : (([0.85, 1.25, 1.75, 2.50, 3.40][this.vesselStage] ?? 1.25) * (1 - orbitBlend));
 
       this._desired.set(
         this.anchor.x - vDirX * back + vRightX * sideOffset,
@@ -206,10 +207,10 @@ export class CameraRig {
         this.anchor.z - vDirZ * back + vRightZ * sideOffset
       );
 
-      const lookAhead = this.diving ? 3.2 : lerp(3.6 + this.vesselStage * 0.9, 0.5, orbitBlend);
+      const lookAhead = this.diving ? 3.2 : lerp(6.4 + this.vesselStage * 1.1, 0.8, orbitBlend);
       this._look.set(
         this.anchor.x + vDirX * lookAhead,
-        this.anchor.y + (this.diving ? 0.55 - this.sailOrbitPitch * 2.2 : 1.0),
+        this.anchor.y + (this.diving ? 0.55 - this.sailOrbitPitch * 2.2 : 1.56),
         this.anchor.z + vDirZ * lookAhead
       );
     }

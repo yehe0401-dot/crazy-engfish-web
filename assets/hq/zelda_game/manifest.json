@@ -1,0 +1,32 @@
+{
+  "version": "zelda-reboot-v1",
+  "artDirection": "The Legend of Zelda: Breath of the Wild x The Wind Waker HD",
+  "generator": "Blender 5.3.0 (C:/Users/16227/Desktop/gemini产品/gemini-game/)",
+  "assets": [
+    "zelda_oak_tree.glb",
+    "zelda_palm_tree.glb",
+    "zelda_bush.glb",
+    "zelda_teahouse_body.glb",
+    "zelda_teahouse_roof.glb",
+    "zelda_workshop_body.glb",
+    "zelda_workshop_roof.glb",
+    "zelda_lighthouse.glb",
+    "zelda_pavilion.glb",
+    "zelda_fountain.glb",
+    "zelda_harbor_arch.glb",
+    "zelda_lamp.glb",
+    "zelda_noticeboard.glb",
+    "zelda_rock_a.glb",
+    "zelda_rock_b.glb",
+    "zelda_skiff.glb",
+    "zelda_windmill_base.glb",
+    "zelda_windmill_blades.glb",
+    "zelda_sea_arch.glb",
+    "zelda_sea_spire.glb",
+    "zelda_parasol.glb",
+    "zelda_hero_outfit.glb",
+    "zelda_fish_standard.glb",
+    "zelda_fish_tropical.glb",
+    "zelda_fish_long.glb"
+  ]
+}

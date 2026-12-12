@@ -29,20 +29,21 @@ const GLOBAL = {
 };
 
 export const STYLIZED_DEFAULTS = Object.freeze({
-  tint: 0.36, // strong clean golden-sun / deep lavender-plum shadow split
-  rim: 0.56, // crisp golden-hour backlit rim light
-  ao: 0.22, // clean grounding contact AO
-  aoHeight: 0.95, // metres above the object pivot over which the AO fades out
-  brush: 0.05, // ultra-subtle clean terminator softness (no dirty mottled noise on flat faces!)
+  tint: 0.34, // clean Zelda BotW sunlit cream / luminous sky-blue shadow split
+  rim: 0.42, // crisp airy sunlit silhouette rim light
+  ao: 0.16, // subtle clean grounding contact AO (never muddy)
+  aoHeight: 0.90, // metres above the object pivot over which the AO fades out
+  brush: 0.04,
 });
 
-// Clean High-Contrast Storybook Film Palette: sunlit golden warmth + deep luminous plum-violet shadows
-const _warmDay = new THREE.Color(1.10, 0.92, 0.68);
-const _coolDay = new THREE.Color(0.56, 0.50, 0.82);
-const _warmNight = new THREE.Color(0.86, 0.90, 1.0);
-const _coolNight = new THREE.Color(0.50, 0.54, 0.84);
-const _rimDay = new THREE.Color(1.0, 0.86, 0.50);
-const _rimNight = new THREE.Color(0.62, 0.78, 1.0);
+// Breath of the Wild / Wind Waker HD Watercolor Lighting Palette:
+// Bright warm creamy sunlight + clean airy cerulean-sky shadows (ZERO muddy dark purple!)
+const _warmDay = new THREE.Color(1.07, 1.02, 0.90);
+const _coolDay = new THREE.Color(0.76, 0.86, 1.03);
+const _warmNight = new THREE.Color(0.88, 0.93, 1.04);
+const _coolNight = new THREE.Color(0.54, 0.62, 0.88);
+const _rimDay = new THREE.Color(1.0, 0.97, 0.84);
+const _rimNight = new THREE.Color(0.68, 0.84, 1.0);
 
 /** Advance the shared shader clock (wrapped to keep float precision on mobile GPUs). */
 export function tickStylizedTime(dt) {
@@ -104,18 +105,20 @@ const FRAG_BODY = /* glsl */ `
   vec3 styN = normalize( inverseTransformDirection( normal, viewMatrix ) );
   vec3 styV = normalize( vViewPosition );
   float styNdV = clamp( abs( dot( normal, styV ) ), 0.0, 1.0 );
-  // Clean big-color-block storybook shading: crisp sunlit/shadow separation without noisy mottled surfaces
+  // Zelda BotW 2.5-step soft watercolor cel-shading: crisp readable shade plane with painterly edge transition
   float styRawNdl = dot( styN, normalize( uStySunDir ) );
-  float styLit = smoothstep( -0.08, 0.42, styRawNdl );
-  // Warm golden sunlit tint vs deep luminous lavender-plum storybook shadow tint
+  float stySoft = smoothstep( -0.18, 0.42, styRawNdl );
+  float styStep = smoothstep( -0.02, 0.14, styRawNdl );
+  float styLit = mix( stySoft, styStep, 0.42 );
+  // Warm sunlit cream vs airy sky-blue bounce shadows
   vec3 styTint = mix( uStyCool, uStyWarm, styLit );
   outgoingLight *= mix( vec3( 1.0 ), styTint, uStyTint * uStyGlobal );
-  // Crisp golden-hour backlit Fresnel rim light (concentrated on sun-grazing silhouettes)
-  float styRim = pow( 1.0 - styNdV, 2.5 ) * uStyRim * uStyGlobal * ( 0.22 + 0.78 * styLit );
-  outgoingLight += uStyRimColor * styRim * ( 0.40 + 0.60 * diffuseColor.rgb );
-  // Ground-contact AO: anchors bases of walls, trees & characters
+  // Clean BotW sunlit Fresnel rim glow along sun-grazing silhouettes
+  float styRim = pow( 1.0 - styNdV, 2.7 ) * uStyRim * uStyGlobal * ( 0.25 + 0.75 * styLit );
+  outgoingLight += uStyRimColor * styRim * ( 0.35 + 0.65 * diffuseColor.rgb );
+  // Subtle clean ground-contact AO: anchors bases without ever darkening flat walls
   float styBase = 1.0 - smoothstep( 0.0, max( uStyAoHeight, 0.01 ), vStyHeight );
-  float styAo = styBase * ( 1.0 - clamp( styN.y, 0.0, 1.0 ) ) + clamp( -styN.y, 0.0, 1.0 ) * 0.35;
+  float styAo = styBase * ( 1.0 - clamp( styN.y, 0.0, 1.0 ) ) + clamp( -styN.y, 0.0, 1.0 ) * 0.25;
   outgoingLight *= 1.0 - clamp( styAo, 0.0, 1.0 ) * uStyAo;
 }
 `;

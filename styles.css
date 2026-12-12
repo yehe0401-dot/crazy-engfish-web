@@ -171,3 +171,54 @@
   color: rgba(205, 244, 255, 0.82);
   text-align: center;
 }
+
+/* =========================================================================
+   ZELDA REBOOT — Airy Breath-of-the-Wild / Wind-Waker Minimalist HUD Theme
+   ========================================================================= */
+#vignette {
+  background: radial-gradient(ellipse at center, transparent 74%, rgba(16, 44, 68, 0.14) 100%);
+}
+.voyage-card, .hud-card, .hud-btn, .gear-chip, .bag-chip {
+  background: rgba(15, 34, 48, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(244, 214, 134, 0.42);
+  box-shadow: 0 8px 26px rgba(8, 28, 46, 0.24);
+}
+.voyage-card {
+  border-radius: 14px;
+}
+.safe-badge.safe {
+  background: rgba(82, 224, 152, 0.24);
+  color: #dcffe9;
+  border-color: rgba(130, 248, 186, 0.56);
+}
+.cam-hint-row {
+  background: rgba(255, 250, 232, 0.12);
+  border-color: rgba(244, 214, 134, 0.34);
+  color: #fff6dc;
+}
+.prompt {
+  background: rgba(15, 34, 48, 0.62);
+  backdrop-filter: blur(8px);
+  border-color: rgba(244, 214, 134, 0.48);
+  color: #fffaf0;
+}
+#screen-menu {
+  background: linear-gradient(180deg, rgba(14, 48, 82, 0.10) 0%, rgba(12, 34, 58, 0.52) 100%);
+}
+.save-slot-card {
+  background: rgba(15, 36, 54, 0.66);
+  backdrop-filter: blur(10px);
+  border-color: rgba(244, 214, 134, 0.38);
+}
+.save-slot-card.active {
+  background: rgba(26, 62, 88, 0.78);
+  border-color: #ffe07d;
+}
+.panel {
+  background: rgba(16, 36, 52, 0.84);
+  backdrop-filter: blur(14px);
+  border-color: rgba(244, 214, 134, 0.46);
+}
+

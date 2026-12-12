@@ -101,6 +101,7 @@ import { validateIslandConfig, compileIslandColliders, sampleConfigTerrainHeight
 import { sampleSunlightTerrainHeight } from "./world/sunlightTerrainV2.js";
 import { resolveTerrainProvider, resolveUnifiedVesselCollision } from "./systems/spatialRuntime.js";
 import { updateSunlightV2Props } from "./world/sunlightBuildingsV2.js";
+import { updateZeldaGrassSea } from "./zeldaGame/zeldaGrassSea.js";
 import { rollFish } from "./fish/spawning.js";
 import { CONFIG } from "./data/config.js";
 import { LOCATION_BY_ID } from "./data/locationData.js";
@@ -5678,9 +5679,15 @@ function tick() {
     worldRuntime.stepFrame({ x: viewX, z: viewZ }, { x: vx, z: vz }, wrDt, Date.now(), 2);
   }
   if (oceanLife.sunlightV2Props) updateSunlightV2Props(oceanLife.sunlightV2Props, water.time);
+  if (oceanLife.zeldaScenics?.windmillBlades) {
+    oceanLife.zeldaScenics.windmillBlades.rotation.z -= dt * 0.58;
+  }
   sky.setCenter(viewX, viewZ);
   sky.updateShadowFocus(viewX, viewZ, onIsland ? 42 : 65);
   sky.update(gclock.hours, inDragonArena ? 0.65 : calmWorld ? 0 : cloudFactor, currentLoc(), spatialDayFactor, getVoyageZone(S.vessel.distance), dt);
+  if (oceanLife.zeldaGrassSea) {
+    updateZeldaGrassSea(oceanLife.zeldaGrassSea, scene, playerWorldPos, sky.dayFactor);
+  }
   effects.update(dt, camera, spatialDayFactor > 0.5 ? "day" : "night");
 
   const duelEnabled = !paused && (isGameplayPhase(phase) || phase === Phase.CATCH) &&

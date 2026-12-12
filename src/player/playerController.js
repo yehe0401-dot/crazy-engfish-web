@@ -9,6 +9,7 @@ import { getToonGradient } from "../core/scene.js";
 import { loadGLB } from "../world/assetLoader.js";
 import { clamp, lerp } from "../utils/utils.js";
 import { createContactShadowMaterial, createContactShadowDisc, getContactShadowOpacity } from "../world/contactShadows.js";
+import { loadZeldaExactGLB, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 export const ANIMAL_SKINS = [
   {
@@ -641,6 +642,21 @@ export class PlayerController {
     capCone.rotation.x = 0.72;
     capCone.castShadow = true;
     this.capPivot.add(capCone);
+
+    // ZELDA_REBOOT: Swap crude cone cap & blocky backpack for Blender 5.3 woven adventurer straw hat,
+    // flowing crimson seaside cape & wicker fishing creel on Web HQ!
+    const targetTorso = this.torso;
+    const legacyCap = this.capPivot;
+    loadZeldaExactGLB(ZELDA_ASSETS.heroOutfit).then((outfit) => {
+      if (!outfit || !targetTorso.parent || this.torso !== targetTorso) return;
+      outfit.position.set(0, -0.52, 0);
+      outfit.scale.setScalar(1.0);
+      targetTorso.add(outfit);
+      if (legacyCap) legacyCap.visible = false;
+      pack.visible = false;
+      flap.visible = false;
+      bedroll.visible = false;
+    });
 
     // --- Stubby plush arms ---
     this.leftArm = new THREE.Group();

@@ -17,6 +17,7 @@ import {
 } from "./stylizedGeometry.js";
 import { STYLIZED_TIME } from "./stylizedMaterials.js";
 import { createContactShadowDisc } from "./contactShadows.js";
+import { swapBuildingVisualSkin, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
@@ -372,6 +373,7 @@ export function createSunlightTeahouse() {
   const host = buildCuteAnimalRig(ANIMAL_SKINS[2]);
   host.position.set(-1.8, 0.3, -2.95);
   host.rotation.y = Math.PI;
+  host.userData.keepOnZeldaSwap = true;
   root.add(host);
 
   // Outdoor wooden round table + 2 chairs on side terrace
@@ -412,11 +414,18 @@ export function createSunlightTeahouse() {
   // Storybook cottage details: stone chimney + gentle rising smoke, fish weathervane & warm hanging porch lanterns
   addBox(roofGroup, m.stoneLight, -3.1, H + 1.85, -1.2, 0.96, 2.4, 0.96);
   addBox(roofGroup, m.stoneDark, -3.1, H + 3.08, -1.2, 1.14, 0.20, 1.14);
-  addChimneySmoke(roofGroup, -3.1, H + 3.22, -1.2);
+  const smoke = addChimneySmoke(roofGroup, -3.1, H + 3.22, -1.2);
+  smoke.userData.keepOnZeldaSwap = true;
   addFishWeathervane(roofGroup, 3.0, H + 2.42, 0);
   addPorchHangingLantern(root, -2.05, 2.52, hd + 1.95);
   addPorchHangingLantern(root, 2.05, 2.52, hd + 1.95);
+  roofGroup.name = "zelda_roof_group";
+  roofGroup.userData.keepOnZeldaSwap = true;
   root.add(roofGroup);
+
+  // ZELDA_REBOOT: Swap visual primitives to Blender 5.3 curved-eave coastal Teahouse GLBs (colliders & interior 100% preserved!)
+  swapBuildingVisualSkin(root, ZELDA_ASSETS.teahouseBody, { keepNames: ["zelda_roof_group"] });
+  swapBuildingVisualSkin(roofGroup, ZELDA_ASSETS.teahouseRoof);
 
   const interiorBounds = { minX: -hw + 0.32, maxX: hw - 0.32, minY: 0.15, maxY: H + 0.15, minZ: -hd + 0.32, maxZ: hd - 0.32 };
   return { group: root, roofGroup, halfW: hw - 0.32, halfD: hd - 0.32, interiorBounds, label: "阳光茶馆", id: "tavern" };
@@ -504,17 +513,25 @@ export function createFishingShop() {
   const clerk = buildCuteAnimalRig(ANIMAL_SKINS[1]);
   clerk.position.set(0, 0.28, -2.85);
   clerk.rotation.y = Math.PI;
+  clerk.userData.keepOnZeldaSwap = true;
   root.add(clerk);
 
   // Unified ocean-blue true-triangle gable roof + stone chimney + smoke + fish weathervane + porch lanterns
   const roofGroup = buildUnifiedGableRoof(W, D, H + 0.22, false);
   addBox(roofGroup, m.stoneLight, 2.6, H + 1.85, -1.4, 1.05, 2.6, 1.05);
   addBox(roofGroup, m.stoneDark, 2.6, H + 3.18, -1.4, 1.22, 0.22, 1.22);
-  addChimneySmoke(roofGroup, 2.6, H + 3.32, -1.4);
+  const wsSmoke = addChimneySmoke(roofGroup, 2.6, H + 3.32, -1.4);
+  wsSmoke.userData.keepOnZeldaSwap = true;
   addFishWeathervane(roofGroup, -2.6, H + 2.38, 0);
   addPorchHangingLantern(root, -2.0, 2.55, hd + 0.72);
   addPorchHangingLantern(root, 2.0, 2.55, hd + 0.72);
+  roofGroup.name = "zelda_roof_group";
+  roofGroup.userData.keepOnZeldaSwap = true;
   root.add(roofGroup);
+
+  // ZELDA_REBOOT: Swap visual primitives to Blender 5.3 terracotta curved-eave Workshop GLBs
+  swapBuildingVisualSkin(root, ZELDA_ASSETS.workshopBody, { keepNames: ["zelda_roof_group"] });
+  swapBuildingVisualSkin(roofGroup, ZELDA_ASSETS.workshopRoof);
 
   return { group: root, roofGroup, halfW: hw - 0.2, halfD: hd - 0.2, label: "渔具商店", id: "workshop" };
 }
@@ -562,8 +579,10 @@ export function createSunlightLighthouse() {
   dome.castShadow = true;
   addCyl(root, m.gold, 0, 15.85, 0, 0.18, 1.45, 0.18);
   const flag = addBox(root, m.roofBlue, 0.65, 16.32, 0, 1.25, 0.58, 0.08, 0, 0, 0, false);
+  flag.userData.keepOnZeldaSwap = true;
   root.userData.flag = flag;
   root.userData.lanternCore = lanternCore;
+  swapBuildingVisualSkin(root, ZELDA_ASSETS.lighthouse);
   return root;
 }
 
@@ -605,7 +624,9 @@ export function createSummitPavilion() {
   addCyl(root, m.trimWhite, 0, 3.28, 0, R * 2.38, 0.18, R * 2.38, HEX);
   addCyl(root, m.gold, 0, 5.55, 0, 0.14, 0.95, 0.14);
   const flag = addBox(root, m.roofBlueDark, 0.48, 5.88, 0, 0.95, 0.44, 0.06, 0, 0, 0, false);
+  flag.userData.keepOnZeldaSwap = true;
   root.userData.flag = flag;
+  swapBuildingVisualSkin(root, ZELDA_ASSETS.pavilion);
   return root;
 }
 
@@ -658,15 +679,18 @@ export function createLeapingFishFountain() {
   const droplets = [];
   for (let i = 0; i < 8; i++) {
     const d = addOrb(root, m.waterFoam, 0, 1.2, 0, 0.16, 0.16, 0.16);
+    d.userData.keepOnZeldaSwap = true;
     droplets.push({ mesh: d, angle: (i / 8) * Math.PI * 2, phase: (i % 4) * 0.25 });
   }
   const rippleGeo = new THREE.RingGeometry(0.5, 0.66, 20);
   const ripple1 = new THREE.Mesh(rippleGeo, m.waterFoam);
   ripple1.rotation.x = -Math.PI / 2;
-  ripple1.position.y = 0.80;
+  ripple1.position.y = 0.88;
+  ripple1.userData.keepOnZeldaSwap = true;
   const ripple2 = new THREE.Mesh(rippleGeo, m.waterFoam);
   ripple2.rotation.x = -Math.PI / 2;
-  ripple2.position.y = 0.805;
+  ripple2.position.y = 0.885;
+  ripple2.userData.keepOnZeldaSwap = true;
   root.add(ripple1, ripple2);
 
   // Outer flower ring using true 5-petal flowers!
@@ -675,14 +699,17 @@ export function createLeapingFishFountain() {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     const fx = Math.cos(a) * 2.88, fz = Math.sin(a) * 2.88;
-    addOrb(root, m.leafMain, fx, 0.22, fz, 0.72, 0.38, 0.72);
+    const lf = addOrb(root, m.leafMain, fx, 0.22, fz, 0.72, 0.38, 0.72);
+    lf.userData.keepOnZeldaSwap = true;
     const fl = new THREE.Mesh(flGeo, fMats[i % 3]);
     fl.position.set(fx * 1.02, 0.44, fz * 1.02);
     fl.rotation.y = a;
+    fl.userData.keepOnZeldaSwap = true;
     root.add(fl);
   }
 
   root.userData.anim = { droplets, ripple1, ripple2, fishGrp };
+  swapBuildingVisualSkin(root, ZELDA_ASSETS.fountain);
   return root;
 }
 

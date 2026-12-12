@@ -10,9 +10,9 @@ export const LOCATIONS = [
     blurb: "阳光明媚、碧波荡漾的近海浅滩，大岛林立、钓客云集，是每位摸鱼船长扬帆的起点。",
     unlock: { level: 1, cost: 0 },
     env: "lake",
-    water: { color: 0x26b5a5, deepColor: 0x11697a, foamColor: 0xeaffff, distortion: 1.3, foamScale: 1.0, timeScale: 0.75 },
-    sky: { turbidity: 6, rayleigh: 1.9, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
-    fog: { day: 0xa6e8ea, night: 0x0d1b30, density: 0.0013 },
+    water: { color: 0x38e2d4, deepColor: 0x178cd1, foamColor: 0xf6ffff, distortion: 1.3, foamScale: 1.0, timeScale: 0.75 },
+    sky: { turbidity: 5, rayleigh: 1.8, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
+    fog: { day: 0xc2f2fc, night: 0x0d1b30, density: 0.00115 },
     ambience: { waves: 0.28, wind: 0.22, birds: true, crickets: true, gulls: false },
     biteMult: 1.05,
     fishTable: [

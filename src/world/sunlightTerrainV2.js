@@ -32,6 +32,8 @@ import {
 } from "./stylizedGeometry.js";
 import { buildHoopedBarrel, buildSlattedCrate } from "./sunlightBuildingsV2.js";
 import { STYLIZED_TIME } from "./stylizedMaterials.js";
+import { buildZeldaGrassSea } from "../zeldaGame/zeldaGrassSea.js";
+import { attachZeldaProp, populateZeldaSunlightScenics, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 
 export const L1_Y = 0.95;
 export const PIER_Y = 1.30;
@@ -233,6 +235,7 @@ function buildBracketLamp(parent, x, y, z, yaw, mats) {
   base.scale.set(0.38, 0.08, 0.38);
   g.add(plinth, post, arm, brace, cap, glow, base);
   parent.add(g);
+  attachZeldaProp(parent, ZELDA_ASSETS.lamp, { x, y, z, ry: yaw, scale: 1.0, fallbackNode: g });
 }
 
 /** 09.3 Warm-wood pitched-roof Notice Board with colorful pinned notes. */
@@ -268,9 +271,10 @@ function buildWarmNoticeBoard(parent, x, y, z, ry, mats) {
     g.add(n);
   });
   parent.add(g);
+  attachZeldaProp(parent, ZELDA_ASSETS.noticeboard, { x, y, z, ry, scale: 1.0, fallbackNode: g });
 }
 
-/** 08. Irregular multi-lobe Low-Poly Round-Canopy Tree with 3-shade foliage. */
+/** 08. Breath-of-the-Wild Spherical-Normal Cloud-Canopy Tree (with lightweight fallback). */
 function buildRoundTree(parent, x, y, z, s, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -293,9 +297,10 @@ function buildRoundTree(parent, x, y, z, s, mats) {
   c3.scale.set(0.95, 0.85, 0.95);
   g.add(trunk, c1, c2, c3);
   parent.add(g);
+  attachZeldaProp(parent, ZELDA_ASSETS.oakTree, { x, y: y - 0.06, z, ry: (x * 0.37 + z * 0.21), scale: s * 1.18, fallbackNode: g });
 }
 
-/** 08. Stylized Low-Poly Palm Tree with warm curved trunk & arched leaf fronds (zero grey PBR issues!). */
+/** 08. Wind-Waker / Lurelin Village Sweeping Palm Tree (with lightweight fallback). */
 function buildStylizedPalm(parent, x, y, z, h, rotY, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -327,9 +332,10 @@ function buildStylizedPalm(parent, x, y, z, h, rotY, mats) {
     g.add(frond);
   }
   parent.add(g);
+  attachZeldaProp(parent, ZELDA_ASSETS.palmTree, { x, y: y - 0.08, z, ry: rotY, scale: h / 5.65, fallbackNode: g });
 }
 
-/** 07. Real Sculpted Blue-and-White Fishing Skiff (pointed bow, curved gunwales, flat transom, cabin & flag!). */
+/** 07. Real Sculpted Blue-and-White Fishing Skiff (upgraded to Blender Wind-Waker Skiff on Web HQ!). */
 function buildDockedSkiff(parent, x, y, z, ry, mats) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -359,6 +365,7 @@ function buildDockedSkiff(parent, x, y, z, ry, mats) {
   flag.scale.set(0.55, 0.3, 0.05);
   g.add(hull, stripe, gunwale, cabin, win, cRoof, mast, flag);
   parent.add(g);
+  attachZeldaProp(parent, ZELDA_ASSETS.skiff, { x, y, z, ry, scale: 1.02, fallbackNode: g });
 }
 
 export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
@@ -616,21 +623,29 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     }
   }
 
-  // Clustered Faceted Coastal Boulders (InstancedMesh!) + Real 5-Pointed Starfish & Ribbed Fan Shells
+  // Smooth Sculpted Coastal Limestone Boulders (Blender 5.3 GLBs on Web HQ, faceted fallback on WeChat)
   const rockGeo0 = createFacetedRockGeometry(0);
   const rockClusters = [
     [-22.5, 32.5, 1.85], [-31.5, 21.0, 2.0], [24.5, 31.5, 1.75],
     [32.5, 19.5, 1.9], [-27.0, -23.0, 2.1], [25.0, -22.0, 2.0],
   ];
   const terrainColliders = [];
-  for (const [rx, rz, sc] of rockClusters) {
+  rockClusters.forEach(([rx, rz, sc], rIdx) => {
     terrainColliders.push({ ox: rx, oz: rz, r: 1.55 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 3.5 });
     terrainColliders.push({ ox: rx + 1.4 * sc, oz: rz + 0.7 * sc, r: 0.95 * sc, minY: L1_Y - 0.8, maxY: L1_Y + 2.5 });
-    batch.add("rocks", rockGeo0, mats.stoneInstanced, rx, L1_Y + 0.3 * sc, rz, 1.5 * sc, 1.0 * sc, 1.4 * sc, 0, rx, 0, P.stone);
-    batch.add("rocks", rockGeo0, mats.stoneInstanced, rx + 1.4 * sc, L1_Y + 0.14 * sc, rz + 0.7 * sc, 0.92 * sc, 0.68 * sc, 0.88 * sc, 0, rz, 0, P.stoneDark);
-    batch.add("rocks", rockGeo0, mats.stoneInstanced, rx - 1.15 * sc, L1_Y + 0.12 * sc, rz + 0.85 * sc, 0.72 * sc, 0.52 * sc, 0.76 * sc, 0, rx + rz, 0, P.stoneLight);
-    batch.add("rocks", rockGeo0, mats.stoneInstanced, rx + 0.55 * sc, L1_Y - 0.04, rz + 1.45 * sc, 0.4 * sc, 0.28 * sc, 0.4 * sc, 0, 0.7, 0, P.stone);
-  }
+    const fb = new THREE.Group();
+    const r0 = new THREE.Mesh(rockGeo0, mats.stone);
+    r0.position.set(rx, L1_Y + 0.3 * sc, rz);
+    r0.scale.set(1.5 * sc, 1.0 * sc, 1.4 * sc);
+    fb.add(r0);
+    root.add(fb);
+    attachZeldaProp(root, rIdx % 2 === 0 ? ZELDA_ASSETS.rockA : ZELDA_ASSETS.rockB, {
+      x: rx, y: L1_Y - 0.15, z: rz, ry: rx * 0.4, scale: sc * 0.96, fallbackNode: fb,
+    });
+    attachZeldaProp(root, rIdx % 2 === 0 ? ZELDA_ASSETS.rockB : ZELDA_ASSETS.rockA, {
+      x: rx + 1.45 * sc, y: L1_Y - 0.20, z: rz + 0.75 * sc, ry: rz * 0.6, scale: sc * 0.62,
+    });
+  });
 
   const starGeo = createStarfishGeometry(0.36);
   const shellGeo = createShellGeometry(0.28);
@@ -660,13 +675,14 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
     [-13.0, 29.0, -3.5, 29.0], [3.5, 29.0, 13.0, 29.0],
     [-22.5, 23.0, -15.0, 28.0], [15.0, 28.0, 22.5, 23.0],
   ];
+  // Warm low coastal timber-and-rope posts lining the cliff overlooks (cleaner & airier than dark rail bars)
   for (const [x1, z1, x2, z2] of fenceRuns) {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const yaw = Math.atan2(x2 - x1, z2 - z1);
-    batch.add("fence_rails", BOX, mats.woodInstanced, (x1 + x2) * 0.5, L2_Y + 0.58, (z1 + z2) * 0.5, 0.14, 0.14, len, 0, yaw, 0, P.woodMain);
+    batch.add("fence_rails", BOX, mats.woodInstanced, (x1 + x2) * 0.5, L2_Y + 0.50, (z1 + z2) * 0.5, 0.09, 0.09, len, 0, yaw, 0, P.rope);
     for (let k = 0; k <= 3; k++) {
       const f = k / 3;
-      batch.add("fence_posts", CYL8, mats.woodInstanced, lerp(x1, x2, f), L2_Y + 0.42, lerp(z1, z2, f), 0.24, 0.88, 0.24, 0, 0, 0, P.woodDark);
+      batch.add("fence_posts", CYL8, mats.woodInstanced, lerp(x1, x2, f), L2_Y + 0.36, lerp(z1, z2, f), 0.22, 0.76, 0.22, 0, 0, 0, P.woodMain);
     }
   }
   for (const [bx, bz, ry] of [[6.6, 13.5, -Math.PI / 2], [-6.6, 13.5, Math.PI / 2]]) {
@@ -700,15 +716,9 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   ];
   for (const [tx, ty, tz, ts] of roundTrees) buildRoundTree(root, tx, ty, tz, ts, mats);
 
-  // Layer 2 & 3: Soft Multi-Puff Storybook Bushes + Glowing Wildflowers (zero spiky polyhedron rocks!)
-  const softBushPuffGeo = new THREE.SphereGeometry(0.46, 12, 9);
+  // Layer 2: Breath-of-the-Wild Spherical-Normal Cloud Bushes (Blender 5.3 GLBs) + Soft Wildflowers
   const flGeo = createFlowerGeometry(0.24);
   const flColors = [P.coralRed, P.flowerYellow, P.flowerPink, P.flowerWhite];
-  const luminousFlowerMat = new THREE.MeshLambertMaterial({
-    color: 0xfff8e6,
-    emissive: 0xffe09a,
-    emissiveIntensity: 0.42,
-  });
   const clusters = [
     [-4.8, 28.0, true], [-8.8, 27.6, true], [4.8, 28.0, true], [8.8, 27.6, true],
     [-4.6, 22.4, false], [-8.6, 21.8, true], [6.4, 21.6, false], [9.2, 20.4, true],
@@ -719,87 +729,21 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   clusters.forEach(([cx, cz, shrub], i) => {
     const h = sampleSunlightTerrainHeight(cx, cz);
     if (shrub) {
-      // Multi-layered soft fluffy storybook bush mound (olive base -> sunlit chartreuse crown)
-      batch.add("shrub_puffs", softBushPuffGeo, mats.leafInstanced, cx, h.y + 0.30, cz, 1.38, 0.92, 1.32, 0, i, 0, P.leafDark);
-      batch.add("shrub_puffs", softBushPuffGeo, mats.leafInstanced, cx + 0.48, h.y + 0.24, cz + 0.26, 1.02, 0.78, 0.98, 0, i + 1, 0, P.leafMain);
-      batch.add("shrub_puffs", softBushPuffGeo, mats.leafInstanced, cx - 0.36, h.y + 0.26, cz - 0.18, 0.92, 0.74, 0.94, 0, i + 2, 0, P.leafMain);
-      batch.add("shrub_puffs", softBushPuffGeo, mats.leafInstanced, cx + 0.08, h.y + 0.56, cz + 0.06, 0.88, 0.68, 0.86, 0, i + 3, 0, 0x9ed158);
-    }
-    for (let k = 0; k < 5; k++) {
-      const a = i + k * 1.25;
-      const r = shrub ? 0.42 + (k % 2) * 0.32 : 0.26 + (k % 2) * 0.36;
-      const fx = cx + Math.cos(a) * r;
-      const fy = h.y + (shrub ? 0.62 + (k % 2) * 0.16 : 0.14);
-      const fz = cz + Math.sin(a) * r;
-      if (k % 2 === 0) {
-        batch.add("wildflower_specks", ORB, luminousFlowerMat, fx, fy + 0.08, fz, 0.17, 0.14, 0.17, 0, 0, 0, 0xfff8e6);
-      } else {
-        batch.add("flowers", flGeo, mats.flowerInstanced, fx, fy, fz, 1, 1, 1, 0, a, 0, flColors[(i + k) % 4]);
-        batch.add("flower_centers", ORB, mats.flowerInstanced, fx, fy + 0.05, fz, 0.12, 0.08, 0.12, 0, 0, 0, P.flowerYellow);
+      attachZeldaProp(root, ZELDA_ASSETS.bush, {
+        x: cx, y: h.y - 0.06, z: cz, ry: i * 1.15, scale: 0.92 + (i % 3) * 0.14,
+      });
+    } else {
+      for (let k = 0; k < 4; k++) {
+        const a = i + k * 1.5;
+        const r = 0.26 + (k % 2) * 0.34;
+        batch.add("flowers", flGeo, mats.flowerInstanced, cx + Math.cos(a) * r, h.y + 0.12, cz + Math.sin(a) * r, 1, 1, 1, 0, a, 0, flColors[(i + k) % 4]);
       }
     }
   });
 
-  // Lush Curved Sunlit Meadow Grass Tufts & Glowing White Wildflower Clusters (Blender 5.3 foreground style)
-  const grassBladeGeo = (() => {
-    const pos = [];
-    const nor = [];
-    const blades = [
-      [0, 0, 0, 0.15, 0.62, 0.10],
-      [-0.16, 0, 0.10, 0.13, 0.52, -0.14],
-      [0.16, 0, -0.08, 0.13, 0.56, 0.14],
-      [0.04, 0, 0.18, 0.12, 0.46, -0.11],
-      [-0.08, 0, -0.16, 0.12, 0.49, 0.12],
-      [0.19, 0, 0.12, 0.10, 0.40, 0.15],
-      [-0.19, 0, -0.06, 0.10, 0.42, -0.15],
-    ];
-    for (let bi = 0; bi < blades.length; bi++) {
-      const [bx, by, bz, bw, bh, lean] = blades[bi];
-      const ang = bi * 0.92;
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const x0 = bx - bw * 0.5 * ca, z0 = bz - bw * 0.5 * sa;
-      const x1 = bx + bw * 0.5 * ca, z1 = bz + bw * 0.5 * sa;
-      const xt = bx + lean * ca, zt = bz + lean * sa;
-      pos.push(x0, by, z0, x1, by, z1, xt, by + bh, zt);
-      nor.push(0, 0.88, 0.47, 0, 0.88, 0.47, 0, 0.98, 0.20);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-    g.computeBoundingSphere();
-    return g;
-  })();
-  const grassTones = [0x92cb54, 0xb0df6c, 0x7cb64b, 0xcce472];
-  for (let gi = 0; gi < 220; gi++) {
-    const a = gi * 2.39996;
-    const rad = 6.2 + Math.sqrt((gi + 0.5) / 220) * 25.0;
-    const gx = Math.cos(a) * rad;
-    const gz = Math.sin(a) * rad + 6.5;
-    if (Math.hypot(gx, gz - 14.5) < 7.8) continue;
-    if (Math.abs(gx) < 3.4 && gz > 23.0) continue;
-    const gh = sampleSunlightTerrainHeight(gx, gz);
-    if (!gh.valid || gh.y < L2_Y - 0.15) continue;
-    const sc = 0.85 + ((gi * 17) % 10) * 0.06;
-    batch.add("painterly_grass", grassBladeGeo, mats.leafInstanced, gx, gh.y - 0.03, gz, sc, sc, sc, 0, a, 0, grassTones[gi % grassTones.length]);
-    if (gi % 4 === 0) {
-      batch.add("wildflower_specks", ORB, luminousFlowerMat, gx + Math.cos(a) * 0.14, gh.y + 0.42 * sc, gz + Math.sin(a) * 0.14, 0.15, 0.12, 0.15, 0, 0, 0, 0xfff8e6);
-      batch.add("wildflower_specks", ORB, luminousFlowerMat, gx - Math.sin(a) * 0.16, gh.y + 0.34 * sc, gz + Math.cos(a) * 0.12, 0.12, 0.10, 0.12, 0, 0, 0, 0xffefbe);
-    }
-  }
-  // Extra dense sunlit grass & glowing white wildflowers hugging the coral-pink foreground stone wall!
-  for (let wi = 0; wi < 28; wi++) {
-    const side = wi < 14 ? -1 : 1;
-    const u = (wi % 14) / 13;
-    const gx = side * (3.5 + u * 6.0) + Math.sin(wi * 3.1) * 0.35;
-    const gz = 28.4 + Math.cos(wi * 2.3) * 0.75;
-    const gh = sampleSunlightTerrainHeight(gx, gz);
-    if (!gh.valid) continue;
-    const sc = 0.95 + (wi % 4) * 0.12;
-    batch.add("painterly_grass", grassBladeGeo, mats.leafInstanced, gx, gh.y - 0.02, gz, sc, sc, sc, 0, wi * 0.9, 0, grassTones[wi % grassTones.length]);
-    if (wi % 2 === 0) {
-      batch.add("wildflower_specks", ORB, luminousFlowerMat, gx + 0.12, gh.y + 0.48 * sc, gz - 0.08, 0.16, 0.13, 0.16, 0, 0, 0, 0xfff9ea);
-    }
-  }
+  // Layer 3: Full-Island Breath-of-the-Wild GPU Rolling Wind Grass Sea (4,000+ tufts + player parting + wind petals!)
+  const zeldaGrassSea = buildZeldaGrassSea(root, sampleSunlightTerrainHeight, { l2Y: L2_Y });
+  root.userData.zeldaGrassSea = zeldaGrassSea;
 
   // Solid colliders for fences, rope fence, notice board, mailbox, lamps, benches, trees, shrubs & stair walls
   for (let i = 0; i < ropePosts.length - 1; i++) {
@@ -880,85 +824,14 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
   }
 
   // Flush ALL InstancedMeshes into the scene in minimal draw calls!
-  // Clean Big-Block Coral-Pink Storybook Stone Wall (solid hand-chiseled stone volumes, zero noisy mini-brick texture!)
-  const wallBlockGeo = createBeveledBoxGeometry(1.18, 0.68, 0.54, 0.10);
-  const wallPalette = [0xf4a698, 0xec9286, 0xf8bbb0, 0xe88a80];
-  const wallCoords = [
-    [-8.6, 28.6, 0.14], [-7.4, 28.8, -0.06], [-6.2, 28.9, 0.09], [-5.0, 29.0, -0.05], [-3.8, 29.1, 0.07],
-    [3.8, 29.1, -0.08], [5.0, 29.0, 0.05], [6.2, 28.9, -0.07], [7.4, 28.8, 0.09], [8.6, 28.6, -0.12],
-  ];
-  for (let wi = 0; wi < wallCoords.length; wi++) {
-    const [wx, wz, wr] = wallCoords[wi];
-    const wh = sampleSunlightTerrainHeight(wx, wz);
-    const wy = (wh.valid ? wh.y : L2_Y) + 0.28 + ((wi % 3) - 1) * 0.04;
-    batch.add(
-      "coral_wall",
-      wallBlockGeo,
-      mats.coralStoneWall || mats.stoneInstanced,
-      wx, wy, wz,
-      0.94 + (wi % 3) * 0.09,
-      0.86 + ((wi * 5) % 3) * 0.11,
-      0.95 + (wi % 2) * 0.10,
-      ((wi % 2) - 0.5) * 0.04,
-      wr,
-      (((wi * 3) % 3) - 1) * 0.03,
-      wallPalette[wi % wallPalette.length]
-    );
-  }
-
   batch.flush(root);
 
-  // Golden-Hour Floating Sun Motes (1 GPU-animated Points draw call, zero per-frame CPU work, WeChat-safe)
-  const moteCount = 140;
-  const motePos = new Float32Array(moteCount * 3);
-  const motePhase = new Float32Array(moteCount);
-  for (let mi = 0; mi < moteCount; mi++) {
-    const ma = mi * 2.39996;
-    const mr = 2.0 + Math.sqrt((mi + 0.5) / moteCount) * 26.0;
-    motePos[mi * 3] = Math.cos(ma) * mr;
-    motePos[mi * 3 + 1] = L2_Y + 0.8 + ((mi * 37) % 100) / 100 * 6.2;
-    motePos[mi * 3 + 2] = Math.sin(ma) * mr + 12.0;
-    motePhase[mi] = (mi * 0.6180339) % 1;
-  }
-  const moteGeo = new THREE.BufferGeometry();
-  moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
-  moteGeo.setAttribute("aPhase", new THREE.BufferAttribute(motePhase, 1));
-  const moteMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: STYLIZED_TIME },
-    vertexShader: /* glsl */ `
-      attribute float aPhase;
-      uniform float uTime;
-      varying float vAlpha;
-      void main() {
-        vec3 p = position;
-        float ph = aPhase * 6.28318;
-        p.x += sin(uTime * 0.45 + ph) * 0.55;
-        p.y += sin(uTime * 0.62 + ph * 1.7) * 0.38;
-        p.z += cos(uTime * 0.38 + ph * 1.3) * 0.55;
-        vAlpha = 0.32 + 0.52 * (0.5 + 0.5 * sin(uTime * 1.4 + ph * 2.1));
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((3.2 + aPhase * 4.2) * (28.0 / max(2.0, -mv.z)), 1.5, 9.0);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying float vAlpha;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        if (d > 0.5) discard;
-        float glow = smoothstep(0.5, 0.05, d);
-        gl_FragColor = vec4(vec3(1.0, 0.92, 0.68), glow * glow * vAlpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const sunMotes = new THREE.Points(moteGeo, moteMat);
-  sunMotes.name = "sunlight_golden_motes";
-  sunMotes.frustumCulled = false;
-  root.add(sunMotes);
-
+  // ZELDA_REBOOT: Scenic Wind-Waker / BotW landmarks (Harbor Archway, Rotating Seaside Windmill,
+  // Lurelin Beach Parasols & Distant Hyrule Horizon Sea Arches / Emerald Sea Stacks!)
+  const zeldaScenics = populateZeldaSunlightScenics(root, sampleSunlightTerrainHeight, { l1Y: L1_Y, l2Y: L2_Y });
+  // Windmill tower solid collider (matching relocated west-northwest coastal bluff)
+  terrainColliders.push({ ox: -24.8, oz: 1.5, r: 2.55, minY: L2_Y - 0.6, maxY: L2_Y + 13.0 });
+  root.userData.zeldaScenics = zeldaScenics;
   root.userData.occluders = occluders;
   root.userData.colliders = terrainColliders;
 

@@ -71,29 +71,29 @@ vec3 acesFilm(vec3 x) {
 void main() {
   vec3 hdr = max(texture2D(tScene, vUv).rgb, vec3(0.0));
   vec3 bloom = max(texture2D(tBloom, vUv).rgb, vec3(0.0));
-  // Warm golden-amber halation tint on sunlit highlights
-  vec3 bloomTint = mix(vec3(0.75, 0.88, 1.05), vec3(1.08, 0.94, 0.76), uDayFactor);
+  // Airy Breath-of-the-Wild / Wind-Waker HD sunlit white-gold halation (crisp & refreshing, never muddy yellow!)
+  vec3 bloomTint = mix(vec3(0.80, 0.92, 1.06), vec3(1.03, 0.99, 0.90), uDayFactor);
   vec3 col = hdr + bloom * bloomTint * uBloomStrength;
 
-  // ACES filmic tone mapping
+  // ACES filmic tone mapping with clean bright daylight exposure
   col = acesFilm(col * uExposure);
 
-  // Blender 5.3 Storybook Split-Toning (disabled when deep underwater to keep teal clarity)
+  // Zelda Hyrule Airy Clarity Grading (disabled when deep underwater to keep teal clarity)
   float landMask = 1.0 - smoothstep(0.1, 0.7, uUnderwater);
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  // Rich luminous lavender-plum shadow lift + golden sunlit highlight warmth
-  vec3 shadowLift = mix(vec3(0.02, 0.02, 0.05), vec3(0.068, 0.032, 0.095), uDayFactor);
-  vec3 hiWarm = mix(vec3(0.96, 0.99, 1.04), vec3(1.06, 1.00, 0.91), uDayFactor);
-  col += shadowLift * pow(1.0 - luma, 2.4) * landMask;
-  col *= mix(vec3(1.0), hiWarm, smoothstep(0.32, 0.90, luma) * landMask);
+  // Subtle clean cerulean sky-bounce lift in shadows + crisp creamy sunlit highlights
+  vec3 shadowLift = mix(vec3(0.014, 0.024, 0.048), vec3(0.020, 0.036, 0.056), uDayFactor);
+  vec3 hiWarm = mix(vec3(0.97, 1.00, 1.04), vec3(1.03, 1.01, 0.96), uDayFactor);
+  col += shadowLift * pow(1.0 - luma, 2.2) * landMask;
+  col *= mix(vec3(1.0), hiWarm, smoothstep(0.45, 0.95, luma) * landMask);
 
-  // Subtle animated-film saturation & micro-contrast
+  // Fresh Nintendo Switch vibrance boost (lush greens & vivid sky blues without clipping)
   float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l2), col, 1.0 + 0.12 * landMask);
+  col = mix(vec3(l2), col, 1.0 + 0.14 * landMask);
 
-  // Gentle cinema corner vignette (soft & cozy, never dark)
+  // Ultra-light open-air corner framing (practically invisible so sky & ocean feel boundless!)
   vec2 c = vUv - 0.5;
-  float vig = 1.0 - smoothstep(0.42, 0.96, dot(c, c) * 2.15) * (0.18 * landMask);
+  float vig = 1.0 - smoothstep(0.58, 1.12, dot(c, c) * 2.0) * (0.055 * landMask);
   col *= vig;
 
   // Linear -> sRGB
@@ -117,8 +117,8 @@ export class CinemaPostPipeline {
       fragmentShader: BRIGHT_FRAG,
       uniforms: {
         tDiffuse: { value: null },
-        uThreshold: { value: 0.86 },
-        uSoftKnee: { value: 0.45 },
+        uThreshold: { value: 0.94 },
+        uSoftKnee: { value: 0.42 },
       },
       depthTest: false,
       depthWrite: false,
@@ -140,8 +140,8 @@ export class CinemaPostPipeline {
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
-        uBloomStrength: { value: 0.34 },
-        uExposure: { value: 1.08 },
+        uBloomStrength: { value: 0.20 },
+        uExposure: { value: 1.12 },
         uDayFactor: { value: 1.0 },
         uUnderwater: { value: 0.0 },
       },

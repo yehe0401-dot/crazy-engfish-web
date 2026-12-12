@@ -14,6 +14,7 @@ import { ANIMAL_SKINS, buildCuteAnimalRig } from "../player/playerController.js"
 import { addPortBuildings } from "./portLife.js";
 import { sampleShoreRadius, createIslandShoreGeometry, getSunlightMaterials, SUNLIGHT_PALETTE } from "./stylizedGeometry.js";
 import { buildSunlightTerrainV2, sampleSunlightTerrainHeight, L1_Y } from "./sunlightTerrainV2.js";
+import { attachZeldaProp, ZELDA_ASSETS } from "../zeldaGame/zeldaAssetHub.js";
 import { createSunlightLighthouse } from "./sunlightBuildingsV2.js";
 import { randRange, lerp, clamp } from "../utils/utils.js";
 import { worldDelta, worldDistance, nearestWorldPosition } from "./worldTopology.js";
@@ -661,6 +662,8 @@ export class OceanLifeManager {
       const v3Terrain = buildSunlightTerrainV2(islandGrp, ir);
       islandGrp.userData.shoreFoam = v3Terrain.userData.shoreFoam;
       islandGrp.userData.terrainOccluders = v3Terrain.userData.occluders || [];
+      this.zeldaGrassSea = v3Terrain.userData.zeldaGrassSea || null;
+      this.zeldaScenics = v3Terrain.userData.zeldaScenics || null;
     } else {
       // VISUAL_P2-2: Sunlight Island V3 unified base (replaces the grey seabed cylinder skirt +
       // stacked sand / grass cylinders). Smooth shore: beach -> wet sand -> turquoise shallows ->
@@ -713,8 +716,17 @@ export class OceanLifeManager {
           [ir * 0.42, ir * 0.26, 8.2, 1.82],
         ];
     for (const [px, pz, ph, py] of palmSpots) {
-      loadGLB(`${KP}/palm-detailed-bend.glb`, { targetHeight: ph }).then((m) => {
-        if (m && islandGrp.parent) { m.position.set(px, py, pz); m.rotation.y = randRange(0, 6.28); islandGrp.add(m); }
+      attachZeldaProp(islandGrp, ZELDA_ASSETS.palmTree, {
+        x: px, y: py - 0.08, z: pz, ry: randRange(0, 6.28), scale: ph / 5.65,
+      });
+    }
+    if (sz.id !== "harbor_0") {
+      // Unify outer natural islands with BotW spherical-normal cloud oaks & bushes!
+      attachZeldaProp(islandGrp, ZELDA_ASSETS.oakTree, {
+        x: -ir * 0.34, y: 1.76, z: -ir * 0.38, ry: seed, scale: 1.22,
+      });
+      attachZeldaProp(islandGrp, ZELDA_ASSETS.bush, {
+        x: ir * 0.32, y: 1.78, z: ir * 0.14, ry: seed * 1.4, scale: 1.05,
       });
     }
 

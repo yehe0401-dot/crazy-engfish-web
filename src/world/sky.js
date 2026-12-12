@@ -249,18 +249,18 @@ export class SkySystem {
     this._sunWhite = new THREE.Color(0xfff6e0);
     this._moonBlue = new THREE.Color(0x98c2ff);
 
-    this._topDay = new THREE.Color(0x2783e6);
+    this._topDay = new THREE.Color(0x1b79e6);
     this._topNight = new THREE.Color(0x09132b);
-    this._midDay = new THREE.Color(0x6dc7f7);
+    this._midDay = new THREE.Color(0x5ec6ff);
     this._midNight = new THREE.Color(0x13244a);
-    this._horDay = new THREE.Color(0xcbf4f2);
-    this._horDusk = new THREE.Color(0xffba78);
+    this._horDay = new THREE.Color(0xdff9ff);
+    this._horDusk = new THREE.Color(0xffc288);
     this._horNight = new THREE.Color(0x1b3054);
-    this._cloudDay = new THREE.Color(0xfffcf5);
-    this._cloudDusk = new THREE.Color(0xffd2a6);
+    this._cloudDay = new THREE.Color(0xffffff);
+    this._cloudDusk = new THREE.Color(0xffd9b3);
     this._cloudNight = new THREE.Color(0x2d4368);
-    this._cloudShadeDay = new THREE.Color(0xaecbea);
-    this._cloudShadeDusk = new THREE.Color(0xa58cc0);
+    this._cloudShadeDay = new THREE.Color(0xa6d2f5);
+    this._cloudShadeDusk = new THREE.Color(0xb298cc);
     this._cloudShadeNight = new THREE.Color(0x18243e);
     this._tmpColor = new THREE.Color();
 
@@ -541,9 +541,9 @@ export class SkySystem {
     this.dayFactor = lerp(this.dayFactor, targetDay, 0.08);
     const df = this.dayFactor;
 
-    // Dramatic golden-hour 3/4 raking sun angle (long sculptural soft shadows + warm backlit rim)
-    const sunElev = degToRad(forcedDayFactor !== null ? 23 : 16 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 20);
-    const sunAz = degToRad(forcedDayFactor !== null ? -46 : -54 + clamp((hours - 7) / 10.5, 0, 1) * 76);
+    // Breath-of-the-Wild crisp sunlit 3/4 daylight elevation (~42 deg: fresh open-air shadows + bright readable roofs!)
+    const sunElev = degToRad(forcedDayFactor !== null ? 42 : 24 + Math.sin(clamp((hours - 7) / 10.5, 0, 1) * Math.PI) * 32);
+    const sunAz = degToRad(forcedDayFactor !== null ? -38 : -50 + clamp((hours - 7) / 10.5, 0, 1) * 80);
     this.sunDir.set(
       Math.sin(sunAz) * Math.cos(sunElev),
       Math.sin(sunElev),
@@ -590,11 +590,11 @@ export class SkySystem {
     cu.uDayFactor.value = df;
     u.uCloudiness.value = clamp(cloud, 0, 1);
 
-    // Directional sun/moon light blended with sea-zone warm/cool tint (strong golden key for 3.5:1 cinema contrast)
+    // Directional sun/moon light: crisp creamy Zelda sunshine (never gloomy or over-orange!)
     if (df > 0.5) {
-      this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.45).lerp(this._sunWarm, clamp(horizonWarmth + 0.28, 0, 0.85));
+      this.sunColor.copy(this._sunWhite).lerp(this._zoneSunTint, 0.45).lerp(this._sunWarm, clamp(horizonWarmth * 0.55 + 0.08, 0, 0.55));
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = lerp(0.55, 2.75, df) * (1 - cloud * 0.25);
+      this.sunLight.intensity = lerp(0.65, 2.38, df) * (1 - cloud * 0.22);
       this._applyShadowFocus(this.sunDir);
     } else {
       this.sunColor.copy(this._moonBlue).lerp(this._zoneSunTint, 0.25);
@@ -624,15 +624,15 @@ export class SkySystem {
       this.scene.environmentIntensity = base * lerp(0.22, 1.0, df) * (1 - cloud * 0.2);
     }
 
-    // Hemisphere & ambient fill: restrained luminous lavender-plum shadow bounce so golden sunlight pops cleanly
-    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df).lerp(this._tmpColor.setHex(0x98ace6), 0.35 * df);
-    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df).lerp(this._tmpColor.setHex(0x4b3860), 0.55 * df);
-    this.hemiLight.intensity = lerp(0.42, 0.64, df) * (1 - cloud * 0.15);
+    // Hemisphere & ambient fill: airy sky-blue zenith + lush meadow-green ground bounce (Zelda BotW clarity!)
+    this.hemiLight.color.copy(this._hemiSkyNight).lerp(this._zoneHemiSky, df).lerp(this._tmpColor.setHex(0xa8e6ff), 0.35 * df);
+    this.hemiLight.groundColor.copy(this._hemiGndNight).lerp(this._zoneHemiGnd, df).lerp(this._tmpColor.setHex(0x6fb86e), 0.45 * df);
+    this.hemiLight.intensity = lerp(0.45, 0.96, df) * (1 - cloud * 0.14);
     if (Math.abs(this._gradeTemp) > 0.002) {
       this.hemiLight.color.lerp(this._gradeTemp > 0 ? this._gradeHemiWarm : this._gradeHemiCool, Math.min(0.14, Math.abs(this._gradeTemp) * 0.14) * df);
     }
-    this.ambient.color.setHex(df > 0.5 ? 0x62507a : 0x263452);
-    this.ambient.intensity = lerp(0.14, 0.16, df);
+    this.ambient.color.setHex(df > 0.5 ? 0xd2edff : 0x2a3b5e);
+    this.ambient.intensity = lerp(0.18, 0.36, df);
 
     // Fog: smoothly blended per sea zone + day/night + weather
     this._fogDay.copy(this._zoneFogDay);

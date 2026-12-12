@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-96",
+          "title": "塞尔达式风格化全盘美术重启 V1（ZELDA_ART_REBOOT_V1）：Blender 5.3 独立精雕 25 件套 + 旷野之息 GPU 风浪踩草海 + 球面法线云朵树冠 + 晴空清澈渐层海 + 黄金地平线冒险镜头 + 轻盈磨砂 UI",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/zelda-art-reboot-v1",
+          "updatedAt": "2026-12-12T09:53:00Z",
+          "summary": "在 100% 保留全部玩法与 45 项物理碰撞真相前提下完成全盘跨代美术重启：1) 独立建立 src/zeldaGame/（zeldaPalette.js / zeldaGrassSea.js / zeldaAssetHub.js）与 Web HQ 专属资产库 assets/hq/zelda_game/（25 个 Blender 5.3 精雕 GLB，不占微信 4MB 预算，本地生产工程归档于 Desktop/gemini产品/gemini-game/）；2) 重构 stylizedMaterials.js / sky.js / cinemaPost.js / water.js 为《旷野之息 × 风之杖 HD》2.5 阶柔边水彩赛璐璐光影、42° 明朗晴空蓝天、通透天蓝阴影与薄荷翡翠→土耳其蓝三层清澈海水；3) 实装 4,000+ 簇 GPU 融地风浪草海（支持玩家脚下实时踩草弯折、大片金色草浪、野花与漂浮白花瓣）；4) 阳光岛全套升级为 Blender 5.3 雕刻资产：蓝瓦曲檐阳光茶馆（机身/屋顶分离支持进屋隐藏）、红陶曲檐渔具工坊、海角白石灯塔、山顶翘檐海风亭、海神蓝鱼喷泉、球面法线云朵橡树/灌木、弯干椰子树、海港彩旗欢迎拱门、西海角旋转风车塔、沃托里遮阳伞、远海天然石拱门与海山群、主角草帽/红披风/竹鱼篓装扮，并同步统一外海安全岛树冠；5) cameraRig.js 改为低俯角黄金地平线冒险镜头，styles.css 升级为轻盈通透磨砂细金 UI；6) 通过 2 轮真机 WebGL 浏览器多角度截屏自审精修、0 控制台错误、0 404 及全量门禁回归测试。"
+        },
+        {
           "id": "ISSUE-95",
           "title": "阳光岛环境电影级精修：蓬松多层绘本草丛与发光小白花 + 茶馆/工坊鱼形风向标/门廊暖灯/溢花箱/烟囱炊烟 + 黄金空气光尘",
           "status": "merged",
@@ -1294,10 +1303,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "77eb95d",
+          "date": "2026-12-12 16:50",
+          "source": "codex_main",
+          "branch": "gemini/zelda-art-reboot-v1",
+          "title": "Merge pull request #150 from yehe0401-dot/gemini/visual-sunlight-cinema-polish",
+          "files": []
+        },
+        {
+          "sha": "5b93b23",
+          "date": "2026-12-12 17:50",
+          "source": "gemini",
+          "branch": "gemini/visual-sunlight-cinema-polish",
+          "title": "feat(visual): Sunlight Island cinema polish — puffy layered bushes, luminous wildflowers, fish weathervanes, porch lanterns, chimney smoke & golden sun motes",
+          "files": [
+            "index.html",
+            "src/world/sunlightBuildingsV2.js",
+            "src/world/sunlightTerrainV2.js",
+            "studio/studio-index.json",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "1ff18e6",
           "date": "2026-12-12 16:40",
           "source": "codex_main",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "main",
           "title": "Merge pull request #149 from yehe0401-dot/gemini/visual-clean-storybook-lighting",
           "files": []
         },
@@ -1320,7 +1352,7 @@
           "sha": "02c29fc",
           "date": "2026-12-12 16:31",
           "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "gemini/zelda-art-reboot-v1",
           "title": "Merge pull request #148 from yehe0401-dot/gemini/hq-storybook-cinema-v1",
           "files": []
         },
@@ -1343,7 +1375,7 @@
           "sha": "ee3d4ae",
           "date": "2026-12-12 16:19",
           "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "gemini/zelda-art-reboot-v1",
           "title": "Merge pull request #147 from yehe0401-dot/gemini/hero-blender-raccoon-glb",
           "files": []
         },
@@ -1366,7 +1398,7 @@
           "sha": "e19d4ad",
           "date": "2026-12-12 16:16",
           "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "gemini/zelda-art-reboot-v1",
           "title": "Merge pull request #146 from yehe0401-dot/gemini/visual-painterly-shader-grass",
           "files": []
         },
@@ -1397,7 +1429,7 @@
           "sha": "fd1762d",
           "date": "2026-12-12 17:13",
           "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "gemini/zelda-art-reboot-v1",
           "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
           "files": [
             "index.html",
@@ -1412,7 +1444,7 @@
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
           "source": "gemini",
-          "branch": "gemini/visual-sunlight-cinema-polish",
+          "branch": "gemini/zelda-art-reboot-v1",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1437,29 +1469,6 @@
           "source": "gemini",
           "branch": "tag: mobile-c55b885",
           "title": "Merge pull request #143 from yehe0401-dot/gemini/visual-p1-materials-models",
-          "files": []
-        },
-        {
-          "sha": "a399210",
-          "date": "2026-12-12 13:11",
-          "source": "gemini",
-          "branch": "gemini/visual-p1-materials-models",
-          "title": "feat(visual): P1 unified stylized materials + procedural sky IBL, instanced lit clouds + cirrus, unified base fish model, vessel wind/lanterns/bow foam/superstructures, dragon faceted skull/vein wings/vortex arena",
-          "files": [
-            "index.html",
-            "src/core/scene.js",
-            "src/fish/fishFactory.js",
-            "src/main.js",
-            "src/world/assetLoader.js",
-            "src/world/dragonBoss.js"
-          ]
-        },
-        {
-          "sha": "5fed81c",
-          "date": "2026-12-12 04:17",
-          "source": "gemini",
-          "branch": "tag: mobile-5fed81c",
-          "title": "Merge pull request #142 from yehe0401-dot/gemini/visual-p0-shoreline-shadows",
           "files": []
         }
       ];
