@@ -26,6 +26,7 @@ import {
 } from "./continentTerrain.js";
 import { loadGLB } from "../world/assetLoader.js";
 import "./mediterraneanTown.js";
+import "./highlandsAndFun.js";
 
 /** One-line loader for Wave 1B CC0 Meshopt+WebP GLBs under `assets/hq/central_continent/`. */
 export function loadContinentAsset(assetId, opts = {}) {

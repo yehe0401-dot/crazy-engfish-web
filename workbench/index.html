@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-106",
+          "title": "中央大陆 V2（Wave 2C · Batch 4）：田园牧场立体英语词典、风车工坊与叶片跳跃、森林溪谷、山顶古堡与悬崖灯塔 + 山地滑板与溪流漂流",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b4-highlands-fun",
+          "updatedAt": "2026-12-12T14:56:00Z",
+          "summary": "在独立 worktree（cfw-wt-b4-highlands）完成 Wave 2C · Batch 4 零冲突交付（已基于含 Wave 2B 的最新 origin/main 重建索引）：1) 新建 src/continent/highlandsAndFun.js 并通过 registerContinentModule(\"highlandsAndFun\", ...) 挂载（仅在 continentHub.js 增加 1 行 import 触发注册，零触碰 continentTerrain.js / water.js / main.js 及 2A/2B 模块）；2) 全程通过 ctx.loadAsset(...) 加载 23 套 Wave 1B 商业级 CC0 GLB 建设五大高地与自然区域：① 农田牧场立体英语词典（pastoral_farmland）：双农舍、木栅栏牧场、麦捆、农车、补给箱、面包摊与 4 奶牛/6 绵羊原生骨骼动画（Idle/Walk/Run/Jump），实景展示 SEED/WHEAT/COW/SHEEP/FENCE/CART/MILL/BREAD 8 词近距浮现干净词牌，支持按 B 发音学习、喂牛与跑近追羊（无强制种田签到）；② 风车工坊（windmill_workshop）：精确切分旋转风帆并保持塔身稳固，实装「风车跳跃」借力升空跃上 60.2m 云端石台开启隐藏秘宝；③ 森林溪谷（forest_valley）：沿 1.3km 山溪两岸铺设阔叶林/地中海柏树/花灌木/野花/海崖岩壁，布置 2 处淡水钓点（虹鳟/银鲑/黄金鲤/香鱼）与 3 只隐藏宝箱；④ 山顶古堡（mountaintop_castle，116m）纯海洋文明叙事遗迹（古海图石台壁画、深海巨兽守护浮雕与东西失传词汇石碑，零政治战争）；⑤ 悬崖灯塔（cliff_lighthouse，42m）：夜间自动点亮旋转光束、眺望台按 B 点亮 920m 东南海图迷雾，以及 35m 悬崖跳海跳台纵身跃入海面无缝衔接游泳/冲浪；3) 两大优先娱乐玩法（通过轻量化 PlayerController 钩子复用真实角色/镜头物理与中文遥测浮窗）：①「山地滑板」在山顶与半山设 3 处滑板架（按 B 上板/离板，或按 V 随时切换），沿 MOUNTAIN_SKATE_ROAD 顺坡加速冲刺（最高 126 km/h）、压弯、6 处盘山跳台腾空、空中 360° 转体与实时速度/连跳提示，冲抵南岸大沙滩终点或直接冲入海浪接冲浪；②「溪流漂流」在源头与翠谷碧潭设 2 处木筏点（按 B 启航），利用 ctx.sampleStreamAt() 真实河面海拔与流向切线高速漂流 1.3km 躲避 12 处溪石、飞跃 5 处小落差，冲出河口直接入海无缝衔接游泳/冲浪！"
+        },
+        {
           "id": "ISSUE-105",
           "title": "中央大陆 V2（Wave 2B · Batch 3）：地中海阶梯居民城镇、真实生产关系中世纪集市（含外岛特产槽位）、海边茶馆、欢乐广场与屋顶飞檐寻宝",
           "status": "merged",
@@ -1375,10 +1384,48 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "65ff792",
+          "date": "2026-12-12 23:54",
+          "source": "gemini",
+          "branch": "gemini/continent-b2-harbor-shipyard",
+          "title": "feat(continent): Wave 2A Batch 2 — Sunny Grand Beach, Deep-Water Harbor & working 4-stage Shipyard (ISSUE-104)",
+          "files": [
+            "docs/engineering/full_world_playable_acceptance.json",
+            "docs/engineering/gameplay_01_acceptance.json",
+            "docs/engineering/gameplay_02_acceptance.json",
+            "docs/engineering/gameplay_03_acceptance.json",
+            "docs/engineering/gameplay_04_acceptance.json",
+            "docs/engineering/gameplay_05_acceptance.json"
+          ]
+        },
+        {
+          "sha": "a47f0f4",
+          "date": "2026-12-12 22:51",
+          "source": "codex_main",
+          "branch": "gemini/continent-b4-highlands-fun",
+          "title": "Merge pull request #160 from yehe0401-dot/gemini/continent-b3-mediterranean-town",
+          "files": []
+        },
+        {
+          "sha": "7f78ea1",
+          "date": "2026-12-12 23:51",
+          "source": "gemini",
+          "branch": "gemini/continent-b4-highlands-fun",
+          "title": "feat(continent): Wave 2B Batch 3 — Mediterranean town, medieval market & rooftop exploration (ISSUE-105)",
+          "files": [
+            "index.html",
+            "src/continent/continentHub.js",
+            "src/continent/mediterraneanTown.js",
+            "studio/studio-index.json",
+            "sw.js",
+            "workbench/handoffs.json"
+          ]
+        },
+        {
           "sha": "0042394",
           "date": "2026-12-12 22:36",
-          "source": "codex_main",
-          "branch": "gemini/continent-b3-mediterranean-town",
+          "source": "gemini",
+          "branch": "tag: mobile-0042394",
           "title": "Merge pull request #159 from yehe0401-dot/gemini/fix-stream-swim-and-meshopt",
           "files": []
         },
@@ -1409,7 +1456,7 @@
           "sha": "3ba24ce",
           "date": "2026-12-12 23:12",
           "source": "gemini",
-          "branch": "gemini/continent-b3-mediterranean-town",
+          "branch": "gemini/continent-b4-highlands-fun",
           "title": "feat(assets): Wave 1B 0-cost CC0 Mediterranean 3D asset pack (38 GLBs + manifest.json)",
           "files": [
             "assets/hq/central_continent/characters/animal_cow.glb",
@@ -1432,7 +1479,7 @@
           "sha": "a01163b",
           "date": "2026-12-12 22:53",
           "source": "gemini",
-          "branch": "gemini/continent-b3-mediterranean-town",
+          "branch": "gemini/continent-b4-highlands-fun",
           "title": "feat(continent): Wave 1A Batch 1 — 2km×1.5km central continent LOD terrain, layout contract, Zelda sunlit ocean & Poly Haven HDRI (ISSUE-102)",
           "files": [
             "assets/hq/zelda_game/hdri/sunlight_clear_sea_1k.hdr",
@@ -1501,40 +1548,9 @@
           "sha": "eae8fea",
           "date": "2026-12-12 22:01",
           "source": "gemini",
-          "branch": "gemini/continent-b3-mediterranean-town",
+          "branch": "gemini/continent-b4-highlands-fun",
           "title": "index on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
           "files": []
-        },
-        {
-          "sha": "0ec2585",
-          "date": "2026-12-12 22:01",
-          "source": "gemini",
-          "branch": "gemini/continent-b3-mediterranean-town",
-          "title": "untracked files on gemini/sunlight-flat-clean-g-dive: 539c3f1 Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
-          "files": []
-        },
-        {
-          "sha": "539c3f1",
-          "date": "2026-12-12 20:35",
-          "source": "gemini",
-          "branch": "tag: mobile-539c3f1",
-          "title": "Merge pull request #154 from yehe0401-dot/gemini/m1-sunlight-natural-terrain-village",
-          "files": []
-        },
-        {
-          "sha": "15194d7",
-          "date": "2026-12-12 21:35",
-          "source": "gemini",
-          "branch": "gemini/continent-b3-mediterranean-town",
-          "title": "feat(sunlight-island): Milestone 1 natural undulating terrain heightfield & staggered 4-tier village layout (ISSUE-99)",
-          "files": [
-            "docs/engineering/full_world_playable_acceptance.json",
-            "docs/engineering/gameplay_01_acceptance.json",
-            "docs/engineering/gameplay_02_acceptance.json",
-            "docs/engineering/gameplay_03_acceptance.json",
-            "docs/engineering/gameplay_04_acceptance.json",
-            "docs/engineering/gameplay_05_acceptance.json"
-          ]
         }
       ];
 

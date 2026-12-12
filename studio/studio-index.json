@@ -52,25 +52,25 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T14:50:42.348Z",
-      "gitBranch": "gemini/continent-b3-mediterranean-town",
-      "gitSha": "0042394",
-      "gitFullSha": "0042394bd8de6c730d909c8bcdd3de7d3c75f752",
+      "generatedAt": "2026-12-12T14:56:03.355Z",
+      "gitBranch": "gemini/continent-b4-highlands-fun",
+      "gitSha": "a47f0f4",
+      "gitFullSha": "a47f0f48a4cf834925fb6ec596f7e992a75d72a0",
       "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-      "taptapH5TotalKb": 41895.5,
-      "taptapH5TotalMb": 40.91,
+      "taptapH5TotalKb": 42021.3,
+      "taptapH5TotalMb": 41.04,
       "taptapH5BudgetKb": 307200,
       "taptapH5HqKb": 37622.8,
-      "taptapH5FileCount": 260,
-      "wechatStaticKb": 4272.7,
+      "taptapH5FileCount": 261,
+      "wechatStaticKb": 4398.5,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 773.3,
-        "src": 2554.8,
-        "root": 167.4
+        "src": 2679.1,
+        "root": 168.8
       },
-      "wechatFileCount": 181,
+      "wechatFileCount": 182,
       "stages": [
         "DESIGN",
         "TECH_DESIGN",
@@ -170,6 +170,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-106",
+          "title": "中央大陆 V2（Wave 2C · Batch 4）：田园牧场立体英语词典、风车工坊与叶片跳跃、森林溪谷、山顶古堡与悬崖灯塔 + 山地滑板与溪流漂流",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/continent-b4-highlands-fun"
+        },
+        {
           "id": "ISSUE-105",
           "title": "中央大陆 V2（Wave 2B · Batch 3）：地中海阶梯居民城镇、真实生产关系中世纪集市（含外岛特产槽位）、海边茶馆、欢乐广场与屋顶飞檐寻宝",
           "status": "merged",
@@ -203,13 +210,6 @@
           "status": "merged",
           "owner": "Antigravity",
           "branch": "gemini/sunlight-flat-clean-g-dive"
-        },
-        {
-          "id": "ISSUE-99",
-          "title": "Milestone 1：阳光岛自然起伏地形骨架与四级错落村落布局重做（告别圆蛋糕平盘与对称盒子布局）",
-          "status": "merged",
-          "owner": "Antigravity",
-          "branch": "gemini/m1-sunlight-natural-terrain-village"
         }
       ]
     },
@@ -5506,30 +5506,30 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/continent-b3-mediterranean-town",
-    "gitSha": "0042394",
-    "gitFullSha": "0042394bd8de6c730d909c8bcdd3de7d3c75f752",
+    "gitBranch": "gemini/continent-b4-highlands-fun",
+    "gitSha": "a47f0f4",
+    "gitFullSha": "a47f0f48a4cf834925fb6ec596f7e992a75d72a0",
     "primaryPlatform": "TapTap 创意工坊 H5 (300 MB)",
-    "taptapH5TotalKb": 41895.5,
-    "taptapH5TotalMb": 40.91,
+    "taptapH5TotalKb": 42021.3,
+    "taptapH5TotalMb": 41.04,
     "taptapH5BudgetKb": 307200,
     "taptapH5HqKb": 37622.8,
-    "taptapH5FileCount": 260,
-    "wechatStaticKb": 4272.7,
+    "taptapH5FileCount": 261,
+    "wechatStaticKb": 4398.5,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 773.3,
-      "src": 2554.8,
-      "root": 167.4
+      "src": 2679.1,
+      "root": 168.8
     },
-    "wechatFileCount": 181,
+    "wechatFileCount": 182,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
     "publicPlayRepo": "yehe0401-dot/crazy-engfish-web",
     "publicPlayUrl": "https://yehe0401-dot.github.io/crazy-engfish-web/",
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T14:50:42.348Z"
+    "generatedAt": "2026-12-12T14:56:03.355Z"
   }
 }
