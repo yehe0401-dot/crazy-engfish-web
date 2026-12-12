@@ -29,17 +29,19 @@ const GLOBAL = {
 };
 
 export const STYLIZED_DEFAULTS = Object.freeze({
-  tint: 0.2, // warm-light / cool-shadow offset strength
-  rim: 0.32, // Fresnel rim strength
-  ao: 0.16, // ground-contact AO strength
-  aoHeight: 0.9, // metres above the object pivot over which the AO fades out
+  tint: 0.28, // warm-golden-sun / lavender-violet-shadow storybook offset
+  rim: 0.44, // warm golden backlit fur/foliage Fresnel rim strength
+  ao: 0.19, // ground-contact AO strength
+  aoHeight: 0.95, // metres above the object pivot over which the AO fades out
+  brush: 0.22, // painterly gouache/oil brushstroke breakup along light terminator
 });
 
-const _warmDay = new THREE.Color(1.0, 0.88, 0.7);
-const _coolDay = new THREE.Color(0.66, 0.78, 1.0);
-const _warmNight = new THREE.Color(0.86, 0.9, 1.0);
-const _coolNight = new THREE.Color(0.62, 0.7, 0.95);
-const _rimDay = new THREE.Color(1.0, 0.94, 0.8);
+// Blender Studio storybook palette: golden sunlit warmth + luminous lavender-plum cool shadows
+const _warmDay = new THREE.Color(1.06, 0.91, 0.72);
+const _coolDay = new THREE.Color(0.68, 0.65, 0.90);
+const _warmNight = new THREE.Color(0.86, 0.90, 1.0);
+const _coolNight = new THREE.Color(0.56, 0.62, 0.88);
+const _rimDay = new THREE.Color(1.0, 0.89, 0.60);
 const _rimNight = new THREE.Color(0.62, 0.78, 1.0);
 
 /** Advance the shared shader clock (wrapped to keep float precision on mobile GPUs). */
@@ -60,6 +62,7 @@ export function updateStylizedLighting(lightDir, dayFactor = 1) {
 
 const VERT_DECL = /* glsl */ `
 varying float vStyHeight;
+varying vec3 vStyWPos;
 `;
 
 const VERT_BODY = /* glsl */ `
@@ -74,7 +77,9 @@ const VERT_BODY = /* glsl */ `
     styP = instanceMatrix * styP;
     styPivot = instanceMatrix * styPivot;
   #endif
-  vStyHeight = ( modelMatrix * styP ).y - ( modelMatrix * styPivot ).y;
+  vec4 styW = modelMatrix * styP;
+  vStyWPos = styW.xyz;
+  vStyHeight = styW.y - ( modelMatrix * styPivot ).y;
 }
 `;
 
@@ -89,7 +94,9 @@ uniform float uStyTint;
 uniform float uStyRim;
 uniform float uStyAo;
 uniform float uStyAoHeight;
+uniform float uStyBrush;
 varying float vStyHeight;
+varying vec3 vStyWPos;
 `;
 
 const FRAG_BODY = /* glsl */ `
@@ -97,14 +104,23 @@ const FRAG_BODY = /* glsl */ `
   vec3 styN = normalize( inverseTransformDirection( normal, viewMatrix ) );
   vec3 styV = normalize( vViewPosition );
   float styNdV = clamp( abs( dot( normal, styV ) ), 0.0, 1.0 );
-  float styLit = smoothstep( -0.2, 0.65, dot( styN, normalize( uStySunDir ) ) );
-  // Soft warm-sun / cool-shadow colour offset (keeps luminance roughly stable)
+  // Procedural painterly gouache brushstroke breakup (zero texture bytes, WeChat-safe)
+  vec3 styBp = vStyWPos * 2.6 + styN * 1.4;
+  float styStrokeA = sin( styBp.x * 2.3 + styBp.y * 3.7 + cos( styBp.z * 2.1 ) );
+  float styStrokeB = cos( styBp.z * 2.9 - styBp.y * 3.1 + sin( styBp.x * 2.5 ) );
+  float styBrush = ( styStrokeA * 0.55 + styStrokeB * 0.45 ) * uStyBrush;
+  float styRawNdl = dot( styN, normalize( uStySunDir ) );
+  // Softly stepped painterly terminator with brush edge breakup
+  float styLit = smoothstep( -0.18, 0.58, styRawNdl + styBrush * 0.72 );
+  // Warm golden sunlit tint vs luminous lavender-plum storybook shadow tint
   vec3 styTint = mix( uStyCool, uStyWarm, styLit );
   outgoingLight *= mix( vec3( 1.0 ), styTint, uStyTint * uStyGlobal );
-  // Stylized Fresnel rim light, brighter on the sun-facing side
-  float styRim = pow( 1.0 - styNdV, 3.0 ) * uStyRim * uStyGlobal * ( 0.35 + 0.65 * styLit );
-  outgoingLight += uStyRimColor * styRim * ( 0.3 + 0.7 * diffuseColor.rgb );
-  // Subtle ground-contact AO: fades out above the pivot, skips flat up-facing ground
+  // Subtle gouache tonal variation across flat planes (breaks CG plastic uniformity)
+  outgoingLight *= 1.0 + styBrush * 0.16 * uStyGlobal;
+  // Golden-hour storybook Fresnel rim light with subtle brushstroke modulation
+  float styRim = pow( 1.0 - styNdV, 2.6 ) * uStyRim * uStyGlobal * ( 0.30 + 0.70 * styLit ) * ( 0.88 + 0.24 * styStrokeA );
+  outgoingLight += uStyRimColor * styRim * ( 0.35 + 0.65 * diffuseColor.rgb );
+  // Ground-contact AO: anchors bases of walls, trees & characters
   float styBase = 1.0 - smoothstep( 0.0, max( uStyAoHeight, 0.01 ), vStyHeight );
   float styAo = styBase * ( 1.0 - clamp( styN.y, 0.0, 1.0 ) ) + clamp( -styN.y, 0.0, 1.0 ) * 0.35;
   outgoingLight *= 1.0 - clamp( styAo, 0.0, 1.0 ) * uStyAo;
@@ -140,6 +156,7 @@ export function injectStylizedLighting(shader, material) {
   shader.uniforms.uStyRim = { value: opts.rim };
   shader.uniforms.uStyAo = { value: opts.ao };
   shader.uniforms.uStyAoHeight = { value: opts.aoHeight };
+  shader.uniforms.uStyBrush = { value: opts.brush ?? STYLIZED_DEFAULTS.brush };
   shader.vertexShader = vs
     .replace("#include <common>", `#include <common>\n${VERT_DECL}`)
     .replace("#include <project_vertex>", `#include <project_vertex>\n${VERT_BODY}`);

@@ -112,7 +112,7 @@ class InstanceBatcher {
       if (!items.length) continue;
       const im = new THREE.InstancedMesh(geo, mat, items.length);
       im.name = `instanced_${key}`;
-      im.castShadow = key !== "plaza_tiles" && key !== "flowers" && key !== "flower_centers";
+      im.castShadow = key !== "plaza_tiles" && key !== "flowers" && key !== "flower_centers" && key !== "painterly_grass" && key !== "wildflower_specks";
       im.receiveShadow = true;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
@@ -725,6 +725,49 @@ export function buildSunlightTerrainV2(islandGrp, ir = 42.0) {
       batch.add("flower_centers", ORB, mats.flowerInstanced, fx, fy + 0.05, fz, 0.12, 0.08, 0.12, 0, 0, 0, P.flowerYellow);
     }
   });
+
+  // Painterly Storybook Grass Tuft Blades & Sunlit White Wildflower Specks (Blender 5.3 style, 2 InstancedMesh draw calls)
+  const grassBladeGeo = (() => {
+    const pos = [];
+    const nor = [];
+    const blades = [
+      [0, 0, 0, 0.16, 0.52, 0.04],
+      [-0.14, 0, 0.08, 0.13, 0.44, -0.06],
+      [0.14, 0, -0.07, 0.13, 0.48, 0.05],
+      [0.03, 0, 0.15, 0.11, 0.38, -0.04],
+    ];
+    for (let bi = 0; bi < blades.length; bi++) {
+      const [bx, by, bz, bw, bh, lean] = blades[bi];
+      const ang = bi * 1.15;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const x0 = bx - bw * 0.5 * ca, z0 = bz - bw * 0.5 * sa;
+      const x1 = bx + bw * 0.5 * ca, z1 = bz + bw * 0.5 * sa;
+      const xt = bx + lean * ca, zt = bz + lean * sa;
+      pos.push(x0, by, z0, x1, by, z1, xt, by + bh, zt);
+      nor.push(0, 0.85, 0.52, 0, 0.85, 0.52, 0, 0.96, 0.28);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.computeBoundingSphere();
+    return g;
+  })();
+  const grassTones = [0x90c954, 0xa8d868, 0x76b249, 0xc8df6e];
+  for (let gi = 0; gi < 150; gi++) {
+    const a = gi * 2.39996;
+    const rad = 6.5 + Math.sqrt((gi + 0.5) / 150) * 24.5;
+    const gx = Math.cos(a) * rad;
+    const gz = Math.sin(a) * rad + 5.5;
+    if (Math.hypot(gx, gz - 14.5) < 7.8) continue; // keep central stone plaza clean
+    if (Math.abs(gx) < 3.4 && gz > 23.0) continue; // keep front stairs clean
+    const gh = sampleSunlightTerrainHeight(gx, gz);
+    if (!gh.valid || gh.y < L2_Y - 0.15) continue;
+    const sc = 0.78 + ((gi * 17) % 10) * 0.055;
+    batch.add("painterly_grass", grassBladeGeo, mats.leafInstanced, gx, gh.y - 0.03, gz, sc, sc, sc, 0, a, 0, grassTones[gi % grassTones.length]);
+    if (gi % 5 === 0) {
+      batch.add("wildflower_specks", ORB, mats.flowerInstanced, gx + Math.cos(a) * 0.12, gh.y + 0.34 * sc, gz + Math.sin(a) * 0.12, 0.13, 0.11, 0.13, 0, 0, 0, 0xfff8e4);
+    }
+  }
 
   // Solid colliders for fences, rope fence, notice board, mailbox, lamps, benches, trees, shrubs & stair walls
   for (let i = 0; i < ropePosts.length - 1; i++) {

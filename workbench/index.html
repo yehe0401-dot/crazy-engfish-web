@@ -320,6 +320,15 @@
 
       const DEFAULT_ISSUES = [
         {
+          "id": "ISSUE-91",
+          "title": "Blender 5.3 绘本油画笔触 Shader + 黄金逆光/薰衣草紫影布光 + 阳光岛油画草丛/白花簇",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-painterly-shader-grass",
+          "updatedAt": "2026-12-12T08:16:00Z",
+          "summary": "1) src/world/stylizedMaterials.js：在全局风格化着色器中新增零贴图、微信兼容的程序化油画/水粉笔触扰动（vStyWPos 方向性笔刷打破光滑 CG 明暗交界线与平直色面），并将白天色板升级为 Blender Studio 绘本风「暖金受光 + 薰衣草紫灰冷影 + 强黄金逆光绒毛边（rim 0.44）」；2) src/world/sunlightTerrainV2.js：在阳光岛草甸、花簇与崖边新增 2 个 InstancedMesh（油画草叶簇 + 暖白野花点缀），避开中央石板广场与前阶梯，零碰撞干扰；3) 通过全套静态/空间门禁与真实浏览器实机截图验收。"
+        },
+        {
           "id": "ISSUE-90",
           "title": "阶段四：海水潜水系统（水底 Snell 折射窗 + 海床生态/鱼群 + 潜泳控制/氧气柔浮 + 体验台 diving 直达卡片）",
           "status": "merged",
@@ -1249,10 +1258,33 @@
 
       const HISTORY_ITEMS = [
         {
+          "sha": "b32d3d0",
+          "date": "2026-12-12 16:13",
+          "source": "codex_main",
+          "branch": "gemini/visual-painterly-shader-grass",
+          "title": "Merge pull request #145 from yehe0401-dot/gemini/feat-ocean-diving",
+          "files": []
+        },
+        {
+          "sha": "fd1762d",
+          "date": "2026-12-12 17:13",
+          "source": "gemini",
+          "branch": "gemini/visual-painterly-shader-grass",
+          "title": "feat(diving): Stage 4 ocean diving system, Snell window, underwater ecology, oxygen HUD & diving showcase",
+          "files": [
+            "index.html",
+            "scripts/test-showcase.mjs",
+            "showcase/scenes.js",
+            "showcase/systemSpecs.json",
+            "src/core/cameraRig.js",
+            "src/fish/fishFactory.js"
+          ]
+        },
+        {
           "sha": "4f9a534",
           "date": "2026-12-12 12:36",
-          "source": "codex_main",
-          "branch": "gemini/feat-ocean-diving",
+          "source": "gemini",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "Merge pull request #144 from yehe0401-dot/gemini/visual-p2-vfx-islands",
           "files": []
         },
@@ -1314,7 +1346,7 @@
           "sha": "3838400",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "docs(master): owner lifts freezeArtUpgrade, approves VISUAL_P0..P3 3D visual overhaul",
           "files": [
             "GAME_DESIGN_MASTER.md",
@@ -1329,7 +1361,7 @@
           "sha": "29a0d54",
           "date": "2026-12-12 05:15",
           "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "fix(studio): cache-bust app.js so browsers load updated passwordless script",
           "files": [
             "studio/index.html"
@@ -1339,7 +1371,7 @@
           "sha": "54951d2",
           "date": "2026-12-12 05:12",
           "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "feat(visual): P0 shoreline-attached water, follow shadows with texel snapping, contact shadows; drop 3 unused ocean PNGs",
           "files": [
             "assets/ocean/ocean_cartoon_wave.png",
@@ -1362,7 +1394,7 @@
           "sha": "de39e70",
           "date": "2026-12-12 05:08",
           "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "chore(studio): remove public access passcode gate per owner request",
           "files": [
             "studio/app.js",
@@ -1381,7 +1413,7 @@
           "sha": "d1fc29e",
           "date": "2026-12-11 17:20",
           "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
+          "branch": "gemini/visual-painterly-shader-grass",
           "title": "feat(opening): add Crab Raid word-fish stomp opening campaign",
           "files": [
             "docs/engineering/full_world_playable_acceptance.json",
@@ -1390,29 +1422,6 @@
             "docs/engineering/gameplay_03_acceptance.json",
             "docs/engineering/gameplay_04_acceptance.json",
             "docs/engineering/gameplay_05_acceptance.json"
-          ]
-        },
-        {
-          "sha": "b1d6c2c",
-          "date": "2026-12-11 14:44",
-          "source": "gemini",
-          "branch": "tag: mobile-b1d6c2c",
-          "title": "Merge pull request #138 from yehe0401-dot/gemini/revert-to-pr126",
-          "files": []
-        },
-        {
-          "sha": "5927e13",
-          "date": "2026-12-11 15:43",
-          "source": "gemini",
-          "branch": "gemini/feat-ocean-diving",
-          "title": "revert: restore repository state to PR #126 (e6a2afa)",
-          "files": [
-            "assets/painterly/cypress_bark_oil.jpg",
-            "assets/painterly/cypress_foliage_oil.jpg",
-            "assets/painterly/cypress_frond.png",
-            "assets/painterly/fabric_red_oil.jpg",
-            "assets/painterly/grass_tuft_0.png",
-            "assets/painterly/grass_tuft_1.png"
           ]
         }
       ];

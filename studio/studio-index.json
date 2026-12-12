@@ -51,17 +51,17 @@
     ],
     "meta": {
       "title": "《疯狂捉英鱼 / Crazy EngFish》可视化游戏开发台 V1",
-      "generatedAt": "2026-12-12T08:12:26.357Z",
-      "gitBranch": "gemini/feat-ocean-diving",
-      "gitSha": "4f9a534",
-      "gitFullSha": "4f9a534fb7b9de7481d2b76facd3784096687e6d",
-      "wechatStaticKb": 3951.5,
+      "generatedAt": "2026-12-12T08:15:01.885Z",
+      "gitBranch": "gemini/visual-painterly-shader-grass",
+      "gitSha": "b32d3d0",
+      "gitFullSha": "b32d3d0822fc090aa3913806ac7b29f354f3ab96",
+      "wechatStaticKb": 3955,
       "wechatBudgetKb": 4096,
       "wechatBucketsKb": {
         "assets": 777.3,
         "vendor": 737.3,
-        "src": 2280.5,
-        "root": 156.4
+        "src": 2283.6,
+        "root": 156.7
       },
       "wechatFileCount": 170,
       "stages": [
@@ -163,6 +163,13 @@
       ],
       "recentHandoffs": [
         {
+          "id": "ISSUE-91",
+          "title": "Blender 5.3 绘本油画笔触 Shader + 黄金逆光/薰衣草紫影布光 + 阳光岛油画草丛/白花簇",
+          "status": "merged",
+          "owner": "Antigravity",
+          "branch": "gemini/visual-painterly-shader-grass"
+        },
+        {
           "id": "ISSUE-90",
           "title": "阶段四：海水潜水系统（水底 Snell 折射窗 + 海床生态/鱼群 + 潜泳控制/氧气柔浮 + 体验台 diving 直达卡片）",
           "status": "merged",
@@ -196,13 +203,6 @@
           "status": "merged",
           "owner": "Gemini",
           "branch": "gemini/crab-raid-stomp-opening"
-        },
-        {
-          "id": "ISSUE-85",
-          "title": "空地双按 B 随身魔法书（1st B 手持 3D 发光魔法书 + 2nd B 翻开仅含自身与魔法内容）",
-          "status": "ready_for_review",
-          "owner": "Gemini",
-          "branch": "gemini/magic-book-double-b"
         }
       ]
     },
@@ -4542,16 +4542,16 @@
     }
   ],
   "version": {
-    "gitBranch": "gemini/feat-ocean-diving",
-    "gitSha": "4f9a534",
-    "gitFullSha": "4f9a534fb7b9de7481d2b76facd3784096687e6d",
-    "wechatStaticKb": 3951.5,
+    "gitBranch": "gemini/visual-painterly-shader-grass",
+    "gitSha": "b32d3d0",
+    "gitFullSha": "b32d3d0822fc090aa3913806ac7b29f354f3ab96",
+    "wechatStaticKb": 3955,
     "wechatBudgetKb": 4096,
     "wechatBucketsKb": {
       "assets": 777.3,
       "vendor": 737.3,
-      "src": 2280.5,
-      "root": 156.4
+      "src": 2283.6,
+      "root": 156.7
     },
     "wechatFileCount": 170,
     "privateRepo": "yehe0401-dot/crazy-fishing-world",
@@ -4560,6 +4560,6 @@
     "studioUrl": "studio/index.html",
     "showcaseUrl": "showcase/index.html",
     "latestApprovedVersion": "UNKNOWN",
-    "generatedAt": "2026-12-12T08:12:26.357Z"
+    "generatedAt": "2026-12-12T08:15:01.885Z"
   }
 }
